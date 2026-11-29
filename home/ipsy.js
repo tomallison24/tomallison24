@@ -192,6 +192,16 @@
       + '<path d="M70 122Q100 138 130 122"/><path d="M100 132V166"/><path d="M62 160Q64 134 76 116"/><path d="M138 160Q136 134 124 116"/><circle cx="100" cy="150" r="6"/></g>',
     front: '<g class="h-rvis"><path class="h-rvisor" d="M71 70Q100 58 129 70V90Q100 98 71 90Z"/><rect class="h-rsweep" x="93" y="64" width="14" height="30" rx="7"/>'
       + '<path d="M80 73Q90 68 102 67" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path class="h-rline" d="M80 84Q100 90 120 84"/></g>' };
+  // Material's helper (Bloom): in the Material look, everyone's helper is one of Material 3 Expressive's shapes, the
+  // four-leaf clover, each leaf in one of the four AllisonOS colours (sea glass, mist, shell, sand: aOS's own mark and
+  // Sea glass's aurora), with a face at its heart, whichever helper they picked. Not in the picker. Its jobs are the
+  // others' (a book to read, glasses to search, a pencil to write), and the leaves turn slowly while it thinks.
+  HELPERS.bloom = { label: 'Bloom', kind: 'Bloom, a four-leaf clover in the four AllisonOS colors (sea glass, mist, shell and sand), one of Material\'s shapes, with a face at its heart', sh: 50, cheeks: false, feet: false,
+    vars: '--limb:#3C4A5E;--limbw:9;--paw:#F6F9FC;--pawedge:#3C4A5E;--foot:#3C4A5E;--eye:#1F2937',
+    back: '',
+    body: '<g class="h-leaves" style="transform-origin:100px 113px"><circle cx="76" cy="89" r="34" fill="#6FA597"/><circle cx="124" cy="89" r="34" fill="#8193BC"/><circle cx="124" cy="137" r="34" fill="#BE918F"/><circle cx="76" cy="137" r="34" fill="#BC9C68"/></g>'
+      + '<circle class="h-heart" cx="100" cy="110" r="33" fill="#F6F9FC"/>',
+    front: '' };
   // Pearl's helper (Lumen): in Pearl, everyone's helper is a beam of light that takes the shapes of the sky's strangest
   // things (lumSvg, below), whichever helper they picked. Not in the picker; no clothes, whatever the weather.
   HELPERS.beam = { label: 'Lumen', kind: 'Lumen, a mysterious beam of light that changes shape like the things astrophysicists study: a pulsar, a black hole, a galaxy, a nebula, a quasar' };
@@ -210,6 +220,7 @@
     owl: { top: 56, coat: '#C98A2B', scarf: ['#D8572A', '#FFF7EC'] },
     hedgehog: { top: 62, coat: '#4E7A4A', scarf: ['#D8572A', '#FFF7EC'], shape: '<circle cx="100" cy="118" r="48"/>' },
     rider: { only: ['umbrella'] },
+    bloom: { only: ['umbrella'] },
   };
   const UMBRELLA = ['#E3A72F', '#FFF7EC'];
   const wxGet = k => { try { return JSON.parse(ls.get(k, 'null')); } catch { return null; } };
@@ -726,12 +737,12 @@
   const helper = () => {
     try {
       const h = JSON.parse(ls.get(HELPER_KEY, 'null')), who = h && (own(RETIRED, h.who) ? RETIRED[h.who] : h.who);
-      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' ? { who, name: String(h.name || '').slice(0, 16) } : null;
+      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' && who !== 'bloom' ? { who, name: String(h.name || '').slice(0, 16) } : null;
     } catch { return null; }
   };
-  // in Tron your helper is Ares (Tron: Ares's rider, as in Tesla's Tron mode), in Pearl Lumen (a beam of light),
-  // whatever its name in the other looks
-  const LOOK_HELPER = { grid: 'rider', layers: 'beam' };
+  // in Tron your helper is Ares (Tron: Ares's rider, as in Tesla's Tron mode), in Pearl Lumen (a beam of light), in
+  // Material Bloom (a four-leaf clover in the AllisonOS colours), whatever its name in the other looks
+  const LOOK_HELPER = { grid: 'rider', layers: 'beam', material: 'bloom' };
   const lookHelper = () => LOOK_HELPER[LOOK()] || '';
   const helperName = () => { if (lookHelper()) return HELPERS[lookHelper()].label; const h = helper(); return (h && h.name.trim()) || 'Ipsy'; };
   // the chat's title: its name, or with none, what it is (Mia is Mia, Nova is Nova)
@@ -906,6 +917,13 @@
 .h-vlight{fill:none;stroke:var(--tr-line,#FF2A2A);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:14 30;animation:ipsyScan 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px var(--tr-line,#FF2A2A))}
 @keyframes ipsyScan{from{stroke-dashoffset:0}to{stroke-dashoffset:-30}}
 .ipsy-grid .h-cheek{fill:var(--tr-line,#FF2A2A);opacity:.6}
+/* Material's Bloom: its leaves breathe, and turn while it thinks; a soft shadow under the heart */
+[data-who="bloom"] .h-heart{stroke:none!important;filter:drop-shadow(0 1px 2px rgba(31,41,55,.18))} [data-who="bloom"] .h-leaves circle{stroke:none!important}
+[data-who="bloom"] .h-leaves{animation:ipsyBloom 6s ease-in-out infinite alternate}
+[data-mood="think"] [data-who="bloom"] .h-leaves,[data-mood="scan"] [data-who="bloom"] .h-leaves{animation:ipsyBloomTurn 2.4s cubic-bezier(.3,0,.2,1) infinite}
+@keyframes ipsyBloom{from{transform:rotate(-4deg) scale(.985)}to{transform:rotate(4deg) scale(1.015)}}
+@keyframes ipsyBloomTurn{to{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){[data-who="bloom"] .h-leaves{animation:none!important}}
 /* Tron's rider: a visor for a face (no eyes, brows, mouth or glasses); its props lit red */
 [data-who="rider"] :is(.h-eyes,.h-brow,.h-smile,.h-mouth,.h-cheek,.h-specs,.h-visor,.h-mag){display:none}
 .ipsy-grid [data-who="rider"],[data-who="rider"]{filter:drop-shadow(0 0 2px rgba(255,42,42,.55))}
