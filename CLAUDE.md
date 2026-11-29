@@ -147,7 +147,7 @@ from.
 - **Five designs in every app**: Vintage (mid-century modern, the default), Standard (Sea
   glass), Material (id `material`: Google's Material 3 Expressive, as the Google Home app wears it: Google's static colour scheme as
   `--md-*` tokens, Google Sans Flex from `home/fonts`, tonal cards with no edge, fully round buttons, a secondary-container pill under
-  what is picked; one rulebook for every app, `material()` in `aOS/scripts/looks.mjs`, with Settings' own in `home/settings.js`, aOS's own
+  what is picked; the helper becomes Bloom, a four-leaf clover in the four AllisonOS colours, `HELPERS.bloom` in `home/ipsy.js`, named so in every app; one rulebook for every app, `material()` in `aOS/scripts/looks.mjs`, with Settings' own in `home/settings.js`, aOS's own
   screens in `aOS/index.html` and the welcome screens in `home/welcome.js`; Sparkle Kingdom keeps its own style, taking the colours and type only), Pearl (aOS 2.4: light in the dust; lines of cool white light on near-black at night, carbon hairlines on cream by day,
   with the phone; titles in Unbounded Light from `home/fonts`; dust drifting behind every screen, falling as rain or snow with Weather's
   `wx.cache`, drawn into the strip of light under each title and the lit top edges of cards, brightest 38% down the screen where the eyes

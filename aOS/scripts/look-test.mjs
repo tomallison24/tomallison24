@@ -208,6 +208,13 @@ const selected = p => p.locator('#looks .dopt[aria-selected="true"]').evaluateAl
   if (!st.tint.split(',').every(c => ['#F0F4F9', '#131314'].includes(c.toUpperCase()))) pr.push('Material\'s bar colours are not its ground: ' + st.tint);
   if (!await p.evaluate(async () => { await document.fonts.load('500 16px "Google Sans Flex"', 'Home'); return document.fonts.check('500 16px "Google Sans Flex"', 'Home'); })) pr.push('Material\'s font (Google Sans Flex) did not load from ../home/fonts');
   if (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim().toUpperCase()) !== '#0B57D0') pr.push('Material\'s tokens (--md-primary) are not set');
+  // Material's helper: Bloom, a four-leaf clover in the four AllisonOS colours, called Bloom where the words say Ipsy
+  await p.evaluate(() => aosTabs.show('home'));
+  await p.waitForSelector('#ipsySlot .ipsy-char[data-who="bloom"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not Bloom, the clover, in Material'));
+  const leaves = await p.evaluate(() => [...document.querySelectorAll('#ipsySlot .ipsy-char[data-who="bloom"] .h-leaves circle')].map(c => c.getAttribute('fill').toUpperCase()).join());
+  if (leaves !== '#6FA597,#8193BC,#BE918F,#BC9C68') pr.push('Bloom\'s leaves are not sea glass, mist, shell and sand: ' + leaves);
+  const mph = await p.evaluate(() => document.getElementById('hq').placeholder);
+  if (!/ask Bloom$/.test(mph)) pr.push('in Material the helper is not called Bloom: ' + mph);
   report('Layers, Tron and Material: picked in Appearance, aOS and every app take it, with its own block, tint, icons and fonts, and Pearl\'s helper Lumen; Night Drive moves to Layers', pr); await ctx.close();
 }
 
