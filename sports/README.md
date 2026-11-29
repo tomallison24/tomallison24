@@ -26,18 +26,23 @@ this is that page, with a Fixtures view and its own headlines, helper and Calend
 ## The three views
 
 A pill at the bottom, in reach of a thumb, picks the view (swiping the page sideways moves between
-them too), and **your teams are a line of chips across the top of every view**:
+them too), and **a bar of sports runs across the top of every view**:
 
 - **All** (or **My filters**, with how many, once you've picked some in the filter panel; a ✕
   beside it resets them, with Undo),
-- the one-tap teams: Liverpool, England ⚽ (football), England 🏉 (rugby union) and Northampton
-  (Saints),
+- the sports: Soccer, Rugby (union and league), NFL, NBA, MLB, NHL, Cricket, F1, Tennis and Golf
+  (the `bar` list in `sport-catalog.json`: a label and the sports it covers). Tap one and the scores,
+  fixtures, table and headlines are that sport's; tap it again, or All, to go back. It is kept on the
+  phone (`sports.sport`). Cricket, F1, Tennis and Golf have headlines but no league here, and say so,
 - the sliders, which open the filter panel (below).
 
-What is picked there narrows all three views.
+**Your favorite teams** are not in the bar: they are **My teams**, at the top of the Overview
+(Liverpool, England ⚽, England 🏉 and Northampton: the `quick` list). Tap one for that team's own
+page; its name then leads the bar with a ✕ until you tap it (back to the sport you were on) or All.
+A sport picked in the bar is for looking, not following: Calendar's layer keeps to the teams you follow.
 
-**Overview.** With **All**, **My teams** comes first: each one-tap team on one line with its game on
-now, today's result or its next game (tap it for that team), then **Scores** (live, finished and
+**Overview.** **My teams** comes first (with a sport picked, your teams of that sport): each on one
+line with its game on now, today's result or its next game (tap it for that team), then **Scores** (live, finished and
 today's games) and **Coming up** (the next few fixtures), each with its own league pill, a **Table**,
 and the six newest headlines with **All N stories** for the rest. Pick a team and the page is that
 team's: its games on now and today, what is coming up (every league it plays in, each under its

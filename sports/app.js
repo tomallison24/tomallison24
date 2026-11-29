@@ -83,6 +83,8 @@
   let savedPickList = [];          // the saved picks alone
   // One-tap team button (sport-catalog.json "quick"), on until tapped again.
   let quick = typeof store.get('sports.quick') === 'string' ? store.get('sports.quick') : null;
+  // The sport picked in the bar at the top (sport-catalog.json "bar": Soccer, Rugby, the NFL...), on until tapped again or All.
+  let sport = typeof store.get('sports.sport') === 'string' ? store.get('sports.sport') : null;
   // Scores: the league each pill shows (null: Premier League, or all leagues
   // while a team filter is on), and which pill menu is open.
   const LEAGUE_ALL = 'all', LEAGUE_HOME = 'eng.1';
@@ -189,7 +191,12 @@
       const ids = (q.ids || [q.id]).filter(id => entries.has(id));
       return ids.length ? { key: ids[0], label: q.label, ids, menOnly: !!q.menOnly } : null;
     }).filter(Boolean);
-    return { entries, sports, competitions, teams, sportLabel, quick: quickTeams, womenTerms: raw.womenTerms || [] };
+    // The bar's sports: a label and the sports it covers (Rugby: union and league); its first id is the key the device remembers.
+    const bar = (raw.bar || []).map(b => {
+      const ids = (b.ids || []).filter(id => entries.has(id));
+      return ids.length ? { key: ids[0], label: b.label, ids, sports: ids.map(id => entries.get(id).sport) } : null;
+    }).filter(Boolean);
+    return { entries, sports, competitions, teams, sportLabel, quick: quickTeams, bar, womenTerms: raw.womenTerms || [] };
   }
 
   function pickEntry(id) {
@@ -198,11 +205,16 @@
   }
   function refreshPicks() {
     savedPickList = picks.map(pickEntry).filter(Boolean);
-    const q = quickTeam();
-    pickList = q ? q.ids.map(pickEntry) : savedPickList;
+    const q = quickTeam(), b = barSport();
+    pickList = q ? q.ids.map(pickEntry) : b ? b.ids.map(pickEntry) : savedPickList;   // a team's page, else the sport picked, else your own filters
   }
   const quickTeam = () => (quick && catalog && catalog.quick.find(q => q.key === quick)) || null;
   const quickOn = () => !!quickTeam();
+  const barSport = () => (!quickTeam() && sport && catalog && catalog.bar.find(b => b.key === sport)) || null;
+  const barOn = () => !!barSport();
+  // What the page is narrowed to by one tap, a team or a sport, and the button that undoes it (for the "nothing here" notes).
+  const focusLabel = () => quickOn() ? quickTeam().label : barOn() ? barSport().label : '';
+  const focusBack = all => `<button data-quick-clear>${savedPickList.length ? 'Back to my filters' : all}</button>`;
 
   // Which sports a story is about: its web address (/football/, /f1/), the
   // publisher's tags, or the sport's own words. Worked out once per story.
@@ -287,16 +299,18 @@
     syncMenus();
   }
 
-  // Your teams across the top (the Overview is one page: a team's games, its table and its news, or with All every team
-  // you follow at a glance and then every league). All, the one-tap teams (sport-catalog.json, quick), and the sliders
-  // for the sports and teams you follow.
+  // The bar across the top, on every view: All (or My filters), the sports (sport-catalog.json, bar: Soccer, Rugby, the
+  // NFL...), and the sliders for your own sports and teams. A sport picked narrows the scores, fixtures, table and
+  // headlines to it. Your favourite teams are not here: they are My teams, at the top of the Overview, and while one of
+  // them is open its name leads the bar (tap it, or All, to go back).
   function teamChips() {
-    const q = quickTeam(), n = savedPickList.length, live = liveCount();
+    const q = quickTeam(), b = barSport(), n = savedPickList.length, live = liveCount();
     const chip = (attrs, label, on) => `<button type="button" class="chip pill team${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
-    return `<div class="teamchips" role="group" aria-label="My teams">
-      ${chip('data-quick-clear', `${!q && live ? '<span class="live-dot" aria-hidden="true"></span>' : ''}${n ? `My filters <span class="n">${n}</span>` : 'All'}`, !q)}
+    return `<div class="teamchips" role="group" aria-label="Sports">
+      ${q ? chip(`data-quick="${esc(q.key)}"`, `${esc(q.label)} <span class="tx" aria-hidden="true">✕</span>`, true) : ''}
+      ${chip('data-quick-clear', `${!q && !b && live ? '<span class="live-dot" aria-hidden="true"></span>' : ''}${n ? `My filters <span class="n">${n}</span>` : 'All'}`, !q && !b)}
       ${n ? `<button type="button" class="chip icon" data-action="reset-picks" aria-label="Reset filters">${ICON.x}</button>` : ''}
-      ${catalog ? catalog.quick.map(t => chip(`data-quick="${esc(t.key)}"`, esc(t.label), !!q && quick === t.key)).join('') : ''}
+      ${catalog ? catalog.bar.map(t => chip(`data-sport="${esc(t.key)}"`, esc(t.label), !!b && sport === t.key)).join('') : ''}
       <button type="button" class="chip icon" data-action="edit-picks" aria-label="Choose sports and teams">${ICON.sliders}</button>
     </div>`;
   }
@@ -350,7 +364,7 @@
       + `<div id="sp-table">${renderTable()}</div>`
       + `<div id="sp-news">${sportNews()}</div>`;
   }
-  const noStories = () => quickOn() ? `Nothing on ${esc(quickTeam().label)} right now.` : pickList.length ? 'Nothing on your filters right now.' : 'Nothing here right now.';
+  const noStories = () => focusLabel() ? `Nothing on ${esc(focusLabel())} right now.` : pickList.length ? 'Nothing on your filters right now.' : 'Nothing here right now.';
   const newsDown = () => `<section class="sect"><div class="sect-head"><h3>News</h3></div>${loading ? '' : '<p class="gnone">Couldn’t reach the news service. <button type="button" class="linkbtn" data-action="retry">Try again</button></p>'}</section>${loading ? skeleton() : ''}`;
   // The Overview's headlines: the newest few, with the rest a tap away in the News view.
   function sportNews() {
@@ -365,7 +379,7 @@
     if (!data) return newsDown();
     const stories = storiesFor();
     if (!stories.length) {
-      if (quickOn()) return notice(`Nothing on ${esc(quickTeam().label)} right now`, '', `<button data-quick="${esc(quick)}">${savedPickList.length ? 'Back to my filters' : 'Show all sport'}</button>`) + status();
+      if (focusLabel()) return notice(`Nothing on ${esc(focusLabel())} right now`, '', focusBack('Show all sport')) + status();
       if (pickList.length) return notice('Nothing on your filters right now', '', '<button data-action="reset-picks">Reset filters</button><button class="secondary" data-action="edit-picks">Edit filters</button>') + status();
       return notice('Nothing here right now', '', '<button data-action="retry">Try again</button>') + status();
     }
@@ -409,11 +423,11 @@
     const foot = `<p class="status">Fixtures from ESPN${fixWhen ? ` · checked ${esc(fixWhen.toLowerCase())}` : ''} · two weeks ahead</p>`;
     if (!days.length) {
       if (!scoresAt && !snap) return notice('Fixtures unavailable', 'Couldn’t reach ESPN or the saved copy. Check your connection and try again.', '<button data-action="retry-scores">Try again</button>');
-      if (quickOn()) return notice(`No fixtures for ${esc(quickTeam().label)}`, 'Nothing in the next two weeks.', `<button data-quick="${esc(quick)}">${savedPickList.length ? 'Back to my filters' : 'Show all leagues'}</button>`) + foot;
+      if (focusLabel()) return notice(`No fixtures for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : 'Nothing in the next two weeks.', focusBack('Show all leagues')) + foot;
       return (pickList.length ? notice('No fixtures for your filters', '', '<button data-action="reset-picks">Reset filters</button><button class="secondary" data-action="edit-picks">Edit filters</button>')
         : notice('No fixtures right now', '', '')) + foot;
     }
-    const all = pickList.length || fixMore, shown = all ? days : days.slice(0, FIX_DAYS);
+    const all = (pickList.length && !barOn()) || fixMore, shown = all ? days : days.slice(0, FIX_DAYS);
     const n = days.slice(shown.length).reduce((k, d) => k + d.leagues.reduce((j, x) => j + x.games.length, 0), 0);
     return shown.map(d => `<section class="sect fixday"><div class="sect-head"><h3>${esc(dayLabel(d.key))}</h3><span class="fb-summary one">${d.leagues.reduce((k, x) => k + x.games.length, 0)}</span></div>${
       d.leagues.map(x => `<h4 class="lg-name">${esc(x.l.label)}</h4><div class="card scores">${x.games.map(g => gameRow(g, x.l, true)).join('')}</div>`).join('')}</section>`).join('')
@@ -435,7 +449,10 @@
   }
   // Every team you follow, one line each: the game on now, else today's result, else the next game. Tap for the team's page.
   function teamsBoard() {
-    if (!catalog || !catalog.quick.length || pickList.length) return '';
+    if (!catalog || quickOn()) return '';
+    // with a sport picked, the teams of that sport
+    const b = barSport(), mine = catalog.quick.filter(t => !b || t.ids.some(id => b.sports.includes((pickEntry(id) || {}).sport)));
+    if (!mine.length) return '';
     const line = t => {
       const games = teamGames(t);
       const live = games.find(x => x.g.state === 'in'), done = games.find(x => x.g.state === 'post'),
@@ -447,7 +464,7 @@
       const sub = x ? `${vs} · ${esc(x.l.label)}${(live || done) && next ? ` · next ${kickoff(next.g.start).replace('<br>', ' ')}` : ''}` : (leagues && scoresAt ? 'No games in the next two weeks' : '');
       return `<button type="button" class="tb-row${live ? ' live' : ''}" data-quick="${esc(t.key)}" aria-label="${esc(t.label)}: open its page"><span class="tb-main"><b>${esc(t.label)}</b><small>${sub}</small></span>${tag}<span class="tb-go" aria-hidden="true">›</span></button>`;
     };
-    return `<section class="sect" id="sp-teams"><div class="sect-head"><h3>My teams</h3></div><div class="card tboard">${catalog.quick.map(line).join('')}</div></section>`;
+    return `<section class="sect" id="sp-teams"><div class="sect-head"><h3>My teams</h3></div><div class="card tboard">${mine.map(line).join('')}</div></section>`;
   }
   // A link, or Ipsy, asked for one part of the Overview (Scores, Table, News): it is brought to the top, once.
   let focusOn = null;
@@ -722,7 +739,7 @@
 
   function openSheet() {
     if (sheetOpen) return;
-    if (quick) setQuick(null);      // the sheet edits the saved picks
+    if (quick || sport) clearFocus();      // the sheet edits the saved picks
     sheetOpen = true;
     picksChanged = false;
     returnFocus = document.activeElement;
@@ -748,6 +765,26 @@
     if (picksChanged) keepBarInPlace();
     const back = returnFocus && returnFocus.isConnected ? returnFocus : filterEl.querySelector('[data-action="edit-picks"]');
     if (back) back.focus({ preventScroll: true });
+  }
+
+  // A sport from the bar: on, or off again when tapped twice (or with null: All). It leaves a team's page.
+  function setSport(id) {
+    sport = id && (sport !== id || quickOn()) ? id : null;
+    store.set('sports.sport', sport);
+    if (quick) { quick = null; store.set('sports.quick', null); }
+    fixMore = false;
+    refreshPicks();
+    shareCalSoon();
+    renderFilterbar();
+    renderFeed();
+    keepBarInPlace();
+    refreshSport();
+  }
+
+  // All (or My filters): neither a team's page nor a sport.
+  function clearFocus() {
+    if (sport) { sport = null; store.set('sports.sport', null); }
+    setQuick(null);
   }
 
   function setQuick(id) {
@@ -892,6 +929,7 @@
   }
   function shareCal() {
     const lay = window.AllisonOS && AllisonOS.layer; if (!lay || !leagues || (pickList.length && !snap)) return;
+    if (barOn()) return;   // a sport picked in the bar is for looking, not following: Calendar keeps the teams you follow
     const key = [scoresAt, snapFetched, ...pickList.map(p => p.id)].join('|');
     if (key === sharedKey) return;
     sharedKey = key; shared = { items: fixtureItems() };
@@ -1510,7 +1548,10 @@
   function leagueShown(which, secs) {
     const ids = secs.map(x => x.l.id), saved = pickedLeague[which];
     if (saved === LEAGUE_ALL || ids.includes(saved)) return saved;
-    return !pickList.length && ids.includes(LEAGUE_HOME) ? LEAGUE_HOME : LEAGUE_ALL;
+    if (!pickList.length) return ids.includes(LEAGUE_HOME) ? LEAGUE_HOME : LEAGUE_ALL;
+    // a sport picked: its main league (the Premier League, else the first pinned one: Premiership Rugby), as All starts on one
+    if (barOn()) { const pin = secs.find(x => x.l.pin); return ids.includes(LEAGUE_HOME) ? LEAGUE_HOME : pin ? pin.l.id : LEAGUE_ALL; }
+    return LEAGUE_ALL;
   }
 
   // The header of one block (Scores, Coming up): its name and a pill to pick the league.
@@ -1553,8 +1594,7 @@
     const foot = `<p class="status">Scores from ESPN${when ? ` · updated ${esc(when.toLowerCase())}` : ''}${scoresSource === 'copy' ? ' · saved copy, ESPN unreachable just now' : ''}${fixWhen ? ` · fixtures checked ${esc(fixWhen.toLowerCase())}` : ''}</p>`;
     if (!withGames.length && !withNext.length) {
       if (!scoresAt) return notice('Scores unavailable', 'Couldn’t reach ESPN or the saved copy. Check your connection and try again.', '<button data-action="retry-scores">Try again</button>');
-      if (quickOn()) return notice(`No games for ${esc(quickTeam().label)}`, 'Nothing on now or in the next two weeks.',
-        `<button data-quick="${esc(quick)}">${savedPickList.length ? 'Back to my filters' : 'Show all leagues'}</button>`) + foot;
+      if (focusLabel()) return notice(`No games for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : 'Nothing on now or in the next two weeks.', focusBack('Show all leagues')) + foot;
       return pickList.length
         ? notice('No games for your filters', '', '<button data-action="reset-picks">Reset filters</button><button class="secondary" data-action="edit-picks">Edit filters</button>') + foot
         : notice('No games right now', '', '') + foot;
@@ -1694,7 +1734,9 @@
   filterEl.addEventListener('click', e => {
     const mb = e.target.closest('[data-menu-btn]');
     if (mb) return setMenu(mb.dataset.menuBtn);
-    if (e.target.closest('[data-quick-clear]')) { openMenu = null; return setQuick(null); }
+    if (e.target.closest('[data-quick-clear]')) { openMenu = null; return clearFocus(); }
+    const sp = e.target.closest('[data-sport]');
+    if (sp) { openMenu = null; return setSport(sp.dataset.sport); }
     const q = e.target.closest('[data-quick]');
     if (q) { openMenu = null; return setQuick(q.dataset.quick); }
     if (e.target.closest('[data-action="edit-picks"]')) { openMenu = null; syncMenus(); return openSheet(); }
@@ -1713,6 +1755,7 @@
     if (lg) return setLeague(lg.dataset.for, lg.dataset.league);
     if (e.target.closest('[data-action="more-next"]')) { nextMore = true; return renderFeed(); }
     if (e.target.closest('[data-action="table-full"]')) { tableFull = !tableFull; store.set('sports.table.full', tableFull); return renderFeed(); }
+    if (e.target.closest('[data-quick-clear]')) return clearFocus();
     const q = e.target.closest('[data-quick]');
     if (q) return setQuick(q.dataset.quick);
     if (e.target.closest('[data-action="edit-picks"]')) return openSheet();
@@ -1837,7 +1880,7 @@
       if (aiOpen && ai) return 'the summary of the story "' + ai.title + '"' + (ai.source ? ' (' + ai.source + ')' : '');
       if (matchOpen && match) return 'the match page for ' + (match.game.home.name || '?') + ' v ' + (match.game.away.name || '?') + ' (' + match.l.label + ')';
       if (sheetOpen) return 'the filters panel (sports and teams)';
-      const q = quickTeam(), who = q ? ', ' + q.label + ' picked' : '';
+      const q = quickTeam(), b = barSport(), who = q ? ', ' + q.label + '’s page' : b ? ', ' + b.label + ' only' : '';
       if (view === 'fixtures') return 'the Fixtures view' + who;
       if (view === 'news') return 'the News view' + who;
       const l = tableLeagueNow();
@@ -1860,7 +1903,7 @@
         relevantLeagues, gameMatches, sameTeam, hasPage: l => !!matchKind(l), loadTable, followed,
         setMode, setLeague, openMatch,
         get catalog() { return catalog; }, get picks() { return picks; }, pickEntry, setPicks,
-        get quick() { return quick; }, quickTeam, setQuick,
+        get quick() { return quick; }, quickTeam, setQuick, barSport, setSport, clearFocus,
         screen,
       }),
     });

@@ -1,6 +1,18 @@
 {
   "about": "What the Sport picker offers. A sport matches a story by its web address (/football/, /f1/), the publisher's tags or its terms. Competitions and teams also need their sport to match, so 'Rangers' in football never picks up the Texas Rangers. Names are [label, other names...]; lastWord also matches the last word of each name (Chiefs, Lakers). Anything missing can be added in the app as a keyword. quick lists the one-tap team buttons at the top of the Sport tab: a short label and the ids (from teams below) the button covers. menOnly buttons leave out women's leagues and any story mentioning a womenTerms word.",
   "womenTerms": ["women", "women's", "womens", "Lionesses", "Red Roses", "WSL", "Women's Super League", "PWR", "Premiership Women's Rugby"],
+  "bar": [
+    {"label": "Soccer", "ids": ["sport:football"]},
+    {"label": "Rugby", "ids": ["sport:rugby-union", "sport:rugby-league"]},
+    {"label": "NFL", "ids": ["sport:nfl"]},
+    {"label": "NBA", "ids": ["sport:nba"]},
+    {"label": "MLB", "ids": ["sport:mlb"]},
+    {"label": "NHL", "ids": ["sport:nhl"]},
+    {"label": "Cricket", "ids": ["sport:cricket"]},
+    {"label": "F1", "ids": ["sport:f1"]},
+    {"label": "Tennis", "ids": ["sport:tennis"]},
+    {"label": "Golf", "ids": ["sport:golf"]}
+  ],
   "quick": [
     { "label": "Liverpool", "ids": ["team:football:liverpool"], "menOnly": true },
     { "label": "England ⚽", "ids": ["team:football:england-football"], "menOnly": true },
