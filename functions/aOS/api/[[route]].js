@@ -12,7 +12,7 @@
 //   POST signout-others   (family)             -> every other session of yours ends; a new token for this one
 //                         { erase: true }      -> and each of those apps erases aOS's data from its phone the
 //                                                 next time it opens online (GET state says erase: true)
-//   POST layer            (family) { app, data } -> what that app shows in your Calendar (Notes, Travel, Fitness, Mail, Meals, Orders, School, News;
+//   POST layer            (family) { app, data } -> what that app shows in your Calendar (Notes, Travel, Fitness, Mail, Meals, Orders, School, Sports;
 //                                                  'travelv' and 'notesv' are the Vintage designs of Travel and Notes: GET layer
 //                                                  shows each as part of its app)
 //   GET  layer            (family)             -> your own layers, for Calendar

@@ -62,12 +62,13 @@
   };
 
   // Sport was a topic in News until aOS 2.4: what that kept on this phone (the teams you follow, the one-tap team, the
-  // leagues you picked, the last table) comes over once, unless Sports already has its own. Nothing of News' is deleted.
-  if (!store.get('sports.moved')) {
+  // leagues you picked, the last table) comes over, each thing once: only while Sports has nothing of its own under
+  // that name (so also when News' data reaches aOS after Sports was first opened: home/welcome.js, handoff). Nothing
+  // of News' is deleted.
+  {
     const MOVE = { 'news.sport.picks': 'sports.picks', 'news.sport.quick': 'sports.quick', 'news.sport.catalog': 'sports.catalog', 'news.scores.league': 'sports.scores.league',
       'news.scores.next': 'sports.scores.next', 'news.table.league': 'sports.table.league', 'news.table.cache': 'sports.table.cache', 'news.table.full': 'sports.table.full', 'news.leagues': 'sports.leagues' };
     try { for (const [from, to] of Object.entries(MOVE)) { const v = localStorage.getItem(from); if (v != null && localStorage.getItem(to) == null) localStorage.setItem(to, v); } } catch {}
-    store.set('sports.moved', 1);
   }
   let data = store.get('sports.data');
   let view = VIEWS.some(v => v.id === store.get('sports.view')) ? store.get('sports.view') : 'overview';

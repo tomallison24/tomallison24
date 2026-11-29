@@ -404,6 +404,14 @@ if (failed === results.length) {
   // and the previous deploy stays live.
   let last = null;
   try { last = JSON.parse(await readFile(CACHE_COPY, 'utf8')); } catch {}
+  if (!last?.stories?.length && !OWN) {
+    // Another app's headlines (Sports), with nothing earlier to fall back on: publish none rather than stop the
+    // whole site's release over it; the app says its news can't be reached, and the next run tries again.
+    await mkdir(dirname(OUT), { recursive: true });
+    await writeFile(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), topics: config.topics, feeds: results.map(({ source, topic, ok }) => ({ source, topic, ok })), stories: [] }));
+    console.log(`::warning::Every feed in ${basename(ROOT)}/feeds.json failed and there are no earlier headlines: publishing none.`);
+    process.exit(0);
+  }
   if (!last?.stories?.length) {
     console.error('Every feed failed and there are no earlier headlines; not writing news.json.');
     process.exit(1);

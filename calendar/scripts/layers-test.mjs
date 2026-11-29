@@ -1,9 +1,9 @@
-// Calendar's Notes, Travel, Fitness, Mail, Meals, Orders and News layers through the family account,
+// Calendar's Notes, Travel, Fitness, Mail, Meals, Orders and Sports layers through the family account,
 // as on an iPhone, where every Home Screen app keeps its own storage: each app runs
 // in its own browser context (its own storage), signed in, and sends its copy
 // (AllisonOS.layer in home/welcome.js) to the real functions/aOS/api code on an
 // in-memory KV; then Calendar, with none of their data in its own storage, shows
-// them all (Mail's, Meals', Orders' and News' copies are written straight to the account, in the
+// them all (Mail's, Meals', Orders' and Sports' copies are written straight to the account, in the
 // shape the brief in aOS/UPGRADES.md gives). Also: only changes are sent, Notes' samples never are, and signed out,
 // Calendar says to sign in, and each layer's switch in Settings hides it. Calendar is checked at its old Calendar Vintage address too (served from
 // calendar/, as the deploy does), which reads the same layers.
@@ -103,7 +103,7 @@ await test('Notes, Travel and Fitness, each in its own storage and signed in, se
 });
 
 await putJSON(db, 'layer:mail:O1', { at: Date.now(), data: { items: [{ id: 'th1', date: TOMORROW, subject: 'Book the vet', from: 'Sam' }] } });
-// Meals, Orders and News keep their copies in the contract shapes (aOS/UPGRADES.md): a day's meals, open orders' days, two weeks of fixtures.
+// Meals, Orders and Sports keep their copies in the contract shapes (aOS/UPGRADES.md): a day's meals, open orders' days, two weeks of fixtures.
 const KICKOFF = (() => { const d = day(1); d.setHours(19, 30, 0, 0); return d; })();
 await putJSON(db, 'layer:meals:O1', { at: Date.now(), data: { items: [{ id: 'm1', date: TODAY, slot: 'dinner', title: 'Lasagna' }, { id: 'm2', date: TOMORROW, slot: 'breakfast', title: 'Pancakes' }, { id: 'm3', date: TOMORROW, slot: 'brunch', title: 'Not a slot' }] } });
 await putJSON(db, 'layer:orders:O1', { at: Date.now(), data: { items: [{ id: 'o1', date: TODAY, kind: 'arrives', store: 'Target', what: 'Kettle' }, { id: 'o2', date: TOMORROW, kind: 'return_by', store: 'Amazon', what: 'Shoes' }, { id: 'o3', date: TOMORROW, kind: 'pickup_by', store: 'Best Buy' }] } });
@@ -136,7 +136,7 @@ for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + di
   await page.evaluate(() => { const c = window.__calendar; c.openEvent(c.st.occ.find(x => x.kind === 'sports')); });
   await page.waitForSelector('#evSheet:not([hidden])');
   const sheet = await page.textContent('#evBody');
-  assert.ok(sheet.includes('Open in News') && sheet.includes('7:30') && sheet.includes('Premier League'), sheet);
+  assert.ok(sheet.includes('Open in Sports') && sheet.includes('7:30') && sheet.includes('Premier League'), sheet);
   assert.equal(await page.getAttribute('#evBody a.rowbtn', 'href'), '../sports/?league=eng.1&game=g1');
   await page.evaluate(() => { const c = window.__calendar; c.openEvent(c.st.occ.find(x => x.title === 'Dinner: Lasagna')); });
   await page.waitForTimeout(200);
@@ -148,7 +148,7 @@ for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + di
   await ctx.close();
 });
 
-await test('the Meals, Orders and News switches in Settings hide each layer, and show it again', async () => {
+await test('the Meals, Orders and Sports switches in Settings hide each layer, and show it again', async () => {
   const { page, ctx } = await app('calendar');
   await page.waitForFunction(() => window.__calendar && window.__calendar.st.layersState === 'ok', null, { timeout: 8000 });
   await page.click('#setBtn'); await page.waitForSelector('#setSheet:not([hidden])');
@@ -161,7 +161,7 @@ await test('the Meals, Orders and News switches in Settings hide each layer, and
     assert.ok(await page.evaluate(t => window.__calendar.st.occ.some(x => x.title === t), title), title + ' back');
   }
   const rows = await page.textContent('#stBody');
-  for (const s of ['Breakfasts, lunches and dinners from the family’s plan in Meals', 'Deliveries, pickups and returns from Orders', 'Fixtures of the teams you follow in News']) assert.ok(rows.includes(s), s);
+  for (const s of ['Breakfasts, lunches and dinners from the family’s plan in Meals', 'Deliveries, pickups and returns from Orders', 'Fixtures of the teams you follow in Sports']) assert.ok(rows.includes(s), s);
   await ctx.close();
 });
 

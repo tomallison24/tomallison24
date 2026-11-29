@@ -415,8 +415,8 @@ await test('what News kept on this phone comes over once: the teams you follow, 
   const raw = { 'aos.seen': JSON.stringify({ sports: '999', news: '999' }), 'news.sport.picks': JSON.stringify(['team:football:arsenal']), 'news.scores.league': '"all"', 'news.scores.next': '"rugby.267979"', 'news.table.full': 'true' };
   const o = await newPage('light', {}, { raw });
   assert.equal((await o.page.locator('.teamchips [data-quick-clear]').innerText()).replace(/\s+/g, ' ').trim(), 'My filters 1', 'the team followed in News');
-  const got = await o.page.evaluate(() => Object.fromEntries(['sports.picks', 'sports.scores.league', 'sports.scores.next', 'sports.table.full', 'sports.moved', 'news.sport.picks'].map(k => [k, localStorage.getItem(k)])));
-  assert.deepEqual(got, { 'sports.picks': '["team:football:arsenal"]', 'sports.scores.league': '"all"', 'sports.scores.next': '"rugby.267979"', 'sports.table.full': 'true', 'sports.moved': '1', 'news.sport.picks': '["team:football:arsenal"]' });
+  const got = await o.page.evaluate(() => Object.fromEntries(['sports.picks', 'sports.scores.league', 'sports.scores.next', 'sports.table.full', 'news.sport.picks'].map(k => [k, localStorage.getItem(k)])));
+  assert.deepEqual(got, { 'sports.picks': '["team:football:arsenal"]', 'sports.scores.league': '"all"', 'sports.scores.next': '"rugby.267979"', 'sports.table.full': 'true', 'news.sport.picks': '["team:football:arsenal"]' });
   // once only: a later change in News' old keys is not copied again
   await o.page.evaluate(() => localStorage.setItem('news.scores.league', '"eng.1"'));
   await o.page.reload(); await o.page.waitForSelector('.sect');

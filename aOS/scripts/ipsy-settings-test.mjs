@@ -21,7 +21,7 @@ await new Promise(r => server.listen(0, r)); const BASE = 'http://localhost:' + 
 const b = await chromium.launch();
 let failed = 0;
 const report = (name, problems) => { if (problems.length) { failed++; console.log('not ok - ' + name + '\n  ' + problems.join('\n  ')); } else console.log('ok - ' + name); };
-const APPS = ['calendar', 'clock', 'drinks', 'fitness', 'house', 'mail', 'meals', 'news', 'notes', 'orders', 'places', 'podcasts', 'travel', 'weather'];
+const APPS = ['calendar', 'clock', 'drinks', 'fitness', 'house', 'mail', 'meals', 'news', 'sports', 'notes', 'orders', 'places', 'podcasts', 'travel', 'weather'];
 
 // A phone, signed in, with Claude stood in for: each question gets the tool call in `claude.next`, and the tool's
 // result is kept in `claude.results`.
