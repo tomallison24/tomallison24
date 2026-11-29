@@ -2,7 +2,7 @@
 //   - English: no Language in Appearance, no Russian left anywhere; a phone that had Russian picked
 //     (aos.lang = 'ru', from before) opens in English;
 //   - your helper's name where the words say Ipsy ("Or just tell Mia…"), a new name at once, with none what
-//     it is ("the fox"; Mia is Mia), in Tron Ares, in Pearl Lumen, in Material Bloom; the release log and translate="no" as they were.
+//     it is ("the fox"; Mia is Mia), in Tron Ares, in Pearl Lumen, in Material aOS (its monogram); the release log and translate="no" as they were.
 //
 //   node aOS/scripts/names-test.mjs [repo root]
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import http from 'http'; import fs from 'fs'; import path from 'path';
@@ -87,8 +87,8 @@ const CYR = /[Ѐ-ӿ]/;
   if (!r.text.includes('Or just tell Lumen…')) pr.push('in Pearl, the helper is not Lumen');
   await p.evaluate(() => document.documentElement.setAttribute('data-look', 'material')); await p.waitForTimeout(100);
   r = await look();
-  if (!r.text.includes('Or just tell Bloom…')) pr.push('in Material, the helper is not Bloom');
-  report('your helper\'s name where the words say Ipsy, a new name at once, Ares in Tron, Lumen in Pearl, Bloom in Material, the release log and translate="no" as they were', pr); await ctx.close();
+  if (!r.text.includes('Or just tell aOS…')) pr.push('in Material, the helper is not aOS, the monogram');
+  report('your helper\'s name where the words say Ipsy, a new name at once, Ares in Tron, Lumen in Pearl, aOS in Material, the release log and translate="no" as they were', pr); await ctx.close();
 }
 
 await b.close(); server.close();

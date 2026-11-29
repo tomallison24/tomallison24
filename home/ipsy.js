@@ -192,16 +192,9 @@
       + '<path d="M70 122Q100 138 130 122"/><path d="M100 132V166"/><path d="M62 160Q64 134 76 116"/><path d="M138 160Q136 134 124 116"/><circle cx="100" cy="150" r="6"/></g>',
     front: '<g class="h-rvis"><path class="h-rvisor" d="M71 70Q100 58 129 70V90Q100 98 71 90Z"/><rect class="h-rsweep" x="93" y="64" width="14" height="30" rx="7"/>'
       + '<path d="M80 73Q90 68 102 67" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path class="h-rline" d="M80 84Q100 90 120 84"/></g>' };
-  // Material's helper (Bloom): in the Material look, everyone's helper is one of Material 3 Expressive's shapes, the
-  // four-leaf clover, each leaf in one of the four AllisonOS colours (sea glass, mist, shell, sand: aOS's own mark and
-  // Sea glass's aurora), with a face at its heart, whichever helper they picked. Not in the picker. Its jobs are the
-  // others' (a book to read, glasses to search, a pencil to write), and the leaves turn slowly while it thinks.
-  HELPERS.bloom = { label: 'Bloom', kind: 'Bloom, a four-leaf clover in the four AllisonOS colors (sea glass, mist, shell and sand), one of Material\'s shapes, with a face at its heart', sh: 50, cheeks: false, feet: false,
-    vars: '--limb:#3C4A5E;--limbw:9;--paw:#F6F9FC;--pawedge:#3C4A5E;--foot:#3C4A5E;--eye:#1F2937',
-    back: '',
-    body: '<g class="h-leaves" style="transform-origin:100px 113px"><circle cx="76" cy="89" r="34" fill="#6FA597"/><circle cx="124" cy="89" r="34" fill="#8193BC"/><circle cx="124" cy="137" r="34" fill="#BE918F"/><circle cx="76" cy="137" r="34" fill="#BC9C68"/></g>'
-      + '<circle class="h-heart" cx="100" cy="110" r="33" fill="#F6F9FC"/>',
-    front: '' };
+  // Material's helper: the aOS monogram (monoSvg, below), a, O and S drawn as one mark, whichever helper they picked.
+  // Not in the picker; no face, limbs or clothes.
+  HELPERS.mono = { label: 'aOS', kind: 'the aOS monogram: the letters a, O and S drawn as one mark (a ring with a stem, an S-curve dividing the inside)' };
   // Pearl's helper (Lumen): in Pearl, everyone's helper is a beam of light that takes the shapes of the sky's strangest
   // things (lumSvg, below), whichever helper they picked. Not in the picker; no clothes, whatever the weather.
   HELPERS.beam = { label: 'Lumen', kind: 'Lumen, a mysterious beam of light that changes shape like the things astrophysicists study: a pulsar, a black hole, a galaxy, a nebula, a quasar' };
@@ -220,7 +213,6 @@
     owl: { top: 56, coat: '#C98A2B', scarf: ['#D8572A', '#FFF7EC'] },
     hedgehog: { top: 62, coat: '#4E7A4A', scarf: ['#D8572A', '#FFF7EC'], shape: '<circle cx="100" cy="118" r="48"/>' },
     rider: { only: ['umbrella'] },
-    bloom: { only: ['umbrella'] },
   };
   const UMBRELLA = ['#E3A72F', '#FFF7EC'];
   const wxGet = k => { try { return JSON.parse(ls.get(k, 'null')); } catch { return null; } };
@@ -689,9 +681,37 @@
     return !calm || moving;
   }
 
+  // ---------------------------------------------------------------------------
+  // Material's helper: the aOS monogram. Three letters sharing their strokes: a ring is the O; the ring with the stem
+  // down its right side is a lowercase a; and the channel that divides the inside into two halves is the S. No face
+  // and no limbs: its jobs are the mark's own parts moving. The halves turn round the S while it thinks, a light runs
+  // round the ring while it searches, the halves rock like turning pages while it reads, the stem dips while it writes,
+  // the S channel opens and closes while it talks, and it pops once when it is done. Ring and stem in ink (light on
+  // dark), the halves in two of the AllisonOS colours, sea glass and sand, with a little grain. Still, with Reduce Motion.
+  const MONO = { cx: 100, cy: 100, r: 62, w: 20, gap: 5 };
+  function monoSvg() {
+    const { cx, cy, r, w, gap } = MONO, inr = r - w / 2 - gap, h = inr / 2, id = 'hm' + (monoN++);
+    const s = 'M' + cx + ' ' + (cy - inr - 2) + 'A' + f1(h + 1) + ' ' + f1(h + 1) + ' 0 0 0 ' + cx + ' ' + cy + 'A' + f1(h + 1) + ' ' + f1(h + 1) + ' 0 0 1 ' + cx + ' ' + (cy + inr + 2);
+    const half = side => 'M' + cx + ' ' + (cy - inr) + 'A' + h + ' ' + h + ' 0 0 0 ' + cx + ' ' + cy + 'A' + h + ' ' + h + ' 0 0 1 ' + cx + ' ' + (cy + inr) + 'A' + inr + ' ' + inr + ' 0 0 ' + side + ' ' + cx + ' ' + (cy - inr) + 'Z';
+    const o = 'transform-origin:' + cx + 'px ' + cy + 'px';
+    return '<svg class="ipsy-char" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-who="mono">'
+      + '<defs><mask id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + inr + '" fill="#fff" stroke="none"/><path class="h-mcut" d="' + s + '" fill="none" stroke="#000" stroke-width="7" stroke-linecap="butt"/></mask>'
+      + '<filter id="' + id + 'g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.2"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>'
+      + '<ellipse class="h-shadow" cx="100" cy="184" rx="40" ry="5"/>'
+      + '<g class="h-pose"><g class="h-hop"><g class="h-bob"><g class="h-lean"><g class="h-mono">'
+      + '<g class="h-mturn" style="' + o + '"><g transform="rotate(24 ' + cx + ' ' + cy + ')" mask="url(#' + id + ')"><path class="h-mhalf h-mhalfA" d="' + half(1) + '"/><path class="h-mhalf h-mhalfB" d="' + half(0) + '"/>'
+      + '<circle class="h-mgrain" cx="' + cx + '" cy="' + cy + '" r="' + inr + '" filter="url(#' + id + 'g)"/></g></g>'
+      + '<path class="h-mstem" style="transform-origin:' + (cx + r) + 'px ' + cy + 'px" d="M' + (cx + r) + ' ' + f1(cy - r - w / 2) + 'V' + f1(cy + r + w / 2) + '"/>'
+      + '<circle class="h-mring" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>'
+      + '<circle class="h-mscan" style="' + o + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '" pathLength="100"/>'
+      + '</g></g></g></g></g></svg>';
+  }
+  let monoN = 0;
+
   function charSvg(who, wear) {
     if (who === 'nova') return novaSvg();
     if (who === 'beam') return lumSvg();
+    if (who === 'mono') return monoSvg();
     const c = HELPERS[who] || HELPERS.mia, o = outfit(who, wear), lx = c.sh, sy = 120, rx = 200 - lx, hb = lx + 17.5;
     // where the hands end up for each job (the arm's rest, turned: see the CSS)
     const mg = [f1(rx + 24.4), f1(sy + 13.5)], pn = [f1(rx - 22.5), f1(sy + 16.4)], pt = [f1(rx + 21), f1(sy - 18.3)];
@@ -737,12 +757,12 @@
   const helper = () => {
     try {
       const h = JSON.parse(ls.get(HELPER_KEY, 'null')), who = h && (own(RETIRED, h.who) ? RETIRED[h.who] : h.who);
-      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' && who !== 'bloom' ? { who, name: String(h.name || '').slice(0, 16) } : null;
+      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' && who !== 'mono' ? { who, name: String(h.name || '').slice(0, 16) } : null;
     } catch { return null; }
   };
   // in Tron your helper is Ares (Tron: Ares's rider, as in Tesla's Tron mode), in Pearl Lumen (a beam of light), in
-  // Material Bloom (a four-leaf clover in the AllisonOS colours), whatever its name in the other looks
-  const LOOK_HELPER = { grid: 'rider', layers: 'beam', material: 'bloom' };
+  // Material the aOS monogram, whatever its name in the other looks
+  const LOOK_HELPER = { grid: 'rider', layers: 'beam', material: 'mono' };
   const lookHelper = () => LOOK_HELPER[LOOK()] || '';
   const helperName = () => { if (lookHelper()) return HELPERS[lookHelper()].label; const h = helper(); return (h && h.name.trim()) || 'Ipsy'; };
   // the chat's title: its name, or with none, what it is (Mia is Mia, Nova is Nova)
@@ -917,13 +937,30 @@
 .h-vlight{fill:none;stroke:var(--tr-line,#FF2A2A);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:14 30;animation:ipsyScan 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px var(--tr-line,#FF2A2A))}
 @keyframes ipsyScan{from{stroke-dashoffset:0}to{stroke-dashoffset:-30}}
 .ipsy-grid .h-cheek{fill:var(--tr-line,#FF2A2A);opacity:.6}
-/* Material's Bloom: its leaves breathe, and turn while it thinks; a soft shadow under the heart */
-[data-who="bloom"] .h-heart{stroke:none!important;filter:drop-shadow(0 1px 2px rgba(31,41,55,.18))} [data-who="bloom"] .h-leaves circle{stroke:none!important}
-[data-who="bloom"] .h-leaves{animation:ipsyBloom 6s ease-in-out infinite alternate}
-[data-mood="think"] [data-who="bloom"] .h-leaves,[data-mood="scan"] [data-who="bloom"] .h-leaves{animation:ipsyBloomTurn 2.4s cubic-bezier(.3,0,.2,1) infinite}
-@keyframes ipsyBloom{from{transform:rotate(-4deg) scale(.985)}to{transform:rotate(4deg) scale(1.015)}}
-@keyframes ipsyBloomTurn{to{transform:rotate(90deg)}}
-@media (prefers-reduced-motion:reduce){[data-who="bloom"] .h-leaves{animation:none!important}}
+/* Material's helper, the aOS monogram: ring and stem in ink, the halves in sea glass and sand; its jobs are its parts moving */
+[data-who="mono"]{--mo-ink:#1E2A3A;--mo-a:#5FA391;--mo-b:#C9A460;--mo-lit:#0B57D0}
+@media (prefers-color-scheme:dark){[data-who="mono"]{--mo-ink:#E3E8F0;--mo-a:#7FC2B0;--mo-b:#DDBB7A;--mo-lit:#A8C7FA}}
+:root[data-theme="dark"] [data-who="mono"]{--mo-ink:#E3E8F0;--mo-a:#7FC2B0;--mo-b:#DDBB7A;--mo-lit:#A8C7FA} :root[data-theme="light"] [data-who="mono"]{--mo-ink:#1E2A3A;--mo-a:#5FA391;--mo-b:#C9A460;--mo-lit:#0B57D0}
+[data-who="mono"] .h-mring,[data-who="mono"] .h-mstem,[data-who="mono"] .h-mscan{fill:none!important;stroke:var(--mo-ink)!important;stroke-width:20!important;stroke-linecap:butt}
+[data-who="mono"] .h-mhalf{stroke:none!important} [data-who="mono"] .h-mhalfA{fill:var(--mo-a)!important} [data-who="mono"] .h-mhalfB{fill:var(--mo-b)!important}
+[data-who="mono"] .h-mgrain{fill:#000!important;stroke:none!important;opacity:.16}
+[data-who="mono"] .h-mscan{stroke:var(--mo-lit)!important;stroke-dasharray:14 86;opacity:0}
+[data-who="mono"] .h-shadow{opacity:.1}
+[data-who="mono"] .h-mturn{animation:ipsyMonoIdle 9s ease-in-out infinite alternate}
+[data-mood="think"] [data-who="mono"] .h-mturn{animation:ipsyMonoTurn 2.6s cubic-bezier(.45,0,.2,1) infinite}
+[data-mood="read"] [data-who="mono"] .h-mturn{animation:ipsyMonoRead 1.8s ease-in-out infinite alternate}
+[data-mood="scan"] [data-who="mono"] .h-mscan{opacity:1;animation:ipsyMonoScan 1.3s linear infinite}
+[data-mood="write"] [data-who="mono"] .h-mstem{animation:ipsyMonoWrite .7s ease-in-out infinite alternate}
+[data-mood="talk"] [data-who="mono"] .h-mcut{animation:ipsyMonoTalk .34s ease-in-out infinite alternate}
+[data-mood="done"] [data-who="mono"] .h-mono{animation:ipsyMonoDone .5s cubic-bezier(.3,1.6,.5,1) 1;transform-origin:100px 100px}
+@keyframes ipsyMonoIdle{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes ipsyMonoTurn{to{transform:rotate(180deg)}}
+@keyframes ipsyMonoRead{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes ipsyMonoScan{to{transform:rotate(360deg)}}
+@keyframes ipsyMonoWrite{from{transform:translateY(0)}to{transform:translateY(9px)}}
+@keyframes ipsyMonoTalk{from{stroke-width:5}to{stroke-width:12}}
+@keyframes ipsyMonoDone{0%{transform:scale(.9)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){[data-who="mono"] *{animation:none!important}}
 /* Tron's rider: a visor for a face (no eyes, brows, mouth or glasses); its props lit red */
 [data-who="rider"] :is(.h-eyes,.h-brow,.h-smile,.h-mouth,.h-cheek,.h-specs,.h-visor,.h-mag){display:none}
 .ipsy-grid [data-who="rider"],[data-who="rider"]{filter:drop-shadow(0 0 2px rgba(255,42,42,.55))}
