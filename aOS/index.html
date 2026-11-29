@@ -426,7 +426,7 @@
   /* what you typed: the app it most likely is first (Return opens it), the other apps, what's in them, Ipsy */
   .hres h3 { margin: 22px 4px 8px; font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .htop { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); cursor: pointer; transition: transform .2s; }
-  .htop .ic img { width: 64px; height: 64px; border-radius: 17px; }
+  .htop .ic img { width: var(--app-ic); height: var(--app-ic); border-radius: var(--app-ic-r); }
   .htop > span:nth-child(2) { flex: 1; min-width: 0; }
   .htop b { display: block; font-size: 18px; font-weight: 650; }
   .htop i { display: block; font-style: normal; font-size: 13px; color: var(--muted); }
@@ -503,8 +503,9 @@
   .fav b, .happ b { display: block; max-width: 100%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ic { position: relative; display: block; flex: none; transition: transform .15s; }
   .ic img { display: block; }
-  .fav .ic img { width: 62px; height: 62px; border-radius: 17px; }
-  .happ .ic img { width: 54px; height: 54px; border-radius: 15px; }
+  /* every app's icon on Home is the size an app's icon is on the iPhone's own Home Screen: 60 pt, its corners rounded as iOS rounds them (about 22%) */
+  :root { --app-ic: 60px; --app-ic-r: 13.5px; }
+  .fav .ic img, .happ .ic img { width: var(--app-ic); height: var(--app-ic); border-radius: var(--app-ic-r); }
   .ic .unread { position: absolute; top: -6px; right: -6px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: #E5484D; color: #fff;
     font: 700 12.5px/21px -apple-system, system-ui, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
   /* the star (Edit) holds still on the icon's corner while the icon jiggles */
@@ -520,7 +521,6 @@
   .hall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 4px; padding: 16px 6px 14px; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
   .hall .happ { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
   .hall .happ img { -webkit-user-drag: none; }
-  .hall .happ .ic img { width: 58px; height: 58px; border-radius: 16px; }
   /* held: the icon lifts and follows your finger; the others make room as it passes (and shiver a little, as on an iPhone) */
   .hall .happ.lift { z-index: 5; transition: none; pointer-events: none; }
   .hall .happ.lift .ic { transform: scale(1.14); filter: drop-shadow(0 10px 16px rgba(0,0,0,.28)); transition: transform .18s cubic-bezier(.3,1.5,.5,1), filter .18s; }
@@ -575,12 +575,12 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sp-every: #A3B6E0; --orb-mix: 90%; --orb-edge: rgba(255,255,255,.08); --orb-on: #10141A; --ink-mail: #739DEF; --pale-mail: #1D2B47; --ink-calendar: #D58774; --pale-calendar: #41221A; --ink-weather: #8FE2FF; --pale-weather: #05313D; --ink-house: #FFD896; --pale-house: #3A2805; --ink-meals: #FEB580; --pale-meals: #40230D; --ink-notes: #EEDF99; --pale-notes: #312B0F; --ink-orders: #C99159; --pale-orders: #3C260E; --ink-news: #87A2BD; --pale-news: #222D37; --ink-sports: #7FC0DE; --pale-sports: #1B2C36; --ink-clock: #8D9AD7; --pale-clock: #242A42; --ink-podcasts: #9EB5F8; --pale-podcasts: #222A44; --ink-travel: #42B2AE; --pale-travel: #003332; --ink-places: #94D586; --pale-places: #1C3217; --ink-fitness: #ED86A7; --pale-fitness: #411F2A; --ink-drinks: #FDC2CE; --pale-drinks: #3A2429; --ink-money: #D2839C; --pale-money: #40202A; --ink-sparkle: #B693EC; --pale-sparkle: #302442; --ink-school: #F2917F; --pale-school: #42201A; --ink-improve: #E7A2DA; --pale-improve: #3E2139; --ink-junction: #A99BF2; --pale-junction: #26214A; } }
   :root[data-theme="dark"] { --sp-every: #A3B6E0; --orb-mix: 90%; --orb-edge: rgba(255,255,255,.08); --orb-on: #10141A; --ink-mail: #739DEF; --pale-mail: #1D2B47; --ink-calendar: #D58774; --pale-calendar: #41221A; --ink-weather: #8FE2FF; --pale-weather: #05313D; --ink-house: #FFD896; --pale-house: #3A2805; --ink-meals: #FEB580; --pale-meals: #40230D; --ink-notes: #EEDF99; --pale-notes: #312B0F; --ink-orders: #C99159; --pale-orders: #3C260E; --ink-news: #87A2BD; --pale-news: #222D37; --ink-sports: #7FC0DE; --pale-sports: #1B2C36; --ink-clock: #8D9AD7; --pale-clock: #242A42; --ink-podcasts: #9EB5F8; --pale-podcasts: #222A44; --ink-travel: #42B2AE; --pale-travel: #003332; --ink-places: #94D586; --pale-places: #1C3217; --ink-fitness: #ED86A7; --pale-fitness: #411F2A; --ink-drinks: #FDC2CE; --pale-drinks: #3A2429; --ink-money: #D2839C; --pale-money: #40202A; --ink-sparkle: #B693EC; --pale-sparkle: #302442; --ink-school: #F2917F; --pale-school: #42201A; --ink-improve: #E7A2DA; --pale-improve: #3E2139; --ink-junction: #A99BF2; --pale-junction: #26214A; }
   .gapp { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 500; line-height: 1.15; text-align: center; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .gapp .orb { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: var(--tint); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--pale) var(--orb-mix), #FFFFFF), var(--pale) 70%);
+  .gapp .orb { display: grid; place-items: center; width: var(--app-ic); height: var(--app-ic); border-radius: 50%; color: var(--tint); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--pale) var(--orb-mix), #FFFFFF), var(--pale) 70%);
     box-shadow: inset 0 0 0 1px var(--orb-edge), var(--ly-lift, 0 1px 2px rgba(16,24,40,.08), 0 10px 22px -12px rgba(16,24,40,.4)), inset 0 -3px 0 color-mix(in srgb, var(--tint) 24%, transparent); transition: transform .1s, box-shadow .1s; }
   .gapp .orb svg { width: 26px; height: 26px; }
   /* the pebble (aOS/glyphs.js): drawn by its svg, not the round button's background; the drawing 60% of it, and in Edit the
      one picked has a ring round its own edge */
-  .gapp .orb.pebble { position: relative; width: min(72.5px, 100% - 6px); height: auto; aspect-ratio: 1; border-radius: 0; background: none; box-shadow: none; }   /* a quarter bigger than the 58px orb (the owner's ask) */
+  .gapp .orb.pebble { position: relative; width: min(var(--app-ic), 100% - 6px); height: auto; aspect-ratio: 1; border-radius: 0; background: none; box-shadow: none; }   /* the size of an iPhone app's icon, as every app's is here (it was a quarter bigger) */
   .gapp .orb.pebble .peb { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 10px rgba(70,56,32,.14)); }
   .gapp .orb.pebble .edge { fill: #FBF8F2; stroke: rgba(30,33,38,.38); stroke-width: 6; }
   .gapp .orb.pebble .gl { position: relative; width: 60%; height: 60%; overflow: visible; fill: none; stroke: #1E2126; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -627,9 +627,7 @@
   .harc .ring { position: absolute; border-radius: 50%; pointer-events: none; }
   .harc .r1 { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--edge); }
   .harc .r2 { background: var(--dot); }
-  .harc .fav { position: absolute; width: 78px; margin: -33px 0 0 -39px; pointer-events: auto; }
-  .harc .fav .ic img { width: 58px; height: 58px; border-radius: 16px; }
-  .harc .fav.in .ic img { width: 56px; height: 56px; border-radius: 15px; }
+  .harc .fav { position: absolute; width: 78px; margin: -34px 0 0 -39px; pointer-events: auto; }
   .harc .fav.in .pin { display: none; }
   /* on the inner ring, a badge sits on the corner away from the next icon up */
   .harc .fav.in .unread { right: auto; left: -8px; }
