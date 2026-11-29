@@ -90,7 +90,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
 { // 1. Vintage, the default: the Retro look, light and dark
   for (const scheme of ['light', 'dark']) {
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
-    const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)';
+    const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
     { // signed out: the Connect Gmail card
       const { ctx, page, errs, q } = await phone(scheme);
       ok(scheme + ': Vintage by default (data-look, the Vintage styles on, the sky at day)', await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media === 'all' && document.documentElement.dataset.sky === 'day'));

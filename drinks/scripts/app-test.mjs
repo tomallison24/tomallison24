@@ -795,7 +795,7 @@ await test('someone else signing in on this phone: the last person’s log goes 
 
 // ---- the two designs (../home/design.js) ----
 section = 1;
-const ORANGE = scheme => scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)';
+const ORANGE = scheme => scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
 await test('Vintage, the default: drawn in the Retro look, light and dark: Futura, flat cream or walnut, mustard, teal, orange, atomic shapes', async () => {
   for (const scheme of ['light', 'dark']) {
     const R = await newPage(scheme, { 'allison-drinks-v1': seedLog() });

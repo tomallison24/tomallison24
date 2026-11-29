@@ -90,7 +90,7 @@ async function retroLook(page, scheme) {
   assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting glass colour fields');
   assert.equal((await q(page, '.modes .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb');
   assert.equal((await q(page, '.modes .seg[aria-selected="true"]', ['color']))[0], 'rgb(43, 37, 34)', 'dark ink on the mustard thumb');
-  assert.equal((await q(page, '#sheet-show', ['backgroundColor']))[0], light ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'the sheet button is solid orange');
+  assert.equal((await q(page, '#sheet-show', ['backgroundColor']))[0], light ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'the sheet button is solid orange');
   assert.equal((await q(page, '.vbar', ['backgroundColor'], '::before'))[0], cream, 'the topic picker is flat cream');
   assert.equal((await q(page, '.vbar .vb-ic', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard disc round the topic icon');
   assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '44px');

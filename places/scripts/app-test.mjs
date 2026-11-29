@@ -363,7 +363,7 @@ const q = (pg, sel, props, pseudo) => pg.$eval(sel, (e, [props, pseudo]) => { co
 const soonStr2 = soonStr;
 for (const scheme of ['light', 'dark']) {
   const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
-  const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orangeBtn = scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)';
+  const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orangeBtn = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
   const MUSTARD = 'rgb(227, 167, 47)', ORANGE = 'rgb(216, 87, 42)';
   const rc = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, geolocation: { latitude: 39.7392, longitude: -104.9903 }, permissions: ['geolocation'], timezoneId: 'America/Denver', locale: 'en-US' });
   await rc.route(/^https?:\/\/(?!localhost)/, stub);
