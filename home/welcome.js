@@ -887,6 +887,11 @@
           "i": "sparkle",
           "t": "The sport headlines",
           "d": "Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways."
+        },
+        {
+          "i": "star",
+          "t": "Pick a design",
+          "d": "Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -2349,13 +2354,15 @@ html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; lette
     { sel: '#viewBtn', t: 'News by topic', d: 'Browse the latest headlines from free sources across World, UK, US, Business, Tech, AI, Science and more. Tap the pill to pick a topic.', g: 'tap' },
     { sel: ['#feed > .lead', '#feed .list > .row'], t: 'Tap to read', d: 'Stories are newest first and each shows only once. Tap one to read the full article on the publisher’s site.', g: 'tap' },
     { sel: ['#feed .sum-btn', '#feed'], t: 'Summarize a story', d: 'Tap the sparkle on a story for a two-sentence summary and the key takeaways, then ask questions about the article. Summaries are for signed-in family.', g: 'tap' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
     { sel: '#refresh', t: 'Always fresh', d: 'News checks for new stories on its own. Tap here to check now.', g: 'tap' },
   ] };
   SPOTS.sports = { stops: [
     { sel: ['#filterbar .teamchips', '#filterbar'], t: 'Your teams first', d: 'Liverpool, England and the rest are chips across the top. Tap one and everything is about that team; tap the sliders to follow your own sports and teams.', g: 'tap' },
     { sel: ['#sp-scores', '#feed'], t: 'Scores and tables', d: 'The Overview has live results, where to watch on US TV, and a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
-    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Pick Fixtures here for every game coming up in the next two weeks, a day at a time, or News for every sport headline.', g: 'tap' },
-    { sel: '#refresh', t: 'Always fresh', d: 'Scores refresh every minute while a game is on. Tap here to check the headlines now.', g: 'tap' },
+    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Pick Fixtures in the pill at the bottom for every game coming up in the next two weeks, a day at a time.', g: 'tap' },
+    { sel: '#viewBtn', t: 'The sport headlines', d: 'Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways.', g: 'tap' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.weather = { ready: '#card', wait: 6000, stops: [
     { sel: '#hero .w3-place', t: 'Your places', d: 'It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them. Tap the name to add one.', g: 'tap' },

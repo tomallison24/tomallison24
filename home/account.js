@@ -46,8 +46,9 @@
     set(app, v) { try { if (v) localStorage.removeItem(key(app)); else localStorage.setItem(key(app), 'off'); } catch {} dispatchEvent(new CustomEvent('aos:claude', { detail: { app, on: !!v } })); return !!v; },
     apps: [['aos', 'aOS Home', 'Chats with Ipsy across your apps.'], ['calendar', 'Calendar', 'Chats with Ipsy.'], ['fitness', 'Fitness', 'Chats with Ipsy about your patterns.'],
       ['meals', 'Meals', 'Chats with Ipsy, and writing the week’s plan.'], ['money', 'Money', 'Chats with Ipsy, the daily check and ideas for your categories.'],
-      ['news', 'News', 'Chats with Ipsy, story summaries and questions about a story.'], ['sports', 'Sports', 'Chats with Ipsy, story summaries and questions about a story.'], ['notes', 'Notes', 'Chats with Ipsy.'],
+      ['news', 'News', 'Chats with Ipsy, story summaries and questions about a story.'], ['notes', 'Notes', 'Chats with Ipsy.'],
       ['orders', 'Orders', 'Chats with Ipsy, and fixing orders read wrong from their emails.'], ['podcasts', 'Podcasts', 'Tags for your shows.'],
+      ['sports', 'Sports', 'Chats with Ipsy, story summaries and questions about a story.'],
       ['travel', 'Travel', 'Chats with Ipsy, and filling in new bookings from their emails.']],
     routes: CLAUDE,
   };

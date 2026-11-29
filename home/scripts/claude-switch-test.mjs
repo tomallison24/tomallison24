@@ -79,7 +79,7 @@ const post = (p, url) => p.evaluate(async u => { const r = await fetch(u, { meth
   const went = hits.join(' ');
   if (/notes\/api\/ipsy|orders\/api\/(read|ipsy)/.test(went)) pr.push('an off route reached the server: ' + went);
   for (const u of ['/travel/api/extract', '/money/api/check', '/orders/api/other', '/notes/api/sync']) if (!hits.includes(u)) pr.push(u + ' did not go to the server');
-  if (await p.evaluate(() => [AllisonOS.claude.on('notes'), AllisonOS.claude.on('travel'), AllisonOS.claude.apps.length].join()) !== 'false,true,10') pr.push('AllisonOS.claude.on / apps');
+  if (await p.evaluate(() => [AllisonOS.claude.on('notes'), AllisonOS.claude.on('travel'), AllisonOS.claude.apps.length].join()) !== 'false,true,11') pr.push('AllisonOS.claude.on / apps');
   pr.push(...errs);
   report('turned off for an app, its Claude routes are answered on the phone and never reach the server; everything else goes', pr); await ctx.close();
 }
@@ -117,7 +117,7 @@ const post = (p, url) => p.evaluate(async u => { const r = await fetch(u, { meth
   const titles = await p.locator('#fHelper .st-switch[data-claude] .st-title').allTextContents();
   if (titles[0] !== 'Use Claude in aOS Home' || titles[7] !== 'Use Claude in Orders') pr.push('the rows aren\'t the apps\' own (Use Claude in …): ' + titles);
   if (await p.locator('[aria-controls="fHelper"] b').textContent() !== 'AI helper') pr.push('the heading is not AI helper');
-  if (rows.join() !== 'aos:true,calendar:true,fitness:true,meals:true,money:false,news:true,notes:true,orders:true,podcasts:true,travel:true') pr.push('the list: ' + rows);
+  if (rows.join() !== 'aos:true,calendar:true,fitness:true,meals:true,money:false,news:true,notes:true,orders:true,podcasts:true,sports:true,travel:true') pr.push('the list: ' + rows);
   if (!(await p.locator('#claudeSub').textContent()).startsWith('Not used by Money. Turned off, nothing')) pr.push('the line under Claude: ' + await p.locator('#claudeSub').textContent());
   await p.click('#fHelper [data-claude="orders"]');
   await p.waitForFunction(() => document.getElementById('claudeSub').textContent.startsWith('Not used by Money and Orders. '), null, { timeout: 2000 }).catch(async () => pr.push('after Orders: ' + await p.locator('#claudeSub').textContent()));
