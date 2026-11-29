@@ -94,7 +94,7 @@ export const LOOKS = {
     },
     dark: {    // the grid at night (Tron: Ares, as in the car): black, red light, white
       neutral: { L: [[0.2, 0.1], [0.245, 0.125], [0.29, 0.165], [0.36, 0.22], [0.6, 0.64], [0.94, 0.95], [1, 1]], h: 255, C: L => (L < 0.5 ? 0.006 : 0.003 + 0.01 * (1 - L)) },
-      orange: { h: 27, C: 2.4, dL: 0.02 }, mustard: { h: 29, C: 2.2, dL: 0 }, olive: { h: 255, C: 0.3, dL: 0.16 },
+      orange: { h: 27, C: 2.4, dL: 0 }, mustard: { h: 29, C: 2.2, dL: 0 }, olive: { h: 255, C: 0.3, dL: 0.16 },
       teal: { h: 25, C: 2.1, dL: 0.1 }, blue: { h: 255, C: 0.5, dL: 0.12 }, pink: { h: 20, C: 1.5, dL: 0.06 },
     },
     font: '"Exo 2","Avenir Next","Helvetica Neue",system-ui,sans-serif',
