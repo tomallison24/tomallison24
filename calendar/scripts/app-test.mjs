@@ -125,7 +125,7 @@ async function newPage(scheme, { design = null, seed = null } = {}) {
 async function retroLook(page, scheme) {
   const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
   const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
-  const orange = scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)';
+  const orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage');
   assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
   assert.match((await q('body', ['fontFamily']))[0], /Futura/);

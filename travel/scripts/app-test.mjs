@@ -277,7 +277,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(bg, cream); assert.equal(shadow, 'none'); assert.ok(backdrop === 'none' || backdrop === '', backdrop); assert.equal(radius, '20px');
     assert.equal((await q('.ambient i:nth-child(1)', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard sun');
     assert.equal((await q('.ambient i:nth-child(3)', ['backgroundColor']))[0], 'rgb(216, 87, 42)', 'a burnt-orange pill');
-    assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'the add button is solid orange');
+    assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'the add button is solid orange');
     assert.equal((await q('#whenChips .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb under the filter');
     assert.equal((await q('.tabs .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb under the sections');
     assert.equal((await q('.title', ['fontSize']))[0], '44px');
@@ -337,7 +337,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(flight[0], light ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', 'a flight is teal'); assert.equal(flight[1], '50%');
     assert.equal(hotel[0], light ? 'rgb(216, 87, 42)' : 'rgb(232, 104, 74)', 'a hotel is burnt orange');
     assert.equal(car[0], light ? 'rgb(126, 140, 52)' : 'rgb(163, 176, 74)', 'a rental car is olive');
-    assert.equal((await q('#tpDone', ['backgroundColor']))[0], light ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'Done is solid orange');
+    assert.equal((await q('#tpDone', ['backgroundColor']))[0], light ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'Done is solid orange');
   });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'trip-' + scheme + '.png') });
 

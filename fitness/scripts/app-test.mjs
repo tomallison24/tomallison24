@@ -115,7 +115,7 @@ async function retroLook(page, scheme, { thumb = false } = {}) {
   assert.equal((await q('.title', ['fontSize']))[0], '44px');
   assert.equal((await q('.ambient i:nth-child(1)', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard sun');
   assert.equal((await q('.ambient i:nth-child(3)', ['backgroundColor']))[0], 'rgb(216, 87, 42)', 'a burnt-orange pill');
-  assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'the + button is solid orange');
+  assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'the + button is solid orange');
   assert.equal((await q('#vbar > button', ['fontFamily']))[0].includes('Futura'), true);
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default', 'not translucent on the cream');
   assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#F1DFBB' : '#4A391E', 'the bar is the sky\'s ground (home/sky.js)');
@@ -735,7 +735,7 @@ await test('Standard: Sea glass, the Vintage block switched off, no sky; the ico
     assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', scheme + ': the Sea glass ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('.title', ['fontSize']))[0], '44px');
-    assert.notEqual((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'no orange +');
+    assert.notEqual((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'no orange +');
     assert.notEqual((await q('.seg > .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
     assert.match(await g.page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
     assert.equal(await g.page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');

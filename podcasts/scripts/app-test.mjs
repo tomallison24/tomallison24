@@ -448,7 +448,7 @@ await test('Vintage, the default design: the Retro look, light and dark: Futura,
     assert.ok(reqs.length > 0 && reqs.every(x => x.startsWith('/podcasts/api/')), 'feed requests go to /podcasts/api/: ' + JSON.stringify(reqs));
     const q = (sel, props, pseudo) => rp.$eval(sel, (e, [props, pseudo]) => { const c = getComputedStyle(e, pseudo || null); return props.map(p => c[p]); }, [props, pseudo]);
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
-    const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', MUSTARD = 'rgb(227, 167, 47)';
+    const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', MUSTARD = 'rgb(227, 167, 47)';
     assert.equal(await rp.evaluate(() => document.documentElement.dataset.look), 'vintage', 'Vintage with nothing chosen');
     assert.equal(await rp.evaluate(() => document.getElementById('vintage').media), 'all');
     assert.match((await q('body', ['fontFamily']))[0], /Futura/, scheme + ': Futura');

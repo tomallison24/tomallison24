@@ -43,14 +43,14 @@
    aOS/scripts/make-looks.mjs (don't edit those by hand). The font is the page's own. */
 
 /* ---- Sea glass ---- */
-:root { --st-card: rgba(255,255,255,.72); --st-edge: rgba(16,24,26,.08); --st-text: #10181A; --st-muted: rgba(16,24,26,.62);
+:root { --st-card: rgba(255,255,255,.72); --st-edge: rgba(16,24,26,.08); --st-text: #10181A; --st-muted: rgba(16,24,26,.74);
   --st-rule: rgba(16,24,26,.08); --st-accent: #3B7366; --st-danger: #B3261E; --st-on: #34C759; --st-off: rgba(16,24,26,.34);
   --st-knob: #FFFFFF; --st-glow: rgba(52,199,89,.35); --st-seg: rgba(118,118,128,.12); --st-seg-on: #FFFFFF; --st-press: rgba(118,118,128,.1) }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --st-card: rgba(255,255,255,.06); --st-edge: rgba(255,255,255,.09);
-  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.58); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
+  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.72); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
   --st-off: rgba(238,244,242,.4); --st-knob: #FFFFFF; --st-seg: rgba(255,255,255,.08); --st-seg-on: rgba(255,255,255,.18); --st-press: rgba(255,255,255,.06) } }
 :root[data-theme="dark"] { --st-card: rgba(255,255,255,.06); --st-edge: rgba(255,255,255,.09);
-  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.58); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
+  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.72); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
   --st-off: rgba(238,244,242,.4); --st-knob: #FFFFFF; --st-seg: rgba(255,255,255,.08); --st-seg-on: rgba(255,255,255,.18); --st-press: rgba(255,255,255,.06) }
 
 /* ---- the shapes, the same in every look ---- */
@@ -183,9 +183,9 @@ html[data-look="layers"]:not([data-theme="light"]){--st-card:#0B1320;--st-edge:r
 html[data-look="layers"][data-theme="dark"]{--st-card:#0B1320;--st-edge:rgba(233,236,240,.14);--st-text:#E9ECF0;--st-muted:#C1C5CA;--st-rule:rgba(233,236,240,.12);--st-accent:#8ACCBC;--st-danger:#FCABA6;--st-on:#8ACCBC;--st-off:rgba(233,236,240,.5);--st-knob:#F6F9FD;--st-glow:rgba(138,204,188,.35);--st-seg:rgba(233,236,240,.08);--st-seg-on:#1D2633;--st-press:rgba(233,236,240,.06)}
 html[data-look="grid"]{--st-card:#FAFCFE;--st-edge:rgba(23,27,32,.14);--st-text:#171B20;--st-muted:#3D4146;--st-rule:rgba(23,27,32,.12);--st-accent:#973835;--st-danger:#A50310;--st-on:#973835;--st-off:rgba(23,27,32,.42);--st-knob:#FCFDFF;--st-glow:rgba(151,56,53,.35);--st-seg:rgba(23,27,32,.07);--st-seg-on:#FCFDFF;--st-press:rgba(23,27,32,.06)}
 @media (prefers-color-scheme: dark){
-html[data-look="grid"]:not([data-theme="light"]){--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FE9185;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
+html[data-look="grid"]:not([data-theme="light"]){--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FC867B;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
 }
-html[data-look="grid"][data-theme="dark"]{--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FE9185;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
+html[data-look="grid"][data-theme="dark"]{--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FC867B;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
 html[data-look="material"]{--st-card:#FFFFFF;--st-edge:rgba(29,30,31,.14);--st-text:#1D1E1F;--st-muted:#414244;--st-rule:rgba(29,30,31,.12);--st-accent:#255AC1;--st-danger:#9F3630;--st-on:#255AC1;--st-off:rgba(29,30,31,.42);--st-knob:#FFFFFF;--st-glow:rgba(37,90,193,.35);--st-seg:rgba(29,30,31,.07);--st-seg-on:#FFFFFF;--st-press:rgba(29,30,31,.06)}
 @media (prefers-color-scheme: dark){
 html[data-look="material"]:not([data-theme="light"]){--st-card:#1E2022;--st-edge:rgba(228,229,231,.14);--st-text:#E4E5E7;--st-muted:#BFC0C2;--st-rule:rgba(228,229,231,.12);--st-accent:#8FB8F5;--st-danger:#FBA398;--st-on:#8FB8F5;--st-off:rgba(228,229,231,.5);--st-knob:#F5F6F8;--st-glow:rgba(143,184,245,.35);--st-seg:rgba(228,229,231,.08);--st-seg-on:#333537;--st-press:rgba(228,229,231,.06)}

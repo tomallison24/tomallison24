@@ -146,7 +146,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(bg, cream); assert.equal(shadow, 'none'); assert.ok(backdrop === 'none' || backdrop === '', backdrop); assert.equal(radius, '20px');
     assert.equal((await q('.ambient i:nth-child(1)', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard sun');
     assert.equal((await q('.ambient i:nth-child(3)', ['backgroundColor']))[0], 'rgb(216, 87, 42)', 'a burnt-orange pill');
-    assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(201, 80, 42)' : 'rgb(216, 87, 42)', 'the add button is solid orange');
+    assert.equal((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'the add button is solid orange');
     assert.equal((await q('#whenChips .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb');
     assert.equal((await q('.title', ['fontSize']))[0], '44px');
     assert.ok((await q('.title', ['backgroundImage'], '::after'))[0].startsWith('url('), 'the three little bars under the title');

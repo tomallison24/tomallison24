@@ -3,7 +3,7 @@
    index.html; these build on them. */
 
 /* ---- shared bits ---- */
-.rowi .k small { display: block; font-size: 12px; font-weight: 500; opacity: .6; margin-top: 1px; }
+.rowi .k small { display: block; font-size: 12px; font-weight: 500; opacity: .74; margin-top: 1px; }
 .rowi.warnrow .k { color: #FF9F8F; font-weight: 600; }
 .rowi > svg:last-child { opacity: .45; flex: none; }
 /* Not .pad: that is the PIN keypad's 3 x 72px grid (index.html), which blew the
@@ -100,7 +100,7 @@
 /* A rail of numbers (a Dyson's speed, the Hatch's brightness) */
 .seg.rail button { font-variant-numeric: tabular-nums; padding: 0; min-width: 0; }
 /* A Dyson in Auto has no speed of its own: its speed controls greyed, still tappable (a tap picks a speed, leaving Auto) */
-.seg.rail.auto button, .auto > .tgt { opacity: .4; }
+.seg.rail.auto button, .auto > .tgt { opacity: .82; }
 
 /* Ghost buttons on a card (Snapshot, Dock) */
 .ghost { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
@@ -166,7 +166,7 @@
   background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
   box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.12); }
-.hs-half { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; opacity: .55; transition: background .3s, opacity .3s; }
+.hs-half { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; opacity: .74; transition: background .3s, opacity .3s; }
 .hs-half.lit { opacity: 1; background: rgba(255,255,255,0.10); }
 .hs-half:active { background: rgba(255,255,255,0.16); }
 .hs-hair { width: 0.5px; margin: 12px 0; background: rgba(255,255,255,0.18); }
@@ -175,7 +175,7 @@
 .rbar { display: flex; align-items: center; gap: 10px; padding: 6px 2px 0 6px; }
 .rb-mid { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; text-align: left; }
 .rb-name { font-size: 19px; font-weight: 600; letter-spacing: -0.2px; }
-.rb-line { font-size: 13px; opacity: .5; white-space: nowrap; }
+.rb-line { font-size: 13px; opacity: .74; white-space: nowrap; }
 .rb-chev { align-self: center; display: flex; opacity: .45; transition: transform .45s cubic-bezier(.2,.8,.2,1); transform: rotate(-90deg); }
 .rb-chev.open { transform: none; }
 .rb-disc { width: 38px; height: 38px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; transition: transform .18s, background .3s, color .3s;
@@ -211,9 +211,9 @@
 .lp-badge:active { transform: scale(0.92); }
 .lp-mid { flex: 1; min-width: 0; }
 .lp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.lp-name { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-name { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp.on .lp-name { color: #FFF; }
-.lp-val { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.45); flex: none; }
+.lp-val { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.72); flex: none; }
 .lp.on .lp-val { color: rgba(255,255,255,0.8); }
 /* the slider in a pane: a hairline track and a small glass knob */
 .lp .gsl { margin-top: 2px; }
@@ -228,7 +228,7 @@
 .lp-chips .chip2 { flex: 1 1 0; min-width: 0; height: 30px; padding: 0; font-size: 12px; font-variant-numeric: tabular-nums;
   background: rgba(255,255,255,0.07); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.14), inset 0 0.5px 0 rgba(255,255,255,0.25); }
 .lp-chips .chip2[aria-pressed="true"] { background: rgba(var(--tint, 255,196,128),0.32); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.4), inset 0 0.5px 0 rgba(255,255,255,0.6); }
-.lp:not(.on) .lp-chips .chip2 { color: rgba(255,255,255,0.6); }
+.lp:not(.on) .lp-chips .chip2 { color: rgba(255,255,255,0.76); }
 /* The 1% chip is the night chip: a moon, moonlit at rest; at 1% midnight blue with a soft glow */
 .chips .chip2.night { color: rgba(195,205,255,0.78); background: rgba(120,135,230,0.12); box-shadow: inset 0 0 0 0.5px rgba(160,175,255,0.22), inset 0 0.5px 0 rgba(255,255,255,0.18); }
 .chips .chip2.night svg { display: block; margin: auto; }
@@ -271,7 +271,7 @@
   box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.16), 0 22px 40px -18px rgba(0,0,0,0.75), 0 0 40px -14px rgba(var(--a),0.45); }
 .dvc.muted .mcover { filter: saturate(0.3); }
 .mctl { gap: 12px; }
-.vnum { flex: none; min-width: 26px; text-align: right; font-size: 13px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+.vnum { flex: none; min-width: 26px; text-align: right; font-size: 13px; font-weight: 600; opacity: .82; font-variant-numeric: tabular-nums; }
 /* The meter: 20 bars rising left to right, 5% each, lit in the player's colour (the loudest three paler) */
 .vmeter { position: relative; flex: 1; min-width: 0; height: 34px; display: flex; align-items: flex-end; gap: 3px; padding: 5px 0;
   touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -355,7 +355,7 @@
 /* the warnings on a camera's still, top right: motion now, a low battery (Signal's warm amber, as its battery tile) */
 .cflags { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .cmotion { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-  background: rgba(255,92,92,0.75); }
+  background: rgba(198,40,40,0.92); }
 .cbatt { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff;
   background: rgba(236,176,120,0.30); box-shadow: inset 0 0 0 1px rgba(236,176,120,0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .livebtn { position: absolute; right: 12px; top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
@@ -366,7 +366,7 @@
 .camctl .sw-pill .sw { margin-left: auto; }
 .campause { padding: 0 14px 14px; margin-top: -2px; }
 .campause .cp-h { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin: 0 4px 8px; }
-.campause .cp-h > span:first-child { opacity: .6; }
+.campause .cp-h > span:first-child { opacity: .76; }
 /* the minutes left on a pause: small and white, as the card's own labels */
 .cp-t { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.9); }
 .cp-t svg { opacity: .85; }
@@ -379,7 +379,7 @@
 .ctiles > div + div { border-left: 0.5px solid rgba(255,255,255,0.10); }
 .ctiles small { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; opacity: .65; }
 .ctiles b { display: block; font-size: 17px; font-weight: 600; margin-top: 4px; }
-.ctiles em { display: block; font-style: normal; font-size: 12px; opacity: .6; margin-top: 2px; text-transform: capitalize; }
+.ctiles em { display: block; font-style: normal; font-size: 12px; opacity: .74; margin-top: 2px; text-transform: capitalize; }
 .camv { position: relative; border-radius: 22px; overflow: hidden; aspect-ratio: 16 / 9; background: #0E0F12; margin-top: 6px; }
 .camv video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
 .camv .snap { position: absolute; inset: 0; aspect-ratio: auto; }
@@ -393,7 +393,7 @@
 .varc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .varc .t-flow { animation: t-flow 1.6s linear infinite; }
 .varc .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.varc .num em { font-style: normal; font-weight: 700; letter-spacing: .14em; opacity: .75; font-size: 7.5px; }
+.varc .num em { font-style: normal; font-weight: 700; letter-spacing: .14em; opacity: .9; font-size: 7.5px; }
 .varc .num b { font-weight: 200; line-height: 1; letter-spacing: -1px; font-size: 32px; font-variant-numeric: tabular-nums; }
 .varc .num b span { font-size: 14px; vertical-align: top; line-height: 1.3; }
 .varc.lg .num em { font-size: 11px; }
@@ -442,7 +442,7 @@
 .toner i { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
 .toner i b { display: block; height: 100%; border-radius: inherit; background: rgb(var(--c)); }
 .toner em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 36px; text-align: right; }
-.toner.low em { color: rgb(var(--c)); }
+.toner.low em { color: color-mix(in srgb, rgb(var(--c)) 55%, var(--text)); }
 .toner.low i { box-shadow: 0 0 0 1.5px rgba(var(--c),0.8); }
 .toner.na { opacity: .25; }
 
@@ -452,7 +452,7 @@
 .en-top { display: flex; align-items: center; gap: 12px; }
 .en-ic { width: 34px; height: 34px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(var(--a),0.18); color: rgb(var(--a)); }
 .en-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
-.en-name small { display: block; font-size: 12px; font-weight: 500; opacity: .55; }
+.en-name small { display: block; font-size: 12px; font-weight: 500; opacity: .74; }
 .en-now { font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .en.big .en-now { font-size: 30px; }
 .en-now.idle { color: #6E6E6E; }
@@ -493,7 +493,7 @@
 .runpanel[hidden] { display: none; }
 .run-h { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .12em; opacity: .85; margin: 0 2px 10px; }
 .run-h i { width: 6px; height: 6px; border-radius: 50%; background: #8BE0A4; animation: blink 1.2s ease-in-out infinite alternate; }
-.run-h span { margin-left: auto; opacity: .6; letter-spacing: 0; font-size: 12px; }
+.run-h span { margin-left: auto; opacity: .8; letter-spacing: 0; font-size: 12px; }
 .runchips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .runchip { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 16px;
   background: rgba(255,255,255,0.07); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.12); transition: transform .18s; min-width: 0; }
@@ -509,7 +509,7 @@
 @keyframes run-pulse { 0% { transform: scale(1); opacity: .45; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .runchip i::after { display: none; } }
 .runchip b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.runchip span { font-size: 12px; opacity: .65; }
+.runchip span { font-size: 12px; opacity: .78; }
 /* Automations: Liquid Glass tiles, three across (Labs' design D). Glass
    needs something behind it to bend and Favorites is dark, so each tile
    carries a blurred glow of its automation's colour behind the pane (faint
@@ -602,7 +602,7 @@
 .wx-t.hl { align-items: center; }
 .wx-s { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
 .wx-hl { font-style: normal; font-size: 11px; font-weight: 500; opacity: .5; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
-.wx-go { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 600; opacity: .55; }
+.wx-go { flex: none; display: inline-flex; align-items: center; gap: 1px; font-size: 13px; font-weight: 600; opacity: .74; }
 /* The Yard camera's pause under the automations: the same pill, its name and state, and the
    pause lengths as small chips. Only a control: a tap off the chips does nothing. */
 .yardw { margin: 10px 0 0; }
@@ -651,7 +651,7 @@
 .es-st { flex: 1; }
 .es-now b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .es-st b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.es-row small { font-size: 11px; opacity: .55; white-space: nowrap; }
+.es-row small { font-size: 11px; opacity: .74; white-space: nowrap; }
 .es-chev { flex: none; opacity: .45; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .es-chev.open { transform: rotate(180deg); }
 .es-list { padding: 2px 18px 14px; border-top: 0.5px solid rgba(255,255,255,0.10); }
@@ -665,13 +665,13 @@
 .alert.sched { background: rgba(255,255,255,0.14); }
 .sgroup + .sgroup { margin-top: 14px; }
 .ssteps { padding: 2px 0 4px 34px; }
-.sstep { display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; align-items: baseline; gap: 10px; padding: 8px 6px; border-radius: 12px; font-size: 14px; opacity: .6; }
+.sstep { display: grid; grid-template-columns: minmax(84px, auto) 1fr auto; align-items: baseline; gap: 10px; padding: 8px 6px; border-radius: 12px; font-size: 14px; opacity: .78; }
 .sstep .st-t { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .sstep .st-tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .sstep.now { opacity: 1; background: rgba(255,255,255,0.12); box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.3); }
 .sstep.now .st-tag { color: #8BE0A4; }
 .sstep.next { opacity: .9; }
-.sstep.next .st-tag { opacity: .7; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.sstep.next .st-tag { opacity: .82; text-transform: none; letter-spacing: 0; font-weight: 600; }
 /* Home Assistant's own schedule (schedule.js, haSchedHTML): every step, the one under way lit with a
    bar and a Now tag, in light and dark alike (currentColor, so it follows the sheet's text). */
 .ssteps.solo { padding: 4px; }
@@ -685,7 +685,7 @@
 .ssteps.solo .sstep.now.vac .st-tag { background: color-mix(in srgb, #E2B866 38%, transparent); }
 .sstep.paused { opacity: .85; --bar: color-mix(in srgb, currentColor 30%, transparent); }
 .sstep.paused .st-tag { opacity: .7; }
-.sstep.off { opacity: .35; }
+.sstep.off { opacity: .62; }
 .ssep { display: block; height: 1px; margin: 6px 6px; background: color-mix(in srgb, currentColor 14%, transparent); }
 
 
@@ -699,7 +699,7 @@
 .bgopt:active { transform: scale(0.98); }
 .bgopt .k { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bgopt .k b { font-size: 16px; font-weight: 600; }
-.bgopt .k small { font-size: 13px; opacity: .6; line-height: 1.3; }
+.bgopt .k small { font-size: 13px; opacity: .74; line-height: 1.3; }
 .bg-tick { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.10); opacity: .7; }
 .bgopt.on { background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.07)); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.45), inset 0 1px 0.5px rgba(255,255,255,0.6), 0 10px 24px -12px rgba(0,0,0,0.7); }
 .bgopt.on .bg-tick { background: rgba(255,255,255,0.92); color: #1A1A1C; opacity: 1; }
@@ -745,15 +745,15 @@
     .rb-disc { background: linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.16)); box-shadow: inset 0 0 0 0.5px rgba(28,32,40,0.099), inset 0 1px 0 rgba(255,255,255,0.14); }
     .rb-disc.on { box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.7); }
     .lp-badge { color: rgba(28,32,40,0.7); background: rgba(28,32,40,0.06); box-shadow: inset 0 0 0 0.5px rgba(28,32,40,0.099); }
-    .lp-name { color: rgba(28,32,40,0.6); }
+    .lp-name { color: rgba(28,32,40,0.76); }
     .lp.on .lp-name { color: var(--text); }
-    .lp-val { color: rgba(28,32,40,0.45); }
+    .lp-val { color: rgba(28,32,40,0.72); }
     .lp.on .lp-val { color: rgba(28,32,40,0.8); }
     .lp .gsl input::-webkit-slider-runnable-track { background: linear-gradient(90deg, rgba(var(--tint),0.95) 0%, rgba(var(--tint),0.95) var(--p), rgba(255,255,255,0.56) var(--p)); }
     .lp .gsl input::-webkit-slider-thumb { box-shadow: inset 0 0 0 0.5px rgba(28,32,40,0.44), 0 1px 5px rgba(30,40,60,0.16); }
     .lp-chips .chip2 { background: rgba(28,32,40,0.053); box-shadow: inset 0 0 0 0.5px rgba(28,32,40,0.077), inset 0 0.5px 0 rgba(255,255,255,0.25); }
     .lp-chips .chip2[aria-pressed="true"] { box-shadow: inset 0 0 0 0.5px rgba(28,32,40,0.22), inset 0 0.5px 0 rgba(255,255,255,0.6); }
-    .lp:not(.on) .lp-chips .chip2 { color: rgba(28,32,40,0.6); }
+    .lp:not(.on) .lp-chips .chip2 { color: rgba(28,32,40,0.76); }
     .chips .chip2.night { box-shadow: inset 0 0 0 0.5px rgba(160,175,255,0.22), inset 0 0.5px 0 rgba(255,255,255,0.18); }
     .chips .chip2.night[aria-pressed="true"] { box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.30), 0 0 10px rgba(130,150,255,0.40); }
     .chips .chip2.full { box-shadow: inset 0 0 0 0.5px rgba(255,205,130,0.22), inset 0 0.5px 0 rgba(255,255,255,0.18); }
@@ -770,6 +770,7 @@
     .armbtn { background: rgba(28,32,40,0.105); box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.45); }
     .armbtn.on { background: rgba(28,32,40,0.075); }
     .armbtn:not(.on) { box-shadow: inset 0 0 0 1px rgba(28,32,40,0.187), inset 0 1px 1px rgba(255,255,255,0.5), 0 6px 18px rgba(78,161,255,0.34); }
+    .cbatt { color: var(--text); }
     .livebtn { box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.35); }
     .cp-t { color: rgba(28,32,40,0.9); }
     .ctiles > div + div { border-left: 0.5px solid rgba(28,32,40,0.08); }
@@ -895,6 +896,8 @@ html:root[data-look="material"] body :is(.alert, .dg-pill) { border-radius: 8px;
 /* ---- Favorites: Running now, the shortcuts, the pills ---- */
 html:root[data-look="material"] body .runpanel { border-radius: 28px; padding: 16px; }
 html:root[data-look="material"] body .run-h { font-size: 14px; font-weight: 500; color: var(--md-primary); opacity: 1; }
+html:root[data-look="material"] body .run-h span { color: var(--md-on-surface-variant); opacity: 1; }
+html:root[data-look="material"] body .en.big .stat small { opacity: .9; }
 html:root[data-look="material"] body .runchip { border-radius: 16px; background: var(--md-secondary-container) !important; color: var(--md-on-secondary-container); box-shadow: none !important; padding: 12px 14px; }
 html:root[data-look="material"] body .runchip.idle { background: color-mix(in srgb, var(--md-on-surface) 6%, transparent) !important; color: var(--md-on-surface-variant); }
 html:root[data-look="material"] body .runchip span { opacity: .8; }
