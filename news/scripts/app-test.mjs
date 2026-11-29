@@ -88,8 +88,8 @@ async function retroLook(page, scheme) {
   assert.equal((await q(page, '.ambient i:nth-child(2)', ['backgroundColor']))[0], light ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', 'a teal dot');
   assert.equal((await q(page, '.ambient i:nth-child(3)', ['backgroundColor']))[0], 'rgb(216, 87, 42)', 'a burnt-orange pill');
   assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting glass colour fields');
-  assert.equal((await q(page, '.modes .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb');
-  assert.equal((await q(page, '.modes .seg[aria-selected="true"]', ['color']))[0], 'rgb(43, 37, 34)', 'dark ink on the mustard thumb');
+  assert.equal((await q(page, '.chip.team.on', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'the team picked is a mustard chip');
+  assert.equal((await q(page, '.chip.team.on', ['color']))[0], 'rgb(43, 37, 34)', 'dark ink on the mustard chip');
   assert.equal((await q(page, '#sheet-show', ['backgroundColor']))[0], light ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'the sheet button is solid orange');
   assert.equal((await q(page, '.vbar', ['backgroundColor'], '::before'))[0], cream, 'the topic picker is flat cream');
   assert.equal((await q(page, '.vbar .vb-ic', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard disc round the topic icon');
@@ -108,7 +108,7 @@ async function glassLook(page, scheme) {
   assert.equal((await q(page, '.ambient', ['display']))[0], 'none', 'no atomic shapes');
   assert.equal((await q(page, '.backdrop', ['display']))[0], 'block', 'the drifting colour fields');
   assert.notEqual((await q(page, '.chip.pill', ['backdropFilter']))[0], 'none', 'frosted glass chips');
-  assert.notEqual((await q(page, '.modes .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
+  assert.notEqual((await q(page, '.chip.team.on', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
   assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '34px');
   assert.ok(await visible(page, '.logo.glass-logo') && !(await visible(page, '.logo.vintage-logo')), 'the Sea glass icon by the title');
   assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/, 'the Sea glass Home Screen icon');
@@ -124,10 +124,10 @@ const visibleMenu = page => page.locator('.pmenu:not([hidden])');
 
 let { ctx, page } = await newPage('light');
 
-await test('the Scores view opens on the Premier League, one card, and a Coming up block of its own', async () => {
+await test('Sport is one page: My teams, then Scores on the Premier League (one card), Coming up, a Table and the News', async () => {
   assert.equal(await pillText(page, 'Scores'), 'Premier League');
   assert.equal(await pillText(page, 'Coming up'), 'Premier League');
-  assert.equal(await page.locator('#feed .sect').count(), 2);
+  assert.deepEqual((await page.locator('#feed .sect-head h3').allInnerTexts()).map(t => t.trim().toLowerCase()), ['my teams', 'scores', 'coming up', 'table', 'news']);
   assert.equal(await block(page, 'Scores').locator('.game').count(), 3);
   assert.deepEqual((await teams(block(page, 'Scores'))).slice(0, 2), ['Liverpool', 'Arsenal']);
   assert.equal(await page.locator('.lg-name').count(), 0, 'no league headings while one league is shown');
@@ -142,9 +142,17 @@ await test('Vintage by default, drawn in the Retro look: Futura, flat cream card
   await shot(page, 'scores-retro-light');
 });
 
-await test('the whole page is short: no more than a couple of screens', async () => {
+await test('My teams: each one-tap team on a line, with its game on now or its next one; a tap opens that team', async () => {
+  const rows = (await page.locator('#sp-teams .tb-row b').allInnerTexts()).map(t => t.trim());
+  assert.deepEqual(rows, ['Liverpool', 'England ⚽', 'England 🏉', 'Northampton']);
+  assert.match(await page.locator('#sp-teams .tb-row', { hasText: 'Liverpool' }).first().innerText(), /Liverpool 2–1 Arsenal/, 'the game on now');
+  assert.equal(await page.locator('#sp-teams .tb-row.live').count(), 1, 'one team is playing');
+  assert.match(await page.locator('#sp-teams .tb-row', { hasText: 'Northampton' }).innerText(), /Northampton|Leicester/, 'its next game');
+});
+
+await test('the page stays short: the table shows its top and stops, until Full table', async () => {
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
-  assert.ok(h < 1800, 'page height ' + h);
+  assert.ok(h < 3400, 'page height ' + h);
 });
 
 await test('the Scores pill lists only leagues with games, with counts, and picks one', async () => {
@@ -206,72 +214,65 @@ await test('a tap outside, or Escape, closes a pill menu', async () => {
   assert.equal(await visibleMenu(page).count(), 0);
 });
 
-await test('the filter bar is one line: News | Scores and one My teams pill', async () => {
+await test('the bar is one line of chips: All, your teams, and the sliders; nothing else to pick', async () => {
   const top = await page.locator('.fb-top').boundingBox();
   assert.ok(top.height < 50, 'one line, ' + top.height + 'px');
-  assert.equal(await page.locator('.chip.team, .teams').count(), 0, 'no row of team chips');
-  assert.equal((await page.locator('.fb-top .chip.pill .lbl').innerText()).trim(), 'My teams');
-  const modes = await page.locator('.modes').boundingBox(), pill = await page.locator('.fb-top .chip.pill').boundingBox();
-  assert.ok(modes.x + modes.width <= pill.x, 'the switch and the pill sit side by side');
-  assert.ok(pill.width >= 44 && pill.height >= 30);
+  assert.equal(await page.locator('.modes').count(), 0, 'no News | Scores | Table switch');
+  const chips = (await page.locator('.teamchips .chip.team').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(chips, ['All', 'Liverpool', 'England ⚽', 'England 🏉', 'Northampton']);
+  assert.equal(await page.locator('.teamchips .chip.team[aria-pressed="true"]').innerText().then(t => t.trim()), 'All');
+  assert.equal(await page.locator('.teamchips [data-action="edit-picks"]').getAttribute('aria-label'), 'Choose sports and teams');
+  const r = await page.locator('.teamchips .chip.team').first().boundingBox();
+  assert.ok(r.height >= 36, 'a chip is ' + r.height + 'px tall');
 });
 
-await test('a one-tap team shows every league it plays in, and the pill names it', async () => {
-  await page.locator('.fb-top .chip.pill').click();
-  const rows = (await visibleMenu(page).locator('button').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(rows, ['All sport', 'Liverpool', 'England ⚽', 'England 🏉', 'Northampton', 'Choose sports and teams…']);
-  await shot(page, 'team-menu');
-  await visibleMenu(page).locator('button', { hasText: 'Liverpool' }).click();
-  assert.equal(await visibleMenu(page).count(), 0);
-  assert.equal((await page.locator('.fb-top .chip.pill .lbl').innerText()).trim(), 'Liverpool');
+await test('a team\'s page: every league it plays in, its own table around it, no league to pick for its games', async () => {
+  await page.locator('.teamchips .chip.team', { hasText: 'Liverpool' }).click();
+  assert.equal(await page.locator('.teamchips .chip.team[aria-pressed="true"]').innerText().then(t => t.trim()), 'Liverpool');
   await page.evaluate(() => localStorage.removeItem('news.scores.league'));
   await page.reload(); await page.waitForSelector('.sect');
-  // The remembered Premier League is not what a team filter wants: Liverpool's Champions League game shows too.
+  assert.equal(await page.locator('#sp-teams').count(), 0, 'no My teams board on a team\'s page');
+  // The remembered Premier League is not what a team wants: Liverpool's Champions League game shows too.
   const gl = (await teams(block(page, 'Scores')));
   assert.ok(gl.filter(t => t === 'Liverpool').length >= 2, 'Liverpool in the Premier League and the Champions League: ' + gl);
   assert.ok(await page.locator('.lg-name').count() >= 2);
   assert.ok(!gl.includes('Chelsea') && !gl.includes('Chiefs'), 'only Liverpool\'s games');
+  assert.equal(await block(page, 'Scores').locator('.chip.pill').count() + await block(page, 'Coming up').locator('.chip.pill').count(), 0, 'no league pills on a team\'s games');
+  assert.equal(await block(page, 'Table').count(), 1, 'its table is on the same page');
   await shot(page, 'team-liverpool');
-  // Tapping it again goes back.
-  await page.locator('.fb-top .chip.pill').click();
-  await visibleMenu(page).locator('button', { hasText: 'All sport' }).click();
-  assert.equal((await page.locator('.fb-top .chip.pill .lbl').innerText()).trim(), 'My teams');
+  // All goes back.
+  await page.locator('.teamchips [data-quick-clear]').click();
+  assert.equal(await page.locator('.teamchips .chip.team[aria-pressed="true"]').innerText().then(t => t.trim()), 'All');
+  assert.equal(await page.locator('#sp-teams').count(), 1);
 });
 
-await test('Choose sports and teams… opens the filter sheet; picks show as a count, with Reset in the menu', async () => {
-  await page.locator('.fb-top .chip.pill').click();
-  await visibleMenu(page).locator('button', { hasText: 'Choose sports and teams' }).click();
+await test('the sliders open the filter sheet; picks show as My filters with a count, and Reset is in the sheet', async () => {
+  await page.locator('.teamchips [data-action="edit-picks"]').click();
   await page.waitForSelector('#sheet:not([hidden]).open');
-  assert.equal(await visibleMenu(page).count(), 0);
   await page.locator('#sheet-seg [data-seg="teams"]').click();
   await page.locator('#sheet-body .opt', { hasText: 'Arsenal' }).first().click();
   await page.locator('#sheet-show').click();
   await page.waitForSelector('#sheet', { state: 'hidden' });
-  assert.equal((await page.locator('.fb-top .chip.pill .lbl').innerText()).trim(), 'Filters');
-  assert.equal((await page.locator('.fb-top .chip.pill .n').innerText()).trim(), '1');
+  assert.equal((await page.locator('.teamchips [data-quick-clear]').innerText()).replace(/\s+/g, ' ').trim(), 'My filters 1');
+  assert.equal(await page.locator('#sp-teams').count(), 0, 'your own filters: no My teams board');
   assert.ok((await teams(block(page, 'Scores'))).includes('Arsenal'));
   assert.ok(!(await teams(block(page, 'Scores'))).includes('Chelsea'), 'only Arsenal\'s games');
-  await page.locator('.fb-top .chip.pill').click();
-  const rows = (await visibleMenu(page).locator('button').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
-  assert.equal(rows[0], 'My filters 1');
-  assert.equal(rows[rows.length - 1], 'Reset filters');
-  await visibleMenu(page).locator('button', { hasText: 'Reset filters' }).click();
-  assert.equal((await page.locator('.fb-top .chip.pill .lbl').innerText()).trim(), 'My teams');
+  await page.locator('.teamchips [data-action="edit-picks"]').click();
+  await page.waitForSelector('#sheet:not([hidden]).open');
+  await page.locator('#sheet-reset').click();
+  await page.locator('#sheet-show').click();
+  await page.waitForSelector('#sheet', { state: 'hidden' });
+  assert.equal((await page.locator('.teamchips [data-quick-clear]').innerText()).trim(), 'All');
 });
 
-await test('News | Scores still switches, and the pill is there on the news list too', async () => {
-  await page.locator('.modes [data-mode="news"]').click();
-  assert.equal(await page.locator('#feed .sect').count(), 0);
-  assert.ok(await page.locator('.fb-top .chip.pill').isVisible());
-  assert.ok((await page.locator('#feed').innerText()).includes('Liverpool edge a thriller'));
+await test('the news is on the same page, under the table, with its status line', async () => {
+  assert.ok((await page.locator('#sp-news').innerText()).includes('Liverpool edge a thriller'), 'the news: ' + (await page.locator('#sp-news').innerText()).slice(0, 200) + ' / chips ' + (await page.locator('.teamchips').innerText()).replace(/\s+/g, ' '));
   // the status line under the list: when, and the sources that answered, "BBC Sport" as BBC (one feed entry has no source: skipped, not an error)
-  assert.match((await page.locator('#feed .status').innerText()).trim(), /^Updated .+ · BBC$/);
-  await page.locator('.modes [data-mode="scores"]').click();
-  await page.waitForSelector('.sect');
+  assert.match((await page.locator('#sp-news .status').innerText()).trim(), /^Updated .+ · BBC$/);
 });
 
 await test('the pills are real buttons that take a 44px tap, and the menu rows are 44px tall', async () => {
-  for (const sel of ['.fb-top .chip.pill', '.sect-head .chip.pill']) {
+  for (const sel of ['.teamchips .chip.pill', '.sect-head .chip.pill']) {
     const r = await page.locator(sel).first().boundingBox();
     const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
     for (const y of [cy - 21, cy + 21]) {
@@ -344,9 +345,8 @@ await test('Settings > Design: Vintage, then Standard and back, at once, kept ac
   await s.page.waitForSelector('#set-sheet', { state: 'hidden' });
   await s.page.reload(); await s.page.waitForSelector('.sect');
   await retroLook(s.page, 'light');
-  // the thumb under News | Scores sits under the chosen one in either font
-  const [th, on] = await Promise.all([s.page.locator('.modes .slthumb').boundingBox(), s.page.locator('.modes .seg[aria-selected="true"]').boundingBox()]);
-  assert.ok(Math.abs(th.x - on.x) < 3 && Math.abs(th.width - on.width) < 3, 'the thumb under the chosen switch');
+  // the team chips are still one line, the chosen one marked, in either font
+  assert.equal(await s.page.locator('.teamchips .chip.team[aria-pressed="true"]').count(), 1);
   await s.ctx.close();
 });
 
@@ -362,7 +362,6 @@ await test('the old News Vintage address: its data moved to News\' names once, N
   assert.equal(got.old, '"all"', 'nothing old is deleted');
   assert.equal(got.look, 'vintage');
   // the headlines, scores and sport lists are News' own, and the summaries go to News' route
-  await o.page.locator('.modes [data-mode="news"]').click();
   await o.page.locator('#feed .sum-btn').first().click();
   await o.page.waitForSelector('#ai-sheet.open:not([hidden])');
   await o.page.waitForTimeout(300);
@@ -402,37 +401,34 @@ await test('Calendar\'s News layer: nothing when you follow nothing; a team\'s g
   assert.deepEqual({ ...g, start: '' }, { id: 'eng.1:eng.1-up1', start: '', title: 'Manchester City v Liverpool', league: 'Premier League', url: '../news/?sport=scores&league=eng.1&game=eng.1-up1' });
   assert.ok(items.every(x => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x.start) && Date.parse(x.start) <= Date.now() + 14 * 864e5), 'ISO instants within two weeks');
   // the team switched off: the layer empties
-  await t.page.locator('.fb-top .chip.pill').click();
-  await visibleMenu(t.page).locator('button', { hasText: 'All sport' }).click();
+  await t.page.locator('.teamchips [data-quick-clear]').click();
   await t.page.waitForFunction(() => window.__news.shared().items.length === 0);
   await t.ctx.close();
   // the links: ?sport=scores opens Sport > Scores (this open only); with a league and game, that game's own page
   const s = await newPage('light', { 'news.topic': 'uk', 'news.sport.mode': 'news' }, { at: '/news/?sport=scores&league=eng.1&game=eng.1-up0' });
-  assert.equal(await s.page.locator('.modes [data-mode="scores"]').getAttribute('aria-selected'), 'true');
+  assert.equal(await s.page.locator('#sp-scores').count(), 1, 'the Sport page, with its scores');
   await s.page.waitForFunction(() => !document.getElementById('match-sheet').hidden);
   assert.equal((await s.page.locator('#match-title').innerText()).trim(), 'Premier League');
   assert.deepEqual(await s.page.evaluate(() => [localStorage.getItem('news.topic'), localStorage.getItem('news.sport.mode')]), ['"uk"', '"news"'], 'not remembered');
   await s.ctx.close();
 });
 
-await test('Pearl at night: the chosen News | Scores | Table reads in light, as bright as the others or more (it was dark ink on the dark ground)', async () => {
+await test('Pearl: the team picked reads in light at night and in carbon by day, never fainter than the others (it was dark ink on the dark ground)', async () => {
   const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
   for (const scheme of ['dark', 'light']) {
     const s = await newPage(scheme, {}, { design: 'layers' });
     assert.equal(await s.page.evaluate(() => document.documentElement.dataset.look), 'layers');
     assert.equal(await s.page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), scheme === 'dark');
-    for (const mode of ['news', 'scores', 'table']) {
-      const tab = s.page.locator(`.modes [data-mode="${mode}"]`);
-      if (!(await tab.count())) continue;
-      await tab.click();
-      await s.page.waitForFunction(m => document.querySelector(`.modes [data-mode="${m}"]`)?.getAttribute('aria-selected') === 'true', mode);
-      const [on] = await q(s.page, `.modes [data-mode="${mode}"]`, ['color']);
-      const [off] = await q(s.page, `.modes .seg[aria-selected="false"]`, ['color']);
-      if (scheme === 'dark') assert.ok(lum(on) > 0.6, `${mode}, chosen, in light at night: ${on}`);
-      else assert.ok(lum(on) < 0.4, `${mode}, chosen, in carbon by day: ${on}`);
-      assert.ok(scheme === 'dark' ? lum(on) >= lum(off) - 0.02 : lum(on) <= lum(off) + 0.02, `${mode}: the chosen one is not fainter than the others (${on} / ${off})`);
+    for (const pick of ['[data-quick-clear]', '[data-quick]']) {
+      await s.page.locator('.teamchips ' + pick).first().click();
+      await s.page.waitForSelector('.teamchips ' + pick + '[aria-pressed="true"]');
+      const [on] = await q(s.page, '.teamchips .chip.team[aria-pressed="true"]', ['color']);
+      const [off] = await q(s.page, '.teamchips .chip.team[aria-pressed="false"]', ['color']);
+      if (scheme === 'dark') assert.ok(lum(on) > 0.6, `the chosen chip, in light at night: ${on}`);
+      else assert.ok(lum(on) < 0.4, `the chosen chip, in carbon by day: ${on}`);
+      assert.ok(scheme === 'dark' ? lum(on) >= lum(off) - 0.02 : lum(on) <= lum(off) + 0.02, `the chosen chip is not fainter than the others (${on} / ${off})`);
     }
-    await shot(s.page, 'pearl-modes-' + scheme);
+    await shot(s.page, 'pearl-chips-' + scheme);
     await s.ctx.close();
   }
 });

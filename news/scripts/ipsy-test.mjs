@@ -192,7 +192,7 @@ for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark'
     assert.ok(me.left < 30 && me.bottom > 780, 'bottom left: ' + JSON.stringify(me));
     for (const sel of ['#viewBtn', '#refresh', '#setBtn', '.chip.pill']) assert.ok(!overlap(me, await rect(page, sel)), sel + ' is clear of Ipsy');
     // the Undo toast (Reset filters), over the topic picker
-    await page.click('.chip.pill'); await page.click('[data-action="reset-picks"]');
+    await page.click('.teamchips [data-action="reset-picks"]');
     await page.waitForSelector('#toast:not([hidden])');
     assert.ok(!overlap(me, await rect(page, '#toast')), 'the Undo toast is clear of Ipsy');
     // the end of the longest list scrolls clear of it

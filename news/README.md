@@ -331,17 +331,28 @@ The bar at the top shows how many filters are on and what they are.
 
 ## Sport: my teams
 
-The Sport tab's bar is one line: the News | Scores switch and a **My teams**
-pill. Tap the pill for a menu:
+Sport is **one page**, with your teams as a line of chips across the top:
 
-- **All sport** (or **My filters**, with how many, once you've picked some in
-  the filter panel),
+- **All** (or **My filters**, with how many, once you've picked some in the
+  filter panel; a ✕ beside it resets them, with Undo),
 - the one-tap teams: Liverpool, England ⚽ (football), England 🏉 (rugby union)
-  and Northampton (Saints). Pick one to see only that team's news and games;
-  pick **All sport** (or the team again) to go back to your filters. The pill
-  then shows the team's name,
-- **Choose sports and teams…**, which opens the filter panel above, and
-  **Reset filters** while any are on.
+  and Northampton (Saints),
+- the sliders, which open the filter panel above.
+
+Pick a team and the page is that team's: its games on now and today, what is
+coming up (every league it plays in, each under its name, with no league to
+pick), its league's **table** (the first league in `leagues.json` it has a game
+or fixture in; the pill picks another), then its news. With **All**, **My
+teams** comes first: each one-tap team on one line with its game on now, today's
+result or its next game (tap it for that team's page), then Scores and Coming up
+for every league, a Table and the headlines.
+
+The table is short until you ask: the top four and each team you follow with
+the one above and below, a gap marked where rows are left out. **Full table**
+shows all of it and is remembered on the phone (`news.table.full`).
+
+There is no News | Scores | Table switch any more. `news.sport.mode` is only
+where a link or the helper asks the page to scroll to (Scores, Table or News).
 
 The one-tap teams are the `quick` list in `sport-catalog.json`: a label and the
 team ids it covers. All four are men's teams only (`menOnly`): women's leagues
@@ -350,7 +361,7 @@ Lionesses, Red Roses, WSL...). They only change the Sport tab.
 
 ## Sport: live scores and fixtures
 
-The Sport tab has a **News | Scores | Table** switch (Table is below). Scores reads ESPN's public
+The Sport page's Scores section reads ESPN's public
 scoreboard feed directly from your phone while the view is open: every
 minute when a game is live, every 5 minutes otherwise. It covers the
 leagues in `leagues.json`: Premier League, Championship, Scottish
@@ -415,7 +426,7 @@ the files read from `/news/`). `node news/scripts/make-icons.mjs` draws
 
 ### Table: standings
 
-**Table** shows one league's standings at a time, with a pill to pick the league
+The **Table** section shows one league's standings at a time, with a pill to pick the league
 (the same leagues as Scores, narrowed by your Sport filters; it opens on the
 Premier League). It reads ESPN's standings feed
 (`site.web.api.espn.com/apis/v2/sports/<path>/standings`) and refreshes on the Scores timer: every minute while a game in

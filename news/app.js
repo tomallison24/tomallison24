@@ -337,34 +337,22 @@
     if (filterEl.hidden) return;
     filterEl.setAttribute('aria-label', `${topicLabel(topic)} filters`);
     if (lists) return renderListFilters();
-    const live = liveCount();
-    const modes = `<div class="modes three" role="tablist" aria-label="Sport view">
-      <button class="seg" role="tab" data-mode="news" aria-selected="${sportMode === 'news'}">News</button>
-      <button class="seg" role="tab" data-mode="scores" aria-selected="${sportMode === 'scores'}"${live ? ` aria-label="Scores, ${live} live"` : ''}>${live ? '<span class="live-dot" aria-hidden="true"></span>' : ''}Scores</button>
-      <button class="seg" role="tab" data-mode="table" aria-selected="${sportMode === 'table'}">Table</button>
-    </div>`;
-    filterEl.innerHTML = `<div class="fb-top">${modes}${teamPill()}</div>`;
+    filterEl.innerHTML = `<div class="fb-top">${teamChips()}</div>`;
     slideBar();
     syncMenus();
   }
 
-  // One pill for everything you follow: the one-tap teams, your own filters
-  // and Reset live in its menu instead of a row of chips.
-  function teamPill() {
-    const q = quickTeam();
-    const n = q ? 0 : savedPickList.length;
-    const label = q ? q.label : n ? 'Filters' : 'My teams';
-    const row = (attrs, body, on) => `<button type="button" role="menuitem" ${attrs}${on === undefined ? '' : ` aria-pressed="${on}"`}>${body}</button>`;
-    const items = [
-      row('data-quick-clear', `<span class="k">${n ? 'My filters' : 'All sport'}${n ? ` <span class="sub">${n}</span>` : ''}</span>${ICON.tick}`, !q),
-      ...(catalog ? catalog.quick.map(t => row(`data-quick="${esc(t.key)}"`, `<span class="k">${esc(t.label)}</span>${ICON.tick}`, !!q && quick === t.key)) : []),
-      '<hr>',
-      row('data-action="edit-picks"', `<span class="ic">${ICON.sliders}</span><span class="k">Choose sports and teams…</span>`),
-      ...(n ? [row('data-action="reset-picks"', `<span class="ic">${ICON.x}</span><span class="k">Reset filters</span>`)] : []),
-    ].join('');
-    return `<div class="pillwrap right">
-      <button type="button" class="chip pill${q ? ' on' : ''}" data-menu-btn="team" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(label)}${n ? `, ${n} on` : ''}">${ICON.sliders}<span class="lbl">${esc(label)}</span>${n ? `<span class="n">${n}</span>` : ''}${ICON.down}</button>
-      <div class="pmenu" role="menu" data-menu="team" aria-label="My teams" hidden>${items}</div>
+  // Your teams across the top (Sport is one page now: a team's games, its table and its news, or with All every team
+  // you follow at a glance and then every league). All, the one-tap teams (sport-catalog.json, quick), and the sliders
+  // for the sports and teams you follow.
+  function teamChips() {
+    const q = quickTeam(), n = savedPickList.length, live = liveCount();
+    const chip = (attrs, label, on) => `<button type="button" class="chip pill team${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
+    return `<div class="teamchips" role="group" aria-label="My teams">
+      ${chip('data-quick-clear', `${!q && live ? '<span class="live-dot" aria-hidden="true"></span>' : ''}${n ? `My filters <span class="n">${n}</span>` : 'All'}`, !q)}
+      ${n ? `<button type="button" class="chip icon" data-action="reset-picks" aria-label="Reset filters">${ICON.x}</button>` : ''}
+      ${catalog ? catalog.quick.map(t => chip(`data-quick="${esc(t.key)}"`, esc(t.label), !!q && quick === t.key)).join('') : ''}
+      <button type="button" class="chip icon" data-action="edit-picks" aria-label="Choose sports and teams">${ICON.sliders}</button>
     </div>`;
   }
 
@@ -381,8 +369,7 @@
   }
 
   function renderFeed() {
-    if (topic === SPORT && sportMode === 'scores') { feedEl.innerHTML = renderScores(); syncMenus(); return; }
-    if (topic === SPORT && sportMode === 'table') { feedEl.innerHTML = renderTable(); syncMenus(); return; }
+    if (topic === SPORT) { feedEl.innerHTML = sportPage(); syncMenus(); focusSection(); return; }
     if (!data) { feedEl.innerHTML = loading ? skeleton() : notice('No stories yet', 'Couldn’t reach the news service. Check your connection and try again.', '<button data-action="retry">Try again</button>'); return; }
 
     const isLatest = topic === LATEST.id;
@@ -408,11 +395,14 @@
       return;
     }
 
-    // Lead: the newest story, shown large when it has a picture. Only the
-    // newest, so the list stays strictly newest first.
+    feedEl.innerHTML = storiesHtml(stories, isLatest) + status();
+  }
+
+  // Lead: the newest story, shown large when it has a picture. Only the
+  // newest, so the list stays strictly newest first.
+  function storiesHtml(stories, isLatest) {
     const lead = safeUrl(stories[0].image) ? stories[0] : null;
     const rest = lead ? stories.slice(1) : stories;
-
     let html = '';
     if (lead) {
       html += `<a class="lead" href="${esc(safeUrl(lead.url))}" target="_blank" rel="noopener">
@@ -427,7 +417,64 @@
           ${safeUrl(s.image) ? `<div class="thumb">${img(s.image, '', false)}</div>` : ''}
         </a>`).join('')}</div>`;
     }
-    feedEl.innerHTML = html + status();
+    return html;
+  }
+
+  // ---- Sport: one page ----
+  // A team picked: its games (on now, today, coming up), its league's table around it, then its news.
+  // All: every team you follow at a glance first (tap one for its page), then every league's scores, a table and the headlines.
+  function sportPage() {
+    const q = quickTeam();
+    return (q ? '' : teamsBoard())
+      + `<div id="sp-scores">${renderScores()}</div>`
+      + `<div id="sp-table">${renderTable()}</div>`
+      + `<div id="sp-news">${sportNews()}</div>`;
+  }
+  function sportNews() {
+    const head = '<div class="sect-head"><h3>News</h3></div>';
+    if (!data) return `<section class="sect">${head}${loading ? skeleton() : '<p class="gnone">Couldn’t reach the news service. <button type="button" class="linkbtn" data-action="retry">Try again</button></p>'}</section>`;
+    const stories = storiesFor(SPORT);
+    const none = quickOn() ? `Nothing on ${esc(quickTeam().label)} right now.` : pickList.length ? 'Nothing on your filters right now.' : 'Nothing here right now.';
+    // the stories sit after the section, not in it: a story's title is an h3 too, and .sect h3 is a section's small label
+    return `<section class="sect">${head}${stories.length ? '' : `<p class="gnone">${none}</p>`}</section>${stories.length ? storiesHtml(stories, false) : ''}${status()}`;
+  }
+  // A one-tap team's games, whatever is picked now: the catalogue's own names for it, in its own sport, men's only where it says so.
+  function teamGames(t) {
+    const entries = t.ids.map(pickEntry).filter(Boolean), now = Date.now(), out = [];
+    for (const l of leagues || []) {
+      if (t.menOnly && l.women) continue;
+      const mine = g => { const names = [g.home.name, g.home.short, g.away.name, g.away.short];
+        if (t.menOnly && names.some(n => /\bwomen\b/i.test(n || ''))) return false;
+        return entries.some(e => (!e.sport || e.sport === l.sport) && (e.terms || []).some(term => names.some(n => sameTeam(term, n)))); };
+      const today = scores[l.id] || [], ids = new Set(today.map(g => g.id));
+      for (const g of today) if (mine(g)) out.push({ g, l });
+      for (const g of fixtures[l.id] || []) if (!ids.has(g.id) && Date.parse(g.start) > now && mine(g)) out.push({ g, l });
+    }
+    return out;
+  }
+  // Every team you follow, one line each: the game on now, else today's result, else the next game. Tap for the team's page.
+  function teamsBoard() {
+    if (!catalog || !catalog.quick.length || pickList.length) return '';
+    const line = t => {
+      const games = teamGames(t);
+      const live = games.find(x => x.g.state === 'in'), done = games.find(x => x.g.state === 'post'),
+        next = games.filter(x => x.g.state === 'pre').sort((a, b) => (a.g.start || '').localeCompare(b.g.start || ''))[0];
+      const x = live || done || next;
+      const vs = x && `${esc(x.g.home.short || x.g.home.name)} ${x.g.state === 'pre' ? 'v' : `${esc(x.g.home.score ?? '')}–${esc(x.g.away.score ?? '')}`} ${esc(x.g.away.short || x.g.away.name)}`;
+      const tag = live ? `<span class="tb-tag live"><span class="live-dot" aria-hidden="true"></span>${esc(live.g.detail || 'Live')}</span>` : done ? `<span class="tb-tag">${esc(done.g.detail || 'FT')}</span>`
+        : next ? `<span class="tb-tag">${kickoff(next.g.start).replace('<br>', ' ')}</span>` : '';
+      const sub = x ? `${vs} · ${esc(x.l.label)}${(live || done) && next ? ` · next ${kickoff(next.g.start).replace('<br>', ' ')}` : ''}` : (leagues && scoresAt ? 'No games in the next two weeks' : '');
+      return `<button type="button" class="tb-row${live ? ' live' : ''}" data-quick="${esc(t.key)}" aria-label="${esc(t.label)}: open its page"><span class="tb-main"><b>${esc(t.label)}</b><small>${sub}</small></span>${tag}<span class="tb-go" aria-hidden="true">›</span></button>`;
+    };
+    return `<section class="sect" id="sp-teams"><div class="sect-head"><h3>My teams</h3></div><div class="card tboard">${catalog.quick.map(line).join('')}</div></section>`;
+  }
+  // A link, or Ipsy, asked for one part of the page (Scores, Table, News): it is brought to the top, once.
+  let focusOn = null;
+  function focusSection() {
+    if (!focusOn) return;
+    const el = document.getElementById({ scores: 'sp-scores', table: 'sp-table', news: 'sp-news' }[focusOn]);
+    focusOn = null;
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
   }
 
   function status() {
@@ -1044,31 +1091,28 @@
     clearTimeout(scoresTimer);
     if (scoresLoading || !leagues) return;
     scoresLoading = true;
-    if (topic === SPORT && sportMode === 'scores') renderFeed();
+    if (topic === SPORT) renderFeed();
     const list = relevantLeagues();
     const [ok] = await Promise.all([fetchBoards(list), getSnapshot(15 * 60e3)]);
     if (!ok && list.length) await loadSnapshot();
     scoresLoading = false;
     renderFilterbar();
-    if (topic === SPORT && sportMode === 'scores') renderFeed();
+    if (topic === SPORT) renderFeed();
     scheduleScores();
     shareCal();
   }
 
   function scheduleScores() {
     clearTimeout(scoresTimer);
-    if (document.visibilityState !== 'visible' || topic !== SPORT || (sportMode !== 'scores' && sportMode !== 'table')) return;
-    const table = sportMode === 'table';
-    const live = table ? ((tables[(tableLeagueNow() || {}).id] || {}).live || []).length > 0 : allGames().some(g => g.state === 'in');
-    scoresTimer = setTimeout(table ? fetchTable : fetchScores, live ? 60e3 : 300e3);
+    if (document.visibilityState !== 'visible' || topic !== SPORT) return;
+    const live = allGames().some(g => g.state === 'in') || ((tables[(tableLeagueNow() || {}).id] || {}).live || []).length > 0;
+    scoresTimer = setTimeout(refreshSport, live ? 60e3 : 300e3);
   }
 
-  // Whatever the Sport tab is showing live (Scores or Table) is brought up to date;
-  // anything else stops the timer.
+  // The Sport page (its scores, and the table it shows) is brought up to date; any other topic stops the timer.
   function refreshSport() {
-    if (topic === SPORT && sportMode === 'scores') fetchScores();
-    else if (topic === SPORT && sportMode === 'table') fetchTable();
-    else clearTimeout(scoresTimer);
+    if (topic !== SPORT) return clearTimeout(scoresTimer);
+    fetchScores().then(fetchTable);   // the table after the scores: which league a team's table is comes from its games
   }
 
   // ---- table: a league's standings, from ESPN ----
@@ -1125,8 +1169,16 @@
     return { season: (groups[0] || {}).season || '', groups };
   }
 
+  const teamTable = {};   // a team's page: the league you picked for its table, this visit
   function tableLeagueNow() {
     const list = relevantLeagues();
+    if (quickOn()) {
+      // the first league (leagues.json's order: the Premier League before the Champions League) the team has a game or a
+      // fixture in, or whose saved table it is in
+      const has = l => (scores[l.id] || []).some(g => gameMatches(g, l)) || (fixtures[l.id] || []).some(g => gameMatches(g, l))
+        || !!(tables[l.id] && (tables[l.id].groups || []).some(g => g.rows.some(r => followed(r.name, r.short))));
+      return list.find(l => l.id === teamTable[quick]) || list.find(has) || list.find(l => l.id === LEAGUE_HOME) || list[0] || null;
+    }
     return list.find(l => l.id === tableLeague) || list.find(l => l.id === LEAGUE_HOME) || list[0] || null;
   }
 
@@ -1136,11 +1188,10 @@
     if (!leagues || !l) return;
     const run = ++tableRun;
     tableBusy = true;
-    if (topic === SPORT && sportMode === 'table') renderFeed();
     await loadTable(l);
     if (run !== tableRun) return;                 // another league was picked meanwhile
     tableBusy = false;
-    if (topic === SPORT && sportMode === 'table') renderFeed();
+    if (topic === SPORT) renderFeed();
     scheduleScores();
   }
 
@@ -1168,6 +1219,19 @@
       : p.kind === 'team' && (p.terms || []).some(t => sameTeam(t, name) || sameTeam(t, short)));
   }
 
+  let tableFull = !!store.get('news.table.full');
+  // The rows shown: all of them once you ask (kept on this phone), else the top four and each team you follow with the
+  // one above and below it, a gap marked where rows are left out. A short table (8 or fewer) is shown whole.
+  function shortRows(rows, always) {
+    if ((tableFull && !always) || rows.length <= 8) return rows;
+    const keep = new Set([0, 1, 2, 3]);
+    rows.forEach((r, i) => { if (followed(r.name, r.short)) for (const k of [i - 1, i, i + 1]) if (k >= 0 && k < rows.length) keep.add(k); });
+    if (keep.size >= rows.length - 1) return rows;
+    const out = []; let last = -1;
+    for (const i of [...keep].sort((a, b) => a - b)) { if (last >= 0 && i > last + 1) out.push({ gap: true }); out.push(rows[i]); last = i; }
+    if (last < rows.length - 1) out.push({ gap: true });
+    return out;
+  }
   function renderTable() {
     if (!leagues) return skeleton();
     const list = relevantLeagues(), l = tableLeagueNow();
@@ -1193,7 +1257,8 @@
     const groupHtml = g => `<div class="card tbl">
       ${t.groups.length > 1 && g.name ? `<div class="tgname">${esc(g.name)}</div>` : ''}
       <div class="trow thead" style="--n:${g.cols.length}"><span class="tr-rank">#</span><span class="tr-team">Team</span>${g.cols.map(c => `<span class="tc">${esc(c.label)}</span>`).join('')}</div>
-      ${g.rows.map(r => {
+      ${shortRows(g.rows).map(r => {
+        if (r.gap) return '<div class="trow tgap" aria-hidden="true"><span>⋯</span></div>';
         const playing = live.has(r.name.toLowerCase()) || live.has(r.short.toLowerCase());
         const mine = followed(r.name, r.short);
         if (r.zone && r.zone.label) zones.set(r.zone.label, r.zone.color);
@@ -1204,7 +1269,8 @@
         </div>`;
       }).join('')}
     </div>`;
-    const body = t.groups.map(groupHtml).join('');
+    const long = t.groups.some(g => shortRows(g.rows, true).length < g.rows.length);
+    const body = t.groups.map(groupHtml).join('') + (long ? `<button type="button" class="more tmore" data-action="table-full" aria-expanded="${tableFull}">${tableFull ? 'Show less' : 'Full table'}</button>` : '');
     const key = zones.size ? `<p class="tkey">${[...zones].map(([label, color]) => `<span><i style="background:${esc(color)}"></i>${esc(label)}</span>`).join('')}</p>` : '';
     const when = t.at ? ago(new Date(t.at).toISOString()) : '';
     const foot = `<p class="status">Table from ESPN${t.season ? ` · ${esc(t.season)}` : ''}${when ? ` · updated ${esc(when.toLowerCase())}` : ''}${t.source === 'saved' ? ' · saved copy, ESPN unreachable just now' : ''}</p>`;
@@ -1585,6 +1651,7 @@
   // The header of one block (Scores, Coming up): its name and a pill to pick the league.
   function blockHead(which, title, secs, shown) {
     const name = secs.length === 1 ? secs[0].l.label : shown === LEAGUE_ALL ? 'All leagues' : secs.find(x => x.l.id === shown).l.label;
+    if (quickOn()) return `<div class="sect-head"><h3>${esc(title)}</h3></div>`;   // a team's page: every league it plays in, each under its name; nothing to pick
     if (secs.length < 2) return `<div class="sect-head"><h3>${esc(title)}</h3>${secs.length ? `<span class="fb-summary one">${esc(name)}</span>` : ''}</div>`;
     const count = x => which === 'scores' ? x.games.length : x.next.length;
     const row = (id, label, n, live) => `<button type="button" role="menuitem" data-league="${esc(id)}" data-for="${which}" aria-selected="${id === shown}">
@@ -1652,8 +1719,8 @@
 
   function setLeague(which, id) {
     if (which === 'table') {
-      tableLeague = id;
-      store.set('news.table.league', id);
+      if (quickOn()) teamTable[quick] = id;
+      else { tableLeague = id; store.set('news.table.league', id); }
       openMenu = null;
       renderFeed();
       fetchTable();
@@ -1667,12 +1734,11 @@
   }
 
   function setMode(mode) {
-    if (mode === sportMode) return;
     sportMode = mode;
     store.set('news.sport.mode', mode);
+    focusOn = mode;
     renderFilterbar();
     renderFeed();
-    keepBarInPlace();
     refreshSport();
   }
 
@@ -1784,6 +1850,7 @@
     const lg = e.target.closest('[data-league]');
     if (lg) return setLeague(lg.dataset.for, lg.dataset.league);
     if (e.target.closest('[data-action="more-next"]')) { nextMore = true; return renderFeed(); }
+    if (e.target.closest('[data-action="table-full"]')) { tableFull = !tableFull; store.set('news.table.full', tableFull); return renderFeed(); }
     const q = e.target.closest('[data-quick]');
     if (q) return setQuick(q.dataset.quick);
     if (e.target.closest('[data-action="edit-picks"]')) return openSheet();
@@ -1893,7 +1960,7 @@
   // Opened from Calendar's News layer: ?sport=scores opens Sport > Scores (this open only, not remembered),
   // and &league=<id>&game=<id> that game's own page, once the fixtures are read.
   const link = new URLSearchParams(location.search), toScores = link.get('sport') === 'scores';
-  if (toScores) { topic = SPORT; sportMode = 'scores'; }
+  if (toScores) { topic = SPORT; sportMode = 'scores'; focusOn = 'scores'; }
   // Last copy of the sport list first, so picks apply from the first frame.
   try { const raw = store.get('news.sport.catalog'); if (raw) catalog = buildCatalog(raw); } catch {}
   refreshPicks();
