@@ -1,8 +1,10 @@
 # News
 
-Latest headlines by topic (AI, Business, Science, Sport, Stem cells, Tech, UK, US, World) as a
+Latest headlines by topic (AI, Business, Science, Stem cells, Tech, UK, US, World) as a
 home-screen web app, light and dark, in two designs: Vintage (mid-century modern, the default)
-or Standard (Sea glass, frosted glass), picked in Settings (below).
+or Standard (Sea glass, frosted glass), picked in Settings (below). Sport was a topic here until
+aOS 2.4; it is an app of its own now, **Sports** (`sports/`), with its own headlines, scores,
+fixtures and tables, and an old link to News' scores (`?sport=…`) opens it.
 
 - **Data:** the RSS and Atom feeds listed in `feeds.json`.
   `scripts/fetch-news.mjs` reads them into `data/news.json`, the only file of
@@ -19,13 +21,10 @@ or Standard (Sea glass, frosted glass), picked in Settings (below).
   `sw.js` keeps it working offline, and the last headlines are kept in
   `localStorage`.
 - **Tapping a story** opens the full article on the publisher's site.
-- **Liquid Glass** (the Standard design), as in iOS 26 and the Calendar app: the Sport filters and
-  Sources panels float as clear glass sheets, the My teams and league pills and
-  News | Scores are frosted glass with a lit rim, and every switch (News | Scores,
-  the time range) has a bright
+- **Liquid Glass** (the Standard design), as in iOS 26 and the Calendar app: the Sources and
+  summary panels float as clear glass sheets, and the time range switch has a bright
   glass thumb that slides to what you pick, its label in the accent colour
-  (`../home/slide.js`, shared by the apps). The Undo toast is the same clear
-  glass as the sheets, and Try again is tinted slate-teal glass.
+  (`../home/slide.js`, shared by the apps). Try again is tinted slate-teal glass.
 - **Topic picker:** a glass pill at the bottom of the screen, the same as
   Home's view picker: the chosen topic's icon and name with a chevron. Tap it
   and the topics open upwards as a menu; swiping the stories sideways moves
@@ -35,7 +34,7 @@ or Standard (Sea glass, frosted glass), picked in Settings (below).
 
 ## The two designs
 
-One app, one set of headlines and scores: the design changes only how News
+One app, one set of headlines: the design changes only how News
 looks, at once, and is kept on this phone (**Settings → Design**: the gear by
 Refresh, the first and only section of its sheet), as in Clock.
 `../home/design.js`, loaded in `<head>`, applies it before the page is drawn.
@@ -44,11 +43,10 @@ Refresh, the first and only section of its sheet), as in Clock.
   aOS Design Styles canvas, as in Meals and Clock:
   - a cream ground and cards (walnut in dark mode), flat and round-cornered, in
     place of glass and the drifting colour fields;
-  - mustard, teal, burnt orange and olive: News | Scores and the time range
-    have a mustard thumb, the topic picker has a mustard disc round its icon,
-    a game's home side is teal and the away side orange, the shot map's pitch
-    is olive, and each topic has its own dot (brick, teal, denim, mustard,
-    walnut, plum, olive, pumpkin and rose, each lighter in dark mode: the
+  - mustard, teal, burnt orange and olive: the time range
+    has a mustard thumb, the topic picker has a mustard disc round its icon,
+    and each topic has its own dot (brick, teal, denim, mustard,
+    walnut, plum, olive and rose, each lighter in dark mode: the
     `--tc-*` colours, which `app.js` falls back from to Standard's own);
   - three atomic shapes behind the title (a mustard sun, a teal dot and an
     orange pill) that scroll away with the page, and three little bars under
@@ -56,9 +54,6 @@ Refresh, the first and only section of its sheet), as in Clock.
   - solid burnt-orange buttons (Show N stories, Try again, the send arrow);
     outlined teal ones (Reset, the sparkle on a story); Futura, which iOS has
     built in, so no font is downloaded.
-
-  Football's yellow and red cards, and the colours ESPN gives a table's zones
-  (Champions League, relegation), stay as they are: they say something.
 
   **The sky.** Behind the title is the shared Vintage sky (`../home/sky.js`,
   as in every Vintage design): by day a ground washed with mustard, the sun
@@ -88,12 +83,10 @@ works the same in both.
 (the deploy copies `news/` there, `.github/workflows/news.yml`), so a phone
 that added it keeps it. The first time it opens there, `design.js` moves that
 app's data on the phone over to News' names (`newsv.…` → `news.…`: the last
-headlines and scores, the topic, the Sport filters and your teams, the
-leagues, the tables and the Stem cells filters; and what it had seen, so no
+headlines, the topic and the Stem cells filters; and what it had seen, so no
 walkthrough again), unless News already has data on that phone; nothing old is
 deleted. It had no IndexedDB, sessionStorage or cookies of its own. Its files
-and calls are named from News' side (`../news/data/`, `../news/sport-catalog.json`,
-`../news/leagues.json`, `../news/api/`), so from either address it reads the
+and calls are named from News' side (`../news/data/`, `../news/api/`), so from either address it reads the
 one copy of the headlines and reaches the family's summaries route.
 
 ## Summaries
@@ -104,7 +97,8 @@ link to the full article, and a box to **ask questions about it** (three
 one-tap questions to start: why it matters, what happens next, who is
 affected). Follow-ups remember what was asked before.
 
-- **How:** `functions/news/api` (`/news/api/summarize` and `/news/api/ask`)
+- **How:** `functions/news/api` (`/news/api/summarize` and `/news/api/ask`; the reading itself is
+  `server/stories.js`, which Sports' route shares)
   reads the story's own page, finds its text among the menus and scripts, and
   asks Claude to summarise it or answer from it, through Anthropic's API. The
   app sends only the story's address, and the server only reads an address that
@@ -128,32 +122,27 @@ affected). Follow-ups remember what was asked before.
 ## Ipsy
 
 **Ipsy** is your helper (the one you picked and named) in the bottom left corner: a helper you chat
-with about the news and sport, in the design picked in Settings (mustard, teal
+with about the news, in the design picked in Settings (mustard, teal
 and cream in Vintage, pastel glass in Standard; it changes with the design at
-once). It sits clear of the topic picker, Refresh, Settings and the Undo toast,
+once). It sits clear of the topic picker, Refresh and Settings,
 and the end of every list scrolls above it. Ask in your own words, e.g. *What
 are the top stories today?*, *What does the BBC say about the budget?*, *Sum up
-the library story*, *How did Liverpool get on?*, *Show me the Premier League
-table*, *Follow Arsenal*, *Only Nature on Stem cells this week*. It sits beside
+the library story*, *Only Nature on Stem cells this week*. It sits beside
 the sparkle on each story (Summaries, above), not instead of it.
 
 - **What it can do** (`ipsy-tools.js`, on the phone): find stories in the
   published headlines by words, topic, source or day, and read their details;
   summarize one through the same summaries route the sparkle uses (so only a
   story in the published headlines is read, and a summary the family already
-  made is free); today's scores, the fixtures coming up and a league's table,
-  from ESPN as the Sport tab reads them (a team, a league, or the teams you
-  follow); show a story (its tab, scrolled to it and marked, or its summary) or
-  a Sport view, league or match page on screen behind the chat. For anything
-  newer, or not in News, it searches the web and reads pages, and says that it did.
+  made is free); show a story (its tab, scrolled to it and marked, or its summary) on screen
+  behind the chat. For anything newer, or not in News, it searches the web and reads pages,
+  and says that it did. Scores, fixtures and tables are Sports' (ask its helper there).
 - **What it changes**, only on this phone and only what you could change
-  yourself: the sports, teams and keywords you follow (Sport filters), the
-  one-tap team, and Stem cells' source and time filters. It does what you ask
-  without asking first; **each change shows in the chat with Undo**, for as long
+  yourself: Stem cells' source and time filters. It does what you ask
+  without asking first; **the change shows in the chat with Undo**, for as long
   as the app stays open. Everything else it only reads.
 - **Where its answers come from.** It answers from News' own headlines first
-  and says which source a story is from; scores and tables are ESPN's, with how
-  fresh they are (and when they're the saved copy). It reports what stories say,
+  and says which source a story is from. It reports what stories say,
   neutrally, and doesn't add its own view.
 - **How it works.** The chat lives on the phone (`../home/ipsy.js`, shared by
   every app with Ipsy). Each step sends the whole conversation to the family
@@ -161,13 +150,13 @@ the sparkle on each story (Summaries, above), not instead of it.
   Ipsy's instructions and tools and asks **Claude Sonnet 5.5** (medium effort,
   prompt caching on, Anthropic's server-side fallback if it declines). When
   Claude asks for one of News' tools, it runs on the phone, against the same
-  headlines, scores and tables the app shows, and the result goes back with the
+  headlines the app shows, and the result goes back with the
   next step. Web search and web pages run at Anthropic. `NEWS_IPSY_MODEL`
   (optional repository secret) names another model; `NEWS_AI_MODEL` still sets
   the summaries' model on its own.
 - **Asked first, once.** Before the first question, Ipsy says what is sent
-  where: your question and whatever it looks at to answer it (the headlines,
-  scores and tables, and the teams you follow) go to Claude through the family
+  where: your question and whatever it looks at to answer it (the headlines)
+  go to Claude through the family
   server. The server keeps only a count of questions (80 a person a day, counted
   apart from the 60 summaries; the steps a question takes aren't counted). A
   summary Ipsy asks for counts toward the summaries' 60, like a tap on the sparkle.
@@ -179,11 +168,10 @@ the sparkle on each story (Summaries, above), not instead of it.
   then (a very long one stops at about 1 MB and asks for a new chat).
 - **Limits.** It can't open a publisher's page for you (a page can only be
   opened by a tap): it shows the story in its list or its summary, which has the
-  link. Only football and rugby games have a match page. It knows only the
-  leagues in `leagues.json` and the stories in today's headlines; for anything
+  link. It knows only the stories in today's headlines; for anything
   else it goes to the web.
 - **Not tried against the real API or on a phone**: the tests use a stand-in
-  for Claude, ESPN and the summaries route (`node news/scripts/ipsy-test.mjs`,
+  for Claude and the summaries route (`node news/scripts/ipsy-test.mjs`,
   and the `ipsy:` tests in `node news/scripts/ai-test.mjs`), so the first real
   questions are the real test of the instructions.
 
@@ -227,7 +215,6 @@ the Europe PMC papers are open access):
 | AI       | The Guardian, Ars Technica, TechCrunch, plus any story from the other feeds with AI in its headline (AI stories are taken out of Tech) |
 | Science  | BBC News, The Guardian, NPR, ScienceDaily, The Conversation, CBS News, NASA |
 | Stem cells | Journals: Nature, Nature Neuroscience, Nature Cell Biology, Nature Biotechnology, Nature Medicine, npj Regenerative Medicine, Nature Portfolio's stem cell subject feeds, Cell, Cell Stem Cell, Stem Cell Reports, Developmental Cell, Science, Development. News: STEMCELL Science News (its ESC & iPSC, Organoid, Mesenchymal, Hematopoiesis, Cancer Stem Cell, Neural, Intestinal, Cell Therapy and Muscle newsletters), The Niche, ScienceDaily. Open-access papers and preprints (bioRxiv, medRxiv) via Europe PMC, plus matching stories from the other topics. Only stem cell stories are kept (pluripotent/iPSC/hESC, organoids, embryo models, mesenchymal and haematopoietic stem cells and any other "stem cell" mention), for up to 30 days; journals and newsletters that only cover stem cells (Cell Stem Cell, Stem Cell Reports, the subject feeds, ESC & iPSC, Organoid, Mesenchymal) are kept whole. Correction and retraction notices are left out. Up to 100 stories, newest first. Stories published today have a **New** tag, which goes once the day is over (at midnight if the app is open). Journals give papers a date but no time, so those show as Today, Yesterday or a date, and count as new on that date. See "Duplicates" below |
-| Sport    | BBC Sport, The Guardian, Sky Sports (general feeds plus one per sport), CBS Sports, Yahoo Sports |
 
 Not included:
 
@@ -309,191 +296,16 @@ The next run fills in the last 30 days, then each new story as it comes. A
 changed script needs **Manage deployments > Edit > New version**, keeping the
 same URL. Test: `node news/scripts/stemcell-log-test.mjs`.
 
-## Sport filters
+## Tests
 
-On the Sport tab, **Filter** opens a panel with a search box and three lists:
-Sports, Competitions and Teams (from `sport-catalog.json`). Tick anything you
-follow, or search for a player, driver or event and follow it as a keyword.
-**Show N stories** closes the panel. The Sport tab then only shows stories
-about your filters. (Sport stories aren't in Latest at all; they have their
-own tab.)
-
-The bar at the top shows how many filters are on and what they are.
-**Reset** clears them all, with a few seconds to undo.
-
-- A sport is recognised from the story's web address (`/football/`, `/f1/`),
-  the publisher's own tags (the Guardian tags every sport story with its
-  sport, competition and teams) or the sport's name in the headline.
-- Teams and competitions only count when their sport matches too, so
-  "Rangers" in football never picks up the Texas Rangers.
-- Filters are saved on each device (your iPhone and PC keep their own).
-- To add teams or competitions to the lists, edit `sport-catalog.json`.
-
-## Sport: my teams
-
-Sport is **one page**, with your teams as a line of chips across the top:
-
-- **All** (or **My filters**, with how many, once you've picked some in the
-  filter panel; a ✕ beside it resets them, with Undo),
-- the one-tap teams: Liverpool, England ⚽ (football), England 🏉 (rugby union)
-  and Northampton (Saints),
-- the sliders, which open the filter panel above.
-
-Pick a team and the page is that team's: its games on now and today, what is
-coming up (every league it plays in, each under its name, with no league to
-pick), its league's **table** (the first league in `leagues.json` it has a game
-or fixture in; the pill picks another), then its news. With **All**, **My
-teams** comes first: each one-tap team on one line with its game on now, today's
-result or its next game (tap it for that team's page), then Scores and Coming up
-for every league, a Table and the headlines.
-
-The table is short until you ask: the top four and each team you follow with
-the one above and below, a gap marked where rows are left out. **Full table**
-shows all of it and is remembered on the phone (`news.table.full`).
-
-There is no News | Scores | Table switch any more. `news.sport.mode` is only
-where a link or the helper asks the page to scroll to (Scores, Table or News).
-
-The one-tap teams are the `quick` list in `sport-catalog.json`: a label and the
-team ids it covers. All four are men's teams only (`menOnly`): women's leagues
-are left out, and so is any story mentioning a word in `womenTerms` (women's,
-Lionesses, Red Roses, WSL...). They only change the Sport tab.
-
-## Sport: live scores and fixtures
-
-The Sport page's Scores section reads ESPN's public
-scoreboard feed directly from your phone while the view is open: every
-minute when a game is live, every 5 minutes otherwise. It covers the
-leagues in `leagues.json`: Premier League, Championship, Scottish
-Premiership, Champions/Europa/Conference League, FA Cup, League Cup, WSL,
-La Liga, Serie A, Bundesliga, Ligue 1, MLS, NFL, NBA, MLB, NHL and rugby
-(Premiership Rugby, URC, Champions Cup, Top 14, Six Nations, Rugby
-Championship, Super Rugby Pacific, Rugby World Cup, internationals and
-rugby league). Your
-Sport filters apply to scores too. Tap a football or rugby game for its own page (see Match below); the other sports go to ESPN's match page.
-
-**Calendar** shows the next two weeks of games for the sports and teams you follow (the
-one-tap team, else your picks) as its News layer: `app.js` `fixtureItems`, from today's
-scoreboards and the saved fixtures, 40 at most, handed over through
-`AllisonOS.layer.share('news', …)` (`home/welcome.js`) into your own family account on every
-open and when the picks change; nothing when you follow nothing. Its links:
-`../news/?sport=scores` opens Sport > Scores, and `../news/?sport=scores&league=<id>&game=<id>`
-a football or rugby game's own page.
-Games show where to watch in the US (TV or streaming, e.g. FOX, FS2,
-Paramount+) when ESPN lists it; many games get their listing only a few
-days before.
-
-Scores has two blocks, **Scores** (live, finished and today's games) and
-**Coming up** (the next fixtures), and each has its own **league pill** on
-its right:
-
-- Each shows the **Premier League** to start with. The pill's menu lists the
-  leagues that have games in that block, with how many (live ones have a red
-  dot), and **All leagues**, which gives every league its own heading as
-  before. The **Premier League and Premiership Rugby** are pinned: they come
-  first under All leagues, above a line, whenever they have games (`"pin": true`
-  in `leagues.json`); the other leagues follow, ones in play first. If there's only one league with games, it's named without a menu.
-- Your pick is kept on this device (`news.scores.league` and
-  `news.scores.next` in `localStorage`) for as long as that league has games.
-  If it has none, the pill falls back to the Premier League.
-- With a team filter on (a one-tap team or your own picks) it starts on **All
-  leagues** instead, since a team plays in several (Liverpool: the Premier
-  League and the Champions League). If the Premier League is quiet, it also
-  starts on All leagues.
-- Coming up shows 5 games of one league, with **Show N more** for the rest the
-  saved copy holds (up to 10), or 3 a league (5 when filtered) under All
-  leagues.
-
-- Each refresh also saves a copy (`data/scores.json`), shown when ESPN
-  can't be reached.
-- **Coming up**: each refresh looks up to 14 days ahead, a day at a time (ESPN
-  refuses date ranges), and saves up to 10 per league in the same copy, plus
-  every fixture for the one-tap teams, however busy the league (looking 21 days
-  ahead in their leagues, to get past international breaks). Fixtures are
-  only as fresh as the last refresh; games that have already started drop
-  off.
-- ESPN's feed is public but undocumented, so it may change or stop
-  without notice.
-
-Test: `node news/scripts/app-test.mjs` drives Scores in Chromium at iPhone size
-on made-up ESPN data (`scripts/scores-fixture.mjs`), in both designs: the
-Vintage look (light and dark), Standard, Settings → Design both ways and kept
-across a reload, and the old News Vintage address (its data moved over once,
-the files read from `/news/`). `node news/scripts/make-icons.mjs` draws
-`icon-*.png` from `icon.svg` (Vintage) and `icon-glass-*.png` from
-`icon-glass.svg` (Standard).
-
-
-### Table: standings
-
-The **Table** section shows one league's standings at a time, with a pill to pick the league
-(the same leagues as Scores, narrowed by your Sport filters; it opens on the
-Premier League). It reads ESPN's standings feed
-(`site.web.api.espn.com/apis/v2/sports/<path>/standings`) and refreshes on the Scores timer: every minute while a game in
-that league is in play, every 5 minutes otherwise, so a result moves its teams
-as ESPN counts it. The table has a rank, the team and up to six stats, labelled
-with ESPN's own abbreviations (played, won, drawn, lost, goal difference and
-points for football; wins, losses, percentage and games behind for the US
-leagues); leagues in conferences or groups show one table each. ESPN's own
-zones (Champions League, relegation) are a coloured bar down the row's edge, with
-a key; teams in play have a live dot; the teams you follow (My teams) are tinted.
-The last table seen is kept on the phone for when ESPN can't be reached. A
-competition ESPN publishes no table for (many cups and rugby competitions)
-says so. ESPN's feed is public but undocumented, so every part is read
-defensively and nothing is assumed beyond a team and its stats.
-It was checked against ESPN's live Premier League answer on 11 October 2026, and
-`scripts/table-test.mjs` plays that real answer (trimmed, in `scripts/fixtures/`) with
-a stand-in ESPN. The standings are asked of `site.web.api.espn.com` first (answers
-any page, CORS open) and then `site.api.espn.com`. ESPN sent one zone colour as
-`##B5E7CE`, which is read as `#B5E7CE`.
-
-
-### Match: a game's own page
-
-Tapping a football or rugby game under Scores or Coming up opens its own page instead of
-ESPN's (the other sports still go to ESPN). It reads ESPN's match details
-(`site.web.api.espn.com/apis/site/v2/sports/<path>/summary?event=<game id>`, then
-`site.api.espn.com` if that fails; about 35 KB over the wire). The header is the same for
-both: both crests, the score and the clock (a live dot while it is on) or the kick-off
-time, and the league as the title. Below the tabs: the ground and city, the crowd when
-ESPN gives one, where to watch in the US until the game is over, and **Open on ESPN**.
-While a game is on it refreshes every 45 seconds, keeping the last answer (with a note)
-if ESPN doesn't reply. A game ESPN has no details for says so and keeps the score from
-the game row.
-
-**Football** (every league in `leagues.json` with sport `football`): Events | Stats | Shots | Players.
-
-- **Events:** goals (with the assist), cards and substitutions ("X for Y"), between
-  Kick-off, Half time and Full time; latest first while the game is on, otherwise in
-  order. Delays and the like are left out.
-- **Stats:** possession, shots, shots on target, corners, fouls, offsides, yellow and red
-  cards, saves, passes and pass accuracy (worked out from accurate passes over passes,
-  as ESPN rounds its own to a tenth), the home side in the accent colour.
-- **Shots:** a pitch with every shot ESPN placed (its commentary gives each one an x/y
-  position): the home side attacks to the right, the away side to the left. Goals are
-  solid, on target shaded, off target hollow, woodwork thick, blocked a cross. Tap one
-  for who, when and how.
-- **Players:** each side's formation and eleven in shape order with positions (a red
-  mark for who went off, yellow and red cards), then the substitutes (green for who came
-  on); once the game is under way, goals, assists, shots and shots on target for each
-  player, and saves and goals conceded for the keeper (ESPN's roster stats). Before
-  kick-off the page opens on the players when ESPN has them.
-
-**Rugby** (union and league, every rugby league in `leagues.json`): Scoring | Summary | Line-ups.
-ESPN gives rugby no key events or commentary, so the page is built from the scoring list.
-
-- **Scoring:** tries, conversions, penalty goals, drop goals and cards in order, each with
-  the points and the running score, between Kick-off, Half time and Full time.
-- **Summary:** tries, conversions, penalty goals, drop goals and cards counted from the
-  scoring list (ESPN has no team stats for most games).
-- **Line-ups:** the starting side by shirt number (15, or 13 in league), the captain,
-  then the bench; who came off and on is read from the substitutions.
-
-`scripts/match-test.mjs` plays real answers from 11 October 2026 (two football games,
-one finished and one in play; two rugby finals, Sale v Harlequins in the Premiership
-and a rugby league game; trimmed, in `scripts/fixtures/`). Not yet seen on a live rugby
-game (the shape of the scoring list while it is on is unconfirmed) or for own goals,
-penalties and VAR in football. The other sports can follow, each with its own box score.
+`node news/scripts/app-test.mjs` drives the app in Chromium at iPhone size on made-up headlines, in
+both designs: Latest, the topic picker, Stem cells' filters, a story's summary sheet, the Vintage
+look (light and dark), Standard, Settings → Design both ways and kept across a reload, the old News
+Vintage address (its data moved over once, the files read from `/news/`), and that nothing of Sport
+is left (a phone that had it open shows Latest; an old link to the scores opens Sports).
+`node news/scripts/ai-test.mjs` checks the server route, `node news/scripts/ipsy-test.mjs` the helper.
+`node news/scripts/make-icons.mjs` draws `icon-*.png` from `icon.svg` (Vintage) and
+`icon-glass-*.png` from `icon-glass.svg` (Standard).
 
 ## Add or change sources
 
@@ -522,8 +334,7 @@ npx http-server . -p 8080          # then open http://localhost:8080/news/
 The topic picker sits at the bottom of the screen, in Safari and from the
 Home Screen. Since iOS 26, iOS blurs the top of home-screen web
 apps and nothing a page does turns that off, so nothing you tap stays up
-there. The date and title start just below that band, and on Sport the
-News | Scores switch and team buttons sit at the top of the page.
+there. The date and title start just below that band.
 
 GitHub pauses scheduled workflows in public repositories after 60 days with no
 repository activity. If headlines stop updating, re-enable the workflow in the

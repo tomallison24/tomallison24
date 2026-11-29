@@ -28,7 +28,7 @@ async function espn(url) {
   return res;
 }
 
-// The Sport tab's one-tap teams (sport-catalog.json "quick"): their fixtures
+// Sports' one-tap teams (sport-catalog.json "quick"): their fixtures
 // are always kept, even past a busy league's first KEEP_UPCOMING. Ids are
 // built as in the app's buildCatalog().
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

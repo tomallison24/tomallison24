@@ -1,6 +1,8 @@
 // Fetches every RSS feed in ../feeds.json and writes ../data/news.json, the
 // only file the app reads. Runs in GitHub Actions on a schedule (see
 // .github/workflows/news.yml) and locally with `node news/scripts/fetch-news.mjs`.
+// Sports reads its own headlines the same way: sports/scripts/fetch-sports.mjs runs
+// this with FEEDS_ROOT set to sports/ (its feeds.json, its data/news.json).
 //
 // Why a build step at all: news sites don't send CORS headers, so an iPhone
 // browser can't read their feeds directly. Fetching here and publishing the
@@ -11,10 +13,12 @@
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const HERE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.FEEDS_ROOT ? resolve(process.env.FEEDS_ROOT) : HERE;
+const OWN = ROOT === HERE;          // News' own headlines (not another app's, read with FEEDS_ROOT)
 const OUT = join(ROOT, 'data', 'news.json');
 const PER_FEED = 25;      // items kept from each feed
 const PER_TOPIC = 50;     // stories kept per topic after merging sources (a topic's "keep" overrides)
@@ -302,7 +306,7 @@ for (const [topic, urls] of moved) console.log(`${topic}: ${urls.size} stories m
 // on. The last run's copy is kept in .cache-news/ (the workflow restores it
 // from the Actions cache); failing that, the published copy ("previous" in
 // feeds.json), which only works while the site is public.
-const CACHE_COPY = join(ROOT, '..', '.cache-news', 'news.json');
+const CACHE_COPY = join(HERE, '..', '.cache-news', OWN ? 'news.json' : `${basename(ROOT)}.json`);
 const carried = {};
 if (config.topics.some(t => t.keepDays)) {
   try {
@@ -400,6 +404,14 @@ if (failed === results.length) {
   // and the previous deploy stays live.
   let last = null;
   try { last = JSON.parse(await readFile(CACHE_COPY, 'utf8')); } catch {}
+  if (!last?.stories?.length && !OWN) {
+    // Another app's headlines (Sports), with nothing earlier to fall back on: publish none rather than stop the
+    // whole site's release over it; the app says its news can't be reached, and the next run tries again.
+    await mkdir(dirname(OUT), { recursive: true });
+    await writeFile(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), topics: config.topics, feeds: results.map(({ source, topic, ok }) => ({ source, topic, ok })), stories: [] }));
+    console.log(`::warning::Every feed in ${basename(ROOT)}/feeds.json failed and there are no earlier headlines: publishing none.`);
+    process.exit(0);
+  }
   if (!last?.stories?.length) {
     console.error('Every feed failed and there are no earlier headlines; not writing news.json.');
     process.exit(1);
@@ -423,18 +435,11 @@ await mkdir(dirname(CACHE_COPY), { recursive: true });
 await writeFile(CACHE_COPY, await readFile(OUT));
 
 // Every stem cell story, kept for good in the owner's Google Sheet (log-stemcells.mjs).
-try {
-  const { logStemCells } = await import('./log-stemcells.mjs');
-  await logStemCells(stories);
-} catch (err) {
-  console.log(`Stem cell log skipped: ${err.message}`);
-}
-
-// Scores fallback copy (see fetch-scores.mjs). Run from here so the workflow
-// file, whose last editor owns the refresh schedule, doesn't need changing.
-try {
-  const { saveScores } = await import('./fetch-scores.mjs');
-  await saveScores();
-} catch (err) {
-  console.log(`Scores copy skipped: ${err.message}`);
+if (OWN) {
+  try {
+    const { logStemCells } = await import('./log-stemcells.mjs');
+    await logStemCells(stories);
+  } catch (err) {
+    console.log(`Stem cell log skipped: ${err.message}`);
+  }
 }

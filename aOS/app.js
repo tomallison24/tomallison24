@@ -18,10 +18,10 @@
   // every app's own colour, the same in Vintage, Sea glass and Layers: a shade of its room's (Family warm clay to amber, Every
   // day blues, Out and about greens, You rose, Kids violet; School keeps its brick red), as its icon is drawn: a pale tint of it with the drawing in a
   // deep shade of it (each app's icon.svg; aOS/index.html, --ink-<app>, for Layers' grid). Neighbours on Home differ clearly.
-  const ROOM_HUE = { calendar: '176,102,84', meals: '238,140,60', notes: '234,220,150', house: '240,182,72', orders: '122,71,2', weather: '100,195,226', news: '69,93,118', mail: '66,105,182', clock: '52,61,114', podcasts: '128,149,214', travel: '18,147,144', places: '117,181,103', fitness: '210,96,136', drinks: '220,162,174', money: '116,47,72', sparkle: '153,112,213', school: '196,72,56', improve: '178,104,166', junction: '104,84,198' };
-  const GRID_HUE = { notes: '77,81,86', podcasts: '164,50,60', places: '206,51,54', meals: '151,13,19', news: '112,127,146', fitness: '41,45,51', travel: '41,45,51', drinks: '112,127,146', weather: '112,127,146', calendar: '91,108,129', mail: '151,56,53', house: '251,96,73', orders: '228,31,36', sparkle: '220,27,33', money: '120,58,54', school: '200,58,44', improve: '164,50,60', junction: '196,40,46' };   // and in Tron
+  const ROOM_HUE = { calendar: '176,102,84', meals: '238,140,60', notes: '234,220,150', house: '240,182,72', orders: '122,71,2', weather: '100,195,226', news: '69,93,118', sports: '32,128,170', mail: '66,105,182', clock: '52,61,114', podcasts: '128,149,214', travel: '18,147,144', places: '117,181,103', fitness: '210,96,136', drinks: '220,162,174', money: '116,47,72', sparkle: '153,112,213', school: '196,72,56', improve: '178,104,166', junction: '104,84,198' };
+  const GRID_HUE = { notes: '77,81,86', podcasts: '164,50,60', places: '206,51,54', meals: '151,13,19', news: '112,127,146', sports: '112,127,146', fitness: '41,45,51', travel: '41,45,51', drinks: '112,127,146', weather: '112,127,146', calendar: '91,108,129', mail: '151,56,53', house: '251,96,73', orders: '228,31,36', sparkle: '220,27,33', money: '120,58,54', school: '200,58,44', improve: '164,50,60', junction: '196,40,46' };   // and in Tron
   const HUE = new Proxy(ROOM_HUE, { get: (o, id) => (lookNow() === 'grid' && GRID_HUE[id]) || o[id] });
-  const CAT = { clock: 'Utilities', mail: 'Productivity', calendar: 'Productivity', news: 'News', weather: 'Weather', notes: 'Productivity', podcasts: 'Entertainment', travel: 'Travel', places: 'Travel', orders: 'Shopping', fitness: 'Health & Fitness', drinks: 'Health & Fitness', meals: 'Food & Drink', house: 'Lifestyle', sparkle: 'Games', money: 'Finance', school: 'Education', improve: 'Productivity', junction: 'Games' };
+  const CAT = { clock: 'Utilities', mail: 'Productivity', calendar: 'Productivity', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Productivity', podcasts: 'Entertainment', travel: 'Travel', places: 'Travel', orders: 'Shopping', fitness: 'Health & Fitness', drinks: 'Health & Fitness', meals: 'Food & Drink', house: 'Lifestyle', sparkle: 'Games', money: 'Finance', school: 'Education', improve: 'Productivity', junction: 'Games' };
   const SHARED = ['calendar', 'travel', 'notes', 'places', 'meals', 'money', 'improve'];
   const group = id => D.CORE.includes(id) ? 'Core apps' : 'Allison family apps';
   // what each app needs from a new person today: ok = nothing to do, once = a one-time step
@@ -30,6 +30,7 @@
     mail: [['once', 'Sign in with your own Google account']],
     calendar: [['ok', 'Your family account (Face ID)']],
     news: [['ok', 'Nothing']],
+    sports: [['ok', 'Nothing']],
     weather: [['ok', 'Your location, if you allow it']],
     notes: [['once', 'The family Google Sheet, to share notes (optional)']],
     podcasts: [['ok', 'Nothing']],
@@ -104,7 +105,7 @@
   // Meet Ipsy: the helper you chat with (home/ipsy.js), the character you pick and name, acting out its jobs.
   // While a release that introduces it is fresh (its intro: 'ipsy'), it leads Today, big, telling what it can
   // do in a speech bubble as it acts each one out; after that it joins the mix.
-  const IPSY_APPS = ['orders', 'travel', 'meals', 'calendar', 'notes', 'news'];   // the apps Ipsy is in
+  const IPSY_APPS = ['orders', 'travel', 'meals', 'calendar', 'notes', 'news', 'sports'];   // the apps Ipsy is in
   const IPSY_SAYS = [
     ['idle', 'Hi! Pick me, and give me a name.'], ['read', 'I read your orders, trips and emails.'],
     ['scan', 'I search Gmail and the web for you.'], ['write', 'I plan dinners and tidy your lists.'],
@@ -686,7 +687,7 @@
   // aos.move: when this icon left it; it doesn't take its own back while that's waiting. Only an
   // icon on the Home Screen takes it, never Safari (where a new icon is added from).
   const MOVE = 'aos.move', MOVE_MAX = 4.5 * 1024 * 1024, MOVE_WAIT = 2 * 864e5;
-  const MOVE_SKIP = ['aos.session', MOVE, MOVE + '.in', 'mail.token', 'mail.state', 'mail.lastAuth', 'mail.pending', 'news.data', 'news.table.cache', 'news.sport.catalog', 'wx.cache', 'wx.pt'];
+  const MOVE_SKIP = ['aos.session', MOVE, MOVE + '.in', 'mail.token', 'mail.state', 'mail.lastAuth', 'mail.pending', 'news.data', 'sports.data', 'sports.table.cache', 'sports.catalog', 'wx.cache', 'wx.pt'];
   const idbReq = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   async function idbOut(room) {   // every database's rows that are plain data (not files), up to `room`
     const out = [];

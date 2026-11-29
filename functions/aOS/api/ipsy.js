@@ -27,12 +27,13 @@ import * as meals from '../../meals/api/[[route]].js';
 import * as orders from '../../orders/api/[[route]].js';
 import * as travel from '../../travel/api/[[route]].js';
 import * as news from '../../news/api/[[route]].js';
+import * as sports from '../../sports/api/[[route]].js';
 import * as weather from '../../../server/ipsy-weather.js';   // no chat of their own: tools for this one only
 import * as house from '../../../server/ipsy-house.js';
 import * as school from '../../../server/ipsy-school.js';
 
 // the apps Ipsy works across in aOS, in the order Claude reads about them
-export const IPSY_APPS = { calendar: ['Calendar', calendar], notes: ['Notes', notes], meals: ['Meals', meals], orders: ['Orders', orders], travel: ['Travel', travel], news: ['News', news], weather: ['Weather', weather], house: ['Home', house], school: ['School', school] };
+export const IPSY_APPS = { calendar: ['Calendar', calendar], notes: ['Notes', notes], meals: ['Meals', meals], orders: ['Orders', orders], travel: ['Travel', travel], news: ['News', news], sports: ['Sports', sports], weather: ['Weather', weather], house: ['Home', house], school: ['School', school] };
 export const SEP = '__';
 
 // search_apps is aOS's own (aOS/home-tab.js): one look across what's on the phone, before an app's own tools.

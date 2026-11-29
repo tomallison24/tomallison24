@@ -1,5 +1,5 @@
-// Made-up ESPN scoreboards and a saved scores copy for the News app's browser
-// test: the shapes ESPN's public feed and scripts/fetch-scores.mjs produce, a
+// Made-up ESPN scoreboards and a saved scores copy for the Sports app's browser
+// tests: the shapes ESPN's public feed and scripts/fetch-scores.mjs produce, a
 // few leagues, games in play, finished and coming up. Dates are relative to
 // now, so the test works on any day. No real data.
 const HOUR = 36e5, DAY = 864e5;
@@ -77,7 +77,7 @@ export function snapshot() {
   };
 }
 
-// Just enough news that the Sport tab has stories.
+// Just enough news that the Overview has its six headlines and two more for the News view.
 export function newsJson() {
   const now = Date.now();
   return {
@@ -85,8 +85,10 @@ export function newsJson() {
     feeds: [{ source: 'BBC Sport', topic: 'sport', ok: true }, { topic: 'sport', ok: true }],   // a feed entry with no source must not break the status line
     topics: [{ id: 'sport', label: 'Sport' }],
     stories: [
-      { id: 's1', topic: 'sport', source: 'BBC Sport', title: 'Liverpool edge a thriller', url: 'https://example.com/1', published: new Date(now - HOUR).toISOString(), image: null, summary: '' },
+      { id: 's1', topic: 'sport', source: 'BBC Sport', title: 'Liverpool edge a thriller', url: 'https://example.com/football/1', published: new Date(now - HOUR).toISOString(), image: null, summary: '' },
       { id: 's2', topic: 'sport', source: 'BBC Sport', title: 'Northampton name their side', url: 'https://example.com/2', published: new Date(now - 2 * HOUR).toISOString(), image: null, summary: '' },
+      ...['Chiefs hold on late', 'A new lap record at Silverstone', 'Rain stops play at Lord’s', 'Marathon entries open', 'A hat-trick at the Bernabéu', 'Snooker’s new champion'].map((title, i) =>
+        ({ id: 's' + (i + 3), topic: 'sport', source: 'BBC Sport', title, url: 'https://example.com/' + (i + 3), published: new Date(now - (i + 3) * HOUR).toISOString(), image: null, summary: '' })),
     ],
   };
 }

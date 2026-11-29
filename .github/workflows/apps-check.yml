@@ -38,7 +38,7 @@ jobs:
       # the family accounts' safety rules and the plan: plain Node, no network
       - run: node aOS/scripts/find-test.mjs && node aOS/scripts/accounts-api-test.mjs && node aOS/scripts/gmail-api-test.mjs && node home/scripts/ipsy-files-api-test.mjs && node aOS/scripts/pearl-solid-test.mjs && node aOS/scripts/sheet-api-test.mjs && node aOS/scripts/plan-api-test.mjs && node aOS/scripts/push-api-test.mjs && node drinks/scripts/api-test.mjs && node notes/scripts/push-test.mjs && node news/scripts/tick-test.mjs && node news/scripts/stemcell-log-test.mjs
       # Meals: the server (the allergy check above all) and its sums
-      - run: node meals/scripts/api-test.mjs && node notes/scripts/ipsy-api-test.mjs && node meals/scripts/logic-test.mjs && node notes/scripts/aisles-test.mjs && node news/scripts/ai-test.mjs
+      - run: node meals/scripts/api-test.mjs && node notes/scripts/ipsy-api-test.mjs && node meals/scripts/logic-test.mjs && node notes/scripts/aisles-test.mjs && node news/scripts/ai-test.mjs && node sports/scripts/api-test.mjs
       # each app's own server and logic tests: plain Node, no network
       - run: node calendar/scripts/access-test.mjs && node calendar/scripts/api-test.mjs && node calendar/scripts/google-test.mjs && node calendar/scripts/ical-test.mjs
       - run: node drinks/scripts/calc-test.mjs && node drinks/scripts/sheet-test.mjs && node notes/scripts/sheet-test.mjs && node fitness/scripts/analysis-test.mjs && node fitness/scripts/sheet-test.mjs && node fitness/scripts/meds-test.mjs && node fitness/scripts/steps-api-test.mjs && node fitness/scripts/ipsy-api-test.mjs && node fitness/scripts/health-api-test.mjs && node fitness/scripts/health-status-test.mjs && node fitness/scripts/vitals-alert-test.mjs && node travel/scripts/sheet-test.mjs
@@ -167,13 +167,14 @@ jobs:
               home/scripts/ipsy-redact-test.mjs
               home/scripts/claude-switch-test.mjs
               house/scripts/automations-test.mjs
-          # Orders, and Ipsy in Orders and News; Ipsy and settings; photos and files in Ipsy's chat
+          # Orders, and Ipsy in Orders, News and Sports; Ipsy and settings; photos and files in Ipsy's chat
           - group: orders
             tests: |
               orders/scripts/app-test.mjs
               home/scripts/ipsy-files-test.mjs
               orders/scripts/ipsy-test.mjs
               news/scripts/ipsy-test.mjs
+              sports/scripts/ipsy-test.mjs
               aOS/scripts/ipsy-settings-test.mjs
           # Ipsy in Calendar and Notes; your own Google calendar in Calendar; Mail's two designs; Money
           - group: calendar-ipsy
@@ -199,13 +200,13 @@ jobs:
               aOS/scripts/look-test.mjs
               aOS/scripts/android-installed-test.mjs
               junction/scripts/app-test.mjs
-          # Places; aOS 2's Home (every app inside aOS, Ipsy across them); News' table and match pages
+          # Places; aOS 2's Home (every app inside aOS, Ipsy across them); Sports' table and match pages
           - group: places-home
             tests: |
               places/scripts/app-test.mjs
               aOS/scripts/home-test.mjs
-              news/scripts/table-test.mjs
-              news/scripts/match-test.mjs
+              sports/scripts/table-test.mjs
+              sports/scripts/match-test.mjs
           # Home (the house app), Calendar, Mail's security tests that run in a page
           - group: house-calendar-mail
             tests: |
@@ -225,7 +226,7 @@ jobs:
               notes/scripts/aisles-app-test.mjs
               notes/scripts/push-app-test.mjs
               notes/scripts/security-test.mjs
-          # Travel (and Ipsy in it), Weather, News
+          # Travel (and Ipsy in it), Weather, News, Sports
           - group: travel-weather-news
             tests: |
               travel/scripts/app-test.mjs
@@ -234,6 +235,7 @@ jobs:
               travel/scripts/ipsy-test.mjs
               weather/scripts/app-test.mjs
               news/scripts/app-test.mjs
+              sports/scripts/app-test.mjs
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
       # of this group's tests, the ones this pull request needs (none: the group stops here)

@@ -12,7 +12,7 @@
 //   deletions of one occurrence, all future ones or the whole series; drag
 //   an event in Day or Week to move it, or its bottom edge to resize it.
 // - Layers alongside the Family calendar: US holidays (worked out here),
-//   Notes' reminders and nudges, Travel's trips, Mail's Remind Me days, Meals' plan, Orders' deliveries, News' fixtures,
+//   Notes' reminders and nudges, Travel's trips, Mail's Remind Me days, Meals' plan, Orders' deliveries, Sports' fixtures,
 //   Fitness's workouts (they share this phone's storage when opened from
 //   AllisonOS Home), and the weather (Open-Meteo, as in the Weather app).
 // - Two designs, picked in Settings > Design: Vintage (the default) and Standard
@@ -90,9 +90,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   const settings = Object.assign({
     weekStart: 0, clock: 'auto', units: 'auto', dayStart: 7, duration: 60, alertTimed: '-PT15M', alertAllDay: '-PT15H',
-    layers: { family: true, holidays: true, notes: true, travel: true, mail: true, fitness: true, meals: true, orders: true, school: true, news: true, weather: true, drinks: false, google: true, gshared: true },
+    layers: { family: true, holidays: true, notes: true, travel: true, mail: true, fitness: true, meals: true, orders: true, school: true, sports: true, weather: true, drinks: false, google: true, gshared: true },
   }, ls.json(K.settings, {}));
-  settings.layers = Object.assign({ family: true, holidays: true, notes: true, travel: true, mail: true, fitness: true, meals: true, orders: true, school: true, news: true, weather: true, drinks: false, google: true, gshared: true }, settings.layers || {});
+  settings.layers = Object.assign({ family: true, holidays: true, notes: true, travel: true, mail: true, fitness: true, meals: true, orders: true, school: true, sports: true, weather: true, drinks: false, google: true, gshared: true }, settings.layers || {});
   // Weeks start on Sunday, the US way. Settings saved before that kept Monday only as the
   // old default; unless the week start was picked here (weekStartPicked), it moves to Sunday.
   if (!settings.weekStartPicked && settings.weekStart !== 0) { settings.weekStart = 0; try { if (ls.json(K.settings, null)) ls.set(K.settings, JSON.stringify(settings)); } catch {} }
@@ -132,7 +132,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const dayLetter = s => { const d = shortDay(s); return /^[A-Za-z]/.test(d) ? d.slice(0, 1) : d.slice(0, 1).toUpperCase() + d.slice(1, 2); };
   // What the family wrote (titles, places, notes, names) and what came from elsewhere (bookings) stays as it is
   // (translate="no"), but not the words the app writes itself.
-  const KEEP_KINDS = { family: 1, note: 1, travel: 1, meals: 1, orders: 1, school: 1, news: 1, google: 1, gshared: 1 }, APP_WORDS = new Set(['Busy', 'Reminder', 'Note', 'Nudge', 'Reminder · done', 'Flight', 'Hotel', 'Booking', 'Meals', 'Orders', 'News']);
+  const KEEP_KINDS = { family: 1, note: 1, travel: 1, meals: 1, orders: 1, school: 1, sports: 1, google: 1, gshared: 1 }, APP_WORDS = new Set(['Busy', 'Reminder', 'Note', 'Nudge', 'Reminder · done', 'Flight', 'Hotel', 'Booking', 'Meals', 'Orders', 'News']);
   // a title the app starts ("Pick up · Hertz", "Dinner: Lasagna", "Arrives: Target") is translated up to the colon; the rest stays
   const APP_START = { travel: /^(Pick up|Return) · /, meals: /^(Breakfast|Lunch|Dinner): /, orders: /^(Arrives|Delivery window ends|Pick up by|Return by): / };
   const keep = (x, s) => KEEP_KINDS[x.kind] && !APP_WORDS.has(s) && !(APP_START[x.kind] && APP_START[x.kind].test(s)) ? ' translate="no"' : '';
@@ -164,7 +164,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     meals: { name: 'Meals', color: 'var(--mls)', sub: 'Breakfasts, lunches and dinners from the family’s plan in Meals' },
     orders: { name: 'Orders', color: 'var(--ord)', sub: 'Deliveries, pickups and returns from Orders' },
     school: { name: 'School', color: 'var(--sch)', sub: 'No-school days, from School' },
-    news: { name: 'News', color: 'var(--nws)', sub: 'Fixtures of the teams you follow in News' },
+    sports: { name: 'Sports', color: 'var(--nws)', sub: 'Fixtures of the teams you follow in Sports' },
     drinks: { name: 'Drinks', color: 'var(--drk)', sub: 'Your drinks and alcohol-free days, seen only by you' },
     google: { name: 'Personal', color: 'var(--gc)', sub: 'Your own Google calendar, seen only by you' },
     gshared: { name: 'Shared with you', color: 'var(--gs)', sub: 'Personal calendars the family shares with you' },
@@ -305,7 +305,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (settings.layers.meals) out.push(...mealsItems(w));
     if (settings.layers.orders) out.push(...ordersItems(w));
     if (settings.layers.school) out.push(...schoolItems(w));
-    if (settings.layers.news) out.push(...newsItems(w));
+    if (settings.layers.sports) out.push(...sportsItems(w));
     if (settings.layers.drinks) out.push(...drinksItems(w));
     if (settings.layers.google) out.push(...googleItems('google'));
     if (settings.layers.gshared) out.push(...googleItems('gshared'));
@@ -350,12 +350,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return out;
   }
 
-  // ---- Notes, Travel, Fitness, Mail, Meals, Orders and News: from your own family account ----
+  // ---- Notes, Travel, Fitness, Mail, Meals, Orders and Sports: from your own family account ----
   // On an iPhone each Home Screen app keeps its own storage, so Calendar can't read
   // theirs. Each keeps a copy of just what Calendar shows in your family account
   // (AllisonOS.layer in home/welcome.js; functions/aOS/api, GET layer), read here.
   // Where this browser does share their storage (a computer), that comes first.
-  const LAYER_APPS = ['notes', 'travel', 'fitness', 'mail', 'meals', 'orders', 'school', 'news'];
+  const LAYER_APPS = ['notes', 'travel', 'fitness', 'mail', 'meals', 'orders', 'school', 'sports'];
   async function loadLayers(force) {
     if (!LAYER_APPS.some(k => settings.layers[k])) return;
     const acct = window.AllisonOS && AllisonOS.account, tok = acct && acct.token();
@@ -618,7 +618,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return out;
   }
 
-  // ---- Meals, Orders and News: only the copy each keeps in your family account (none keeps Calendar's shape itself) ----
+  // ---- Meals, Orders and Sports: only the copy each keeps in your family account (none keeps Calendar's shape itself) ----
   const layerItems = app => { const L = st.layers && st.layers[app]; return L && L.data && Array.isArray(L.data.items) ? L.data.items.filter(Boolean) : []; };
   const inDays = (w, date) => isDay(date) && dayMs(date) >= w.from - D && dayMs(date) < w.to;
   // Meals: the family's plan, each meal an all-day item ("Dinner: Lasagna"); the day's recipe opens in Meals
@@ -639,14 +639,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return layerItems('school').filter(x => x.kind === 'off' && inDays(w, x.date) && x.title)
       .map(x => allDayItem('school', 'sch|' + x.id, String(x.title).slice(0, 120), x.date, null, { sub: 'School', link: '../school/', icon: 'pencil' }));
   }
-  // News: fixtures of the teams you follow, two hours each; the match page in News when it names one on this site, else Scores
+  // Sports: fixtures of the teams you follow, two hours each; the match page in Sports when it names one on this site, else its Fixtures
   const samePath = u => typeof u === 'string' && /^(\.\.\/|\/(?!\/))[^\s]*$/.test(u);
-  function newsItems(w) {
+  function sportsItems(w) {
     const out = [];
-    for (const x of layerItems('news')) {
+    for (const x of layerItems('sports')) {
       const s = Date.parse(x.start || '');
       if (isNaN(s) || s < w.from - D || s >= w.to || !x.title) continue;
-      out.push(timedItem('news', 'news|' + x.id, String(x.title).slice(0, 120), s, s + 2 * H, { sub: x.league ? String(x.league).slice(0, 80) : 'News', link: samePath(x.url) ? x.url : '../news/?sport=scores', icon: 'ball' }));
+      out.push(timedItem('sports', 'sports|' + x.id, String(x.title).slice(0, 120), s, s + 2 * H, { sub: x.league ? String(x.league).slice(0, 80) : 'Sports', link: samePath(x.url) ? x.url : '../sports/?view=fixtures', icon: 'ball' }));
     }
     return out;
   }
@@ -1656,7 +1656,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   // Every calendar's switch, the Family calendar first: Settings > Calendars and the Calendars sheet (the button
   // beside Search) draw the same rows, and a tap in either does the same (toggleLayer). Kept on this phone.
-  const LAYER_ORDER = ['google', 'gshared', 'holiday', 'note', 'travel', 'mail', 'fitness', 'meals', 'orders', 'school', 'news', 'drinks', 'weather'];
+  const LAYER_ORDER = ['google', 'gshared', 'holiday', 'note', 'travel', 'mail', 'fitness', 'meals', 'orders', 'school', 'sports', 'drinks', 'weather'];
   const layerKey = k => ({ holiday: 'holidays', note: 'notes' }[k] || k);
   // each calendar's name with its colour beside it, as on the page
   const named = (name, color, id) => '<i class="st-dot"' + (id ? ' id="' + id + '"' : '') + ' style="--c:' + esc(color) + '" aria-hidden="true"></i><span translate="no">' + esc(name) + '</span>';

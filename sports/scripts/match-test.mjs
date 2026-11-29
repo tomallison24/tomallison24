@@ -1,4 +1,4 @@
-// Checks News's match page: tapping a football or rugby game in Sport > Scores opens its own
+// Checks Sports' match page: tapping a football or rugby game under Scores opens its own
 // page (the score and clock, Events | Stats | Shots | Players for football, Scoring | Summary |
 // Line-ups for rugby, the ground, a link to ESPN's) instead of leaving for ESPN. The answers are real ones from ESPN (October 2026, trimmed: the
 // Premier League scoreboard and the match details of one finished game, Crystal Palace 3
@@ -6,7 +6,7 @@
 // scripts/fixtures/, and two rugby finals: Sale 28 Harlequins 24 in the Premiership, and a
 // rugby league game), served by a stand-in ESPN with no network. ESPN's feed is
 // undocumented, so this checks the app's reading of it, not a promise about ESPN.
-//   node news/scripts/match-test.mjs [repo root]
+//   node sports/scripts/match-test.mjs [repo root]
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import http from 'http';
@@ -32,7 +32,7 @@ const browser = await chromium.launch();
 let passed = 0;
 const test = async (name, fn) => { try { await fn(); passed++; console.log('ok - ' + name); } catch (e) { console.log('not ok - ' + name + '\n  ' + String(e.message || e).split('\n')[0]); await browser.close(); server.close(); process.exit(1); } };
 
-const fx = n => JSON.parse(fs.readFileSync(path.join(ROOT, 'news/scripts/fixtures', n), 'utf8'));
+const fx = n => JSON.parse(fs.readFileSync(path.join(ROOT, 'sports/scripts/fixtures', n), 'utf8'));
 const rugbyBoard = fx('espn-rugby-prem-scoreboard.json'), rugbyUnion = fx('espn-rugby-prem-summary-final.json'), rugbyLeague = fx('espn-rugby-league-summary-final.json');
 const board = fx('espn-eng1-scoreboard.json'), finalGame = fx('espn-eng1-summary-final.json'), liveGame = fx('espn-eng1-summary-live.json');
 // A basketball game, to show the other sports are left alone (made up).
@@ -62,15 +62,15 @@ await ctx.route('**/*', route => {
   return route.continue();
 });
 await ctx.addInitScript(() => {
-  localStorage.setItem('aos.seen', JSON.stringify({ news: '999' }));
-  localStorage.setItem('news.topic', '"sport"'); localStorage.setItem('news.sport.mode', '"scores"');
-  localStorage.setItem('news.scores.league', '"all"');
+  localStorage.setItem('aos.seen', JSON.stringify({ sports: '999' }));
+  
+  localStorage.setItem('sports.scores.league', '"all"');
 });
 const page = await ctx.newPage();
 await page.clock.install();
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 summaries = { 401879266: finalGame, 401879264: liveGame };
-await page.goto(BASE + '/news/index.html');
+await page.goto(BASE + '/sports/index.html');
 await page.waitForSelector('[data-match]');
 const sheet = '#match-sheet';
 const opened = () => page.waitForSelector('#match-body .mtabs');   // the tabs come with ESPN's details; the header alone is the game row's
@@ -206,7 +206,7 @@ await test('a game ESPN has no details for says so, and Try again works', async 
 });
 await test('rugby (Premiership): a game opens its own page with Scoring, Summary and Line-ups', async () => {
   rugbyOn = true;
-  await page.evaluate(() => localStorage.setItem('news.scores.league', '"rugby.267979"'));
+  await page.evaluate(() => localStorage.setItem('sports.scores.league', '"rugby.267979"'));
   await page.reload();
   await page.waitForSelector('[data-match="604627"]');
   assert.equal(await page.locator('a.game[href*="espn.com/rugby"]').count(), 0);
@@ -244,7 +244,7 @@ await test('rugby Line-ups: 15 and the bench, the captain, who came on', async (
   await page.keyboard.press('Escape');
 });
 await test('rugby league opens its page too (13 a side)', async () => {
-  await page.evaluate(() => localStorage.setItem('news.scores.league', '"rugby-league"'));
+  await page.evaluate(() => localStorage.setItem('sports.scores.league', '"rugby-league"'));
   rugbyBoard.events.forEach(e => { e.id = String(e.id); });
   const lg = JSON.parse(JSON.stringify(rugbyBoard));
   lg.events = lg.events.slice(0, 1); lg.events[0].id = '604845';

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Mid-century modern, as a tinted tile: a ball in Sports's own colour (#12597D) on a pale tint of it (#D8EDF7); every app has its own, a shade of its room's (Every day: aOS/app.js, ROOM_HUE). A small mustard sun and burnt-orange pill in the corners are the Vintage mark. Flat shapes, full-bleed; the phone rounds the corners. -->
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <circle cx="256" cy="256" r="150" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+        <polygon points="256.0,194.0 315.0,236.8 292.4,306.2 219.6,306.2 197.0,236.8"/><path d="M256.0 194.0L256.0 106.0"/><path d="M315.0 236.8L398.7 209.6"/><path d="M292.4 306.2L344.2 377.4"/><path d="M219.6 306.2L167.8 377.4"/><path d="M197.0 236.8L113.3 209.6"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="#D8EDF7"/>
+  <circle cx="424" cy="88" r="44" fill="#E3A72F"/>
+  <rect x="46" y="432" width="88" height="24" rx="12" fill="#D8572A" transform="rotate(-18 90 444)"/>
+  <rect width="512" height="512" fill="#12597D" mask="url(#cut)"/>
+</svg>

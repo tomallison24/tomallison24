@@ -1,4 +1,4 @@
-// Checks News's Table view (Sport > Table): a league's standings from ESPN, read
+// Checks Sports' table (on the Overview): a league's standings from ESPN, read
 // live and refreshed on the scores timer, with stand-ins for ESPN (no network):
 // the soccer shape (one table, a rank, points, ESPN's zone colours), the US shape
 // (conferences, wins and losses), a league with no table, ESPN not answering (the
@@ -8,7 +8,7 @@
 // trimmed: scripts/fixtures/espn-eng1-standings.json); the US conferences and the empty
 // league are made up in the same shape. ESPN's feed is undocumented, so this checks the
 // app's reading of it, not a promise about ESPN.
-//   node news/scripts/table-test.mjs [repo root]
+//   node sports/scripts/table-test.mjs [repo root]
 import { createRequire } from 'module';
 import { execSync } from 'child_process';
 import http from 'http';
@@ -42,7 +42,7 @@ const soccerEntry = (t, rank, gp, w, d, l, gd, pts, note) => ({ team: t, ...(not
   stats: [stat('rank', 'R', rank), stat('gamesPlayed', 'GP', gp), stat('wins', 'W', w), stat('ties', 'D', d), stat('losses', 'L', l),
     stat('pointsFor', 'F', 0), stat('pointDifferential', 'GD', gd, (gd > 0 ? '+' : '') + gd), stat('points', 'P', pts)] });
 // The real Premier League table; soccer(pts) is the same with the leaders' points changed.
-const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'news/scripts/fixtures/espn-eng1-standings.json'), 'utf8'));
+const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'sports/scripts/fixtures/espn-eng1-standings.json'), 'utf8'));
 const soccer = pts => { const j = JSON.parse(JSON.stringify(real)); const p = j.children[0].standings.entries[0].stats.find(x => x.name === 'points'); p.value = pts; p.displayValue = String(pts); return j; };
 const us = { name: 'NBA', children: ['Eastern Conference', 'Western Conference'].map((c, i) => ({ name: c, standings: { entries: [
   { team: team('Boston Celtics' + i, 'Celtics' + i), stats: [stat('wins', 'W', 10), stat('losses', 'L', 2), stat('winPercent', 'PCT', 0.833, '.833'), stat('gamesBehind', 'GB', 0, '-'), stat('streak', 'STRK', 3, 'W3')] },
@@ -74,8 +74,8 @@ async function open(extra = {}, init = {}) {
     return route.continue();
   });
   await ctx.addInitScript(([init]) => {
-    localStorage.setItem('aos.seen', JSON.stringify({ news: '999' }));
-    localStorage.setItem('news.topic', '"sport"'); localStorage.setItem('news.sport.mode', '"table"'); localStorage.setItem('news.table.full', 'true');   // the whole table, as Full table shows it (the short one has a step of its own, last)
+    localStorage.setItem('aos.seen', JSON.stringify({ sports: '999' }));
+     localStorage.setItem('sports.table.full', 'true');   // the whole table, as Full table shows it (the short one has a step of its own, last)
     for (const [k, v] of Object.entries(init)) localStorage.setItem(k, JSON.stringify(v));
   }, [init]);
   const page = await ctx.newPage();
@@ -88,7 +88,7 @@ const rows = page => page.$$eval('.trow:not(.thead):not(.tgap)', rs => rs.map(r 
 answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us, live: false }, 'rugby.267979': { standings: {}, live: false } };
 {
   const { ctx, page, errors } = await open();
-  await page.goto(BASE + '/news/index.html');
+  await page.goto(BASE + '/sports/index.html');
   await page.waitForSelector('.trow:not(.thead) .tr-team');
 
   await test('Sport\'s page has a Table, and it opens on the Premier League', async () => {
@@ -120,7 +120,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
     assert.deepEqual(await page.$$eval('.trow.thead', h => h.map(r => [...r.querySelectorAll('.tc')].map(x => x.textContent).join(' '))), ['W L PCT GB', 'W L PCT GB']);
     const r = await rows(page);
     assert.deepEqual(r[0].cells, ['10', '2', '.833', '-']);
-    assert.equal(await page.evaluate(() => localStorage.getItem('news.table.league')), '"nba"');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sports.table.league')), '"nba"');
   });
   await test('a league ESPN has no table for says so, and the pill stays', async () => {
     await page.click('[data-menu-btn="table"]');
@@ -155,8 +155,8 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
 }
 {
   answers = { 'eng.1': { standings: soccer(15), live: false }, nba: { standings: us, live: false } };
-  const { ctx, page } = await open({}, { 'news.sport.picks': ['team:football:liverpool'] });
-  await page.goto(BASE + '/news/index.html');
+  const { ctx, page } = await open({}, { 'sports.picks': ['team:football:liverpool'] });
+  await page.goto(BASE + '/sports/index.html');
   await page.waitForSelector('.trow:not(.thead) .tr-team');
   await test('the team you follow is tinted, and only leagues your filters allow are in the pill', async () => {
     assert.deepEqual((await rows(page)).filter(x => x.me).map(x => x.team), ['Liverpool']);
@@ -167,7 +167,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
 {
   answers = { 'eng.1': 'fail' };
   const { ctx, page } = await open();
-  await page.goto(BASE + '/news/index.html');
+  await page.goto(BASE + '/sports/index.html');
   await test('ESPN not answering and nothing seen before: says so, and Try again works', async () => {
     await page.waitForSelector('[data-action="retry-table"]');
     answers = { 'eng.1': { standings: soccer(15), live: false } };
@@ -179,7 +179,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
 {
   answers = { 'eng.1': { standings: soccer(15), live: false } };
   const { ctx, page } = await open();
-  await page.goto(BASE + '/news/index.html');
+  await page.goto(BASE + '/sports/index.html');
   await page.waitForSelector('.trow:not(.thead) .tr-team');
   await test('the Table view is kept: reopened, it opens on the table at once, from the saved copy', async () => {
     answers = { 'eng.1': 'fail' };
@@ -192,8 +192,8 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
 {
   // The short table (what a phone shows until Full table is tapped), on a team's page
   answers = { 'eng.1': { standings: soccer(15), live: false } };
-  const { ctx, page } = await open({}, { 'news.table.full': false, 'news.sport.quick': 'team:football:liverpool' });
-  await page.goto(BASE + '/news/index.html');
+  const { ctx, page } = await open({}, { 'sports.table.full': false, 'sports.quick': 'team:football:liverpool' });
+  await page.goto(BASE + '/sports/index.html');
   await page.waitForSelector('.trow:not(.thead) .tr-team');
   await test('the table is short until you ask: the top four, your team with the one above and below, gaps marked; Full table shows it all, and is remembered', async () => {
     const short = (await rows(page)).filter(x => x.rank);
@@ -207,7 +207,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
     await page.click('[data-action="table-full"]');
     assert.equal((await rows(page)).filter(x => x.rank).length, 20);
     assert.equal((await page.locator('[data-action="table-full"]').innerText()).trim(), 'Show less');
-    assert.equal(await page.evaluate(() => localStorage.getItem('news.table.full')), 'true');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sports.table.full')), 'true');
   });
   await ctx.close();
 }

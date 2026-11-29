@@ -109,9 +109,9 @@ Each of the person's messages starts with a note from the app in [brackets]: tod
 
 // Every Ipsy can also read, change and show the person's settings (home/ipsy.js runs these and keeps the list:
 // only the settings named here, each checked again on the phone; aOS/RELEASING.md, "Ipsy and settings").
-const SET_APPS = ['calendar', 'clock', 'drinks', 'fitness', 'house', 'mail', 'meals', 'news', 'notes', 'orders', 'places', 'podcasts', 'travel', 'weather'];
+const SET_APPS = ['calendar', 'clock', 'drinks', 'fitness', 'house', 'mail', 'meals', 'news', 'notes', 'orders', 'places', 'podcasts', 'sports', 'travel', 'weather'];
 export const SETTING_IDS = ['theme', 'look', 'favorites', 'calendar.week_start', 'calendar.time', 'calendar.temperature', 'calendar.day_view_opens_at',
-  ...['holidays', 'notes', 'travel', 'mail', 'fitness', 'drinks', 'weather', 'meals', 'orders', 'news'].map(l => 'calendar.show_' + l), 'calendar.new_event_length', 'calendar.new_event_alert',
+  ...['holidays', 'notes', 'travel', 'mail', 'fitness', 'drinks', 'weather', 'meals', 'orders', 'sports'].map(l => 'calendar.show_' + l), 'calendar.new_event_length', 'calendar.new_event_alert',
   'clock.24_hour', 'clock.seconds', 'clock.face', 'weather.units', 'podcasts.skip_back', 'podcasts.skip_forward', 'podcasts.when_episode_ends', 'fitness.step_goal', 'fitness.move_goal',
   ...['pickup', 'food', 'digital', 'other'].map(k => 'orders.count_' + k), ...['orders', 'travel', 'calendar', 'money'].map(a => 'ipsy.gmail_' + a),
   'orders.ipsy_keeps_orders_up_to_date', 'travel.ipsy_fills_in', ...SET_APPS.map(id => 'design_' + id), 'helper.character', 'helper.name', 'helper.dress_for_weather'];
@@ -128,7 +128,7 @@ export const SETTINGS_TOOLS = [
 // Every Ipsy can also log a bug, an improvement or an idea about aOS or any app in the family's Improve list, and look
 // at or update what's there (home/ipsy.js runs these through home/sheet.js, AllisonOS.sheet.improve: Improve's Sheet,
 // or the phone's outbox until it can be sent), so a bug found in Travel is logged from Travel's own chat.
-export const IMPROVE_APPS = ['general', 'aos', 'mail', 'calendar', 'clock', 'news', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'house', 'sparkle', 'junction', 'improve'];
+export const IMPROVE_APPS = ['general', 'aos', 'mail', 'calendar', 'clock', 'news', 'sports', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'house', 'sparkle', 'junction', 'improve'];
 export const IMPROVE_TOOLS = [
   { name: 'log_improvement', description: 'Add a bug, an improvement or an idea about aOS or one of its apps to the family\'s Improve list, for the owner to have fixed later in one go. Use it when the person reports something wrong, asks for a change, or says to log, note or remember feedback ("log a bug", "add to Improve", "this should…"). One item each, in their words made short and clear: what happens and where, or what they want. app is the app it\'s about (the one you\'re in unless they say another; aos for aOS itself, general when it isn\'t one app). Shows with Undo; don\'t ask first.',
     input_schema: { type: 'object', properties: { text: { type: 'string', description: 'The item, one or two sentences' }, kind: { type: 'string', enum: ['bug', 'improvement', 'idea'] }, app: { type: 'string', enum: IMPROVE_APPS } }, required: ['text', 'kind', 'app'], additionalProperties: false } },

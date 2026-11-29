@@ -42,7 +42,7 @@
 //                    (functions/meals/api): shared by the whole family, not per person
 //   news:sum:<hash>  one story's summary and takeaways, kept a week for the whole family;
 //   news:ai:<id>:<day>   how many summaries and questions that person has asked today
-//                    (functions/news/api)
+//                    (functions/news/api and functions/sports/api, through server/stories.js)
 //   orders:ai:<id>:<day>, orders:ipsy:<id>:<day>   how many emails that person had Claude read
 //                    today, and how many questions they asked Ipsy (functions/orders/api)
 //   money:share, money:meta, money:tx:<YYYY-MM>   Money's transactions from Monarch's emails
@@ -62,7 +62,7 @@
 //   sparkle:<id>, sparkle:clips:<id>   that account's Sparkle Kingdom players (their progress, coins
 //                    and treasures) and the letter sounds its grown-up recorded (functions/sparkle/api)
 //   <app>:ipsy:<id>:<day>   how many questions that person asked Ipsy in that app today
-//                    (server/ipsy.js, for travel, meals, calendar, notes and news too)
+//                    (server/ipsy.js, for travel, meals, calendar, notes, news and sports too)
 // A session is "<payload>.<HMAC>", payload { u: user id, e: expiry, s: sign-out
 // count }; it holds only while the user is still in the family and their sign-out
 // count (sv:<id>, kept apart from the user record so it never rewrites it) still

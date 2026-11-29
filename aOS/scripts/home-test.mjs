@@ -52,7 +52,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 {
   const route = await import(path.join(R, 'functions/aOS/api/ipsy.js'));
   const names = route.IPSY_CLIENT_TOOLS.map(t => t.name);
-  check(names.length > 40 && new Set(names).size === names.length && names[0] === 'search_apps' && names.slice(1).every(n => /^(calendar|notes|meals|orders|travel|news|weather|house|school)__[a-z_]+$/.test(n)), `search_apps, then every Ipsy app's tools but Fitness's and Money's, and Weather's, Home's and School's, each named with its app (${names.length})`);
+  check(names.length > 40 && new Set(names).size === names.length && names[0] === 'search_apps' && names.slice(1).every(n => /^(calendar|notes|meals|orders|travel|news|sports|weather|house|school)__[a-z_]+$/.test(n)), `search_apps, then every Ipsy app's tools but Fitness's and Money's, and Weather's, Home's and School's, each named with its app (${names.length})`);
   check(names.includes('travel__search_gmail') && names.includes('orders__search_gmail') && !names.some(n => /^fitness__/.test(n)), 'the same tool in two apps stays two tools; none from Fitness');
   check(/Fitness/.test(route.IPSY_SYSTEM) && /never put health details in a web search/.test(route.IPSY_SYSTEM), 'Ipsy is told why Fitness stays out, and to keep health out of web searches');
   check(names.includes('school__get_needs') && names.includes('school__mark_done'), 'School\'s tools, for the school day, what needs you and the posts');
@@ -100,7 +100,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 }
 
 // ---- the page ----
-const APPS = ['mail', 'calendar', 'clock', 'news', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
+const APPS = ['mail', 'calendar', 'clock', 'news', 'sports', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
 const b = await chromium.launch();
 for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', colorScheme: scheme });

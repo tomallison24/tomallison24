@@ -87,11 +87,13 @@
   // ===========================================================================
   const RELEASES = [
     { v: '2.4', date: '2026-11-14', title: 'Light in the dust', look: 'vintage',
-      added: ['junction'],
+      added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
       notes: ['New look: Material. Google\'s Material 3 Expressive, as the Google Home app wears it, in aOS and every app: Google\'s blue on soft grey-blue grounds, white tonal cards with no outlines, fully round buttons that square off as you press them, a rounded-square add button, Material\'s switches, and Google Sans for every word. Light and dark, with the phone. Pick it in Account > Appearance > Look, or in an app\'s Settings > Design. Sparkle Kingdom keeps its own style',
         'Home in Material: every device is a tile as in Google Home, plain while it is off and filled with its own colour while it runs: yellow for a light, orange for heat, blue for cooling and for what is playing, green for holding. Round tonal buttons, Material\'s switches and sliders, and All on and All off as one button group',
-        'News: Sport is one page. Your teams are chips across the top: tap one for its games, its league table around it and its news together. With All, each of your teams is on one line with its score or next game, then every league\'s scores, a table and the headlines. The table is short until you tap Full table',
+        'New app: Sports. Sport has moved out of News into an app of its own: your teams as chips across the top, then an Overview (each of your teams with its score or next game, every league\'s scores, a table and the top headlines), Fixtures (every game coming up, a day at a time) and News (every sport headline). Tap a team and all three are about that team. The teams you follow in News come over by themselves, and your helper is there too',
+        'News is headlines only now: UK, World, US, Business, Tech, AI, Science and Stem cells. Sport, its scores and its tables are in Sports',
+        'Calendar: the fixtures of the teams you follow are the Sports layer now (it was News), and a game opens in Sports',
         'New app: Junction, a traffic game. Run the lights at a crossroads through rush hours and quiet nights, earn coins for every car that gets through, and spend them on turn lanes, smart lights, new junctions down the road and upgrades for the whole city',
         'Pearl, in aOS and every app: at night, lines of cool white light on near-black blue; by day, carbon hairlines on cream. It follows the phone\'s light or dark setting',
         'Pearl takes the place of Layers: a phone that had Layers opens in Pearl, in aOS and every app, with nothing to set',
@@ -726,7 +728,7 @@
   // What an update screen shows: the highlights, or else the first few notes.
   const top = (list, n = 3) => { const h = list.flatMap(x => entry(x).highlights); return (h.length ? h : list.flatMap(x => entry(x).notes)).slice(0, n); };
   // The apps, in aOS's order; house is shown as Home.
-  const APPS = ['mail', 'calendar', 'clock', 'news', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
+  const APPS = ['mail', 'calendar', 'clock', 'news', 'sports', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
   // Two collections: the core apps everyone gets, and the Allison family's own. aOS shows them
   // apart, core first, in this order (APPS keeps its order: the accounts server lists the same).
   const CORE = ['weather', 'notes', 'news', 'mail', 'calendar', 'clock'];
@@ -735,7 +737,7 @@
   // (mealsvintage/ and the rest) open the same app (news.yml copies it there).
   const FAMILY_APPS = APPS.filter(id => !CORE.includes(id));
   const BY_GROUP = [...CORE, ...FAMILY_APPS];
-  const NAMES = { aos: 'aOS', home: 'AllisonOS', mail: 'Mail', clock: 'Clock', calendar: 'Calendar', news: 'News', weather: 'Weather', notes: 'Notes', podcasts: 'Podcasts', travel: 'Travel', places: 'Places', fitness: 'Fitness', drinks: 'Drinks', meals: 'Meals', orders: 'Orders', school: 'School', money: 'Money', improve: 'Improve', house: 'Home', sparkle: 'Sparkle Kingdom', junction: 'Junction' };
+  const NAMES = { aos: 'aOS', home: 'AllisonOS', mail: 'Mail', clock: 'Clock', calendar: 'Calendar', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Notes', podcasts: 'Podcasts', travel: 'Travel', places: 'Places', fitness: 'Fitness', drinks: 'Drinks', meals: 'Meals', orders: 'Orders', school: 'School', money: 'Money', improve: 'Improve', house: 'Home', sparkle: 'Sparkle Kingdom', junction: 'Junction' };
   // Each app's walkthrough (written from its README): a tagline and its cards.
   const TOURS = {
     "clock": {
@@ -839,7 +841,7 @@
       ]
     },
     "news": {
-      "tag": "Headlines, scores and your teams",
+      "tag": "The day's headlines, by topic",
       "cards": [
         {
           "i": "globe",
@@ -858,18 +860,38 @@
         },
         {
           "i": "star",
-          "t": "Follow your teams",
-          "d": "On Sport, the My teams pill holds Liverpool, England and the rest: pick one to see just their news and games, or choose your own sports and teams."
+          "t": "Pick a design",
+          "d": "Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time."
+        }
+      ]
+    },
+    "sports": {
+      "tag": "Your teams, scores, fixtures and tables",
+      "cards": [
+        {
+          "i": "star",
+          "t": "Your teams first",
+          "d": "Liverpool, England and the rest are chips across the top. Tap one and everything is about that team; tap the sliders to follow your own sports and teams."
         },
         {
           "i": "bolt",
           "t": "Scores and tables",
-          "d": "Switch Sport to Scores for live results, upcoming fixtures and where to watch on US TV, or to Table for a league's standings, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players."
+          "d": "The Overview has live results, where to watch on US TV, and a league's table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players."
+        },
+        {
+          "i": "list",
+          "t": "Fixtures by date",
+          "d": "Pick Fixtures in the pill at the bottom for every game coming up in the next two weeks, a day at a time."
+        },
+        {
+          "i": "sparkle",
+          "t": "The sport headlines",
+          "d": "Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways."
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Pick a design",
+          "d": "Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1728,7 +1750,7 @@ html[data-theme="dark"] .aos-sd { --s-bg: #000; --s-group: #1C1C1E; --s-text: #f
 
   // ---- the AllisonOS tour ----
   const OS_TOUR = () => [
-    { noart: true, t: 'Everything in one place', d: 'The core apps, Weather, Notes, News, Mail, Calendar and Clock, and the Allison family\'s own, Podcasts, Travel, Places, Fitness, Drinks, Meals, Orders, School, Money, Home and Improve, Sparkle Kingdom for the children, and Junction, a traffic game, all in aOS. And they work together for continuity: your trips, reminders and notes show up in Calendar, a booking opens its email, and Home knows the weather.' },
+    { noart: true, t: 'Everything in one place', d: 'The core apps, Weather, Notes, News, Mail, Calendar and Clock, and the Allison family\'s own, Sports, Podcasts, Travel, Places, Fitness, Drinks, Meals, Orders, School, Money, Home and Improve, Sparkle Kingdom for the children, and Junction, a traffic game, all in aOS. And they work together for continuity: your trips, reminders and notes show up in Calendar, a booking opens its email, and Home knows the weather.' },
     { i: 'refresh', t: 'Always up to date', d: 'Updates are pushed automatically, so you always have the latest of everything at your fingertips.' },
     { i: 'sliders', t: 'Made to work for you', d: 'Absolute personalization: add just the apps you want, choose light or dark in each, and set every app up your way, from your places to your favorites.' },
     ...(tron() ? [] : [{ x: 'theme', noart: true, t: 'Light or dark', d: 'Follow your iPhone, or keep aOS always light or always dark. Each app asks too, the first time it opens.' }]),   // Tron is dark only
@@ -2332,10 +2354,15 @@ html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; lette
     { sel: '#viewBtn', t: 'News by topic', d: 'Browse the latest headlines from free sources across World, UK, US, Business, Tech, AI, Science and more. Tap the pill to pick a topic.', g: 'tap' },
     { sel: ['#feed > .lead', '#feed .list > .row'], t: 'Tap to read', d: 'Stories are newest first and each shows only once. Tap one to read the full article on the publisher’s site.', g: 'tap' },
     { sel: ['#feed .sum-btn', '#feed'], t: 'Summarize a story', d: 'Tap the sparkle on a story for a two-sentence summary and the key takeaways, then ask questions about the article. Summaries are for signed-in family.', g: 'tap' },
-    { sel: '#viewBtn', t: 'Follow your teams', d: 'On Sport, the My teams pill holds Liverpool, England and the rest: pick one to see just their news and games, or choose your own sports and teams.', g: 'tap' },
-    { sel: '#viewBtn', t: 'League tables', d: 'Switch Sport to Table for a league\'s standings, kept up to date as games finish, with the teams in play marked and the ones you follow tinted.' },
-    { sel: '#viewBtn', t: 'Scores and tables', d: 'Switch Sport to Scores for live results, upcoming fixtures and where to watch on US TV. The Premier League shows first; a pill picks another league. Tap a football or rugby game for its own page: events, stats, shots and players.' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
     { sel: '#refresh', t: 'Always fresh', d: 'News checks for new stories on its own. Tap here to check now.', g: 'tap' },
+  ] };
+  SPOTS.sports = { stops: [
+    { sel: ['#filterbar .teamchips', '#filterbar'], t: 'Your teams first', d: 'Liverpool, England and the rest are chips across the top. Tap one and everything is about that team; tap the sliders to follow your own sports and teams.', g: 'tap' },
+    { sel: ['#sp-scores', '#feed'], t: 'Scores and tables', d: 'The Overview has live results, where to watch on US TV, and a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
+    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Pick Fixtures in the pill at the bottom for every game coming up in the next two weeks, a day at a time.', g: 'tap' },
+    { sel: '#viewBtn', t: 'The sport headlines', d: 'Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways.', g: 'tap' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.weather = { ready: '#card', wait: 6000, stops: [
     { sel: '#hero .w3-place', t: 'Your places', d: 'It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them. Tap the name to add one.', g: 'tap' },
