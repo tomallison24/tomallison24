@@ -32,7 +32,8 @@ await new Promise(r => server.listen(0, r));
 const BASE = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch();
 let passed = 0;
-const test = async (name, fn) => { try { await fn(); passed++; console.log('ok - ' + name); } catch (e) { console.log('not ok - ' + name + '\n  ' + String(e.message || e).split('\n')[0]); await browser.close(); server.close(); process.exit(1); } };
+const DEBUG = !!process.env.DEBUG;
+const test = async (name, fn) => { try { await fn(); passed++; console.log('ok - ' + name); } catch (e) { console.log('not ok - ' + name + '\n  ' + String(e.message || e).split('\n').slice(0, DEBUG ? 30 : 1).join('\n  ')); await browser.close(); server.close(); process.exit(1); } };
 
 // ---- stand-ins for ESPN ----
 const stat = (name, abbreviation, value, displayValue) => ({ name, abbreviation, value, displayValue: displayValue ?? String(value) });
@@ -74,7 +75,7 @@ async function open(extra = {}, init = {}) {
   });
   await ctx.addInitScript(([init]) => {
     localStorage.setItem('aos.seen', JSON.stringify({ news: '999' }));
-    localStorage.setItem('news.topic', '"sport"'); localStorage.setItem('news.sport.mode', '"table"');
+    localStorage.setItem('news.topic', '"sport"'); localStorage.setItem('news.sport.mode', '"table"'); localStorage.setItem('news.table.full', 'true');   // the whole table, as Full table shows it (the short one has a step of its own, last)
     for (const [k, v] of Object.entries(init)) localStorage.setItem(k, JSON.stringify(v));
   }, [init]);
   const page = await ctx.newPage();
@@ -82,7 +83,7 @@ async function open(extra = {}, init = {}) {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   return { ctx, page, errors };
 }
-const rows = page => page.$$eval('.trow:not(.thead)', rs => rs.map(r => ({ rank: r.querySelector('.tr-rank').textContent, team: r.querySelector('.gname').textContent, cells: [...r.querySelectorAll('.tc')].map(c => c.textContent), me: r.classList.contains('me'), playing: !!r.querySelector('.live-dot'), zone: r.hasAttribute('data-zone') })));
+const rows = page => page.$$eval('.trow:not(.thead):not(.tgap)', rs => rs.map(r => ({ rank: r.querySelector('.tr-rank').textContent, team: r.querySelector('.gname').textContent, cells: [...r.querySelectorAll('.tc')].map(c => c.textContent), me: r.classList.contains('me'), playing: !!r.querySelector('.live-dot'), zone: r.hasAttribute('data-zone') })));
 
 answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us, live: false }, 'rugby.267979': { standings: {}, live: false } };
 {
@@ -90,9 +91,8 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   await page.goto(BASE + '/news/index.html');
   await page.waitForSelector('.trow:not(.thead) .tr-team');
 
-  await test('Sport has a Table view beside News and Scores, and it opens on the Premier League', async () => {
-    assert.deepEqual(await page.$$eval('.modes .seg', s => s.map(x => x.textContent.replace(/\d+$/, ''))), ['News', 'Scores', 'Table']);
-    assert.equal(await page.$eval('.modes [data-mode="table"]', e => e.getAttribute('aria-selected')), 'true');
+  await test('Sport\'s page has a Table, and it opens on the Premier League', async () => {
+    assert.equal(await page.locator('#sp-table .sect-head h3').innerText().then(t => t.trim().toLowerCase()), 'table');
     assert.match(await page.textContent('[data-menu-btn="table"]'), /Premier League/);
   });
   await test('the table is by rank, with ESPN\'s own column labels, points last', async () => {
@@ -114,7 +114,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   });
   await test('another league from the pill: US conferences, with wins, losses and their own labels', async () => {
     await page.click('[data-menu-btn="table"]');
-    await page.click('[data-league="nba"]');
+    await page.click('[data-for="table"][data-league="nba"]');
     await page.waitForFunction(() => document.querySelectorAll('.tgname').length === 2);
     assert.deepEqual(await page.$$eval('.tgname', g => g.map(x => x.textContent)), ['Eastern Conference', 'Western Conference']);
     assert.deepEqual(await page.$$eval('.trow.thead', h => h.map(r => [...r.querySelectorAll('.tc')].map(x => x.textContent).join(' '))), ['W L PCT GB', 'W L PCT GB']);
@@ -124,7 +124,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   });
   await test('a league ESPN has no table for says so, and the pill stays', async () => {
     await page.click('[data-menu-btn="table"]');
-    await page.click('[data-league="rugby.267979"]');
+    await page.click('[data-for="table"][data-league="rugby.267979"]');
     await page.waitForSelector('.notice');
     assert.match(await page.textContent('.notice'), /No table for Premiership Rugby/);
     assert.ok(await page.locator('[data-menu-btn="table"]').count());
@@ -132,7 +132,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   await test('a result moves the table on the next refresh (the scores timer)', async () => {
     const asked = calls.length;
     await page.click('[data-menu-btn="table"]');
-    await page.click('[data-league="eng.1"]');
+    await page.click('[data-for="table"][data-league="eng.1"]');
     // The saved table shows at once; wait for the fresh answer (standings and scoreboard), and
     // for the app to have set its timer, before playing the minute forward.
     for (let i = 0; calls.length < asked + 2 && i < 100; i++) await new Promise(r => setTimeout(r, 50));
@@ -147,7 +147,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   await test('ESPN not answering: the last table seen stays, marked as a saved copy', async () => {
     answers['eng.1'] = 'fail';
     await page.clock.fastForward(310000);
-    await page.waitForFunction(() => /saved copy/.test(document.querySelector('.status').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /saved copy/.test(document.querySelector('#sp-table .status').textContent), null, { timeout: 8000 });
     assert.equal((await rows(page)).length, 20);
   });
   await test('no errors', () => assert.deepEqual(errors, []));
@@ -160,7 +160,7 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
   await page.waitForSelector('.trow:not(.thead) .tr-team');
   await test('the team you follow is tinted, and only leagues your filters allow are in the pill', async () => {
     assert.deepEqual((await rows(page)).filter(x => x.me).map(x => x.team), ['Liverpool']);
-    assert.equal(await page.locator('[data-league="nba"]').count(), 0);
+    assert.equal(await page.locator('[data-for="table"][data-league="nba"]').count(), 0);
   });
   await ctx.close();
 }
@@ -186,6 +186,28 @@ answers = { 'eng.1': { standings: soccer(15), live: true }, nba: { standings: us
     await page.reload();
     await page.waitForSelector('.trow:not(.thead) .tr-team');
     assert.equal((await rows(page)).length, 20);
+  });
+  await ctx.close();
+}
+{
+  // The short table (what a phone shows until Full table is tapped), on a team's page
+  answers = { 'eng.1': { standings: soccer(15), live: false } };
+  const { ctx, page } = await open({}, { 'news.table.full': false, 'news.sport.quick': 'team:football:liverpool' });
+  await page.goto(BASE + '/news/index.html');
+  await page.waitForSelector('.trow:not(.thead) .tr-team');
+  await test('the table is short until you ask: the top four, your team with the one above and below, gaps marked; Full table shows it all, and is remembered', async () => {
+    const short = (await rows(page)).filter(x => x.rank);
+    assert.ok(short.length < 20 && short.length >= 5, 'a short table: ' + short.length + ' rows');
+    assert.deepEqual(short.slice(0, 4).map(x => x.rank), ['1', '2', '3', '4']);
+    const at = short.findIndex(x => x.me);
+    assert.ok(at > 0 && short[at].team === 'Liverpool', 'your team is in it: ' + short.map(x => x.team));
+    assert.equal(Number(short[at - 1].rank), Number(short[at].rank) - 1, 'with the team above it');
+    assert.ok(await page.locator('.trow.tgap').count() >= 1, 'a gap where rows are left out');
+    assert.equal((await page.locator('[data-action="table-full"]').innerText()).trim(), 'Full table');
+    await page.click('[data-action="table-full"]');
+    assert.equal((await rows(page)).filter(x => x.rank).length, 20);
+    assert.equal((await page.locator('[data-action="table-full"]').innerText()).trim(), 'Show less');
+    assert.equal(await page.evaluate(() => localStorage.getItem('news.table.full')), 'true');
   });
   await ctx.close();
 }
