@@ -179,7 +179,7 @@
   .hx-rline { fill: none; stroke: rgba(108,184,255,0.6); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .hx-rdot { position: absolute; left: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #9FD0FF; }
   .hx-rc .hx-pct { position: absolute; left: 0; right: 0; text-align: center; }
-  .hx-rc .dry { opacity: 0.5; }
+  .hx-rc .dry { opacity: 0.78; }
   .hx-lbl.sm { font-size: 10px; letter-spacing: -0.2px; }
   .hx-lbl { font-size: 11.5px; font-weight: 700; line-height: 1; opacity: 0.95; }
   /* Icons move to suit the weather; each hour starts at its own point in the cycle. */
@@ -549,6 +549,10 @@ html:root[data-look="layers"] .hd-tile{background:none;box-shadow:inset 0 0 0 1p
 html:root[data-look="layers"]{--mc-teal:#2D7FA6;--accent:#2D7FA6;--accent-text:#2D7FA6}
 html:root[data-look="layers"][data-theme="dark"]{--mc-teal:#82E0FF;--accent:#82E0FF;--accent-text:#82E0FF}
 @media (prefers-color-scheme:dark){html:root[data-look="layers"]:not([data-theme="light"]){--mc-teal:#82E0FF;--accent:#82E0FF;--accent-text:#82E0FF}}
+/* Standard is drawn for dark only (the sky is always behind it), so Settings' rows take their dark colours whatever the
+   phone is set to: in Light they were pale cards under white words */
+html[data-look="glass"] { --st-card: rgba(255,255,255,.06); --st-edge: rgba(255,255,255,.09); --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.72); --st-rule: rgba(255,255,255,.07);
+  --st-accent: #A9D3C7; --st-danger: #F2B8B5; --st-off: rgba(238,244,242,.4); --st-knob: #FFFFFF; --st-seg: rgba(255,255,255,.08); --st-seg-on: rgba(255,255,255,.18); --st-press: rgba(255,255,255,.06); }
 </style>
 <style id="vintage">
 /* ======================================================================

@@ -43,14 +43,14 @@
    aOS/scripts/make-looks.mjs (don't edit those by hand). The font is the page's own. */
 
 /* ---- Sea glass ---- */
-:root { --st-card: rgba(255,255,255,.72); --st-edge: rgba(16,24,26,.08); --st-text: #10181A; --st-muted: rgba(16,24,26,.62);
+:root { --st-card: rgba(255,255,255,.72); --st-edge: rgba(16,24,26,.08); --st-text: #10181A; --st-muted: rgba(16,24,26,.74);
   --st-rule: rgba(16,24,26,.08); --st-accent: #3B7366; --st-danger: #B3261E; --st-on: #34C759; --st-off: rgba(16,24,26,.34);
   --st-knob: #FFFFFF; --st-glow: rgba(52,199,89,.35); --st-seg: rgba(118,118,128,.12); --st-seg-on: #FFFFFF; --st-press: rgba(118,118,128,.1) }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --st-card: rgba(255,255,255,.06); --st-edge: rgba(255,255,255,.09);
-  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.58); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
+  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.72); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
   --st-off: rgba(238,244,242,.4); --st-knob: #FFFFFF; --st-seg: rgba(255,255,255,.08); --st-seg-on: rgba(255,255,255,.18); --st-press: rgba(255,255,255,.06) } }
 :root[data-theme="dark"] { --st-card: rgba(255,255,255,.06); --st-edge: rgba(255,255,255,.09);
-  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.58); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
+  --st-text: #EEF4F2; --st-muted: rgba(238,244,242,.72); --st-rule: rgba(255,255,255,.07); --st-accent: #A9D3C7; --st-danger: #F2B8B5;
   --st-off: rgba(238,244,242,.4); --st-knob: #FFFFFF; --st-seg: rgba(255,255,255,.08); --st-seg-on: rgba(255,255,255,.18); --st-press: rgba(255,255,255,.06) }
 
 /* ---- the shapes, the same in every look ---- */
