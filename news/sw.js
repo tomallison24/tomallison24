@@ -2,10 +2,9 @@
 // so a new deploy (and fresh headlines) show up on the next open; the cache
 // is only the fallback when offline. Story images come from the publishers
 // and are left to the browser's own cache. The same file runs at the old News
-// Vintage address too (the deploy copies news/ there), so the sport lists are
-// named from News' side, as app.js asks for them.
-const CACHE = 'news-v67';
-const SHELL = ['./', 'index.html', 'app.js', '../news/sport-catalog.json', '../news/leagues.json', 'manifest.webmanifest?v=3', 'icon.svg?v=4', 'icon-glass.svg?v=1', 'icon-180.png?v=6', 'icon-512.png?v=6', 'icon-glass-180.png?v=6', 'icon-glass-512.png?v=6', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
+// Vintage address too (the deploy copies news/ there).
+const CACHE = 'news-v68';
+const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest?v=3', 'icon.svg?v=4', 'icon-glass.svg?v=1', 'icon-180.png?v=6', 'icon-512.png?v=6', 'icon-glass-180.png?v=6', 'icon-glass-512.png?v=6', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -24,7 +23,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
   // The page adds ?t= to the data URL to dodge HTTP caches; store it under
   // one key so the offline copy is always the latest.
-  const key = /\/data\/(news|scores)\.json$/.test(url.pathname) ? url.pathname : e.request;
+  const key = /\/data\/news\.json$/.test(url.pathname) ? url.pathname : e.request;
   // no-cache: always check with the server (GitHub Pages lets browsers reuse
   // files for 10 minutes), so an update shows on the next open, not later.
   e.respondWith(

@@ -65,12 +65,12 @@ export const PREF_ITEM = /^(wx\.(places|units|view)|allison-clock-v1#(cities|ala
 const PREF_MAX = 64 * 1024, PREFS_MAX = 192 * 1024;
 const pub = u => u && { id: u.id, name: u.name, role: u.role };
 // the apps aOS offers (home/welcome.js APPS), for "installed"
-const APPS = ['mail', 'calendar', 'clock', 'news', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
+const APPS = ['mail', 'calendar', 'clock', 'news', 'sports', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
 // Calendar's layers from the other apps. On an iPhone each Home Screen app keeps its
 // own storage, so Calendar can't read theirs: each app keeps a copy of just what
 // Calendar shows in your own account (layer:<app>:<you>), only you can read it, and
 // it's written only when it changed (KV writes are scarce on the free plan).
-const LAYERS = ['notes', 'travel', 'fitness', 'mail', 'meals', 'orders', 'school', 'news'];
+const LAYERS = ['notes', 'travel', 'fitness', 'mail', 'meals', 'orders', 'school', 'sports'];
 // Travel's Vintage design keeps its bookings under its own name, so the two Travel apps never overwrite each
 // other; Calendar only knows Travel, so GET layer shows the two together (travelBookings).
 const LAYER_APPS = [...LAYERS, 'travelv', 'notesv'];

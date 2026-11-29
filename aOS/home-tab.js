@@ -63,7 +63,7 @@
   showTab('home');   // (the apps along the bottom are drawn with Home, below)
 
   // the apps on Home (aOS itself isn't one of them)
-  const ALL = ['calendar', 'meals', 'notes', 'house', 'orders', 'weather', 'news', 'mail', 'clock', 'podcasts', 'travel', 'places',
+  const ALL = ['calendar', 'meals', 'notes', 'house', 'orders', 'weather', 'news', 'sports', 'mail', 'clock', 'podcasts', 'travel', 'places',
     'fitness', 'drinks', 'money', 'improve', 'sparkle', 'school', 'junction'].filter(id => D.APPS.includes(id));
   const known = id => ALL.includes(id);
   const name = id => D.NAMES[id] || id;
@@ -316,6 +316,7 @@
     notes: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/>',
     orders: '<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>',
     news: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h6"/>',
+    sports: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.4l3.4 2.5-1.3 4H9.9l-1.3-4zM12 8.4V3.6M15.4 10.9l4.5-1.5M14.1 14.9l2.8 3.9M9.9 14.9l-2.8 3.9M8.6 10.9L4.1 9.4"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     podcasts: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
     travel: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 13h17"/>',
@@ -903,7 +904,7 @@
   // with no app to open, it asks Ipsy.
   const q = $('hq');
   // the groups Home once had, still words that find their apps ("kids", "family")
-  const GROUPS = { family: 'calendar meals notes house orders', 'every day': 'weather news mail clock podcasts', 'out and about': 'travel places', you: 'fitness drinks money improve', kids: 'sparkle school junction' };
+  const GROUPS = { family: 'calendar meals notes house orders', 'every day': 'weather news sports mail clock podcasts', 'out and about': 'travel places', you: 'fitness drinks money improve', kids: 'sparkle school junction' };
   const group = id => (Object.entries(GROUPS).find(([, ids]) => ids.split(' ').includes(id)) || [''])[0];
   const words = id => [name(id), tag(id), group(id)].join(' ').toLowerCase();
   function findApps(t) {
@@ -949,7 +950,7 @@
   // Weather, Home and School have no chat of their own, only tools for this one: AllisonOS.ipsyTools, from their
   // ipsy-tools.js) and runs the tool there, with the app's own data, rules and sign-ins. Not Fitness or
   // Money (see the route).
-  const IPSY_APPS = ['calendar', 'notes', 'meals', 'orders', 'travel', 'news', 'weather', 'house', 'school'].filter(known);
+  const IPSY_APPS = ['calendar', 'notes', 'meals', 'orders', 'travel', 'news', 'sports', 'weather', 'house', 'school'].filter(known);
   const SEP = '__';
   const working = new Set();   // apps Ipsy is using right now: not put away to open another
   // Claude turned off for an app on this phone (AllisonOS.claude, ../home/account.js): Ipsy here doesn't use it either

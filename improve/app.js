@@ -42,7 +42,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const KINDS = [['bug', 'Bug'], ['improvement', 'Improvement'], ['idea', 'Idea']];
   const kindName = k => (KINDS.find(x => x[0] === k) || KINDS[1])[1];
   // The apps, from aOS's own list (../home/welcome.js, loaded after this; the same names as a fallback until it has)
-  const FALLBACK = { mail: 'Mail', calendar: 'Calendar', clock: 'Clock', news: 'News', weather: 'Weather', notes: 'Notes', podcasts: 'Podcasts', travel: 'Travel',
+  const FALLBACK = { mail: 'Mail', calendar: 'Calendar', clock: 'Clock', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Notes', podcasts: 'Podcasts', travel: 'Travel',
     places: 'Places', fitness: 'Fitness', drinks: 'Drinks', meals: 'Meals', orders: 'Orders', school: 'School', money: 'Money', house: 'Home', sparkle: 'Sparkle Kingdom', improve: 'Improve' };
   function appList() {
     const D = window.AllisonOS && AllisonOS.welcome && AllisonOS.welcome.data;

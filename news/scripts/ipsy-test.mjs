@@ -1,15 +1,13 @@
 // Drives Ipsy (home/ipsy.js with news/ipsy-tools.js) in News, in both its designs, light and dark, in
-// headless Chromium, against made-up headlines, a stand-in ESPN (scores-fixture.mjs, the real Premier
-// League table in fixtures/), a stand-in summaries route and a stand-in for Claude at /news/api/ipsy
-// (no network, no keys). Checks: Ipsy floats bottom left and covers none of News' controls (the topic
-// picker, Refresh, Settings, the Undo toast, the end of the list); asking once before the first
-// question; the chat running the tools Claude asks for on the app's own data (finding a story,
-// summarizing it through the summaries route, showing it in its list; a team's scores, the table, a
-// match page opened behind the chat and kept dimmed when the chat closes; following teams, the one-tap
-// team and Stem cells' filters), each change with an Undo that works; web searches and sources shown;
-// the conversation only ever added to; a failed question taken back out; the chat kept when the app
-// opens again; Ipsy changing with the design at once; no script errors and nothing blocked by the
-// page's Content Security Policy. Screenshots go to the folder given as the second argument.
+// headless Chromium, against made-up headlines, a stand-in summaries route and a stand-in for Claude at
+// /news/api/ipsy (no network, no keys). Checks: Ipsy floats bottom left and covers none of News' controls
+// (the topic picker, Refresh, Settings, the end of the list); asking once before the first question; the
+// chat running the tools Claude asks for on the app's own data (finding a story, summarizing it through
+// the summaries route, showing it in its list; Stem cells' filters, with an Undo that works); web searches
+// and sources shown; the conversation only ever added to; a failed question taken back out; the chat kept
+// when the app opens again; Ipsy changing with the design at once; no script errors and nothing blocked by
+// the page's Content Security Policy. Screenshots go to the folder given as the second argument. (Sport is
+// its own app: sports/scripts/ipsy-test.mjs.)
 //
 // Needs Playwright with Chromium (npm i -g playwright):
 //   node news/scripts/ipsy-test.mjs [repo root] [screenshot dir]
@@ -19,16 +17,12 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import assert from 'assert/strict';
-import { espnFor, snapshot } from './scores-fixture.mjs';
 const require = createRequire(execSync('npm root -g').toString().trim() + '/');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(process.argv[2] || new URL('../..', import.meta.url).pathname);
 const SHOTS = process.argv[3] || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const HERE = path.dirname(new URL(import.meta.url).pathname);
-const STANDINGS = fs.readFileSync(path.join(HERE, 'fixtures/espn-eng1-standings.json'), 'utf8');
-const SUMMARY = fs.readFileSync(path.join(HERE, 'fixtures/espn-eng1-summary-live.json'), 'utf8');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
@@ -50,14 +44,12 @@ function newsJson() {
   return {
     generatedAt: ago(0.1),
     feeds: [{ source: 'BBC News', topic: 'uk', ok: true }, { source: 'Nature', topic: 'stemcells', ok: true }],
-    topics: [{ id: 'uk', label: 'UK' }, { id: 'world', label: 'World' }, { id: 'sport', label: 'Sport' }, { id: 'stemcells', label: 'Stem cells', filters: true, newTag: true }],
+    topics: [{ id: 'uk', label: 'UK' }, { id: 'world', label: 'World' }, { id: 'stemcells', label: 'Stem cells', filters: true, newTag: true }],
     stories: [
       { ...s('u1', 'uk', 'BBC News', 'Council votes to reopen the library', 0.5, 'Councillors voted seven to two to reopen it after repairs.'), url: LIBRARY },
       s('u2', 'uk', 'The Guardian', 'Rail strike called off after late talks', 2),
       ...Array.from({ length: 12 }, (_, i) => s('u' + (i + 3), 'uk', i % 2 ? 'Sky News' : 'BBC News', 'A quieter story from around the country, number ' + (i + 1), 3 + i)),
       s('w1', 'world', 'NPR', 'Summit ends with a trade deal', 3),
-      { ...s('s1', 'sport', 'BBC Sport', 'Liverpool edge a thriller at Anfield', 1), url: 'https://news.example/sport/football/s1' },
-      { ...s('s2', 'sport', 'BBC Sport', 'Northampton name their side for Saturday', 2), url: 'https://news.example/sport/rugby-union/s2' },
       s('c1', 'stemcells', 'Nature', 'Organoids grown from stem cells repair a gut', 1),
       s('c2', 'stemcells', 'Cell Stem Cell', 'A faster iPSC protocol', 5),
     ],
@@ -98,22 +90,6 @@ function claude(msgs) {
       { type: 'text', text: ', and the work starts next month.', citations: [{ type: 'web_search_result_location', url: 'https://council.example/library', title: 'Library news', cited_text: 'spring', encrypted_index: 'x' }] },
     ] } };
   }
-  if (/Liverpool/.test(question)) {
-    if (fresh) return { json: { stop_reason: 'tool_use', content: [tu('sport_scores', { team: 'Liverpool' }), tu('league_table', { league: 'Premier League' })] } };
-    if (!resultOf(msgs, 'show_sport')) {
-      const g = resultOf(msgs, 'sport_scores').json.leagues.find(l => l.league === 'eng.1').today.find(x => x.state === 'live');
-      return { json: { stop_reason: 'tool_use', content: [tu('show_sport', { game_id: g.id })] } };
-    }
-    return said('**Liverpool 2-1 Arsenal**, still going. The match page is open.');
-  }
-  if (/follow/.test(question)) {
-    if (fresh) return { json: { stop_reason: 'tool_use', content: [tu('find_sport_options', { query: 'arsenal' })] } };
-    if (!resultOf(msgs, 'set_sport_filters')) {
-      const id = resultOf(msgs, 'find_sport_options').json.matches[0].id;
-      return { json: { stop_reason: 'tool_use', content: [tu('set_sport_filters', { follow: [id, 'Lewis Hamilton'] }), tu('set_my_team', { team: 'Northampton' })] } };
-    }
-    return said('Done: you follow **Arsenal** and Lewis Hamilton, and Sport shows Northampton.');
-  }
   if (/stem cells/.test(question)) {
     if (fresh) return { json: { stop_reason: 'tool_use', content: [tu('set_story_filters', { topic: 'Stem cells', sources: ['nature'], days: 7 })] } };
     return said('Stem cells now shows only Nature, from the last 7 days.');
@@ -135,16 +111,8 @@ async function open(design, scheme, store = {}) {
   const cors = { 'access-control-allow-origin': '*' };
   await ctx.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
-    if (/^site(\.web)?\.api\.espn\.com$/.test(u.hostname)) {
-      const m = /sports\/(.+)\/(scoreboard|standings|summary)/.exec(u.pathname);
-      if (m && m[2] === 'scoreboard') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(espnFor(m[1])) });
-      if (m && m[2] === 'standings' && m[1] === 'soccer/eng.1') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: STANDINGS });
-      if (m && m[2] === 'summary') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: SUMMARY });
-      return route.fulfill({ status: 404, headers: cors, body: '{}' });
-    }
     if (u.origin !== BASE) return route.abort('internetdisconnected');
     if (/\/data\/news\.json$/.test(u.pathname)) return route.fulfill({ json: newsJson() });
-    if (/\/data\/scores\.json$/.test(u.pathname)) return route.fulfill({ json: snapshot() });
     if (u.pathname === '/news/api/summarize') {
       assert.equal(req.headers()['x-news'], '1');
       summarized.push(JSON.parse(req.postData()).url);
@@ -186,17 +154,12 @@ async function open(design, scheme, store = {}) {
 for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark']) {
   const tag = 'news (' + design + ', ' + scheme + ')';
   await step(tag + ': Ipsy floats bottom left, wearing the design, and covers no control', async () => {
-    const { ctx, page, problems } = await open(design, scheme, { 'news.topic': 'sport', 'news.sport.mode': 'news', 'news.sport.picks': ['team:football:liverpool'] });
+    const { ctx, page, problems } = await open(design, scheme);
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), design), true);
     const me = await rect(page, '.ipsy-btn');
     assert.ok(me.left < 30 && me.bottom > 780, 'bottom left: ' + JSON.stringify(me));
-    for (const sel of ['#viewBtn', '#refresh', '#setBtn', '.chip.pill']) assert.ok(!overlap(me, await rect(page, sel)), sel + ' is clear of Ipsy');
-    // the Undo toast (Reset filters), over the topic picker
-    await page.click('.teamchips [data-action="reset-picks"]');
-    await page.waitForSelector('#toast:not([hidden])');
-    assert.ok(!overlap(me, await rect(page, '#toast')), 'the Undo toast is clear of Ipsy');
+    for (const sel of ['#viewBtn', '#refresh', '#setBtn']) assert.ok(!overlap(me, await rect(page, sel)), sel + ' is clear of Ipsy');
     // the end of the longest list scrolls clear of it
-    await page.click('#toast-undo');
     await page.click('#viewBtn'); await page.click('[data-topic="uk"]');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(150);
@@ -225,7 +188,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
     assert.match(await page.textContent('.ipsy-consent'), /Anthropic.*Undo/);
     assert.equal(await page.$eval('#ipsyIn', e => e.disabled), true, 'nothing is sent before OK');
     await page.click('#ipsyOk');
-    assert.equal(await page.$$eval('.ipsy-chip[data-ask]', e => e.length), 4);
+    assert.equal(await page.$$eval('.ipsy-chip[data-ask]', e => e.length), 3);
     assert.equal(await page.evaluate(() => document.querySelector('.vbar') && getComputedStyle(document.querySelector('.vbar')).pointerEvents), 'none', 'the topic picker steps aside while the chat is open');
   });
 
@@ -246,55 +209,11 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
     assert.equal(await page.locator('.ipsy-it').last().locator('b').textContent(), 'BBC News');
     assert.deepEqual(await page.$$eval('.ipsy-src a', e => e.map(a => [a.textContent, a.href])), [['Library news', 'https://council.example/library']]);
     assert.equal(await page.$$eval('.ipsy-change', e => e.length), 0, 'reading changes nothing');
-    assert.match(sent[0][0].content[0].text, /^\[From the app: today is \w+day, .* \(\d{4}-\d\d-\d\d\)\. News has 19 headlines, updated .*\. On screen: the Latest tab\.(?: You are this person’s helper[^\]]*)?\]$/);
+    assert.match(sent[0][0].content[0].text, /^\[From the app: today is \w+day, .* \(\d{4}-\d\d-\d\d\)\. News has 17 headlines, updated .*\. On screen: the Latest tab\.(?: You are this person’s helper[^\]]*)?\]$/);
     for (let i = 1; i < sent.length; i++) assert.deepEqual(sent[i].slice(0, sent[i - 1].length), sent[i - 1], 'step ' + i + ' changed an earlier message');
     assert.deepEqual(sent[1][1].content[0], think, 'thinking goes back unchanged');
   });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, design + '-chat-' + scheme + '.png') });
-
-  await step(tag + ': a team’s scores and the table from ESPN, and its match page opened behind the chat', async () => {
-    const n0 = sent.length;
-    await page.fill('#ipsyIn', 'How are Liverpool doing?');
-    await page.click('#ipsySend');
-    await page.waitForFunction(() => /match page is open/.test(document.querySelector('.ipsy-log').textContent), null, { timeout: 15000 });
-    const st = sent.slice(n0);
-    const sc = resultOf(st[1], 'sport_scores').json;
-    assert.match(sc.source, /^ESPN/);
-    const pl = sc.leagues.find(l => l.league === 'eng.1');
-    assert.deepEqual(pl.today.map(g => [g.home, g.away, g.state, g.score || '']), [['Liverpool', 'Arsenal', 'live', '2-1']], 'only Liverpool’s games');
-    assert.equal(pl.today[0].has_match_page, true); assert.equal(pl.today[0].watch_us, 'USA Network');
-    assert.ok(pl.coming_up.every(g => /Liverpool/.test(g.home + g.away)) && pl.coming_up.length >= 1, 'Liverpool’s fixtures');
-    assert.ok(sc.leagues.some(l => l.league === 'uefa.champions'), 'every league Liverpool play in');
-    const tb = resultOf(st[1], 'league_table').json;
-    assert.equal(tb.name, 'Premier League'); assert.deepEqual(tb.groups[0].columns.slice(0, 2), ['#', 'Team']);
-    assert.equal(tb.groups[0].rows.length, 20); assert.equal(tb.groups[0].rows[0][1], 'Manchester City');
-    assert.ok(await page.evaluate(() => !document.getElementById('match-sheet').hidden), 'the match page is open behind');
-    assert.equal(await stored(page, 'news.topic'), 'sport');
-    // put the chat away: the match page stays, the page behind it still dimmed and locked
-    await page.click('.ipsy-speaker');
-    await page.waitForFunction(() => document.querySelector('.ipsy-wrap').hidden);
-    await page.waitForTimeout(100);
-    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('locked') && !document.getElementById('match-sheet').hidden));
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, design + '-match-' + scheme + '.png') });
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.documentElement.classList.contains('locked'));
-  });
-
-  await step(tag + ': following teams and the one-tap team, each with an Undo that works', async () => {
-    await page.click('.ipsy-btn');
-    await page.fill('#ipsyIn', 'Please follow Arsenal and Lewis Hamilton, and just Northampton for now');
-    await page.click('#ipsySend');
-    await page.waitForFunction(() => /Sport shows Northampton/.test(document.querySelector('.ipsy-log').textContent), null, { timeout: 15000 });
-    assert.deepEqual(await stored(page, 'news.sport.picks'), ['team:football:arsenal', 'kw:Lewis Hamilton']);
-    assert.equal(await stored(page, 'news.sport.quick'), 'team:rugby-union:northampton-saints');
-    const ch = await texts(page, '.ipsy-change');
-    assert.match(ch[0], /^Following Arsenal, Lewis Hamilton\s*Undo$/); assert.match(ch[1], /^Sport now shows only Northampton\s*Undo$/);
-    await page.locator('.ipsy-change .ipsy-undo').last().click();
-    assert.equal(await stored(page, 'news.sport.quick'), null, 'Undo turns the one-tap team off again');
-    await page.locator('.ipsy-change .ipsy-undo').first().click();
-    assert.deepEqual(await stored(page, 'news.sport.picks'), [], 'Undo stops following them');
-    assert.equal(await page.$$eval('.ipsy-change.undone', e => e.length), 2);
-  });
 
   await step(tag + ': Stem cells’ filters, with Undo', async () => {
     await page.fill('#ipsyIn', 'On stem cells, only Nature this week');

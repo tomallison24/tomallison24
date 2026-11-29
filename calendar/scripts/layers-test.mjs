@@ -107,7 +107,7 @@ await putJSON(db, 'layer:mail:O1', { at: Date.now(), data: { items: [{ id: 'th1'
 const KICKOFF = (() => { const d = day(1); d.setHours(19, 30, 0, 0); return d; })();
 await putJSON(db, 'layer:meals:O1', { at: Date.now(), data: { items: [{ id: 'm1', date: TODAY, slot: 'dinner', title: 'Lasagna' }, { id: 'm2', date: TOMORROW, slot: 'breakfast', title: 'Pancakes' }, { id: 'm3', date: TOMORROW, slot: 'brunch', title: 'Not a slot' }] } });
 await putJSON(db, 'layer:orders:O1', { at: Date.now(), data: { items: [{ id: 'o1', date: TODAY, kind: 'arrives', store: 'Target', what: 'Kettle' }, { id: 'o2', date: TOMORROW, kind: 'return_by', store: 'Amazon', what: 'Shoes' }, { id: 'o3', date: TOMORROW, kind: 'pickup_by', store: 'Best Buy' }] } });
-await putJSON(db, 'layer:news:O1', { at: Date.now(), data: { items: [{ id: 'g1', start: KICKOFF.toISOString(), title: 'Liverpool v Everton', league: 'Premier League', url: '../news/?sport=scores&match=g1' }, { id: 'g2', start: KICKOFF.toISOString(), title: 'Nuggets v Lakers', league: 'NBA', url: 'https://evil.example/x' }] } });
+await putJSON(db, 'layer:sports:O1', { at: Date.now(), data: { items: [{ id: 'g1', start: KICKOFF.toISOString(), title: 'Liverpool v Everton', league: 'Premier League', url: '../sports/?league=eng.1&game=g1' }, { id: 'g2', start: KICKOFF.toISOString(), title: 'Nuggets v Lakers', league: 'NBA', url: 'https://evil.example/x' }] } });
 
 for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + dir + '/), with none of their data in its own storage, shows Notes, Travel, Fitness, Mail, Meals, Orders and News from the account', async () => {
   const { page, ctx } = await app(dir);
@@ -121,7 +121,7 @@ for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + di
   assert.ok(!text.includes('Old hotel'));
   assert.ok(!text.includes('Not a slot'), 'an unknown meal slot stays out');
   // the right days, titles, lines and links (the contract in aOS/UPGRADES.md)
-  const occ = await page.evaluate(() => window.__calendar.st.occ.filter(x => ['meals', 'orders', 'news'].includes(x.kind)).map(x => ({ kind: x.kind, title: x.title, sub: x.sub, link: x.link, startDate: x.startDate, allDay: x.allDay, hours: (x.end - x.start) / 36e5 })));
+  const occ = await page.evaluate(() => window.__calendar.st.occ.filter(x => ['meals', 'orders', 'sports'].includes(x.kind)).map(x => ({ kind: x.kind, title: x.title, sub: x.sub, link: x.link, startDate: x.startDate, allDay: x.allDay, hours: (x.end - x.start) / 36e5 })));
   const by = title => occ.find(x => x.title === title) || assert.fail(title + ' not in st.occ: ' + JSON.stringify(occ));
   // a whole day, midnight to midnight: 25 hours when the clocks go back, 23 when they go forward
   const dayLong = await page.evaluate(d => { const a = new Date(d + 'T00:00'), b = new Date(a); b.setDate(b.getDate() + 1); return (b - a) / 36e5; }, TODAY);
@@ -130,14 +130,14 @@ for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + di
   assert.deepEqual(by('Arrives: Target'), { kind: 'orders', title: 'Arrives: Target', sub: 'Kettle', link: '../orders/?open=o1', startDate: TODAY, allDay: true, hours: dayLong });
   assert.equal(by('Return by: Amazon').startDate, TOMORROW);
   assert.equal(by('Pick up by: Best Buy').sub, 'Orders', 'no what: the app name');
-  assert.deepEqual(by('Liverpool v Everton'), { kind: 'news', title: 'Liverpool v Everton', sub: 'Premier League', link: '../news/?sport=scores&match=g1', startDate: TOMORROW, allDay: false, hours: 2 });
-  assert.equal(by('Nuggets v Lakers').link, '../news/?sport=scores', 'a link off this site is not followed');
+  assert.deepEqual(by('Liverpool v Everton'), { kind: 'sports', title: 'Liverpool v Everton', sub: 'Premier League', link: '../sports/?league=eng.1&game=g1', startDate: TOMORROW, allDay: false, hours: 2 });
+  assert.equal(by('Nuggets v Lakers').link, '../sports/?view=fixtures', 'a link off this site is not followed');
   // the day: the kick-off's time; the event sheet: Open in <App>
-  await page.evaluate(() => { const c = window.__calendar; c.openEvent(c.st.occ.find(x => x.kind === 'news')); });
+  await page.evaluate(() => { const c = window.__calendar; c.openEvent(c.st.occ.find(x => x.kind === 'sports')); });
   await page.waitForSelector('#evSheet:not([hidden])');
   const sheet = await page.textContent('#evBody');
   assert.ok(sheet.includes('Open in News') && sheet.includes('7:30') && sheet.includes('Premier League'), sheet);
-  assert.equal(await page.getAttribute('#evBody a.rowbtn', 'href'), '../news/?sport=scores&match=g1');
+  assert.equal(await page.getAttribute('#evBody a.rowbtn', 'href'), '../sports/?league=eng.1&game=g1');
   await page.evaluate(() => { const c = window.__calendar; c.openEvent(c.st.occ.find(x => x.title === 'Dinner: Lasagna')); });
   await page.waitForTimeout(200);
   assert.ok((await page.textContent('#evBody')).includes('Open in Meals'));
@@ -152,7 +152,7 @@ await test('the Meals, Orders and News switches in Settings hide each layer, and
   const { page, ctx } = await app('calendar');
   await page.waitForFunction(() => window.__calendar && window.__calendar.st.layersState === 'ok', null, { timeout: 8000 });
   await page.click('#setBtn'); await page.waitForSelector('#setSheet:not([hidden])');
-  for (const [layer, title] of [['meals', 'Dinner: Lasagna'], ['orders', 'Arrives: Target'], ['news', 'Liverpool v Everton']]) {
+  for (const [layer, title] of [['meals', 'Dinner: Lasagna'], ['orders', 'Arrives: Target'], ['sports', 'Liverpool v Everton']]) {
     assert.equal(await page.getAttribute('[data-layer="' + layer + '"]', 'aria-checked'), 'true', layer + ' is on by default');
     await page.click('[data-layer="' + layer + '"]'); await page.waitForTimeout(200);
     assert.equal(await page.evaluate(k => window.__calendar.st.occ.some(x => x.kind === k), layer), false, layer + ' hidden');

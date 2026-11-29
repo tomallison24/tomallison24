@@ -1,7 +1,7 @@
 {
   "name": "News",
   "short_name": "News",
-  "description": "Latest headlines by topic: UK, World, US, Business, Tech, Science and Sport.",
+  "description": "Latest headlines by topic: UK, World, US, Business, Tech, AI, Science and Stem cells.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

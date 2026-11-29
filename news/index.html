@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://site.api.espn.com https://site.web.api.espn.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>News</title>
-<meta name="description" content="Latest headlines for UK, World, US, Business, Tech, Science and Sport, and live scores, in one home-screen app, in a mid-century Vintage design or Sea glass.">
+<meta name="description" content="Latest headlines for UK, World, US, Business, Tech, AI, Science and Stem cells in one home-screen app.">
 <meta name="theme-color" content="#EEF2F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1213" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1305,7 +1305,7 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
   </header>
 </div>
 
-<div class="filterbar" id="filterbar" aria-label="Sport filters" hidden></div>
+<div class="filterbar" id="filterbar" aria-label="Filters" hidden></div>
 
 <!-- The topic picker, at the bottom in reach of a thumb; the menu opens upwards. -->
 <nav class="vbar" id="vbar">
@@ -1315,29 +1315,6 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
 
 <div class="wrap">
   <main id="feed" aria-live="polite"></main>
-</div>
-
-<div class="sheet-wrap lg" id="sheet" hidden>
-  <div class="scrim" data-action="close-sheet"></div>
-  <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
-    <div class="grabber" aria-hidden="true"></div>
-    <header class="sheet-head">
-      <h2 id="sheet-title">Sport filters</h2>
-      <button class="close-btn" data-action="close-sheet" aria-label="Close">
-        <svg class="i bold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
-      </button>
-    </header>
-    <div class="search-wrap">
-      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="M16.2 16.2l4.3 4.3"/></svg>
-      <input class="search" id="sheet-search" type="search" placeholder="Search teams, players or events" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Search sports, competitions, teams and players">
-    </div>
-    <div class="segmented" id="sheet-seg" role="tablist" aria-label="Filter type"></div>
-    <div class="sheet-body" id="sheet-body"></div>
-    <footer class="sheet-foot">
-      <button class="text-btn" id="sheet-reset" data-action="reset-picks">Reset</button>
-      <button class="show-btn okbtn" id="sheet-show" data-action="close-sheet">Show all sport</button>
-    </footer>
-  </section>
 </div>
 
 <!-- Sources for topics with "filters" in feeds.json (Stem cells). -->
@@ -1384,21 +1361,6 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
   </section>
 </div>
 
-<!-- Match: a football game's own page, from ESPN's match details. -->
-<div class="sheet-wrap lg" id="match-sheet" hidden>
-  <div class="scrim" data-action="close-match"></div>
-  <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="match-title" tabindex="-1">
-    <div class="grabber" aria-hidden="true"></div>
-    <header class="sheet-head">
-      <h2 id="match-title">Match</h2>
-      <button class="close-btn" data-action="close-match" aria-label="Close">
-        <svg class="i bold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
-      </button>
-    </header>
-    <div class="sheet-body" id="match-body" aria-live="polite"></div>
-  </section>
-</div>
-
 <!-- Settings, as in every app (../home/settings.js): the design, just on this phone. -->
 <div class="sheet-wrap lg" id="set-sheet" hidden>
   <div class="scrim" data-action="close-set"></div>
@@ -1413,8 +1375,6 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
     <div class="sheet-body" id="set-body"></div>
   </section>
 </div>
-
-<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
 
 <!-- The switches' sliding glass thumb, shared by the AllisonOS apps. -->
 <script src="../home/slide.js"></script>

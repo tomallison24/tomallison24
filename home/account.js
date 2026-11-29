@@ -27,7 +27,7 @@
   const A = window.AllisonOS = window.AllisonOS || {};
   if (A.claude) return;
   const CLAUDE = { aos: ['ipsy'], calendar: ['ipsy'], fitness: ['ipsy'], meals: ['ipsy', 'plan'], money: ['ipsy', 'check', 'ideas'],
-    news: ['ipsy', 'summarize', 'ask'], notes: ['ipsy'], orders: ['ipsy', 'read'], podcasts: ['tags'], travel: ['ipsy', 'extract'] };
+    news: ['ipsy', 'summarize', 'ask'], sports: ['ipsy', 'summarize', 'ask'], notes: ['ipsy'], orders: ['ipsy', 'read'], podcasts: ['tags'], travel: ['ipsy', 'extract'] };
   const key = app => 'aos.claude.' + app;
   const on = app => { try { return localStorage.getItem(key(app)) !== 'off'; } catch { return true; } };
   const net = window.fetch;
@@ -46,7 +46,7 @@
     set(app, v) { try { if (v) localStorage.removeItem(key(app)); else localStorage.setItem(key(app), 'off'); } catch {} dispatchEvent(new CustomEvent('aos:claude', { detail: { app, on: !!v } })); return !!v; },
     apps: [['aos', 'aOS Home', 'Chats with Ipsy across your apps.'], ['calendar', 'Calendar', 'Chats with Ipsy.'], ['fitness', 'Fitness', 'Chats with Ipsy about your patterns.'],
       ['meals', 'Meals', 'Chats with Ipsy, and writing the week’s plan.'], ['money', 'Money', 'Chats with Ipsy, the daily check and ideas for your categories.'],
-      ['news', 'News', 'Chats with Ipsy, story summaries and questions about a story.'], ['notes', 'Notes', 'Chats with Ipsy.'],
+      ['news', 'News', 'Chats with Ipsy, story summaries and questions about a story.'], ['sports', 'Sports', 'Chats with Ipsy, story summaries and questions about a story.'], ['notes', 'Notes', 'Chats with Ipsy.'],
       ['orders', 'Orders', 'Chats with Ipsy, and fixing orders read wrong from their emails.'], ['podcasts', 'Podcasts', 'Tags for your shows.'],
       ['travel', 'Travel', 'Chats with Ipsy, and filling in new bookings from their emails.']],
     routes: CLAUDE,

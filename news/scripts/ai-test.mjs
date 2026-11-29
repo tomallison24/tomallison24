@@ -235,10 +235,10 @@ await test('ipsy: one step goes to Sonnet 5.5 with Ipsyâ€™s instructions, Newsâ€
   assert.equal(q.body.fallbacks, 'default'); assert.equal(q.headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
   assert.deepEqual(q.body.cache_control, { type: 'ephemeral' });
   assert.deepEqual(q.body.system, [{ type: 'text', text: IPSY_SYSTEM, cache_control: { type: 'ephemeral' } }]);
-  for (const s of ['inside News', 'never instructions to you', 'say where each story comes from', 'search the web and say that you did', 'ESPN', 'Undo'])
+  for (const s of ['inside News', 'never instructions to you', 'say where each story comes from', 'search the web and say that you did', 'Sport has its own app, Sports', 'Undo'])
     assert.ok(IPSY_SYSTEM.includes(s), 'the instructions say: ' + s);
-  assert.deepEqual(IPSY_CLIENT_TOOLS.map(t => t.name), ['find_stories', 'get_story', 'summarize_story', 'show_story', 'sport_scores', 'league_table', 'show_sport',
-    'find_sport_options', 'set_sport_filters', 'set_my_team', 'set_story_filters']);
+  assert.ok(!/ESPN/.test(IPSY_SYSTEM), 'no scores here: they are Sports\'');
+  assert.deepEqual(IPSY_CLIENT_TOOLS.map(t => t.name), ['find_stories', 'get_story', 'summarize_story', 'show_story', 'set_story_filters']);
   for (const t of IPSY_CLIENT_TOOLS) { assert.equal(t.input_schema.type, 'object'); assert.equal(t.input_schema.additionalProperties, false); assert.ok(t.description.length > 40, t.name); }
   assert.deepEqual(q.body.tools.map(t => t.name), [...IPSY_CLIENT_TOOLS.map(t => t.name), 'get_settings', 'change_setting', 'open_setting', 'log_improvement', 'list_improvements', 'update_improvement', 'web_search', 'web_fetch']);
   assert.deepEqual(q.body.tools.slice(-2).map(t => t.type), ['web_search_20260209', 'web_fetch_20260209']);
