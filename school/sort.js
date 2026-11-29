@@ -167,9 +167,9 @@
   // ---------------------------------------------------------------------
   // What a post is
   // ---------------------------------------------------------------------
-  const NOSCHOOL = /\bno school\b|\bno classes\b|relief friday|\b(?:school|building) (?:will be |is )?closed\b|\b(?:fall|winter|spring|thanksgiving) break\b|\bteacher work ?day\b/i;
+  const NOSCHOOL = /\bno school\b|\bno classes\b|relief friday|\b(?:schools?|building|campus(?:es)?) (?:will be |is |are )?closed\b|\b(?:fall|winter|spring|thanksgiving) break\b|\bteacher work ?day\b/i;
   // In a post's words (not its title) only a plain statement counts: a break or a Relief Friday is often just mentioned
-  const NOSCHOOL_SAID = /\bno school\b|\bno classes\b|\b(?:school|building) (?:will be |is )?closed\b/i;
+  const NOSCHOOL_SAID = /\bno school\b|\bno classes\b|\b(?:schools?|building|campus(?:es)?) (?:will be |is |are )?closed\b/i;
   const WEAR = /\bwear\b|\bdress[- ]?up\b|\bdress as\b|\bcostume|\bpajama|\bspirit (?:day|week)\b|\bcrazy (?:hair|sock)|\bcharacter (?:day|dress)|\buniform\b/i;
   const ASK = /\bsign[- ]?ups?\b|\bregistration\b|\bregister\b|\brsvp\b|\bvolunteers?\b|\bpermission slip\b/i;
   const FORM = /forms\.gle\/|docs\.google\.com\/forms|signupgenius\.com/i;
@@ -361,14 +361,25 @@
   // School days, and the day the top card is about
   // ---------------------------------------------------------------------
   const OFF_WORDS = /\bno school\b|\bbreak\b|relief friday|\bclosed\b|\bno classes\b|teacher work ?day/i;
+  // The day school is back is no day off: "No school Nov 23–27. Classes resume Monday, November 30", "See you on Nov 30".
+  // The dates said after such words, to the end of their sentence.
+  const BACK = /\bresum\w*|\breturn\w*|\breopen\w*|\bback (?:to|at|in|on)\b|\b(?:see|seeing) (?:you|everyone|our|all|students|scholars)\b|\bwelcom\w* [^.!?\n]{0,40}\bback\b/ig;
+  function backDays(x) {
+    const out = new Set(), text = (x.title || '') + '\n' + String(x.body || '');
+    for (const m of text.matchAll(BACK)) {
+      const rest = text.slice(m.index, m.index + 160), stop = rest.slice(1).search(/[.!?\n]\s/);
+      for (const d of parseDates(stop < 0 ? rest : rest.slice(0, stop + 2), x.at || x.date, { relative: false })) if (!d.end) out.add(d.d);
+    }
+    return out;
+  }
   function daysOff(items, grade = null) {
     const off = new Map();
     const add = (d, end, why) => { let x = d; for (let i = 0; i < 40; i++) { if (!off.has(x)) off.set(x, why); if (!end || x >= end) break; x = addDays(x, 1); } };
     for (const x of items) {
       if (kindNow(x) === 'noschool') {
         // "No school Friday, Sep 4 or Monday, Sep 7": each date said; a one-day reminder's own date if none
-        const why = shortWhy(x.title);
-        for (const d of x.dates || []) add(d.d, d.end, why);
+        const why = shortWhy(x.title), back = backDays(x);
+        for (const d of x.dates || []) if (!back.has(d.d)) add(d.d, d.end, why);
       }
       for (const e of eventsOf(x)) if (OFF_WORDS.test(e.what) && forGrade(gradesOfEvent(e), grade)) add(e.d, e.end, shortWhy(e.what));
     }

@@ -334,4 +334,23 @@ test('a post that only mentions a break is not a day off; one that says no schoo
   assert.ok(!S.calendarItems([kept, real], { me: { grade: 0 } }).some(e => e.date === '2026-11-20'));
 });
 
+// "Happy Thanksgiving from TMSA Triangle": no school for the break, and the day school is back. That day is a school day.
+test('the day school is back, said in a no-school post, is a school day', () => {
+  const at = Date.parse('2026-11-20T17:00:00Z');
+  for (const body of ['Our schools will be closed November 23–27 for Fall Break. Classes resume on Monday, November 30. Enjoy the time with family!',
+    'There is no school November 23-27. We look forward to seeing you on Monday, Nov 30!',
+    'No school November 23 - 27. Students return Monday, November 30th.',
+    'No school Nov 23–27, and we will be back at school on November 30.']) {
+    const xs = read([{ id: 'th', threadId: 'th', date: at, subject: '🦃 Happy Thanksgiving from TMSA Triangle Math and Science Academy', text: body }]);
+    assert.equal(xs[0].kind, 'noschool', body);
+    const s = S.sections(xs, { now: new Date(2026, 10, 29, 14, 48), me: { grade: 0 } });
+    for (const d of ['2026-11-23', '2026-11-25', '2026-11-27']) assert.ok(s.off.has(d), body + ': no school on ' + d);
+    assert.ok(!s.off.has('2026-11-30'), body + ': Nov 30 is a school day');
+    assert.equal(s.top.d, '2026-11-30'); assert.deepEqual(s.top.gaps, []);
+  }
+  // a day off said after such words in another sentence still counts
+  const two = read([{ id: 'r', threadId: 'r', date: at, subject: 'No School reminders', text: 'Welcome back, families. There is no school on Friday, December 4.' }]);
+  assert.ok(S.daysOff(two).has('2026-12-04'));
+});
+
 console.log(n + ' tests passed');
