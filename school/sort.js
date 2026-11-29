@@ -168,6 +168,8 @@
   // What a post is
   // ---------------------------------------------------------------------
   const NOSCHOOL = /\bno school\b|\bno classes\b|relief friday|\b(?:school|building) (?:will be |is )?closed\b|\b(?:fall|winter|spring|thanksgiving) break\b|\bteacher work ?day\b/i;
+  // In a post's words (not its title) only a plain statement counts: a break or a Relief Friday is often just mentioned
+  const NOSCHOOL_SAID = /\bno school\b|\bno classes\b|\b(?:school|building) (?:will be |is )?closed\b/i;
   const WEAR = /\bwear\b|\bdress[- ]?up\b|\bdress as\b|\bcostume|\bpajama|\bspirit (?:day|week)\b|\bcrazy (?:hair|sock)|\bcharacter (?:day|dress)|\buniform\b/i;
   const ASK = /\bsign[- ]?ups?\b|\bregistration\b|\bregister\b|\brsvp\b|\bvolunteers?\b|\bpermission slip\b/i;
   const FORM = /forms\.gle\/|docs\.google\.com\/forms|signupgenius\.com/i;
@@ -182,10 +184,13 @@
     if (ASK.test(title) || (FORM.test(body) && /\b(sign|fill out|register|form)\b/i.test(body.slice(0, 600)))) return 'form';
     if (PAYASK.test(body) && !/receipt/i.test(title)) return 'pay';
     if (/newsletter|tiger times/i.test(title)) return 'newsletter';
-    if (NOSCHOOL.test(body.slice(0, 300))) return 'noschool';
+    if (NOSCHOOL_SAID.test(body.slice(0, 300))) return 'noschool';
     if (EVENTWORD.test(title)) return 'event';
     return 'post';
   }
+  // A post kept on the phone as "no school" by its words alone, before the words had to say so ("As winter break approaches,
+  // apply by Nov 20" made Nov 20 a day off): what it is now
+  const kindNow = x => x.kind === 'noschool' && !NOSCHOOL.test(x.title || '') && !NOSCHOOL_SAID.test(String(x.body || '').slice(0, 300)) ? (EVENTWORD.test(x.title || '') ? 'event' : 'post') : x.kind;
 
   // ---------------------------------------------------------------------
   // One email -> items
@@ -360,7 +365,7 @@
     const off = new Map();
     const add = (d, end, why) => { let x = d; for (let i = 0; i < 40; i++) { if (!off.has(x)) off.set(x, why); if (!end || x >= end) break; x = addDays(x, 1); } };
     for (const x of items) {
-      if (x.kind === 'noschool') {
+      if (kindNow(x) === 'noschool') {
         // "No school Friday, Sep 4 or Monday, Sep 7": each date said; a one-day reminder's own date if none
         const why = shortWhy(x.title);
         for (const d of x.dates || []) add(d.d, d.end, why);
@@ -433,7 +438,7 @@
   const DATED = { noschool: 1, wear: 1, event: 1, clubOff: 1, rsvp: 1, form: 1, signup: 1, post: 1, pay: 1 };
   function sections(items, { now = new Date(), me = {}, done = {}, moved = {} } = {}) {
     const today = ymd(now), soon = addDays(today, 14);
-    const all = items.map(x => Object.assign({}, x, { aud: moved[x.id] || audience(x, me) }));
+    const all = items.map(x => Object.assign({}, x, { kind: kindNow(x), aud: moved[x.id] || audience(x, me) }));
     const mine = all.filter(x => x.aud !== 'other');
     const grade = me.grade == null || me.grade === '' ? null : +me.grade;
     const off = daysOff(mine, grade);

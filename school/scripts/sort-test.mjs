@@ -314,4 +314,24 @@ test('a day of the month is not a grade, and a list’s line that mentions grade
   assert.deepEqual([...S.gradesIn('RTA Test for 4th Grade')], [4]); assert.deepEqual([...S.gradesIn('3rd-5th grade concert')], [3, 4, 5]);
 });
 
+// The school's Angel Tree post (Nov 12, 2026) opens "As winter break approaches" and asks for applications "by Friday November
+// 20th": that made Nov 20 a day off. And a recap of a cup played on a Relief Friday was "no school" too. Only a post that says
+// so (its title, or plain words: no school, no classes, the school is closed) is a day off.
+test('a post that only mentions a break is not a day off; one that says no school is', () => {
+  const at = Date.parse('2026-11-12T17:00:00Z');
+  const angel = 'Dear TMSA Families,As winter break approaches, we want every family in our school community to feel supported and cared for. Our annual Angel Tree Program provides clothing and a toy. Please submit all applications by Friday November 20th.';
+  assert.equal(S.kindOf('TMSA Cary’s 3rd Annual Angel Tree Program', angel, []), 'post');
+  assert.equal(S.kindOf('TMSA MS Boys Soccer Cup', 'What an incredible way to spend TMSA Relief Friday! Our talented student-athletes came together.', []), 'post');
+  assert.equal(S.kindOf('A note from the office', 'There will be no school on Wednesday, November 11.', []), 'noschool');
+  assert.equal(S.kindOf('Relief Friday - October 30th - No School', 'Enjoy the time off.', []), 'noschool');
+  assert.equal(S.kindOf('Weather update', 'The building will be closed on Friday, January 8.', []), 'noschool');
+  // one kept on the phone as "no school" from before is no day off either, nor tagged so
+  const kept = { id: 'a', msg: 'a', at, date: at, kind: 'noschool', title: 'TMSA Cary’s 3rd Annual Angel Tree Program', body: angel, groups: [], dates: [{ d: '2026-11-20', end: '', time: '' }] };
+  const real = { id: 'v', msg: 'v', at, date: at, kind: 'noschool', title: 'Veterans Day - No School Wednesday, Nov 18', body: 'Enjoy the day.', groups: [], dates: [{ d: '2026-11-18', end: '', time: '' }] };
+  const s = S.sections([kept, real], { now: new Date(2026, 10, 16, 9), me: { grade: 0 } });
+  assert.ok(!s.off.has('2026-11-20'), 'Nov 20 is a school day'); assert.ok(s.off.has('2026-11-18'));
+  assert.ok(!S.daysOff([kept]).has('2026-11-20'));
+  assert.ok(!S.calendarItems([kept, real], { me: { grade: 0 } }).some(e => e.date === '2026-11-20'));
+});
+
 console.log(n + ' tests passed');
