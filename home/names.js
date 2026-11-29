@@ -1,6 +1,6 @@
 // Your helper's name on the page. Once you've picked your helper (home/ipsy.js, aos.helper {who, name}), the
 // words say its name where they said Ipsy: "Or just tell Biscuit…", or with no name, what it is ("Ask the
-// fox"; Mia is Mia); in Tron, Ares (Tron: Ares's rider); in Pearl, Lumen (a beam of light); in Material, Bloom (a clover in aOS's colours). Not inside translate="no" (what the family wrote,
+// fox"; Mia is Mia); in Tron, Ares (Tron: Ares's rider); in Pearl, Lumen (a beam of light); in Material, aOS (its monogram). Not inside translate="no" (what the family wrote,
 // the chat itself) or data-ipsy="as-is" (the release log: what each version said then). Every page loads it
 // in <head>, before its words:
 //   <script src="../home/names.js"></script>
@@ -17,7 +17,7 @@
   const nameNow = () => {   // '' while it's Ipsy (not picked, or a name that is Ipsy)
     const look = root.getAttribute('data-look');
     if (look === 'grid') return 'Ares';
-    if (look === 'material') return 'Bloom';   // Material's helper, a four-leaf clover in the AllisonOS colours
+    if (look === 'material') return 'aOS';   // Material's helper, the aOS monogram (a, O and S as one mark)
     if (look === 'layers' || look === 'neon') return 'Lumen';   // Pearl's helper, a beam of light (Pearl's id is 'layers')
     try {
       const h = JSON.parse(localStorage.getItem(HELPER)) || {}, n = String(h.name || '').replace(/\s+/g, ' ').trim().slice(0, 16);

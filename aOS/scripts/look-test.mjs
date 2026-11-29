@@ -208,13 +208,16 @@ const selected = p => p.locator('#looks .dopt[aria-selected="true"]').evaluateAl
   if (!st.tint.split(',').every(c => ['#F0F4F9', '#131314'].includes(c.toUpperCase()))) pr.push('Material\'s bar colours are not its ground: ' + st.tint);
   if (!await p.evaluate(async () => { await document.fonts.load('500 16px "Google Sans Flex"', 'Home'); return document.fonts.check('500 16px "Google Sans Flex"', 'Home'); })) pr.push('Material\'s font (Google Sans Flex) did not load from ../home/fonts');
   if (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim().toUpperCase()) !== '#0B57D0') pr.push('Material\'s tokens (--md-primary) are not set');
-  // Material's helper: Bloom, a four-leaf clover in the four AllisonOS colours, called Bloom where the words say Ipsy
+  // Material's helper: the aOS monogram (a ring and a stem for the a and the O, the channel between two halves for the S), called aOS
   await p.evaluate(() => aosTabs.show('home'));
-  await p.waitForSelector('#ipsySlot .ipsy-char[data-who="bloom"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not Bloom, the clover, in Material'));
-  const leaves = await p.evaluate(() => [...document.querySelectorAll('#ipsySlot .ipsy-char[data-who="bloom"] .h-leaves circle')].map(c => c.getAttribute('fill').toUpperCase()).join());
-  if (leaves !== '#6FA597,#8193BC,#BE918F,#BC9C68') pr.push('Bloom\'s leaves are not sea glass, mist, shell and sand: ' + leaves);
+  await p.waitForSelector('#ipsySlot .ipsy-char[data-who="mono"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not the aOS monogram in Material'));
+  const mono = await p.evaluate(() => { const c = document.querySelector('#ipsySlot .ipsy-char[data-who="mono"]'); if (!c) return null; const cs = e => getComputedStyle(c.querySelector(e));
+    return { parts: ['.h-mring', '.h-mstem', '.h-mhalfA', '.h-mhalfB', '.h-mcut'].filter(q => c.querySelector(q)).length, face: c.querySelectorAll('.h-eyes, .h-smile, .h-arm').length,
+      ink: cs('.h-mring').stroke, stem: cs('.h-mstem').stroke, a: cs('.h-mhalfA').fill, b: cs('.h-mhalfB').fill }; });
+  if (!mono || mono.parts !== 5 || mono.face) pr.push('the monogram is not a ring, a stem, two halves and the S between them, with no face or arms: ' + JSON.stringify(mono));
+  else if (mono.ink !== mono.stem || mono.a === mono.b || mono.ink === mono.a) pr.push('the ring and stem should be one ink and the halves two colours: ' + JSON.stringify(mono));
   const mph = await p.evaluate(() => document.getElementById('hq').placeholder);
-  if (!/ask Bloom$/.test(mph)) pr.push('in Material the helper is not called Bloom: ' + mph);
+  if (!/ask aOS$/.test(mph)) pr.push('in Material the helper is not called aOS: ' + mph);
   report('Layers, Tron and Material: picked in Appearance, aOS and every app take it, with its own block, tint, icons and fonts, and Pearl\'s helper Lumen; Night Drive moves to Layers', pr); await ctx.close();
 }
 

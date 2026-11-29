@@ -296,7 +296,7 @@ Settings > AI helper, and anything marked Private stays out of what it reads.**
   Private (a switch in its editor): the app's tools leave it out of everything
   they read (`AllisonOS.ipsy.privacy`). The + beside the box adds photos, PDFs and text files to a question (up to 4):
   shown above the box with a ×, and the line under them says they go to Claude as they are; they are never kept on
-  the phone. In Tron the helper is Ares; in Pearl it is Lumen, a beam of light that changes shape (pulsar, black hole, galaxy, nebula, quasar). In Material it is Bloom, a four-leaf clover (one of Material's shapes) in the four AllisonOS colours.
+  the phone. In Tron the helper is Ares; in Pearl it is Lumen, a beam of light that changes shape (pulsar, black hole, galaxy, nebula, quasar). In Material it is the aOS monogram: a, O and S drawn as one mark, with no face.
 - **Enforced:** Review (Undo and the chat's asking are `home/ipsy.js`'s own;
   CI: `order` checks where the AI helper section sits).
 - **Known gaps:** none.
