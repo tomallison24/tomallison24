@@ -177,7 +177,8 @@ await test('each layer\'s switch hides it', async () => {
 await test('Pat disconnects: gone for both', async () => {
   const out = P.page.locator('#stGcalOut');
   await out.click(); await out.click();
-  await until(P.page, () => !!document.getElementById('stGcalIn'));
+  // Reconnect is #stGcalIn too, there while still connected: wait for Disconnect itself to go
+  await until(P.page, () => !document.getElementById('stGcalOut') && !!document.getElementById('stGcalIn'));
   assert.equal(await getJSON(db, 'gc:u1'), null);
   await S.page.reload();
   await until(S.page, () => window.__calendar.st.googleState === 'ok');
