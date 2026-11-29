@@ -125,6 +125,7 @@
   // "Middle school" is 6 to 8. A post or a line that names no grade names none (it's kept for everyone).
   const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
   const PREK = /\b(?:pre[- ]?k(?:inder(?:garten)?)?|t-?k|transitional kindergarten|pre[- ]?school(?:ers?)?)\b/i, PREK_ALL = new RegExp(PREK.source, 'gi');
+  const AFTER_MONTH = new RegExp(MONTH_RE + '[\\s\\-–,]*$', 'i');
   function gradesIn(s) {
     const g = new Set();
     let t = String(s || '');
@@ -137,6 +138,8 @@
     for (const m of t.matchAll(/\bgrades?\s*(\d{1,2})(?:\s*(?:[–-]|to)\s*(\d{1,2}))?/gi)) m[2] ? range(+m[1], +m[2]) : g.add(+m[1]);
     for (const m of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\s*(?:[–-]|to)\s*(\d{1,2})(?:st|nd|rd|th)\b/gi)) range(+m[1], +m[2]);
     for (const m of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\b(?!\s*(?:of|day|annual|place|percentile))/gi)) {
+      // a day of the month is not a grade: "Nov- 17th -Elementary..." (no grade is above 12, and none follows a month)
+      if (+m[1] > 12 || AFTER_MONTH.test(t.slice(Math.max(0, m.index - 14), m.index))) continue;
       const after = t.slice(m.index + m[0].length, m.index + m[0].length + 40);
       if (/^\s*(?:,|and|&|-|–|\/|grade|graders)/i.test(after) || /grade/i.test(after)) g.add(+m[1]);
     }
@@ -272,7 +275,7 @@
     // a long newsletter (Tiger Times): its Upcoming Events list, and the rest as it is
     const isNews = /newsletter|times\b|bulletin|update/i.test(subject);   // kept whole (24,000 letters): each event's own section is read from it
     const x = item(base, { title: subject.replace(/\s*\d{1,2}\/\d{1,2}\/20\d\d\s*$/, '') || 'From school', body: text, kind: isNews ? 'newsletter' : undefined, long: isNews });
-    if (x.kind === 'newsletter') { x.events = eventsList(text, base.date); x.dates = []; x.evv = 2; }
+    if (x.kind === 'newsletter') { x.events = eventsList(text, base.date); x.dates = []; x.evv = 3; }
     return [x];
   }
   // A newsletter's list of dates: lines that start with a date ("October 27–29 👻 – Boo Buddies"), or
@@ -280,17 +283,23 @@
   const DATE_LEAD = new RegExp('^' + MONTH_RE + '\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*(?:[–—-]|to)\\s*(?:' + MONTH_RE + '\\s+)?\\d{1,2}(?!(?:st|nd|rd|th)?\\s*(?:(?:[–-]|to|and|&)\\s*\\d{1,2}(?:st|nd|rd|th)?\\s*)?grade)(?:st|nd|rd|th)?)?(?:,?\\s*20\\d\\d)?', 'i');
   // Each date keeps the grades it's for (g): the ones its own line names, else the ones a short heading
   // over it names ("**5th Grade**", until the next heading or paragraph); none when nothing says.
+  const GRADE_HEAD = /^(?:for\s+)?(?:grades?\b|kinder|pre[- ]?k|t-?k\b|middle school|elementary\b|\d{1,2}(?:st|nd|rd|th)\b|k\s*[-–&\/]\s*\d|first|second|third|fourth|fifth|sixth|seventh|eighth)/i;
   function eventsList(text, ref) {
     const out = [], t = clean(text).text;
     let ctx = [];
     for (const line of t.split('\n')) {
-      const s = line.replace(/^[\s\-•*]+/, '').trim(); if (!s) continue;
+      const bullet = /^\s*[-•]\s/.test(line);
+      // "Tuesday Nov- 16th -Middle School...": the weekday in front and the dash after the month don't stop it being a date
+      const s = line.replace(/^[\s\-•*]+/, '').trim().replace(/^(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?[,\s]+(?=[A-Z])/i, '')
+        .replace(new RegExp('^' + MONTH_RE + '\\s*[-–]\\s*(?=\\d)', 'i'), '$1 '); if (!s) continue;
       if (s.length > 220) { ctx = []; continue; }
       let what = '', ds = [];
       const lead = new RegExp('^' + MONTH_RE + '\\s+\\d', 'i');
       if (lead.test(s)) { ds = parseDates(s, ref, { relative: false }); what = s.replace(DATE_LEAD, '').replace(/^[^\p{L}\p{N}]+/u, ''); }
       else { const m = /^([A-Z][\w' ]{2,40}?):\s*(.+)$/.exec(s); if (m && new RegExp('^' + MONTH_RE + '\\s+\\d', 'i').test(m[2])) { ds = parseDates(m[2], ref, { relative: false }); what = m[1]; } }
-      if (!ds.length || !what || what === s) { ctx = s.length <= 80 ? [...gradesIn(s)] : []; continue; }
+      // a heading over the dates names their grades ("5th Grade", "Grades 4-5:"): a short line that starts with the grade. A line that
+      // only mentions one ("Triangle Tritones (Grades 4–7 Choir Ensemble)"), or one more line of a list, is no heading
+      if (!ds.length || !what || what === s) { if (!bullet) ctx = GRADE_HEAD.test(s) && s.length <= 48 ? [...gradesIn(s)] : []; continue; }
       what = what.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/^\s*[–—-]\s*/, '').replace(/\s+/g, ' ').trim();
       if (!what) continue;
       const own = [...gradesIn(what)], g = own.length ? own : ctx;
@@ -361,10 +370,11 @@
     return off;
   }
   const shortWhy = s => String(s).replace(/\(?\bno school\b\)?/ig, '').replace(new RegExp('\\b' + MONTH_RE + '\\s+\\d{1,2}(?:st|nd|rd|th)?\\b', 'gi'), '').replace(/^[\s\-–—:·,!]+|[\s\-–—:·,!]+$/g, '').replace(/\s+/g, ' ').slice(0, 60) || 'No school';
-  // A newsletter's dates; one read before they kept their grades (evv 2) is read again from its words, once
+  // A newsletter's dates; one read before its grades were read right (evv 3: a day of the month was taken for a grade, and a list's
+  // line that mentions grades for a heading over the dates below it) is read again from its words, once
   const relisted = new Map();
   function eventsOf(x) {
-    if (x.kind !== 'newsletter' || x.evv === 2 || !x.body) return x.events || [];
+    if (x.kind !== 'newsletter' || x.evv === 3 || !x.body) return x.events || [];
     const key = x.id + '|' + x.body.length;
     if (!relisted.has(key)) relisted.set(key, eventsList(x.body, x.at));
     return relisted.get(key);
@@ -444,7 +454,8 @@
       if (DATED[x.kind]) for (const d of datesFor(x, grade)) dated.push({ id: x.id, d: d.d, end: d.end, time: d.time, title: x.title, kind: x.kind });
       for (const e of eventsOf(x)) if (forGrade(gradesOfEvent(e), grade)) dated.push({ id: x.id, d: e.d, end: e.end, time: e.time, title: e.what, kind: OFF_WORDS.test(e.what) ? 'noschool' : WEAR.test(e.what) ? 'wear' : 'event', from: x.title });
     }
-    const uniq = list => { const had = new Set(); return list.filter(e => { const k = e.d + '|' + norm(e.title); return had.has(k) ? false : (had.add(k), true); }); };   // the first of each, in one pass
+    // the first of each, in one pass; a day off said twice (its own post, and the newsletter's list) is one day off
+    const uniq = list => { const had = new Set(); return list.filter(e => { const k = e.d + '|' + (e.kind === 'noschool' ? 'off' : norm(e.title)); return had.has(k) ? false : (had.add(k), true); }); };
     const coming = uniq(dated.filter(e => (e.end || e.d) >= today && e.d <= soon && e.kind !== 'post' || (e.kind === 'post' && e.d >= today && e.d <= soon && !/newsletter/i.test(e.title))))
       .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.time || '99') < (b.time || '99') ? -1 : 1));
     const year = uniq(dated.filter(e => (e.end || e.d) >= today)).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));

@@ -284,4 +284,34 @@ test('a newsletter in HTML: its list read as a list, line endings and all', () =
   assert.equal(S.excerpt(x.body, 'Beginning of MAP Testing Window', '2026-11-30').text, 'November 30 📊 – Beginning of MAP Testing Window', 'only in the list: its own line');
 });
 
+// The school's own list, as its November newsletters have it: a weekday and a dash in two dates ("Tuesday Nov- 17th"), and a line
+// of the list that mentions grades without being a heading. Neither may put a grade on the dates under it: Fall Break is a day
+// off for every grade, and the day after it is a school day.
+test('a day of the month is not a grade, and a list’s line that mentions grades is no heading: Fall Break is off for every grade', () => {
+  const rows = ['November 11** 🇺🇸 – Observance of Veterans Day (No School)', 'Tuesday Nov- 16th -Middle School Fall Noetic Math Competition**', 'Tuesday Nov- 17th -Elementary Fall Noetic Math Competition**',
+    'November 18** 🎶 – Autumn Music Showcase & Choir Performance at 6:00 PM', '_Triangle Tritones (Grades 4–7 Choir Ensemble) & Grades 6–7 Band_**', 'November 20** 🎈 – Thanksgiving Macy Parade (Smiley) from 1:45–2:15 PM – Grade 4',
+    'November 23–27** 🍂 – Fall Break (No School)', 'November 30** 📊 – Beginning of MAP Testing Window'];
+  const body = 'Greetings, families! We hope you had a restful weekend. '.repeat(9) + '\n\n## Upcoming Events\n\n**November**\n\n';
+  for (const [form, text] of [['a list', body + rows.map(r => '- **' + r).join('\n')], ['plain lines', body + rows.map(r => '**' + r).join('\n\n')]]) {
+    const xs = read([{ id: 'tt', threadId: 'tt', date: Date.parse('2026-11-09T01:00:00Z'), subject: 'Tiger Times 11/08/2026', text }]);
+    assert.equal(xs[0].evv, 3);
+    const ev = Object.fromEntries(xs[0].events.map(e => [e.what.slice(0, 22), e]));
+    assert.deepEqual(ev['Middle School Fall Noe'].g, [6, 7, 8], form + ': the middle school’s date is the middle school’s');
+    assert.equal(ev['Middle School Fall Noe'].d, '2026-11-16'); assert.equal(ev['Elementary Fall Noetic'].d, '2026-11-17');
+    assert.equal(ev['Fall Break (No School)'].g, undefined, form + ': Fall Break names no grade'); assert.equal(ev['Beginning of MAP Testi'].g, undefined);
+    assert.deepEqual(ev['Thanksgiving Macy Para'].g, [4], form + ': a date that names its own grade keeps it');
+    for (const grade of [null, 0, 2, 4, 7]) {
+      const s = S.sections(xs, { now: new Date(2026, 10, 29, 15), me: { grade } });
+      for (const d of ['2026-11-11', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']) assert.ok(s.off.has(d), form + ', grade ' + grade + ': no school on ' + d);
+      assert.ok(!s.off.has('2026-11-30'), form + ', grade ' + grade + ': Nov 30 is a school day');
+      assert.equal(s.top.d, '2026-11-30'); assert.deepEqual(s.top.gaps, []);
+    }
+    // one kept on the phone from before (evv 2, its dates tagged for the wrong grades) is read again from its words
+    const old = Object.assign({}, xs[0], { evv: 2, events: xs[0].events.map(e => Object.assign({}, e, { g: [17] })) });
+    assert.ok(S.sections([old], { now: new Date(2026, 10, 20, 9), me: { grade: 2 } }).off.has('2026-11-23'), form + ': an old copy is read again');
+  }
+  assert.deepEqual([...S.gradesIn('Tuesday Nov- 17th -Elementary Fall Noetic Math Competition')], []);
+  assert.deepEqual([...S.gradesIn('RTA Test for 4th Grade')], [4]); assert.deepEqual([...S.gradesIn('3rd-5th grade concert')], [3, 4, 5]);
+});
+
 console.log(n + ' tests passed');
