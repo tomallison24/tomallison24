@@ -99,7 +99,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
   const { ctx, page, errors } = await open(scheme, VINTAGE ? null : { set: { design: 'glass' } });   // a new install opens in Vintage
 
   await step(`${scheme}: opens on World Clock with your own time`, async () => {
-    assert.equal(await text(page, '#title'), 'World Clock');
+    assert.equal(await text(page, '#title'), 'World clock');
     assert.match(await text(page, '#heroT'), /^8:00\s*AM$/);
     assert.equal(await text(page, '#heroD'), 'Wednesday, March 11');
     assert.equal(await text(page, '#hero small'), 'NEW YORK');
@@ -193,7 +193,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
     await row.locator('[data-sw]').click();
     assert.equal((await stored(page)).alarms.find(x => x.h === 6).on, true);
     await row.locator('[data-open]').click();
-    assert.equal(await text(page, '#alLbl'), 'Edit Alarm');
+    assert.equal(await text(page, '#alLbl'), 'Edit alarm');
     assert.ok(await page.locator('#alDelete').isVisible());
     await page.click('#alarmSheet .sheethead [data-close]');
   });
@@ -280,7 +280,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
     await page.click('#nightBtn');
     await page.waitForSelector('#night', { state: 'visible' });
     assert.match(await text(page, '#nTime'), /^8:\d\d\s*AM$/);
-    assert.match(await text(page, '#nAlarm'), /Wake Up 6:30 AM tomorrow/);
+    assert.match(await text(page, '#nAlarm'), /Wake up 6:30 AM tomorrow/);
     await page.waitForFunction(() => /^(Screen stays on: keep your phone on charge\.|Set Auto-Lock to Never tonight, or alarms may not ring\.)$/.test(document.getElementById('nWarn').textContent), null, { timeout: 5000 });   // it says whether the screen stays on
     await shot(page, scheme + '-nightstand');
     await page.keyboard.press('Escape');
@@ -349,7 +349,7 @@ await step('the main clock shows another city, and goes back to this phone\'s ti
   await page.click('#setBtn');
   assert.equal(await text(page, '#setHomeName'), 'New York (this phone)');
   await page.click('#setHome');
-  assert.equal(await text(page, '#cityLbl'), 'Main Clock');
+  assert.equal(await text(page, '#cityLbl'), 'Main clock');
   await page.fill('#cityQ', 'los ang');
   await page.locator('#cityRes .cres').first().click();
   await page.waitForSelector('#citySheet', { state: 'hidden' });

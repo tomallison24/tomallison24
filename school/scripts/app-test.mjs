@@ -255,7 +255,7 @@ await test('Remind me in Notes: a reminder the day before it’s due, in the fam
   assert.equal(t.length, 1);
   assert.equal(t[0].title, 'Kindergarten Book Buddies');
   assert.equal(t[0].date, '2026-11-05', 'the day before it’s due');
-  assert.match(t[0].notes, /From School, Sam Ortiz\nDue Fri, Nov 6/);
+  assert.match(t[0].notes, /From school, Sam Ortiz\nDue Fri, Nov 6/);
   assert.ok((await page.evaluate(() => window.__toasts)).includes('Reminder set in Notes for Thu, Nov 5.'));
   await page.click('#itemBody [data-remind]');
   await page.waitForFunction(() => (window.__toasts || []).includes('It’s in Notes already.'));

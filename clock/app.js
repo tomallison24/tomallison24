@@ -218,7 +218,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   // Tabs, the header
   // ---------------------------------------------------------------------
-  const TITLES = { world: 'World Clock', alarms: 'Alarms', stopwatch: 'Stopwatch', timers: 'Timers' };
+  const TITLES = { world: 'World clock', alarms: 'Alarms', stopwatch: 'Stopwatch', timers: 'Timers' };
   let editing = false;
   function setTab(tab, quiet) {
     if (!TITLES[tab]) return;
@@ -338,7 +338,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   let cityMode = 'add';
   function openCities(mode) {
     cityMode = mode === 'home' ? 'home' : 'add';
-    $('cityLbl').textContent = cityMode === 'home' ? 'Main Clock' : 'Choose a City';
+    $('cityLbl').textContent = cityMode === 'home' ? 'Main clock' : 'Choose a city';
     $('cityHereBox').hidden = cityMode !== 'home';
     $('cityHere').querySelector('.sub').textContent = phoneName() + (S.set.home ? '' : ', as now');
     $('citySheet').style.zIndex = cityMode === 'home' ? '12' : '';   // over Settings
@@ -376,8 +376,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const c = [];
     for (const a of S.alarms) { if (a.on && a.next) c.push({ t: a.next, label: a.label || 'Alarm', own: !!a.label }); if (a.snoozeAt) c.push({ t: a.snoozeAt, label: a.label || 'Alarm', own: !!a.label }); }
     const sl = S.sleep;
-    if (sl.set && sl.on && sl.alarm && sl.next) c.push({ t: sl.next, label: 'Wake Up' });
-    if (sl.snoozeAt) c.push({ t: sl.snoozeAt, label: 'Wake Up' });
+    if (sl.set && sl.on && sl.alarm && sl.next) c.push({ t: sl.next, label: 'Wake up' });
+    if (sl.snoozeAt) c.push({ t: sl.snoozeAt, label: 'Wake up' });
     return c.sort((a, b) => a.t - b.t)[0] || null;
   }
   // When each alarm next rings; kept up to date after any change, and when the phone's zone changes.
@@ -394,12 +394,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     $('missed').innerHTML = S.missed.length ? `<div class="missed" role="status">${ICON.alert}<p>${S.missed.map(x => `<b${x.own ? ' translate="no"' : ''}>${esc(x.label)}</b> ${x.kind === 'timer' ? 'ended' : 'came due'} ${esc(pastLine(x.at))} while Clock was closed.`).join('<br>')}</p><button type="button" id="missedOk">OK</button></div>` : '';
     // Sleep | Wake Up
     const sl = S.sleep;
-    if (!sl.set) $('sleepCard').innerHTML = `<div class="sleepoff"><span>No sleep schedule</span><button class="btn quiet" type="button" id="sleepSetup">Set Up</button></div>`;
+    if (!sl.set) $('sleepCard').innerHTML = `<div class="sleepoff"><span>No sleep schedule</span><button class="btn quiet" type="button" id="sleepSetup">Set up</button></div>`;
     else {
       const len = L.hoursText(L.sleepMinutes(sl));
       const state = !sl.on ? 'Off' : sl.skip ? 'Skipping ' + whenLine(sl.skip) : sl.days.length ? L.repeatText(sl.days) : 'No days picked';
-      $('sleepCard').innerHTML = `<div class="sleeprow${sl.on ? '' : ' off'}"><button class="sleepcard" type="button" id="sleepOpen"><span class="sl">${ICON.bed}<span>Wake Up · ${esc(state)}</span></span>`
-        + `<span class="st"><b>${sl.alarm ? timeHTML(sl.wake.h, sl.wake.m) : 'No Alarm'}</b></span><span class="sm">Bedtime ${esc(L.clockLine(sl.bed.h, sl.bed.m, h24()))} · ${esc(len)} of sleep${sl.snoozeAt ? ' · <span class="snz">Snoozed until ' + esc(atLine(sl.snoozeAt)) + '</span>' : ''}</span></button>`
+      $('sleepCard').innerHTML = `<div class="sleeprow${sl.on ? '' : ' off'}"><button class="sleepcard" type="button" id="sleepOpen"><span class="sl">${ICON.bed}<span>Wake up · ${esc(state)}</span></span>`
+        + `<span class="st"><b>${sl.alarm ? timeHTML(sl.wake.h, sl.wake.m) : 'No alarm'}</b></span><span class="sm">Bedtime ${esc(L.clockLine(sl.bed.h, sl.bed.m, h24()))} · ${esc(len)} of sleep${sl.snoozeAt ? ' · <span class="snz">Snoozed until ' + esc(atLine(sl.snoozeAt)) + '</span>' : ''}</span></button>`
         + AllisonOS.settings.sw({ id: 'sleepSw', on: sl.on, label: 'Sleep schedule' }) + '</div>';
     }
     // the rest, earliest in the day first
@@ -442,7 +442,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const a = id ? S.alarms.find(x => x.id === id) : null;
     const d = new Date(now() + 60e3);
     edit = a ? { ...a, days: a.days.slice() } : { id: newId(), h: d.getHours(), m: d.getMinutes(), days: [], label: '', sound: 'twinbell', snooze: true, snoozeMin: 9, on: true, next: null, snoozeAt: null, fresh: true };
-    $('alLbl').textContent = a ? 'Edit Alarm' : 'Add Alarm';
+    $('alLbl').textContent = a ? 'Edit alarm' : 'Add alarm';
     $('alTime').value = pad(edit.h) + ':' + pad(edit.m);
     $('alLabel').value = edit.label;
     $('alDelete').hidden = !a;
@@ -686,7 +686,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (!r) { if (!box.hidden) { box.hidden = true; stopSound(); lockPage(); if (ringFocus && document.contains(ringFocus)) ringFocus.focus(); } return; }
     if (box.hidden) ringFocus = document.activeElement;
     const d = new Date(r.kind === 'timer' ? now() : r.at);
-    $('rKind').textContent = r.kind === 'timer' ? 'Timer' : r.kind === 'sleep' ? 'Wake Up' : 'Alarm';
+    $('rKind').textContent = r.kind === 'timer' ? 'Timer' : r.kind === 'sleep' ? 'Wake up' : 'Alarm';
     $('rTime').innerHTML = timeHTML(d.getHours(), d.getMinutes());
     if (r.own) $('rLabel').setAttribute('translate', 'no'); else $('rLabel').removeAttribute('translate');   // a label typed in stays as it is in Russian
     $('rLabel').textContent = r.label;
@@ -736,7 +736,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         due({ ...base, at }, t - at);
       }
     }
-    const sl = S.sleep, sbase = { kind: 'sleep', id: 'sleep', label: 'Wake Up', sound: sl.sound, snooze: sl.snooze, snoozeMin: sl.snoozeMin };
+    const sl = S.sleep, sbase = { kind: 'sleep', id: 'sleep', label: 'Wake up', sound: sl.sound, snooze: sl.snooze, snoozeMin: sl.snoozeMin };
     if (sl.snoozeAt && t >= sl.snoozeAt) { const at = sl.snoozeAt; sl.snoozeAt = null; changed = true; due({ ...sbase, at }, t - at); }
     if (sl.next && t >= sl.next) { const at = sl.next; changed = true; schedule(t); due({ ...sbase, at }, t - at); }
     if (sl.bedNext && t >= sl.bedNext) { const at = sl.bedNext; changed = true; schedule(t); due({ kind: 'bed', id: 'bed', label: 'Bedtime', at }, t - at); }

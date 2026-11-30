@@ -52,7 +52,7 @@ function estToday(key) {
   const k = EST_KEY[key], id = k && 'sensor.est_' + k + '_daily_energy';
   return id && st(id) && !gone(id) ? num(id) : null;
 }
-const withToday = (stats, key) => { const t = estToday(key); return t == null ? stats : [...stats, ['TODAY', fmtKwh(t)]]; };
+const withToday = (stats, key) => { const t = estToday(key); return t == null ? stats : [...stats, ['Today', fmtKwh(t)]]; };
 const thermoW = t => { const r = tread(t); return !r.offline && r.act === 'cooling' ? AC_W[t.id] : 0; };
 function dysonW(y) {
   if (gone(y.fan) && gone(y.clim)) return null;
@@ -64,9 +64,9 @@ const tvW = () => gone(TV_ENT) && !st(TV_ENT) ? null : ['off', 'unavailable', 'u
 // ---- the popup's Energy section ----
 // stats: [label, value]; est: the numbers are estimates.
 function energyPart(stats, est) {
-  return ['energy', `<div class="glbl">ENERGY${est ? ' · ESTIMATED' : ''}</div>` + grp(statsHTML(stats))];
+  return ['energy', `<div class="glbl">Energy${est ? ' · Estimated' : ''}</div>` + grp(statsHTML(stats))];
 }
-const thermoEnergyHTML = t => ({ stats: withToday([['NOW', fmtW(thermoW(t))]], t.id) });
+const thermoEnergyHTML = t => ({ stats: withToday([['Now', fmtW(thermoW(t))]], t.id) });
 
 // ---- the strips at the top of each view ----
 // Each view's totals are Home Assistant's category sensors; its list is each

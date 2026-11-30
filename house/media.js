@@ -268,37 +268,37 @@ function mediaFamily(cfg) {
               ${pwrBtn(r.playing, a, r.playing ? 'Pause' : 'Play', { a: 'pp', icon: r.playing ? 'pause' : 'play', dis: dis || r.tv || !r.can('pause'), wait: tWaiting(r.d, 'state') }).replace('class="pwr', 'class="pwr big')}
               <button class="disc" data-a="seek15" data-v="15" aria-label="Forward 15 seconds"${dis || r.tv || !r.can('seek') || !r.dur ? ' disabled' : ''}>${svg('fwd15', 22)}</button>
               <button class="disc" data-a="next" aria-label="Next"${dis || r.tv || !r.can('next') ? ' disabled' : ''}>${svg('next', 22)}</button></div>`] : null,
-          r.can('vol') ? ['vol', `<div class="volrow mvol${r.playing && !r.tv ? ' playing' : ''}"><div class="mvbox"><span class="gsl-top"><span>VOLUME</span><b><span class="vnum">${r.vol == null ? '--' : Math.round(r.vol * 100)}</span>%</b></span>${meterHTML(p.id, r.vol, a, { lg: true, aria: p.name + ' volume', dis })}</div>
+          r.can('vol') ? ['vol', `<div class="volrow mvol${r.playing && !r.tv ? ' playing' : ''}"><div class="mvbox"><span class="gsl-top"><span>Volume</span><b><span class="vnum">${r.vol == null ? '--' : Math.round(r.vol * 100)}</span>%</b></span>${meterHTML(p.id, r.vol, a, { lg: true, aria: p.name + ' volume', dis })}</div>
             ${r.can('mute') ? `<button class="disc${r.muted ? ' lit' : ''}${tWaiting(r.d, 'mute') ? ' wait' : ''}" data-a="mute" aria-pressed="${r.muted}" aria-label="${r.muted ? 'Unmute' : 'Mute'}"${dis ? ' disabled' : ''}>${svg(r.muted ? 'mute' : 'vol', 20)}</button>` : ''}</div>`
             + (sonos ? chipsHTML('vpre', [[15, '15'], [25, '25'], [50, '50'], [75, '75'], [100, '100']], r.vol == null ? null : r.vol * 100, { near: 3, dis }) : '')] : null,
-          p.kind === 'atv' ? ['apps', lbl('APPS') + `<div class="tiles nodrag">${p.apps.map(x => `<button class="tile${A.source === x || A.app_name === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
-          p.kind === 'tv' && Array.isArray(A.source_list) && r.on ? ['src', lbl('SOURCE') + `<div class="tiles nodrag">${A.source_list.slice(0, 9).map(x => `<button class="tile${A.source === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
+          p.kind === 'atv' ? ['apps', lbl('Apps') + `<div class="tiles nodrag">${p.apps.map(x => `<button class="tile${A.source === x || A.app_name === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
+          p.kind === 'tv' && Array.isArray(A.source_list) && r.on ? ['src', lbl('Source') + `<div class="tiles nodrag">${A.source_list.slice(0, 9).map(x => `<button class="tile${A.source === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
           p.kind !== 'sonos' ? ['power', grp(p.kind === 'nest'
             ? actRow('turnoff', 'Turn off', 'power', { dis: dis || r.state === 'off' })
             : swRow('tvpower', 'Power', 'power', r.on, PAL.on, { dis, wait: tWaiting(r.d, 'state') }), true)] : null,
-          sonos && favs.length ? ['favs', lbl('FAVORITES') + `<div class="tiles nodrag">${favs.map(([fid, t]) => `<button class="tile${[A.media_title, A.media_album_name, A.media_playlist, A.media_channel].includes(t) ? ' on' : ''}" data-a="fav" data-v="${esc(fid)}"${dis ? ' disabled' : ''}>${asIs(t)}</button>`).join('')}</div>`] : null,
-          sonos ? ['play', lbl('PLAYBACK') + grp(
+          sonos && favs.length ? ['favs', lbl('Favorites') + `<div class="tiles nodrag">${favs.map(([fid, t]) => `<button class="tile${[A.media_title, A.media_album_name, A.media_playlist, A.media_channel].includes(t) ? ' on' : ''}" data-a="fav" data-v="${esc(fid)}"${dis ? ' disabled' : ''}>${asIs(t)}</button>`).join('')}</div>`] : null,
+          sonos ? ['play', lbl('Playback') + grp(
             (r.can('shuffle') ? swRow('shuffle', 'Shuffle', 'shuffle', r.shuffle, a, { dis, wait: tWaiting(r.d, 'shuffle') }) : '')
             + sw('crossfade', 'Crossfade', 'crossfade') + sw('loudness', 'Loudness', 'loud'))
-            + (r.can('repeat') ? `<div class="glbl">REPEAT</div>` + segHTML('repeat', [['off', 'Off'], ['all', 'All'], ['one', 'One']], r.repeat, { dis, wait: tWaiting(r.d, 'repeat') }) : '')] : null,
-          sonos ? ['sleep', lbl('SLEEP TIMER' + (sl ? ' · ' + sl.left + ' MIN LEFT' : '')) + chipsHTML('sleep', [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [0, 'Off']], sl ? sl.mins : 0, { dis })] : null,
-          sonos && r.can('group') ? ['group', lbl('GROUP') + `<div class="chips nodrag">${peers.map(x => {
+            + (r.can('repeat') ? `<div class="glbl">Repeat</div>` + segHTML('repeat', [['off', 'Off'], ['all', 'All'], ['one', 'One']], r.repeat, { dis, wait: tWaiting(r.d, 'repeat') }) : '')] : null,
+          sonos ? ['sleep', lbl('Sleep timer' + (sl ? ' · ' + sl.left + ' min left' : '')) + chipsHTML('sleep', [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [0, 'Off']], sl ? sl.mins : 0, { dis })] : null,
+          sonos && r.can('group') ? ['group', lbl('Group') + `<div class="chips nodrag">${peers.map(x => {
               const inG = r.group.includes(x.ent), off = gone(x.ent);
               return `<button class="chip2" data-a="grp" data-v="${x.ent}" aria-pressed="${inG}"${dis || off ? ' disabled' : ''}>${asIs(x.name)}</button>`;
             }).join('')}<button class="chip2 party" data-a="party"${dis ? ' disabled' : ''}>${svg('party', 15)}House party</button></div>`] : null,
-          sonos && r.mood !== 'idle' && !r.offline ? ['hand', lbl('HAND OFF TO') + `<div class="chips nodrag">${peers.map(x => {
+          sonos && r.mood !== 'idle' && !r.offline ? ['hand', lbl('Hand off to') + `<div class="chips nodrag">${peers.map(x => {
               const k = 'ho' + p.id + x.id, arm = isArmed(k);
               return `<button class="chip2${arm ? ' armed' : ''}" data-a="handoff" data-v="${x.ent}"${gone(x.ent) ? ' disabled' : ''}>${arm ? 'Tap to move to ' : ''}${asIs(x.name)}</button>`;
             }).join('')}</div>`] : null,
-          sonos ? ['tone', lbl('TONE') + `<div class="group tsl">${numSl('bass', 'Bass')}${numSl('treble', 'Treble')}${numSl('balance', 'Balance')}</div>`] : null,
-          p.ht ? ['ht', lbl('HOME THEATER') + grp(sw('night_sound', 'Night sound', 'night') + sw('speech_enhancement', 'Speech enhancement', 'speech')
+          sonos ? ['tone', lbl('Tone') + `<div class="group tsl">${numSl('bass', 'Bass')}${numSl('treble', 'Treble')}${numSl('balance', 'Balance')}</div>`] : null,
+          p.ht ? ['ht', lbl('Home theater') + grp(sw('night_sound', 'Night sound', 'night') + sw('speech_enhancement', 'Speech enhancement', 'speech')
             + sw('subwoofer_enabled', 'Subwoofer', 'sub') + sw('surround_enabled', 'Surround', 'surround')
             + sw('surround_music_full_volume', 'Surround music at full volume', 'music', { sub: held(r.d, 'surround_music_full_volume', val('switch.' + p.pre + '_surround_music_full_volume')) === 'on' ? 'Full' : 'Ambient' }))
             + `<div class="group tsl">${numSl('sub_gain', 'Sub level')}${numSl('surround_level', 'Surround level')}${numSl('music_surround_level', 'Music surround level')}${numSl('audio_delay', 'Audio delay')}</div>`
             + grp(actRow('tvsrc', 'Switch to TV', 'tv', { dis: dis || A.source === 'TV', right: A.source === 'TV' ? 'On TV' : null })
               + readRow('input', 'Input format', asIs(val('sensor.' + p.pre + '_audio_input_format') || '—')))] : null,
-          status ? ['status', lbl('STATUS') + grp(status)] : null,
-          p.ent === TV_ENT ? energyPart([['NOW', fmtW(tvW())], ['TODAY', fmtKwh(num('sensor.tv_daily_energy'))], ['MONTH', fmtKwh(num('sensor.tv_monthly_energy'), 1)]], true) : null,
+          status ? ['status', lbl('Status') + grp(status)] : null,
+          p.ent === TV_ENT ? energyPart([['Now', fmtW(tvW())], ['Today', fmtKwh(num('sensor.tv_daily_energy'))], ['Month', fmtKwh(num('sensor.tv_monthly_energy'), 1)]], true) : null,
         ],
       };
     },

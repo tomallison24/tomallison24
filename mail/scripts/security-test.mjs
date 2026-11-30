@@ -188,7 +188,7 @@ if (seen.unsub) {
 let sent = null;
 await ctx.route('https://gmail.googleapis.com/upload/**', route => { sent = route.request(); route.fulfill({ contentType: 'application/json', body: '{"id":"s1","threadId":"t9"}' }); });
 await page.goBack(); await page.waitForTimeout(700);
-for (const name of ['Manage Tags', 'Marketing', 'Promotions', 'Inbox']) {
+for (const name of ['Manage tags', 'Marketing', 'Promotions', 'Inbox']) {
   await page.click('#boxbtn'); await page.waitForTimeout(400);
   await page.click(`#boxmenu .menu button:has(.name:text-is("${name}"))`); await page.waitForTimeout(500);
 }

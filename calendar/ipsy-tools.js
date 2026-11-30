@@ -138,7 +138,7 @@ window.CalendarIpsy = function (app) {
     const x = (st.all || st.occ).find(o => o.kind === 'family' && o.name === name);
     if (x && app.isPrivate(x)) return { why: 'There is no Family event with id ' + line(id, 80) + ' loaded. Use find_events to get its id.' };
     if (comps.length !== 1 || (x && isRepeating(x)) || comps.some(c => I.prop(c, 'RRULE') || I.props(c, 'RDATE').length || I.prop(c, 'RECURRENCE-ID')))
-      return { why: 'That is a repeating event. Ipsy doesn’t change or delete repeating events, or one occurrence of them: the person can do it in the app (tap the event, then Edit or Delete Event), where it asks whether they mean this event only, all future events or all events. Nothing was changed.' };
+      return { why: 'That is a repeating event. Ipsy doesn’t change or delete repeating events, or one occurrence of them: the person can do it in the app (tap the event, then Edit, or Delete event), where it asks whether they mean this event only, all future events or all events. Nothing was changed.' };
     if (!x) return { why: 'That event isn’t in the days the app has loaded. Use find_events with its dates first.' };
     if (!item.etag) { app.refresh({ force: true }); return { why: 'The app hasn’t yet learned this event’s version from iCloud, so it can’t check nobody else changed it. It is checking now: try again in a moment.' }; }
     return { x, item, name };

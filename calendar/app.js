@@ -1286,7 +1286,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const cn = fam ? (st.calendar && st.calendar.name || 'Family') : x.kind === 'gshared' ? x.who + '’s calendar' : LAYER[x.kind].name;
     $('evBody').innerHTML = '<div class="evhead" style="--c:' + esc(x.color) + '"><span class="cn"' + (fam ? ' translate="no"' : '') + '><i></i>' + esc(cn) + '</span><h3' + (x.done ? ' class="done"' : '') + keep(x, x.title) + '>' + esc(x.title) + '</h3><p class="when">' + whenWords(x) + '</p></div>'
       + (rows.length ? '<div class="rgroup glass">' + rows.join('') + '</div>' : '')
-      + (fam ? '<div class="actrow"><button class="btn quiet danger" type="button" id="evDelete">Delete Event</button></div>'
+      + (fam ? '<div class="actrow"><button class="btn quiet danger" type="button" id="evDelete">Delete event</button></div>'
         : '<div class="rgroup glass">' + (x.glink ? '<a class="rowbtn" href="' + esc(x.glink) + '" target="_blank" rel="noopener"><span class="ic">' + ICON.ext + '</span><span>Open in Google Calendar</span></a>' : '') + (x.link ? '<a class="rowbtn" href="' + esc(x.link) + '"><span class="ic">' + ICON.ext + '</span><span>Open in ' + esc(LAYER[x.kind].name) + '</span></a>' : '')
           + (x.kind === 'note' && /^todo\|/.test(x.id) ? '<button class="rowbtn" type="button" id="evDone"><span class="ic">' + ICON.tick + '</span><span>' + (x.done ? 'Mark as not done' : 'Mark as done') + '</span></button>' : '')
           + (x.kind !== 'family' && x.kind !== 'drinks' && x.kind !== 'gshared' && st.api === 'ok' ? '<button class="rowbtn" type="button" id="evCopy"><span class="ic">' + ICON.cal + '</span><span>Add to the Family calendar</span></button>' : '') + '</div>');
@@ -1325,7 +1325,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const ALERTS_TIMED = [['', 'None'], ['PT0M', 'At time of event'], ['-PT5M', '5 minutes before'], ['-PT10M', '10 minutes before'], ['-PT15M', '15 minutes before'], ['-PT30M', '30 minutes before'], ['-PT1H', '1 hour before'], ['-PT2H', '2 hours before'], ['-P1D', '1 day before'], ['-P2D', '2 days before'], ['-P1W', '1 week before']];
   const ALERTS_ALLDAY = [['', 'None'], ['PT9H', 'On day of event (9 AM)'], ['-PT15H', '1 day before (9 AM)'], ['-P1DT15H', '2 days before (9 AM)'], ['-P6DT15H', '1 week before']];
   const TRAVEL = [[0, 'None'], [5, '5 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [90, '1 hour, 30 minutes'], [120, '2 hours']];
-  const REPEATS = [['', 'Never'], ['FREQ=DAILY', 'Every Day'], ['FREQ=WEEKLY', 'Every Week'], ['FREQ=WEEKLY;INTERVAL=2', 'Every 2 Weeks'], ['FREQ=MONTHLY', 'Every Month'], ['FREQ=YEARLY', 'Every Year'], ['custom', 'Custom…']];
+  const REPEATS = [['', 'Never'], ['FREQ=DAILY', 'Every day'], ['FREQ=WEEKLY', 'Every week'], ['FREQ=WEEKLY;INTERVAL=2', 'Every 2 weeks'], ['FREQ=MONTHLY', 'Every month'], ['FREQ=YEARLY', 'Every year'], ['custom', 'Custom…']];
   const DUR = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1.5 hours'], [120, '2 hours']];
 
   let ed = null;   // {f, occ, copyOf, isNew}
@@ -1349,7 +1349,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function openEditor({ occ, copyOf, start } = {}) {
     const f = occ ? formFrom(occ) : copyOf ? Object.assign(formFrom(copyOf), { rule: '', ruleEnd: { type: 'never' }, alarms: copyOf.allDay ? (settings.alertAllDay ? [settings.alertAllDay] : []) : (settings.alertTimed ? [settings.alertTimed] : []) }) : formFrom(null, start);
     ed = { f, occ: occ || null, isNew: !occ, custom: f.rule && !REPEATS.some(r => r[0] === f.rule) };
-    $('edLbl').textContent = occ ? 'Edit Event' : 'New Event';
+    $('edLbl').textContent = occ ? 'Edit event' : 'New event';
     $('edSave').setAttribute('aria-label', occ ? 'Done' : 'Add');
     renderEditor();
     openSheet('edSheet');
@@ -1376,7 +1376,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + '<div class="frow"><span class="ic">' + ICON.clock + '</span><label for="edAllDay">All-day</label>' + AllisonOS.settings.sw({ id: 'edAllDay', on: f.allDay, label: 'All-day' }) + '</div>'
       + '<div class="frow"><label for="edStart">Starts</label><input id="edStart" type="' + (f.allDay ? 'date' : 'datetime-local') + '" value="' + startV + '"></div>'
       + '<div class="frow"><label for="edEnd">Ends</label><input id="edEnd" type="' + (f.allDay ? 'date' : 'datetime-local') + '" value="' + endV + '"></div>'
-      + (f.allDay ? '' : '<div class="frow"><label for="edTz">Time Zone</label><select id="edTz" translate="no">' + opt(zones.map(z => [z, z]), f.tz, zoneLabel) + '</select></div>')
+      + (f.allDay ? '' : '<div class="frow"><label for="edTz">Time zone</label><select id="edTz" translate="no">' + opt(zones.map(z => [z, z]), f.tz, zoneLabel) + '</select></div>')
       + '<div class="frow"><span class="ic">' + ICON.repeat + '</span><label for="edRepeat">Repeat</label><select id="edRepeat">' + opt(REPEATS, repeatSel) + '</select></div>'
       + (repeatSel === 'custom' ? ''
         + '<div class="frow sub"><label for="edFreq">Frequency</label><select id="edFreq">' + opt([['DAILY', 'Daily'], ['WEEKLY', 'Weekly'], ['MONTHLY', 'Monthly'], ['YEARLY', 'Yearly']], r ? r.FREQ : 'WEEKLY') + '</select></div>'
@@ -1384,20 +1384,20 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         + (r && r.FREQ === 'WEEKLY' ? '<div class="frow sub"><span class="l">On</span><span class="wdays" id="edWdays">' + [0, 1, 2, 3, 4, 5, 6].map(i => settings.weekStart === 0 ? (i + 6) % 7 : i).map(d => '<button type="button" data-wd="' + d + '" aria-pressed="' + ((r.BYDAY && r.BYDAY.length ? r.BYDAY.some(b => b.day === d) : d === swd)) + '" aria-label="' + esc(fmt(noon(addDays('2024-01-01', d)), { weekday: 'long' })) + '">' + esc(dayLetter(addDays('2024-01-01', d))) + '</button>').join('') + '</span></div>' : '')
         + (r && r.FREQ === 'MONTHLY' ? '<div class="frow sub"><label for="edMonthly">On</label><select id="edMonthly">' + opt([['day', 'Day ' + sw.d], ['nth', 'The ' + (lastOfKind && nth >= 4 ? 'last' : ['first', 'second', 'third', 'fourth', 'fifth'][nth - 1]) + ' ' + DAYNAMES[swd]]], r.BYDAY && r.BYDAY.length ? 'nth' : 'day') + '</select></div>' : '')
         : '')
-      + (f.rule ? '<div class="frow' + (repeatSel === 'custom' ? ' sub' : '') + '"><label for="edRuleEnd">End Repeat</label><select id="edRuleEnd">' + opt([['never', 'Never'], ['date', 'On Date'], ['count', 'After…']], f.ruleEnd.type) + '</select></div>'
+      + (f.rule ? '<div class="frow' + (repeatSel === 'custom' ? ' sub' : '') + '"><label for="edRuleEnd">End repeat</label><select id="edRuleEnd">' + opt([['never', 'Never'], ['date', 'On date'], ['count', 'After…']], f.ruleEnd.type) + '</select></div>'
         + (f.ruleEnd.type === 'date' ? '<div class="frow sub"><label for="edUntil">Until</label><input id="edUntil" type="date" value="' + esc(f.ruleEnd.date || ymd(f.start + 90 * D)) + '"></div>' : '')
         + (f.ruleEnd.type === 'count' ? '<div class="frow sub"><label for="edCount">Times</label><input id="edCount" type="number" min="1" max="999" inputmode="numeric" value="' + (f.ruleEnd.count || 10) + '"></div>' : '') : '')
-      + (f.allDay ? '' : '<div class="frow"><span class="ic">' + ICON.car + '</span><label for="edTravel">Travel Time</label><select id="edTravel">' + opt(TRAVEL, f.travel) + '</select></div>')
+      + (f.allDay ? '' : '<div class="frow"><span class="ic">' + ICON.car + '</span><label for="edTravel">Travel time</label><select id="edTravel">' + opt(TRAVEL, f.travel) + '</select></div>')
       + '</div>'
       + '<div class="rgroup glass">'
       + '<div class="frow"><span class="ic">' + ICON.bell + '</span><label for="edAlert1">Alert</label><select id="edAlert1">' + opt(alerts.concat(f.alarms[0] && !alerts.some(a => a[0] === f.alarms[0]) ? [[f.alarms[0], alarmWords({ minutes: I.parseDuration(f.alarms[0]) / MIN }, f.allDay)]] : []), f.alarms[0] || '') + '</select></div>'
-      + (f.alarms[0] ? '<div class="frow sub"><label for="edAlert2">Second Alert</label><select id="edAlert2">' + opt(alerts.concat(f.alarms[1] && !alerts.some(a => a[0] === f.alarms[1]) ? [[f.alarms[1], alarmWords({ minutes: I.parseDuration(f.alarms[1]) / MIN }, f.allDay)]] : []), f.alarms[1] || '') + '</select></div>' : '')
-      + '<div class="frow"><span class="ic">' + ICON.busy + '</span><label for="edTransp">Show As</label><select id="edTransp">' + opt([['OPAQUE', 'Busy'], ['TRANSPARENT', 'Free']], f.transp) + '</select></div>'
+      + (f.alarms[0] ? '<div class="frow sub"><label for="edAlert2">Second alert</label><select id="edAlert2">' + opt(alerts.concat(f.alarms[1] && !alerts.some(a => a[0] === f.alarms[1]) ? [[f.alarms[1], alarmWords({ minutes: I.parseDuration(f.alarms[1]) / MIN }, f.allDay)]] : []), f.alarms[1] || '') + '</select></div>' : '')
+      + '<div class="frow"><span class="ic">' + ICON.busy + '</span><label for="edTransp">Show as</label><select id="edTransp">' + opt([['OPAQUE', 'Busy'], ['TRANSPARENT', 'Free']], f.transp) + '</select></div>'
       + '<div class="frow"><span class="ic">' + ICON.lock + '</span><label for="edPrivate">Private</label>' + AllisonOS.settings.sw({ id: 'edPrivate', on: f.private, label: 'Private' }) + '</div>'
       + '</div><p class="hint">Private hides this event from Ipsy.</p>'
       + '<div class="rgroup glass"><div class="frow"><span class="ic">' + ICON.link + '</span><input class="txt" id="edUrl" type="url" inputmode="url" placeholder="URL" value="' + esc(f.url) + '" autocomplete="off" autocapitalize="off"></div>'
       + '<div class="frow"><span class="ic">' + ICON.notes + '</span><textarea id="edNotes" placeholder="Notes">' + esc(f.notes) + '</textarea></div></div>'
-      + (ed.occ ? '<button class="btn quiet danger" type="button" id="edDelete">Delete Event</button>' : '');
+      + (ed.occ ? '<button class="btn quiet danger" type="button" id="edDelete">Delete event</button>' : '');
     wireEditor();
   }
   function wireEditor() {
@@ -1598,10 +1598,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (x.kind !== 'family') return;
     let scope = 'all';
     if (x.o.recurring) {
-      scope = await pick('Delete this repeating event', '', [['this', 'Delete This Event Only', 'danger'], ['future', 'Delete All Future Events', 'danger'], ['all', 'Delete All Events', 'danger']]);
+      scope = await pick('Delete this repeating event', '', [['this', 'Delete this event only', 'danger'], ['future', 'Delete all future events', 'danger'], ['all', 'Delete all events', 'danger']]);
       if (!scope) return;
     } else {
-      const ok = await pick('Delete “' + x.title + '”?', '', [['all', 'Delete Event', 'danger']]);
+      const ok = await pick('Delete “' + x.title + '”?', '', [['all', 'Delete event', 'danger']]);
       if (!ok) return;
     }
     if (!$('evSheet').hidden) closeSheet('evSheet');
