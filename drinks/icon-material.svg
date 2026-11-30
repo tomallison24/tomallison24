@@ -6,6 +6,6 @@
       <path d="M150 172H362" fill="none" stroke="#000" stroke-width="18"/>
     </mask>
   </defs>
-  <rect width="512" height="512" fill="#FADEE3"/>
-  <rect width="512" height="512" fill="#AE6976" mask="url(#cut)"/>
+  <rect width="512" height="512" fill="#FFDAD6"/>
+  <rect width="512" height="512" fill="#8C1D18" mask="url(#cut)"/>
 </svg>

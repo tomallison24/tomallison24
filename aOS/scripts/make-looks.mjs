@@ -89,6 +89,23 @@ function pearlIcon(app) {
 </svg>
 `;
 }
+// Material's app tiles: Google's tonal colour families (container, then its ink), an app's family by its drawing's hue
+const GOOGLE = { blue: ['#D3E3FD', '#0842A0'], green: ['#C4EED0', '#0F5223'], yellow: ['#FFE8A3', '#5C4300'], red: ['#FFDAD6', '#8C1D18'], purple: ['#E9DDFF', '#4F378A'] };
+function googleFamily(hex) {
+  const lin = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const h = ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360;
+  return h < 45 || h >= 335 ? 'red' : h < 110 ? 'yellow' : h < 180 ? 'green' : h < 275 ? 'blue' : 'purple';
+}
+// Clock's drawing in Material: a filled face with four hour marks and the hands cut out of it
+const CLOCK_FACE = `<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <circle cx="256" cy="256" r="156" fill="#fff"/>
+      <g fill="#000"><circle cx="256" cy="134" r="11"/><circle cx="378" cy="256" r="11"/><circle cx="256" cy="378" r="11"/><circle cx="134" cy="256" r="11"/></g>
+      <g stroke="#000" stroke-linecap="round" fill="none"><path d="M256 256v-82" stroke-width="22"/><path d="M256 256l58 34" stroke-width="22"/></g>
+      <circle cx="256" cy="256" r="18" fill="#000"/>
+    </mask>`;
 function iconFor(look, svg) {
   const masks = [];
   svg = svg.replace(/<mask[\s\S]*?<\/mask>/g, m => { masks.push(m); return `\u0000${masks.length - 1}\u0000`; });
@@ -104,10 +121,18 @@ function iconFor(look, svg) {
     svg = /<defs>/.test(svg) ? svg.replace('<defs>', '<defs>' + defs) : svg.replace(/(<svg[^>]*>)/, `$1<defs>${defs}</defs>`);
     return svg.replace(/\u0000(\d+)\u0000/g, (_, i) => masks[+i]);
   }
-  if (look === 'material') {   // Material: the app's own tinted tile as it is, flat, with no Vintage mark; aOS's own in Google's colours, no pill
+  if (look === 'material') {   // Material: the app's tile flat, with no Vintage mark, in Google's tonal colours; aOS's own in Google's colours, no pill
     const tile = bg && MARK.test(svg);
     svg = svg.replace(MARK, '').replace(PILL, '').replace(/\n[ \t]*(?=\n)/g, '');
     if (!tile) svg = svg.replace(/(fill|stroke|stop-color)="(#[0-9A-Fa-f]{3,8})"/g, (m, k, c) => `${k}="${mapColor('material', c, false)}"`);
+    else {
+      // the tile keeps its app's colour family, moved into Google's palette: the container for the ground, its ink for the drawing
+      const ink = (svg.replace(bgRe, '').match(/#[0-9A-Fa-f]{6}\b/g) || []).find(c => !/^#(?:F{6}|0{6})$/i.test(c));
+      const [ground, drawing] = GOOGLE[googleFamily(ink || bg)];
+      svg = svg.replace(/(fill|stroke|stop-color)="(#[0-9A-Fa-f]{6})"/g, (m, k, c) => /^#(?:F{6}|0{6})$/i.test(c) ? m : `${k}="${c.toUpperCase() === bg.toUpperCase() ? ground : drawing}"`);
+      // Clock: a plain clock face, not Vintage's starburst
+      for (let i = 0; i < masks.length; i++) if (/M256 152V70/.test(masks[i])) masks[i] = CLOCK_FACE;
+    }
     return svg.replace(/\u0000(\d+)\u0000/g, (_, i) => masks[+i]);
   }
   if (look === 'grid' && bg && MARK.test(svg)) {   // Tron, from a tinted tile: no sun, and the drawing light as it always is in Tron
@@ -166,9 +191,15 @@ for (const app of icons) {
   for (const look of NEW) {
     const f = path.join(ROOT, app, `icon-${look}.svg`), out = look === 'layers' ? pearlIcon(app) : iconFor(look, src);
     if (look === 'layers' && app !== 'aOS' && !LINES[app]) { stale.push(`${app}: no Pearl drawing in aOS/scripts/pearl-icons.mjs`); continue; }
-    const was = existsSync(f) ? readFileSync(f, 'utf8') : null;
-    const noPng = !existsSync(path.join(ROOT, app, `icon-${look}-512.png`)) || !existsSync(path.join(ROOT, app, `icon-${look}-180.png`));
-    if (was !== out || noPng) { stale.push(`${app}/icon-${look}.svg`); if (!check) { writeFileSync(f, out); pngs.push([app, look, out]); } }
+    const outs = [[look, f, out]];
+    // Material's tile for dark mode: the same two colours the other way round (a deep tile, the drawing light), shown by aOS at night
+    const pair = look === 'material' && Object.values(GOOGLE).find(([g, d]) => out.includes(`"${g}"`) && out.includes(`"${d}"`));
+    if (pair) outs.push(['material-dark', path.join(ROOT, app, 'icon-material-dark.svg'), out.split(`"${pair[0]}"`).join('"\u0001"').split(`"${pair[1]}"`).join(`"${pair[0]}"`).split('"\u0001"').join(`"${pair[1]}"`)]);
+    for (const [lk, file, o] of outs) {
+      const was = existsSync(file) ? readFileSync(file, 'utf8') : null;
+      const noPng = !existsSync(path.join(ROOT, app, `icon-${lk}-512.png`)) || !existsSync(path.join(ROOT, app, `icon-${lk}-180.png`));
+      if (was !== o || noPng) { stale.push(`${app}/icon-${lk}.svg`); if (!check) { writeFileSync(file, o); pngs.push([app, lk, o]); } }
+    }
   }
 }
 for (const app of icons) for (const look of GONE) for (const f of [`icon-${look}.svg`, `icon-${look}-180.png`, `icon-${look}-512.png`]) {

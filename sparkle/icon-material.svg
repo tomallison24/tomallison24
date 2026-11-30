@@ -9,6 +9,6 @@
       <path d="M318 138L350 120M326 112L356 96" stroke="#000" stroke-width="9" stroke-linecap="round"/>
     </mask>
   </defs>
-  <rect width="512" height="512" fill="#EBE0FF"/>
-  <rect width="512" height="512" fill="#7655B4" mask="url(#cut)"/>
+  <rect width="512" height="512" fill="#E9DDFF"/>
+  <rect width="512" height="512" fill="#4F378A" mask="url(#cut)"/>
 </svg>

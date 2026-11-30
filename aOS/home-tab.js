@@ -80,7 +80,9 @@
   const icon = id => { let d = null; try { d = localStorage.getItem(id === 'clock' ? 'allison-clock-v1' : 'design.' + id); if (id === 'clock') d = ((JSON.parse(d) || {}).set || {}).design; } catch {} if (d === 'neon') d = 'layers';
     if (!d && document.documentElement.dataset.look === 'material') d = 'material';   // an app not told its look yet (or Clock, whose look went with a reset) wears aOS's Material
     if ((d === 'layers' || document.documentElement.dataset.look === 'layers') && window.aosGlyphs && aosGlyphs[id]) return `../${id}/icon-pebble.svg`;   // in aOS's Pearl, every app's pebble (an app not yet told its look kept its Vintage tile)
-    return `../${id}/icon${/^(glass|layers|grid|material)$/.test(d || '') ? '-' + d : ''}-180.png`; };   // neon: Night Drive's, which Layers replaced
+    if (d === 'material' && isDark()) return `../${id}/icon-material-dark-180.png`;   // Material's tile at night: deep, the drawing light
+    return `../${id}/icon${/^(glass|layers|grid|material)$/.test(d || '') ? '-' + d : ''}-180.png`; };
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };   // neon: Night Drive's, which Layers replaced
 
   const MAX_OPEN = 4, MAX_PINS = 4, OPEN = 'aos.home.open', PINS = 'aos.home.picks', USED = 'aos.home.used';
   // Weather and Calendar are widgets at the top of Favorites, so they're never among its four apps
@@ -835,7 +837,9 @@
   setInterval(() => { if (current && document.visibilityState === 'visible') tint(); }, 1500);   // an app switched to light or dark
   addEventListener('aos:look', () => { for (const m of metas) delete m.dataset.home; tint(); });   // aOS's own look changed its colours
   // light or dark changed (Appearance, or the phone's own), or the Vintage sky moved on: once the page has its new colours
-  const retint = () => requestAnimationFrame(tint);
+  // Material's app tiles follow light and dark as they change (the deep tile at night)
+  const retile = () => { const dk = isDark(); document.querySelectorAll('img[src*="/icon-material"]').forEach(im => { const s = im.getAttribute('src'), t = dk ? s.replace(/icon-material(?:-dark)?-180\.png/, 'icon-material-dark-180.png') : s.replace('icon-material-dark-180.png', 'icon-material-180.png'); if (t !== s) im.setAttribute('src', t); }); };
+  const retint = () => requestAnimationFrame(() => { tint(); retile(); });
   addEventListener('aos:theme', retint); addEventListener('aos:sky', retint);
   { const dk = matchMedia('(prefers-color-scheme: dark)'); dk.addEventListener ? dk.addEventListener('change', retint) : dk.addListener(retint); }
   retint(); addEventListener('load', retint);   // and as aOS opens

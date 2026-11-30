@@ -4,11 +4,11 @@
       <rect x="86" y="118" width="58" height="58" rx="18" fill="#fff"/>
       <path d="M101 148l12 12 17-25" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
     </mask></defs>
-  <rect width="512" height="512" fill="#EDE7C9"/>
+  <rect width="512" height="512" fill="#FFE8A3"/>
   <g>
-    <rect width="512" height="512" fill="#726F34" mask="url(#cut)"/>
-    <rect x="166" y="118" width="260" height="58" rx="29" fill="#726F34"/>
-    <g fill="#726F34" fill-opacity="0.78">
+    <rect width="512" height="512" fill="#5C4300" mask="url(#cut)"/>
+    <rect x="166" y="118" width="260" height="58" rx="29" fill="#5C4300"/>
+    <g fill="#5C4300" fill-opacity="0.78">
       <rect x="86" y="214" width="340" height="32" rx="16"/><rect x="86" y="270" width="260" height="32" rx="16"/>
       <rect x="86" y="326" width="340" height="32" rx="16"/><rect x="86" y="382" width="170" height="32" rx="16"/>
     </g>

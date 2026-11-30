@@ -11,6 +11,6 @@
       </g>
     </mask>
   </defs>
-  <rect width="512" height="512" fill="#DBE8F5"/>
-  <rect width="512" height="512" fill="#2D5070" mask="url(#cut)"/>
+  <rect width="512" height="512" fill="#D3E3FD"/>
+  <rect width="512" height="512" fill="#0842A0" mask="url(#cut)"/>
 </svg>
