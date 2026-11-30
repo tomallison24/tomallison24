@@ -174,6 +174,7 @@
   const ASK = /\bsign[- ]?ups?\b|\bregistration\b|\bregister\b|\brsvp\b|\bvolunteers?\b|\bpermission slip\b/i;
   const FORM = /forms\.gle\/|docs\.google\.com\/forms|signupgenius\.com/i;
   const PAYASK = /\bclick here to pay\b|\bpay via parentsquare\b|\bpayment link\b|\bto see the post and pay\b/i;
+  const NEWSLETTER = /newsletter|tiger times/i;
   const EVENTWORD = /\bnight\b|\bday\b|\bshowcase\b|\bfair\b|\bfestival\b|\bparade\b|\bconcert\b|\bperformance\b|\bcelebration\b|\btrunk or treat\b|\bmeeting\b|\bpictures?\b|\bfield trip\b|\bbook fair\b|\bconference/i;
   function kindOf(title, body, groups) {
     const head = title + ' ' + body.slice(0, 160);
@@ -181,16 +182,18 @@
     if (NOSCHOOL.test(title)) return 'noschool';
     if (WEAR.test(title)) return 'wear';
     if (/\bsurvey\b/i.test(title)) return 'survey';
-    if (ASK.test(title) || (FORM.test(body) && /\b(sign|fill out|register|form)\b/i.test(body.slice(0, 600)))) return 'form';
+    if (ASK.test(title)) return 'form';
+    // the weekly newsletter is a newsletter whatever it links to: one with a sign-up form in it was an ask, due on its last date
+    if (NEWSLETTER.test(title)) return 'newsletter';
+    if (FORM.test(body) && /\b(sign|fill out|register|form)\b/i.test(body.slice(0, 600))) return 'form';
     if (PAYASK.test(body) && !/receipt/i.test(title)) return 'pay';
-    if (/newsletter|tiger times/i.test(title)) return 'newsletter';
     if (NOSCHOOL_SAID.test(body.slice(0, 300))) return 'noschool';
     if (EVENTWORD.test(title)) return 'event';
     return 'post';
   }
-  // A post kept on the phone as "no school" by its words alone, before the words had to say so ("As winter break approaches,
+  // A newsletter kept on the phone as an ask (it had a form's link in it) is a newsletter. And a post kept as "no school" by its words alone, before the words had to say so ("As winter break approaches,
   // apply by Nov 20" made Nov 20 a day off): what it is now
-  const kindNow = x => x.kind === 'noschool' && !NOSCHOOL.test(x.title || '') && !NOSCHOOL_SAID.test(String(x.body || '').slice(0, 300)) ? (EVENTWORD.test(x.title || '') ? 'event' : 'post') : x.kind;
+  const kindNow = x => (x.kind === 'form' || x.kind === 'pay') && NEWSLETTER.test(x.title || '') && !ASK.test(x.title || '') ? 'newsletter' : x.kind === 'noschool' && !NOSCHOOL.test(x.title || '') && !NOSCHOOL_SAID.test(String(x.body || '').slice(0, 300)) ? (EVENTWORD.test(x.title || '') ? 'event' : 'post') : x.kind;
 
   // ---------------------------------------------------------------------
   // One email -> items

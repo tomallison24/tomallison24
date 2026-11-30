@@ -357,4 +357,19 @@ test('the day school is back, said in a no-school post, is a school day', () => 
   assert.ok(S.daysOff(two).has('2026-12-04'));
 });
 
+// "TMSA Cary Tiger Times 8/23/2026 · Due Fri, Apr 23" sat in Needs you: the newsletter had a sign-up form's link in it, so it was
+// read as an ask, due on the last date it mentions. The weekly newsletter is a newsletter.
+test('a newsletter with a form in it is a newsletter, not an ask', () => {
+  const at = Date.parse('2026-08-23T22:00:00Z');
+  const text = 'Greetings, families! Please fill out the volunteer form: https://forms.gle/abc123\n\n## Upcoming Events\n\n- **September 7** – Labor Day (No School)\n- **April 23** – Spring Showcase';
+  const xs = read([{ id: 'tt8', threadId: 'tt8', date: at, subject: 'TMSA Cary Tiger Times 8/23/2026', text }]);
+  assert.equal(xs[0].kind, 'newsletter');
+  assert.equal(S.kindOf('Volunteer sign-up for the Tiger Times team', '', []), 'form', 'a title that asks is still an ask');
+  // one kept on the phone as an ask from before: out of Needs you, and its list of dates is read
+  const kept = Object.assign({}, xs[0], { kind: 'form', evv: undefined, events: undefined, dates: [{ d: '2026-09-07', end: '', time: '' }, { d: '2027-04-23', end: '', time: '' }] });
+  const s = S.sections([kept], { now: new Date(2026, 7, 30, 10), me: { grade: 0 } });
+  assert.deepEqual(s.needs, []);
+  assert.ok(s.off.has('2026-09-07'), 'its days off count');
+});
+
 console.log(n + ' tests passed');
