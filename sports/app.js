@@ -1,6 +1,6 @@
 // Sports' own script (the page's Content-Security-Policy allows only this site's own files, script-src 'self').
-// Sport used to be a topic in News; it is an app of its own now, with News' sport page as its Overview, a Fixtures
-// view by date and the sport headlines. Five designs, picked in Settings > Design (../home/design.js).
+// Sport used to be a topic in News; it is an app of its own now: five pages in the floating menu (My teams, Scores,
+// Fixtures by date, Tables and the sport headlines). Five designs, picked in Settings > Design (../home/design.js).
 (() => {
   'use strict';
 
@@ -28,29 +28,31 @@
   };
   const STALE_MS = 10 * 60 * 1000;          // refetch on return after this long
   const SPORT = 'sport';                    // the one topic of Sports' headlines
-  // The three views, in the picker at the bottom: your teams, scores, table and the top headlines; every game
-  // coming up, by date; every headline.
-  const VIEWS = [{ id: 'overview', label: 'Overview' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'news', label: 'News' }];
-  const OVERVIEW_STORIES = 6;               // headlines on the Overview; the News view has them all
+  // The five pages, in the floating menu at the bottom (swipe sideways between them, in this order): your teams (tap
+  // one for its own page), today's scores, every game coming up by date, a league's table, every headline. Below
+  // them, Filter opens the sports and teams you follow. (The Overview, which had them all on one page, is gone: a
+  // phone that kept it opens on Scores.)
+  const VIEWS = [{ id: 'teams', label: 'My teams' }, { id: 'scores', label: 'Scores' }, { id: 'fixtures', label: 'Fixtures' }, { id: 'tables', label: 'Tables' }, { id: 'news', label: 'News' }];
+  const TEAM_STORIES = 6;                   // headlines on a team's page; the News page has them all
   const ICON = {
     sliders: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 7.2h9.4M17.8 7.2h2.4M3.8 16.8h2.4M10.8 16.8h9.4"/><circle cx="15.5" cy="7.2" r="2.3"/><circle cx="8.5" cy="16.8" r="2.3"/></svg>',
     tick: '<svg class="i bold tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12.6l4.4 4.4 9.2-9.6"/></svg>',
-    x: '<svg class="i bold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
-    tv: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.8" width="18.4" height="12.6" rx="3"/><path d="M9 21h6M8.4 2.6l3.6 3.2 3.6-3.2"/></svg>',
     plus: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>',
     down: '<svg class="dn" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"/></svg>',
     chev: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path fill="currentColor" d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"/></svg>',
   };
   const viewSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   const VIEW_ICONS = {
-    overview: viewSvg('M16.93 17.12L16.13 15.76L17.59 11.39L19 10.92L20 11.67C20 11.7 20 11.75 20 11.81C20 11.88 20.03 11.94 20.03 12C20.03 13.97 19.37 15.71 18.06 17.21L16.93 17.12M9.75 15L8.38 10.97L12 8.43L15.62 10.97L14.25 15H9.75M12 20.03C11.12 20.03 10.29 19.89 9.5 19.61L8.81 18.1L9.47 17H14.58L15.19 18.1L14.5 19.61C13.71 19.89 12.88 20.03 12 20.03M5.94 17.21C5.41 16.59 4.95 15.76 4.56 14.75C4.17 13.73 3.97 12.81 3.97 12C3.97 11.94 4 11.88 4 11.81C4 11.75 4 11.7 4 11.67L5 10.92L6.41 11.39L7.87 15.76L7.07 17.12L5.94 17.21M11 5.29V6.69L7 9.46L5.66 9.04L5.24 7.68C5.68 7 6.33 6.32 7.19 5.66S8.87 4.57 9.65 4.35L11 5.29M14.35 4.35C15.13 4.57 15.95 5 16.81 5.66C17.67 6.32 18.32 7 18.76 7.68L18.34 9.04L17 9.47L13 6.7V5.29L14.35 4.35M4.93 4.93C3 6.89 2 9.25 2 12S3 17.11 4.93 19.07 9.25 22 12 22 17.11 21 19.07 19.07 22 14.75 22 12 21 6.89 19.07 4.93 14.75 2 12 2 6.89 3 4.93 4.93Z'),
+    teams: viewSvg('M12,15.39L8.24,17.66L9.23,13.38L5.91,10.5L10.29,10.13L12,6.09L13.71,10.13L18.09,10.5L14.77,13.38L15.76,17.66M22,9.24L14.81,8.63L12,2L9.19,8.63L2,9.24L7.45,13.97L5.82,21L12,17.27L18.18,21L16.54,13.97L22,9.24Z'),
+    tables: viewSvg('M7,13V11H21V13H7M7,19V17H21V19H7M7,7V5H21V7H7M3,8V5H2V4H4V8H3M2,17V16H5V20H2V19H4V18.5H3V17.5H4V17H2M4.25,10A0.75,0.75 0 0,1 5,10.75C5,10.95 4.92,11.14 4.79,11.27L3.12,13H5V14H2V13.08L4,11H2V10H4.25Z'),
+    scores: viewSvg('M16.93 17.12L16.13 15.76L17.59 11.39L19 10.92L20 11.67C20 11.7 20 11.75 20 11.81C20 11.88 20.03 11.94 20.03 12C20.03 13.97 19.37 15.71 18.06 17.21L16.93 17.12M9.75 15L8.38 10.97L12 8.43L15.62 10.97L14.25 15H9.75M12 20.03C11.12 20.03 10.29 19.89 9.5 19.61L8.81 18.1L9.47 17H14.58L15.19 18.1L14.5 19.61C13.71 19.89 12.88 20.03 12 20.03M5.94 17.21C5.41 16.59 4.95 15.76 4.56 14.75C4.17 13.73 3.97 12.81 3.97 12C3.97 11.94 4 11.88 4 11.81C4 11.75 4 11.7 4 11.67L5 10.92L6.41 11.39L7.87 15.76L7.07 17.12L5.94 17.21M11 5.29V6.69L7 9.46L5.66 9.04L5.24 7.68C5.68 7 6.33 6.32 7.19 5.66S8.87 4.57 9.65 4.35L11 5.29M14.35 4.35C15.13 4.57 15.95 5 16.81 5.66C17.67 6.32 18.32 7 18.76 7.68L18.34 9.04L17 9.47L13 6.7V5.29L14.35 4.35M4.93 4.93C3 6.89 2 9.25 2 12S3 17.11 4.93 19.07 9.25 22 12 22 17.11 21 19.07 19.07 22 14.75 22 12 21 6.89 19.07 4.93 14.75 2 12 2 6.89 3 4.93 4.93Z'),
     fixtures: viewSvg('M19 4H18V2H16V4H8V2H6V4H5C3.9 4 3 4.9 3 6V20C3 21.1 3.9 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4M19 20H5V10H19V20M19 8H5V6H19V8M7 12H12V17H7V12Z'),
     news: viewSvg('M4 7V19H19V21H4C2 21 2 19 2 19V7H4M21 5V15H8V5H21M21.3 3H7.7C6.76 3 6 3.7 6 4.55V15.45C6 16.31 6.76 17 7.7 17H21.3C22.24 17 23 16.31 23 15.45V4.55C23 3.7 22.24 3 21.3 3M9 6H12V11H9V6M20 14H9V12H20V14M20 8H14V6H20V8M20 11H14V9H20V11Z'),
   };
   const SPARKLE = viewSvg('M9 4L11.5 9.5L17 12L11.5 14.5L9 20L6.5 14.5L1 12L6.5 9.5L9 4M9 8.83L8 11L5.83 12L8 13L9 15.17L10 13L12.17 12L10 11L9 8.83M19 9L17.74 6.26L15 5L17.74 3.75L19 1L20.25 3.75L23 5L20.25 6.26L19 9M19 23L17.74 20.26L15 19L17.74 17.75L19 15L20.25 17.75L23 19L20.25 20.26L19 23Z');
 
   const $ = id => document.getElementById(id);
-  const feedEl = $('feed'), filterEl = $('filterbar'), refreshBtn = $('refresh');
+  const feedEl = $('feed'), filterEl = $('filterbar');
   const viewBtn = $('viewBtn'), viewMenu = $('viewMenu');
   const sheetWrap = $('sheet'), sheetEl = sheetWrap.querySelector('.sheet'), sheetBody = $('sheet-body'), searchEl = $('sheet-search');
   const segEl = $('sheet-seg'), sheetReset = $('sheet-reset'), sheetShow = $('sheet-show');
@@ -71,7 +73,7 @@
     try { for (const [from, to] of Object.entries(MOVE)) { const v = localStorage.getItem(from); if (v != null && localStorage.getItem(to) == null) localStorage.setItem(to, v); } } catch {}
   }
   let data = store.get('sports.data');
-  let view = VIEWS.some(v => v.id === store.get('sports.view')) ? store.get('sports.view') : 'overview';
+  let view = (v => v === 'overview' ? 'scores' : VIEWS.some(x => x.id === v) ? v : 'scores')(store.get('sports.view'));
   let loading = false;
   let lastFetch = 0;
 
@@ -287,9 +289,12 @@
     if (!viewMenu.hidden) drawViewMenu();
   }
   function drawViewMenu() {
+    const n = savedPickList.length;
     viewMenu.innerHTML = VIEWS.map(v =>
-      `<button type="button" role="option" data-view="${esc(v.id)}" aria-selected="${v.id === view}">
-        <span class="ic">${VIEW_ICONS[v.id]}</span><span class="k">${esc(v.label)}</span><span class="tick">${ICON.tick}</span></button>`).join('');
+      `<button type="button" role="menuitemradio" data-view="${esc(v.id)}" aria-checked="${v.id === view}" aria-selected="${v.id === view}">
+        <span class="ic">${VIEW_ICONS[v.id]}</span><span class="k">${esc(v.label)}</span><span class="tick">${ICON.tick}</span></button>`).join('')
+      + `<hr><button type="button" role="menuitem" class="vm-tool" data-action="edit-picks" aria-label="Filter: choose sports and teams">
+        <span class="ic">${ICON.sliders}</span><span class="k">Filter</span>${n ? `<span class="sub">${n}</span>` : ''}</button>`;
   }
   function closeViewMenu() { viewMenu.hidden = true; viewBtn.setAttribute('aria-expanded', 'false'); }
 
@@ -299,19 +304,17 @@
     syncMenus();
   }
 
-  // The bar across the top, on every view: All (or My filters), the sports (sport-catalog.json, bar: Soccer, Rugby, the
-  // NFL...), and the sliders for your own sports and teams. A sport picked narrows the scores, fixtures, table and
-  // headlines to it. Your favourite teams are not here: they are My teams, at the top of the Overview, and while one of
-  // them is open its name leads the bar (tap it, or All, to go back).
+  // The bar across the top, on every page: All (or My filters), and the sports (sport-catalog.json, bar: Soccer, Rugby,
+  // the NFL...). A sport picked narrows the scores, fixtures, table and headlines to it. Your own sports and teams are
+  // Filter, in the floating menu; your favourite teams are the My teams page, and while one of them is open its name
+  // leads the bar (tap it, or All, to go back).
   function teamChips() {
     const q = quickTeam(), b = barSport(), n = savedPickList.length, live = liveCount();
     const chip = (attrs, label, on) => `<button type="button" class="chip pill team${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
     return `<div class="teamchips" role="group" aria-label="Sports">
       ${q ? chip(`data-quick="${esc(q.key)}"`, `${esc(q.label)} <span class="tx" aria-hidden="true">✕</span>`, true) : ''}
       ${chip('data-quick-clear', `${!q && !b && live ? '<span class="live-dot" aria-hidden="true"></span>' : ''}${n ? `My filters <span class="n">${n}</span>` : 'All'}`, !q && !b)}
-      ${n ? `<button type="button" class="chip icon" data-action="reset-picks" aria-label="Reset filters">${ICON.x}</button>` : ''}
       ${catalog ? catalog.bar.map(t => chip(`data-sport="${esc(t.key)}"`, esc(t.label), !!b && sport === t.key)).join('') : ''}
-      <button type="button" class="chip icon" data-action="edit-picks" aria-label="Choose sports and teams">${ICON.sliders}</button>
     </div>`;
   }
 
@@ -328,8 +331,8 @@
   }
 
   function renderFeed() {
-    feedEl.innerHTML = view === 'fixtures' ? fixturesPage() : view === 'news' ? newsPage() : sportPage();
-    syncMenus(); focusSection();
+    feedEl.innerHTML = view === 'teams' ? teamsPage() : view === 'fixtures' ? fixturesPage() : view === 'tables' ? tablesPage() : view === 'news' ? newsPage() : scoresPage();
+    syncMenus();
   }
 
   // Lead: the newest story, shown large when it has a picture. Only the
@@ -354,22 +357,35 @@
     return html;
   }
 
-  // ---- Overview: one page ----
-  // A team picked: its games (on now, today, coming up), its league's table around it, then its news.
-  // All: every team you follow at a glance first (tap one for its page), then every league's scores, a table and the headlines.
-  function sportPage() {
-    const q = quickTeam();
-    return (q ? '' : teamsBoard())
-      + `<div id="sp-scores">${renderScores()}</div>`
+  // ---- the pages ----
+  // My teams: every team you follow, one line each (tap one for its page). A team's page: its games (on now, today,
+  // coming up), its league's table around it, then its news.
+  function teamsPage() {
+    if (quickOn()) return `<div id="sp-scores">${renderScores({ next: true })}</div>`
       + `<div id="sp-table">${renderTable()}</div>`
       + `<div id="sp-news">${sportNews()}</div>`;
+    const board = teamsBoard();
+    if (board) {
+      // and what's coming up for them all, soonest first
+      const now = Date.now(), seen = new Set(), next = [];
+      for (const t of catalog.quick) for (const x of teamGames(t)) {
+        const k = x.l.id + ':' + x.g.id;
+        if (x.g.state === 'pre' && Date.parse(x.g.start) > now && !seen.has(k) && (!barOn() || relevantLeagues().includes(x.l))) { seen.add(k); next.push(x); }
+      }
+      next.sort((a, b) => (a.g.start || '').localeCompare(b.g.start || ''));
+      return board + (next.length ? `<section class="sect" id="sp-teamnext"><div class="sect-head"><h3>Coming up</h3></div><div class="card scores">${next.slice(0, 6).map(x => gameRow(x.g, x.l)).join('')}</div>${next.length > 6 ? `<button type="button" class="more tmore" data-league="${FIX_TEAMS}" data-for="fixtures" data-go="fixtures">All ${next.length} in Fixtures</button>` : ''}</section>` : '');
+    }
+    return board || (catalog ? notice('No teams here', barOn() ? `None of your teams plays ${esc(barSport().label)}.` : '', barOn() ? focusBack('Show all sports') : '') : skeleton());
   }
+  // Scores: today's games, live first, behind a league pill. Tables: one league's standings.
+  const scoresPage = () => `<div id="sp-scores">${renderScores({ next: false })}</div>`;
+  const tablesPage = () => `<div id="sp-table">${renderTable()}</div>`;
   const noStories = () => focusLabel() ? `Nothing on ${esc(focusLabel())} right now.` : pickList.length ? 'Nothing on your filters right now.' : 'Nothing here right now.';
   const newsDown = () => `<section class="sect"><div class="sect-head"><h3>News</h3></div>${loading ? '' : '<p class="gnone">Couldn’t reach the news service. <button type="button" class="linkbtn" data-action="retry">Try again</button></p>'}</section>${loading ? skeleton() : ''}`;
-  // The Overview's headlines: the newest few, with the rest a tap away in the News view.
+  // A team's headlines: the newest few, with the rest a tap away on the News page.
   function sportNews() {
     if (!data) return newsDown();
-    const stories = storiesFor(), top = stories.slice(0, OVERVIEW_STORIES);
+    const stories = storiesFor(), top = stories.slice(0, TEAM_STORIES);
     // the stories sit after the section, not in it: a story's title is an h3 too, and .sect h3 is a section's small label
     return `<section class="sect"><div class="sect-head"><h3>News</h3></div>${stories.length ? '' : `<p class="gnone">${noStories()}</p>`}</section>${top.length ? storiesHtml(top) : ''}`
       + (stories.length > top.length ? `<button type="button" class="more tmore" data-go="news">All ${stories.length} stories</button>` : '') + status();
@@ -387,9 +403,13 @@
   }
   // ---- Fixtures: every game still to come, by date ----
   // Today's games not yet started (ESPN's scoreboards) and the saved fixtures, two weeks ahead (three for the one-tap
-  // teams), for the team or filters picked above, else every league. A day at a time, each league under its name.
-  const FIX_DAYS = 3;                 // days shown until "Show more" (a team's page shows them all: it has few games)
+  // teams). Every league to start with, whatever you follow; the pill at the top narrows them to My teams, your own
+  // filters or one league (kept on the phone, sports.fixtures.filter). A team or sport picked in the bar narrows them
+  // too, as on every page. A day at a time, each league under its name.
+  const FIX_DAYS = 3;                 // days shown until "Show more" (a team's games are few: they are all shown)
   let fixMore = false;
+  const FIX_ALL = 'all', FIX_TEAMS = 'teams', FIX_MINE = 'mine';
+  let fixFilter = typeof store.get('sports.fixtures.filter') === 'string' ? store.get('sports.fixtures.filter') : FIX_ALL;
   function dayLabel(key, now = new Date()) {
     const t = new Date(now), d = new Date(key + 'T12:00:00');
     if (key === dayKey(t)) return 'Today';
@@ -397,39 +417,90 @@
     if (key === dayKey(t)) return 'Tomorrow';
     return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   }
-  function fixtureDays(now = Date.now()) {
-    const days = new Map();
-    relevantLeagues().forEach((l, i) => {
+  // The games still to come in some leagues that pass a test, once each: [{ g, l }].
+  function upcoming(ls, ok = () => true, now = Date.now()) {
+    const out = [];
+    for (const l of ls) {
       const seen = new Set();
       for (const g of [...(scores[l.id] || []), ...(fixtures[l.id] || [])]) {
-        const t = Date.parse(g.start);
-        if (!g.id || seen.has(g.id) || g.state !== 'pre' || !(t > now) || !gameMatches(g, l)) continue;
+        if (!g.id || seen.has(g.id) || g.state !== 'pre' || !(Date.parse(g.start) > now) || !ok(g, l)) continue;
         seen.add(g.id);
-        const key = dayKey(new Date(t));
-        if (!days.has(key)) days.set(key, new Map());
-        const byLeague = days.get(key);
-        if (!byLeague.has(l.id)) byLeague.set(l.id, { l, i, games: [] });
-        byLeague.get(l.id).games.push(g);
+        out.push({ g, l });
       }
-    });
+    }
+    return out;
+  }
+  // What Fixtures shows: a team or sport picked in the bar, else the pill's pick. key: the pill's pick as it stands
+  // (a pick that no longer applies, a league with no games or your filters once cleared, is All); games: [{ g, l }].
+  function fixtureScope(now = Date.now()) {
+    const focus = quickOn() || barOn();
+    const base = focus ? relevantLeagues() : relevantLeagues([]);
+    const lg = !quickOn() && ![FIX_ALL, FIX_TEAMS, FIX_MINE].includes(fixFilter) && base.find(l => l.id === fixFilter) || null;
+    if (quickOn()) return { key: FIX_ALL, games: upcoming(base, gameMatches, now) };
+    if (lg) return { key: lg.id, league: lg, games: upcoming([lg], focus ? gameMatches : undefined, now) };
+    if (!focus && fixFilter === FIX_TEAMS && catalog) {
+      const seen = new Set(), games = [];
+      for (const t of catalog.quick) for (const x of teamGames(t)) {
+        const k = x.l.id + ':' + x.g.id;
+        if (x.g.state !== 'pre' || !(Date.parse(x.g.start) > now) || seen.has(k)) continue;
+        seen.add(k); games.push(x);
+      }
+      return { key: FIX_TEAMS, games };
+    }
+    if (!focus && fixFilter === FIX_MINE && savedPickList.length) {
+      return { key: FIX_MINE, games: upcoming(relevantLeagues(savedPickList), (g, l) => gameMatches(g, l, savedPickList), now) };
+    }
+    return { key: FIX_ALL, games: upcoming(base, focus ? gameMatches : undefined, now) };
+  }
+  function fixtureDays(now = Date.now(), scope = fixtureScope(now)) {
+    const days = new Map(), order = new Map((leagues || []).map((l, i) => [l.id, i]));
+    for (const { g, l } of scope.games) {
+      const key = dayKey(new Date(Date.parse(g.start)));
+      if (!days.has(key)) days.set(key, new Map());
+      const byLeague = days.get(key);
+      if (!byLeague.has(l.id)) byLeague.set(l.id, { l, i: order.get(l.id) ?? 999, games: [] });
+      byLeague.get(l.id).games.push(g);
+    }
     // pinned leagues first within a day, then as leagues.json lists them; a league's games by kick-off
     return [...days.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, m]) => ({ key,
       leagues: [...m.values()].sort((a, b) => (!!b.l.pin - !!a.l.pin) || (a.i - b.i)).map(x => ({ ...x, games: x.games.sort((a, b) => (a.start || '').localeCompare(b.start || '')) })) }));
   }
+  // The pill at the top of Fixtures: All games (or All rugby, with a sport picked in the bar), My teams, My filters (when
+  // you have some), then each league with games to come, the pinned ones first, with how many. None on a team's page.
+  function fixtureHead(scope, now) {
+    if (quickOn()) return '';
+    const focus = barOn(), sp = barSport();
+    const per = new Map();
+    for (const { l } of upcoming(focus ? relevantLeagues() : relevantLeagues([]), focus ? gameMatches : undefined, now)) per.set(l.id, (per.get(l.id) || 0) + 1);
+    const ls = (leagues || []).filter(l => per.has(l.id));
+    const allLabel = focus ? `All ${sp.label}` : 'All games';
+    const label = scope.league ? scope.league.label : scope.key === FIX_TEAMS ? 'My teams' : scope.key === FIX_MINE ? 'My filters' : allLabel;
+    const row = (id, text, n) => `<button type="button" role="menuitemradio" data-league="${esc(id)}" data-for="fixtures" aria-checked="${id === scope.key}" aria-selected="${id === scope.key}">
+        <span class="k">${esc(text)}</span>${n != null ? `<span class="sub">${n}</span>` : ''}${ICON.tick}</button>`;
+    const pinned = ls.filter(l => l.pin), others = ls.filter(l => !l.pin), line = l => row(l.id, l.label, per.get(l.id));
+    const mine = [row(FIX_ALL, allLabel, [...per.values()].reduce((a, b) => a + b, 0)),
+      ...(!focus && catalog && catalog.quick.length ? [row(FIX_TEAMS, 'My teams')] : []),
+      ...(!focus && savedPickList.length ? [row(FIX_MINE, `My filters (${savedPickList.length})`)] : [])].join('');
+    return `<section class="sect fixhead"><div class="sect-head"><h3>Showing</h3><div class="pillwrap">
+        <button type="button" class="chip pill" data-menu-btn="fixtures" aria-haspopup="menu" aria-expanded="false" aria-label="Fixtures: ${esc(label)}"><span class="lbl">${esc(label)}</span>${ICON.down}</button>
+        <div class="pmenu" role="menu" data-menu="fixtures" aria-label="Show fixtures for" hidden>${mine}${ls.length ? '<hr>' : ''}${pinned.map(line).join('')}${pinned.length && others.length ? '<hr>' : ''}${others.map(line).join('')}</div>
+      </div></div></section>`;
+  }
   function fixturesPage() {
     if (!leagues || (scoresLoading && !snap && !allGames().length)) return skeleton();
-    const days = fixtureDays();
+    const now = Date.now(), scope = fixtureScope(now), days = fixtureDays(now, scope);
     const fixWhen = snap ? ago(snap.generatedAt) : '';
     const foot = `<p class="status">Fixtures from ESPN${fixWhen ? ` · checked ${esc(fixWhen.toLowerCase())}` : ''} · two weeks ahead</p>`;
+    const head = fixtureHead(scope, now);
     if (!days.length) {
       if (!scoresAt && !snap) return notice('Fixtures unavailable', 'Couldn’t reach ESPN or the saved copy. Check your connection and try again.', '<button data-action="retry-scores">Try again</button>');
-      if (focusLabel()) return notice(`No fixtures for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : 'Nothing in the next two weeks.', focusBack('Show all leagues')) + foot;
-      return (pickList.length ? notice('No fixtures for your filters', '', '<button data-action="reset-picks">Reset filters</button><button class="secondary" data-action="edit-picks">Edit filters</button>')
-        : notice('No fixtures right now', '', '')) + foot;
+      if (focusLabel()) return head + notice(`No fixtures for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : 'Nothing in the next two weeks.', focusBack('Show all leagues')) + foot;
+      if (scope.key !== FIX_ALL) return head + notice(`No fixtures for ${scope.key === FIX_TEAMS ? 'your teams' : 'your filters'}`, 'Nothing in the next two weeks.', `<button data-league="${FIX_ALL}" data-for="fixtures">Show all games</button>`) + foot;
+      return head + notice('No fixtures right now', '', '') + foot;
     }
-    const all = (pickList.length && !barOn()) || fixMore, shown = all ? days : days.slice(0, FIX_DAYS);
+    const all = quickOn() || scope.key === FIX_TEAMS || scope.key === FIX_MINE || fixMore, shown = all ? days : days.slice(0, FIX_DAYS);
     const n = days.slice(shown.length).reduce((k, d) => k + d.leagues.reduce((j, x) => j + x.games.length, 0), 0);
-    return shown.map(d => `<section class="sect fixday"><div class="sect-head"><h3>${esc(dayLabel(d.key))}</h3><span class="fb-summary one">${d.leagues.reduce((k, x) => k + x.games.length, 0)}</span></div>${
+    return head + shown.map(d => `<section class="sect fixday"><div class="sect-head"><h3>${esc(dayLabel(d.key))}</h3><span class="fb-summary one">${d.leagues.reduce((k, x) => k + x.games.length, 0)}</span></div>${
       d.leagues.map(x => `<h4 class="lg-name">${esc(x.l.label)}</h4><div class="card scores">${x.games.map(g => gameRow(g, x.l, true)).join('')}</div>`).join('')}</section>`).join('')
       + (n ? `<button type="button" class="more tmore" data-action="more-fixtures">Show ${days.length - shown.length} more ${days.length - shown.length === 1 ? 'day' : 'days'} (${n} ${n === 1 ? 'game' : 'games'})</button>` : '') + foot;
   }
@@ -465,14 +536,6 @@
       return `<button type="button" class="tb-row${live ? ' live' : ''}" data-quick="${esc(t.key)}" aria-label="${esc(t.label)}: open its page"><span class="tb-main"><b>${esc(t.label)}</b><small>${sub}</small></span>${tag}<span class="tb-go" aria-hidden="true">›</span></button>`;
     };
     return `<section class="sect" id="sp-teams"><div class="sect-head"><h3>My teams</h3></div><div class="card tboard">${mine.map(line).join('')}</div></section>`;
-  }
-  // A link, or Ipsy, asked for one part of the Overview (Scores, Table, News): it is brought to the top, once.
-  let focusOn = null;
-  function focusSection() {
-    if (!focusOn) return;
-    const el = document.getElementById({ scores: 'sp-scores', table: 'sp-table', news: 'sp-news' }[focusOn]);
-    focusOn = null;
-    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
   }
 
   function status() {
@@ -875,10 +938,10 @@
   }
 
   // Leagues worth fetching for the current filters.
-  function relevantLeagues() {
+  function relevantLeagues(list = pickList) {
     const all = (leagues || []).filter(l => !(l.women && menOnly()));
-    if (!pickList.length) return all;
-    return all.filter(l => pickList.some(p =>
+    if (!list.length) return all;
+    return all.filter(l => list.some(p =>
       p.kind === 'kw' || (p.kind === 'team' && !p.sport) ||
       (p.kind === 'sport' && p.sport === l.sport) ||
       (p.kind === 'comp' && p.id === l.comp) ||
@@ -890,11 +953,11 @@
   // with sameTeam() in scripts/fetch-scores.mjs.
   const sameTeam = (term, name) => { const n = String(name || '').trim(); return n === term || n.startsWith(`${term} `); };
 
-  function gameMatches(g, l) {
-    if (!pickList.length) return true;
+  function gameMatches(g, l, list = pickList) {
+    if (!list.length) return true;
     const names = [g.home.name, g.home.short, g.away.name, g.away.short];
     if (menOnly() && (l.women || names.some(n => /\bwomen\b/i.test(n || '')))) return false;
-    return pickList.some(p => {
+    return list.some(p => {
       if (p.kind === 'sport') return p.sport === l.sport;
       if (p.kind === 'comp') return p.id === l.comp;
       if (p.kind === 'kw') return termRe(p.label, true).test(names.join('\n'));
@@ -1013,7 +1076,7 @@
     scoresTimer = setTimeout(refreshSport, live ? 60e3 : 300e3);
   }
 
-  // The scores, and the table the Overview shows, are brought up to date.
+  // The scores, and the table (Tables, a team's page), are brought up to date.
   function refreshSport() {
     fetchScores().then(fetchTable);   // the table after the scores: which league a team's table is comes from its games
   }
@@ -1520,20 +1583,22 @@
     return `${d.toLocaleDateString('en-US', soon ? { weekday: 'short' } : { day: 'numeric', month: 'short' })}<br>${time}`;
   }
 
+  // One game on one line: its time or clock on the left (where to watch, small, under it), then the two sides facing
+  // each other across the score, or v (at, for the US leagues) before kick-off.
   function gameRow(g, l, timeOnly) {
     const decided = g.state === 'post' && (g.home.winner || g.away.winner);
     const stat = g.state === 'in' ? `<span class="live-dot" aria-hidden="true"></span>${esc(g.detail || 'Live')}`
-      : g.state === 'post' ? esc(g.detail || 'FT') : timeOnly ? esc(new Date(g.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : kickoff(g.start);
-    const team = t => `<div class="gteam${t.winner ? ' win' : ''}">
-        ${safeUrl(t.logo) ? `<img class="glogo" src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="glogo"></span>'}
-        <span class="gname">${esc(t.short || t.name)}</span>
-        <span class="gscore">${g.state === 'pre' || t.score == null ? '' : esc(t.score)}</span>
-      </div>`;
+      : g.state === 'post' ? esc(g.detail || 'FT') : timeOnly ? esc(new Date(g.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : kickoff(g.start).replace('<br>', ' ');
+    const crest = t => safeUrl(t.logo) ? `<img class="glogo" src="${esc(t.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="glogo"></span>';
+    const score = t => g.state === 'pre' || t.score == null ? '' : esc(t.score);
     const [first, second] = l.homeFirst ? [g.home, g.away] : [g.away, g.home];
+    const team = (t, side) => `<span class="gteam ${side}${t.winner ? ' win' : ''}">${side === 'b' ? crest(t) : ''}<span class="gname">${esc(t.short || t.name)}</span>${side === 'a' ? crest(t) : ''}</span>`;
+    const mid = g.state === 'pre' || first.score == null ? `<span class="gmid vs">${l.homeFirst ? 'v' : 'at'}</span>`
+      : `<span class="gmid"><span class="gscore${first.winner ? ' win' : ''}">${score(first)}</span><span class="gdash">–</span><span class="gscore${second.winner ? ' win' : ''}">${score(second)}</span></span>`;
     // Where to watch (US TV/streaming from ESPN), until the game is over.
     const tv = g.state !== 'post' && Array.isArray(g.tv) && g.tv.length
-      ? `<div class="gtv">${ICON.tv}<span>${esc(g.tv.join(' · '))}</span></div>` : '';
-    const body = `<div class="gstat ${esc(g.state)}">${stat}</div><div class="gteams">${team(first)}${team(second)}${tv}</div>`;
+      ? `<span class="gtv" title="${esc(g.tv.join(' · '))}" aria-label="On ${esc(g.tv.join(', '))}">${esc(g.tv[0])}</span>` : '';
+    const body = `<div class="gstat ${esc(g.state)}"><span class="gclock">${stat}</span>${tv}</div><div class="gteams">${team(first, 'a')}${mid}${team(second, 'b')}</div>`;
     const cls = `game ${esc(g.state)}${decided ? ' decided' : ''}`;
     // A football or rugby game opens its own page (see "match"); the other sports go to ESPN's.
     if (matchKind(l) && g.id) return `<div class="${cls} tap" role="button" tabindex="0" data-match="${esc(g.id)}" data-mlg="${esc(l.id)}" aria-label="${esc(`${g.home.short || g.home.name} v ${g.away.short || g.away.name}: match details`)}">${body}</div>`;
@@ -1574,7 +1639,8 @@
       </div></div>`;
   }
 
-  function renderScores() {
+  // Scores: today's games (live, then to come, then finished). With next (a team's page), Coming up too.
+  function renderScores({ next: withComing = false } = {}) {
     if (!leagues || (scoresLoading && !allGames().length)) return skeleton();
     const now = Date.now();
     const secs = relevantLeagues()
@@ -1588,16 +1654,16 @@
         return { l, i, games, next, live: games.some(g => g.state === 'in') };
       })
       .sort((a, b) => (b.live - a.live) || (a.i - b.i));
-    const withGames = secs.filter(x => x.games.length), withNext = secs.filter(x => x.next.length);
+    const withGames = secs.filter(x => x.games.length), withNext = withComing ? secs.filter(x => x.next.length) : [];
     const when = scoresAt ? ago(new Date(scoresAt).toISOString()) : '';
     const fixWhen = snap && withNext.length ? ago(snap.generatedAt) : '';
     const foot = `<p class="status">Scores from ESPN${when ? ` · updated ${esc(when.toLowerCase())}` : ''}${scoresSource === 'copy' ? ' · saved copy, ESPN unreachable just now' : ''}${fixWhen ? ` · fixtures checked ${esc(fixWhen.toLowerCase())}` : ''}</p>`;
     if (!withGames.length && !withNext.length) {
       if (!scoresAt) return notice('Scores unavailable', 'Couldn’t reach ESPN or the saved copy. Check your connection and try again.', '<button data-action="retry-scores">Try again</button>');
-      if (focusLabel()) return notice(`No games for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : 'Nothing on now or in the next two weeks.', focusBack('Show all leagues')) + foot;
+      if (focusLabel()) return notice(`No games for ${esc(focusLabel())}`, barOn() && !relevantLeagues().length ? 'Sports has its headlines, but no league of it to follow.' : withComing ? 'Nothing on now or in the next two weeks.' : 'Nothing on today.', focusBack('Show all leagues') + (withComing || !relevantLeagues().length ? '' : '<button class="secondary" data-go="fixtures">See fixtures</button>')) + foot;
       return pickList.length
         ? notice('No games for your filters', '', '<button data-action="reset-picks">Reset filters</button><button class="secondary" data-action="edit-picks">Edit filters</button>') + foot
-        : notice('No games right now', '', '') + foot;
+        : notice('No games today', withComing ? '' : 'Fixtures has every game coming up.', withComing ? '' : '<button data-go="fixtures">See fixtures</button>') + foot;
     }
 
     // One block per question: what's on (Scores) and what's next (Coming up),
@@ -1623,6 +1689,12 @@
   }
 
   function setLeague(which, id) {
+    if (which === 'fixtures') {
+      fixFilter = id; store.set('sports.fixtures.filter', id);
+      fixMore = false; openMenu = null;
+      renderFeed();
+      return;
+    }
     if (which === 'table') {
       if (quickOn()) teamTable[quick] = id;
       else { tableLeague = id; store.set('sports.table.league', id); }
@@ -1638,13 +1710,14 @@
     renderFeed();
   }
 
-  // A part of the app, by name (a link, Ipsy): the Fixtures or News view, or a section of the Overview brought to the top.
+  // A page, by name (a link, Ipsy): My teams, Scores, Fixtures, the table or News. (The Overview, and a link's
+  // ?view=table, are named as they were.)
+  const PAGE_OF = { teams: 'teams', scores: 'scores', overview: 'scores', fixtures: 'fixtures', table: 'tables', tables: 'tables', news: 'news' };
   function setMode(mode) {
-    const to = mode === 'fixtures' || mode === 'news' ? mode : 'overview';
-    focusOn = to === 'overview' && ['scores', 'table'].includes(mode) ? mode : null;
-    if (to !== view) { view = to; store.set('sports.view', view); }
+    const to = PAGE_OF[mode] || 'scores';
+    if (to !== view) { view = to; store.set('sports.view', view); fixMore = false; }
     render();
-    if (!focusOn) keepBarInPlace();
+    keepBarInPlace();
     refreshSport();
   }
 
@@ -1654,7 +1727,6 @@
   function load() { return loadP || (loadP = fetchNews().finally(() => { loadP = null; })); }
   async function fetchNews() {
     loading = true;
-    refreshBtn.classList.add('spinning');
     if (!data) renderFeed();
     try {
       const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
@@ -1668,7 +1740,6 @@
       console.warn('News update failed:', err);
     } finally {
       loading = false;
-      refreshBtn.classList.remove('spinning');
       render();
     }
   }
@@ -1722,6 +1793,7 @@
     if (on) on.scrollIntoView({ block: 'nearest' });
   });
   viewMenu.addEventListener('click', e => {
+    if (e.target.closest('[data-action="edit-picks"]')) { closeViewMenu(); return openSheet(); }
     const b = e.target.closest('[data-view]');
     if (!b) return;
     closeViewMenu();
@@ -1745,7 +1817,10 @@
   feedEl.addEventListener('click', e => {
     if (e.target.closest('[data-action="retry"]')) return load();
     const go = e.target.closest('[data-go]');
-    if (go) return select(go.dataset.go);
+    if (go) {
+      if (go.dataset.for === 'fixtures' && go.dataset.league) { fixFilter = go.dataset.league; store.set('sports.fixtures.filter', fixFilter); }
+      return select(go.dataset.go);
+    }
     if (e.target.closest('[data-action="more-fixtures"]')) { fixMore = true; return renderFeed(); }
     if (e.target.closest('[data-action="retry-scores"]')) return fetchScores();
     if (e.target.closest('[data-action="retry-table"]')) { tableFailed.clear(); return fetchTable(); }
@@ -1761,7 +1836,6 @@
     if (e.target.closest('[data-action="edit-picks"]')) return openSheet();
     if (e.target.closest('[data-action="reset-picks"]')) return resetFromResults();
   });
-  refreshBtn.addEventListener('click', load);
   setBtn.addEventListener('click', openSetSheet);
   setWrap.addEventListener('click', e => { if (e.target.closest('[data-action="close-set"]')) closeSetSheet(); });
 
@@ -1852,13 +1926,12 @@
 
   $('today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  // Opened from Calendar's Sports layer or a link: ?view=fixtures|news|scores|table opens that part (this open only, not
-  // remembered), and ?league=<id>&game=<id> that game's own page, once the fixtures are read. (?sport=scores is the old
-  // link from News' days.)
+  // Opened from Calendar's Sports layer or a link: ?view=teams|scores|fixtures|table|news opens that page (this open only,
+  // not remembered), and ?league=<id>&game=<id> that game's own page over Scores, once the fixtures are read.
+  // (?sport=scores is the old link from News' days.)
   const link = new URLSearchParams(location.search), want = link.get('view') || (link.get('sport') === 'scores' ? 'scores' : '');
-  if (want === 'fixtures' || want === 'news') view = want;
-  else if (want === 'scores' || want === 'table') { view = 'overview'; focusOn = want; }
-  if (link.get('game')) view = 'overview';
+  if (PAGE_OF[want]) view = PAGE_OF[want];
+  if (link.get('game')) view = 'scores';
   // Last copy of the sport list first, so picks apply from the first frame.
   try { const raw = store.get('sports.catalog'); if (raw) catalog = buildCatalog(raw); } catch {}
   refreshPicks();
@@ -1881,10 +1954,11 @@
       if (matchOpen && match) return 'the match page for ' + (match.game.home.name || '?') + ' v ' + (match.game.away.name || '?') + ' (' + match.l.label + ')';
       if (sheetOpen) return 'the filters panel (sports and teams)';
       const q = quickTeam(), b = barSport(), who = q ? ', ' + q.label + '’s page' : b ? ', ' + b.label + ' only' : '';
-      if (view === 'fixtures') return 'the Fixtures view' + who;
-      if (view === 'news') return 'the News view' + who;
-      const l = tableLeagueNow();
-      return 'the Overview' + who + (l ? ' (table: ' + l.label + ')' : '');
+      if (view === 'fixtures') { const s = fixtureScope(); return 'the Fixtures page' + who + (s.league ? ' (' + s.league.label + ')' : s.key === FIX_TEAMS ? ' (My teams)' : s.key === FIX_MINE ? ' (your filters)' : ''); }
+      if (view === 'news') return 'the News page' + who;
+      if (view === 'teams') return quickTeam() ? quickTeam().label + '’s page (its games, table and news)' : 'the My teams page';
+      if (view === 'tables') { const l = tableLeagueNow(); return 'the Tables page' + who + (l ? ' (' + l.label + ')' : ''); }
+      return 'the Scores page' + who;
     };
     // A sheet of Sports' own stays dimmed (html.locked) while it's open, even after Ipsy's chat closes over it.
     const sheetUp = () => aiOpen || matchOpen || sheetOpen || setOpen;

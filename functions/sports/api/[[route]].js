@@ -46,8 +46,8 @@ export const IPSY_CLIENT_TOOLS = [
   T('league_table', 'A league\'s standings from ESPN, as the Table view shows them: rank, team and the main columns (for football: played, won, drawn, lost, goal difference, points), each group or conference on its own, with ESPN\'s zones (Champions League, relegation), who\'s playing now and the teams the person follows. Many cups and rugby competitions have no table.', {
     league: STR('A league id or name (default: Premier League)'),
   }),
-  T('show_sport', 'Open a part of Sports on the person\'s screen, behind the chat: scores or table (on the Overview, for a league), fixtures (the Fixtures view, by date) or news (the News view); or a football or rugby game\'s own match page (game_id from sport_scores, where has_match_page is true).', {
-    view: { type: 'string', enum: ['news', 'scores', 'table', 'fixtures'] }, league: STR('A league id or name'), game_id: STR(),
+  T('show_sport', 'Open a page of Sports on the person\'s screen, behind the chat: teams (My teams, the teams they follow), scores (today\'s games, for a league), fixtures (every game coming up by date, for a league), table (the Tables page, for a league) or news; or a football or rugby game\'s own match page (game_id from sport_scores, where has_match_page is true).', {
+    view: { type: 'string', enum: ['news', 'scores', 'table', 'fixtures', 'teams'] }, league: STR('A league id or name'), game_id: STR(),
   }),
   T('find_sport_options', 'The sports, competitions and teams the person follows in Sports (its filters, on this phone), the one-tap teams and which is on, and, with a query, the entries in Sports\' lists of sports, competitions and teams that match it, with their ids.', {
     query: STR('Part of a sport, competition or team name'),

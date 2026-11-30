@@ -77,7 +77,7 @@ await test('a sport story is summarized from its page, and kept for the family (
   assert.equal((await call('ask', { token, body: { url: SPORT_URL, question: 'What was the score?' } })).body.answer, 'Two one, late on.');
 });
 
-const Q = [{ role: 'user', content: [{ type: 'text', text: '[From the app: today is Friday, October 16, 2026 (2026-10-16). On screen: the Overview.]' }, { type: 'text', text: 'How did Liverpool get on?' }] }];
+const Q = [{ role: 'user', content: [{ type: 'text', text: '[From the app: today is Friday, October 16, 2026 (2026-10-16). On screen: the Scores page.]' }, { type: 'text', text: 'How did Liverpool get on?' }] }];
 const ANSWER = { id: 'msg_1', type: 'message', role: 'assistant', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_1', name: 'sport_scores', input: { team: 'Liverpool' } }] };
 await test('ipsy: Sports\' instructions and tools, the web tools, the answer passed back untouched, counted on Sports\' own count', async () => {
   answers = [ANSWER];
@@ -89,7 +89,7 @@ await test('ipsy: Sports\' instructions and tools, the web tools, the answer pas
   for (const s of ['inside Sports', 'ESPN', 'say where each story comes from', 'search the web and say that you did', 'Undo']) assert.ok(IPSY_SYSTEM.includes(s), 'the instructions say: ' + s);
   assert.deepEqual(IPSY_CLIENT_TOOLS.map(t => t.name), ['find_stories', 'get_story', 'summarize_story', 'show_story', 'sport_scores', 'league_table', 'show_sport', 'find_sport_options', 'set_sport_filters', 'set_my_team']);
   for (const t of IPSY_CLIENT_TOOLS) { assert.equal(t.input_schema.type, 'object'); assert.equal(t.input_schema.additionalProperties, false); assert.ok(t.description.length > 40, t.name); assert.ok(!/\bin News\b|News\' /.test(t.description), t.name + ' speaks of Sports, not News'); }
-  assert.deepEqual(IPSY_CLIENT_TOOLS.find(t => t.name === 'show_sport').input_schema.properties.view.enum, ['news', 'scores', 'table', 'fixtures']);
+  assert.deepEqual(IPSY_CLIENT_TOOLS.find(t => t.name === 'show_sport').input_schema.properties.view.enum, ['news', 'scores', 'table', 'fixtures', 'teams']);
   assert.ok(!('topic' in IPSY_CLIENT_TOOLS.find(t => t.name === 'find_stories').input_schema.properties), 'no topics in Sports');
   assert.deepEqual(q.body.tools.map(t => t.name), [...IPSY_CLIENT_TOOLS.map(t => t.name), 'get_settings', 'change_setting', 'open_setting', 'log_improvement', 'list_improvements', 'update_improvement', 'web_search', 'web_fetch']);
   assert.deepEqual(q.body.messages, Q);

@@ -169,7 +169,7 @@ async function open(design, scheme, store = {}) {
   await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { window.__csp = (window.__csp || []).concat(e.violatedDirective + ' ' + e.blockedURI); }));
   await page.goto(BASE + '/sports/');
   await page.waitForSelector('.ipsy-btn');
-  await page.waitForSelector('#feed .row, #feed .sect');
+  await page.waitForSelector('#feed .row, #feed .sect, #feed .notice');
   return { ctx, page, sent, summarized, problems };
 }
 
@@ -177,18 +177,17 @@ async function open(design, scheme, store = {}) {
 for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark']) {
   const tag = 'sports (' + design + ', ' + scheme + ')';
   await step(tag + ': Ipsy floats bottom left, wearing the design, and covers no control', async () => {
-    const { ctx, page, problems } = await open(design, scheme, { 'sports.picks': ['team:football:liverpool'] });
+    const { ctx, page, problems } = await open(design, scheme, { 'sports.picks': ['kw:Zzyzx'] });   // a filter with no games: Scores offers Reset filters
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), design), true);
     const me = await rect(page, '.ipsy-btn');
     assert.ok(me.left < 30 && me.bottom > 780, 'bottom left: ' + JSON.stringify(me));
-    for (const sel of ['#viewBtn', '#refresh', '#setBtn', '.chip.pill']) assert.ok(!overlap(me, await rect(page, sel)), sel + ' is clear of Ipsy');
-    // the Undo toast (Reset filters), over the view picker
-    await page.click('.teamchips [data-action="reset-picks"]');
+    for (const sel of ['#viewBtn', '#setBtn', '.chip.pill']) assert.ok(!overlap(me, await rect(page, sel)), sel + ' is clear of Ipsy');
+    // the Undo toast (Reset filters), over the floating menu
+    await page.click('#feed [data-action="reset-picks"]');
     await page.waitForSelector('#toast:not([hidden])');
     assert.ok(!overlap(me, await rect(page, '#toast')), 'the Undo toast is clear of Ipsy');
     // the end of the longest list (the News view) scrolls clear of it
-    await page.click('#toast-undo');
-    await page.click('#viewBtn'); await page.click('[data-view="news"]');
+    await page.click('#viewBtn'); await page.click('[data-view="news"]');   // the filter stays cleared: every headline
     await page.click('.teamchips [data-quick-clear]');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(150);
@@ -238,7 +237,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
     assert.equal(await page.locator('.ipsy-it').last().locator('b').textContent(), 'BBC Sport');
     assert.deepEqual(await page.$$eval('.ipsy-src a', e => e.map(a => [a.textContent, a.href])), [['Fixtures', 'https://club.example/fixtures']]);
     assert.equal(await page.$$eval('.ipsy-change', e => e.length), 0, 'reading changes nothing');
-    assert.match(sent[0][0].content[0].text, /^\[From the app: today is \w+day, .* \(\d{4}-\d\d-\d\d\)\. Sports has 14 sport headlines, updated .*\. On screen: the Overview[^.\]]*\.(?: You are this person’s helper[^\]]*)?\]$/);
+    assert.match(sent[0][0].content[0].text, /^\[From the app: today is \w+day, .* \(\d{4}-\d\d-\d\d\)\. Sports has 14 sport headlines, updated .*\. On screen: the Scores page[^.\]]*\.(?: You are this person’s helper[^\]]*)?\]$/);
     for (let i = 1; i < sent.length; i++) assert.deepEqual(sent[i].slice(0, sent[i - 1].length), sent[i - 1], 'step ' + i + ' changed an earlier message');
     assert.deepEqual(sent[1][1].content[0], think, 'thinking goes back unchanged');
   });

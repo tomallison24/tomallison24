@@ -92,6 +92,7 @@
       notes: ['New look: Material. Google\'s Material 3 Expressive, as the Google Home app wears it, in aOS and every app: Google\'s blue on soft grey-blue grounds, white tonal cards with no outlines, fully round buttons that square off as you press them, a rounded-square add button, Material\'s switches, and Google Sans for every word. Light and dark, with the phone. Pick it in Account > Appearance > Look, or in an app\'s Settings > Design. Sparkle Kingdom keeps its own style',
         'Home in Material: every device is a tile as in Google Home, plain while it is off and filled with its own colour while it runs: yellow for a light, orange for heat, blue for cooling and for what is playing, green for holding. Round tonal buttons, Material\'s switches and sliders, and All on and All off as one button group',
         'New app: Sports. Sport has moved out of News into an app of its own: your teams as chips across the top, then an Overview (each of your teams with its score or next game, every league\'s scores, a table and the top headlines), Fixtures (every game coming up, a day at a time) and News (every sport headline). Tap a team and all three are about that team. The teams you follow in News come over by themselves, and your helper is there too',
+        'Sports, tidied: five pages in the menu at the bottom, My teams, Scores, Fixtures, Tables and News, with Filter under them (the Overview, which had everything on one page, is gone, and so is the Refresh button: scores keep themselves up to date). Each game is one line, the two sides facing across the score. Fixtures shows every game coming up, not only the teams you follow; the pill at its top narrows it to My teams, your filters or one league',
         'Sports: the bar across the top picks a sport now (Soccer, Rugby, NFL, NBA, MLB, NHL, Cricket, F1, Tennis, Golf) and narrows the scores, fixtures, table and headlines to it. Your favorite teams stay at the top of the Overview as My teams; tap one for its page, and its name leads the bar until you tap it or All',
         'aOS Home: every app\'s icon is the size of an app\'s icon on the iPhone\'s own Home Screen, 60 points, in every look and layout (Favorites were a little bigger, Every app a little smaller, and Pearl\'s pebbles a quarter bigger)',
         'In Material, your helper is the aOS monogram: a, O and S drawn as one mark. A ring with a stem is the a (and the ring the O), and the S is the channel between two halves, sea glass and sand. No face: the halves turn while it thinks, a light runs round the ring while it searches, and the stem dips while it writes. It is called aOS in every app while Material is on; your own helper and its name are back in the other looks',
@@ -877,18 +878,18 @@
       "cards": [
         {
           "i": "star",
-          "t": "Your teams first",
-          "d": "My teams leads the Overview: Liverpool, England and the rest, each with its score or next game. Tap one for that team's own page. The bar above picks a sport, Soccer, Rugby and more, and its sliders your own sports and teams."
+          "t": "Five pages, one menu",
+          "d": "The menu at the bottom picks a page: My teams, Scores, Fixtures, Tables and News. Filter, under them, picks the sports and teams you follow; the bar at the top picks a sport."
         },
         {
           "i": "bolt",
-          "t": "Scores and tables",
-          "d": "The Overview has live results, where to watch on US TV, and a league's table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players."
+          "t": "Scores, one line a game",
+          "d": "Scores has today's games, live first, with where to watch on US TV; Tables has a league's table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players."
         },
         {
           "i": "list",
           "t": "Fixtures by date",
-          "d": "Pick Fixtures in the pill at the bottom for every game coming up in the next two weeks, a day at a time."
+          "d": "Fixtures has every game coming up in the next two weeks, a day at a time. The pill at its top narrows it to your teams, your filters or one league."
         },
         {
           "i": "sparkle",
@@ -2365,9 +2366,9 @@ html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; lette
     { sel: '#refresh', t: 'Always fresh', d: 'News checks for new stories on its own. Tap here to check now.', g: 'tap' },
   ] };
   SPOTS.sports = { stops: [
-    { sel: ['#sp-teams', '#filterbar .teamchips', '#filterbar'], t: 'Your teams first', d: 'My teams leads the Overview: Liverpool, England and the rest, each with its score or next game. Tap one for that team\'s own page. The bar above picks a sport, Soccer, Rugby and more, and its sliders your own sports and teams.', g: 'tap' },
-    { sel: ['#sp-scores', '#feed'], t: 'Scores and tables', d: 'The Overview has live results, where to watch on US TV, and a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
-    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Pick Fixtures in the pill at the bottom for every game coming up in the next two weeks, a day at a time.', g: 'tap' },
+    { sel: '#viewBtn', t: 'Five pages, one menu', d: 'The menu at the bottom picks a page: My teams, Scores, Fixtures, Tables and News. Filter, under them, picks the sports and teams you follow; the bar at the top picks a sport.', g: 'tap' },
+    { sel: ['#sp-scores', '#feed'], t: 'Scores, one line a game', d: 'Scores has today\'s games, live first, with where to watch on US TV; Tables has a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
+    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Fixtures has every game coming up in the next two weeks, a day at a time. The pill at its top narrows it to your teams, your filters or one league.', g: 'tap' },
     { sel: '#viewBtn', t: 'The sport headlines', d: 'Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways.', g: 'tap' },
     { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
