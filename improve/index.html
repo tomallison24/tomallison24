@@ -520,7 +520,7 @@ html:root[data-look="material"] body{font-family:"Google Sans Flex","Google Sans
 :root :is(.ambient i,.aurora b,.atoms b):nth-child(1),:root :is(.ambient i,.aurora b,.atoms b):nth-child(2),:root :is(.ambient i,.aurora b,.atoms b):nth-child(3),:root .aos-sky-cap{display:none}
 /* ---- the rulebook, the same in every app (Sparkle Kingdom aside) ---- */
 html:root[data-look="material"]{--bg:var(--md-ground);--accent:var(--md-primary);--accent-text:var(--md-primary);--accent-ink:var(--md-primary);--on-accent:var(--md-on-primary);--icon:var(--md-primary);
-  --cta:var(--md-primary);--cta-ink:var(--md-on-primary);--seg-thumb:var(--md-secondary-container);--sel-ink:var(--md-on-secondary-container);--mc-on-mustard:var(--md-on-secondary-container);--mc-orange:var(--md-fill);--today:var(--md-primary);--today-text:var(--md-primary);--mc-walnut:var(--md-container);
+  --cta:var(--md-primary);--cta-ink:var(--md-on-primary);--seg-thumb:var(--md-secondary-container);--sel-ink:var(--md-on-secondary-container);--mc-mustard:var(--md-secondary-container);--mc-on-mustard:var(--md-on-secondary-container);--mc-orange:var(--md-fill);--today:var(--md-primary);--today-text:var(--md-primary);--mc-walnut:var(--md-container);
   --mc-card:var(--md-surface);--mc-card-2:var(--md-container);--glass:var(--md-surface);--glass-2:var(--md-container);--tile:var(--md-surface);--pill:var(--md-container);
   --mc-edge:transparent;--gb-edge:transparent;--tile-edge:transparent;--bar-rim:transparent;--lg-rim:0 0 #0000;--lgs-edge:transparent;--lgs-rim:transparent;--gb-shadow:none;
   --hair:var(--md-outline-variant);--hair-2:color-mix(in srgb,var(--md-outline-variant) 55%,transparent);--fill:color-mix(in srgb,var(--md-on-surface) 8%,transparent);
@@ -533,7 +533,7 @@ html:root[data-look="material"] body :where(*):not(.se){text-transform:none !imp
 /* a sheet is one step up, so what sits on it is a step up again */
 html:root[data-look="material"] :is(.sheet,.st-sheet){--mc-card:var(--md-sheet-card);--glass:var(--md-sheet-card);--tile:var(--md-sheet-card)}
 /* section titles: Material's label, in the primary colour, as Android's Settings has them; no capitals or tracking */
-html:root[data-look="material"] :is(.sechead,.label,.sect,.vsec-h){font-size:14px;font-weight:500;letter-spacing:.006em;text-transform:none;color:var(--md-primary)}
+html:root[data-look="material"] :is(.sechead,.label,.sect h3,.vsec-h):not(.opt .label){font-size:14px;font-weight:500;letter-spacing:.006em;text-transform:none;color:var(--md-primary)}
 html:root[data-look="material"] :is(.sechead,.label) span{letter-spacing:0}
 /* cards: a tonal surface, 20 round (large increased), no edge, no shadow */
 html:root[data-look="material"] :is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner){border-radius:20px;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -560,6 +560,16 @@ html:root[data-look="material"] :is(.search,.sbox,.askipsy){background:var(--md-
 html:root[data-look="material"] :is(.search,.sbox,.askipsy):focus-within{box-shadow:inset 0 0 0 2px var(--md-primary) !important}
 /* chips: 8 round with a thin outline; picked, the secondary container and no outline */
 html:root[data-look="material"] :is(.chip,.fchip,.opt,.pillbtn,.morebtn){border-radius:8px;background:transparent;color:var(--md-on-surface-variant);font-weight:500;box-shadow:inset 0 0 0 1px var(--md-outline-variant);border-color:transparent}
+/* a button drawn as a pill (Tag, Back, Change, Use it) is an outlined button, fully round, not a chip */
+html:root[data-look="material"] :is(.pillbtn,.morebtn){border-radius:999px}
+/* a card or a group of rows in a sheet: the sheet's own card colour, not a grey wash */
+html:root[data-look="material"] :is(.sheet,.st-sheet) :is(.card,.rgroup):not(.hero){background:var(--md-sheet-card)}
+/* a link drawn as a button is a button: no underline */
+html:root[data-look="material"] a:is(.btn,.ctabtn,.okbtn){text-decoration:none}
+/* a choice that is a row of a list (a card of options, as News' sources), not a chip: a list item, parted by a divider */
+html:root[data-look="material"] .card > .opt{border-radius:0 !important;box-shadow:none !important;background:transparent !important;color:var(--md-on-surface) !important;font-weight:400}
+html:root[data-look="material"] .card > .opt + .opt{box-shadow:inset 0 1px 0 var(--md-outline-variant) !important}
+html:root[data-look="material"] .card > .opt .label{color:inherit}
 /* picked: the secondary container under it (the sliding thumb, or the button itself where nothing slides) */
 html:root[data-look="material"] :is(.slthumb,.vt-thumb){background:var(--md-secondary-container) !important;box-shadow:none !important;border-radius:999px}
 html:root[data-look="material"] :is(.seg:not(.slides) button[aria-pressed="true"],.seg button[aria-checked="true"],.tabs:not(.slides) .tab[aria-selected="true"],.chip.on,.chip[aria-pressed="true"],.chip[aria-selected="true"],.fchip[aria-pressed="true"],.opt[aria-checked="true"],.opt[aria-pressed="true"],.pillbtn[aria-pressed="true"],.frow .unit button[aria-pressed="true"]),html:root[data-look="material"] :not(.slides) > .seg[aria-selected="true"]{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important;box-shadow:none !important}
@@ -590,9 +600,13 @@ html:root[data-look="material"] :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagm
 html:root[data-look="material"] :is(.viewmenu,.pmenu) .ic{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
 html:root[data-look="material"] :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
 /* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
-html:root[data-look="material"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
-html:root[data-look="material"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
+html:root[data-look="material"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
+html:root[data-look="material"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
 html:root[data-look="material"] :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
+/* sliders: Material 3 Expressive's, a thin bar for a handle on a tonal track */
+html:root[data-look="material"] input[type="range"]{accent-color:var(--md-primary)}
+html:root[data-look="material"] input[type="range"]::-webkit-slider-thumb{width:4px !important;height:32px !important;border-radius:2px !important;background:var(--md-primary) !important;box-shadow:none !important;border:0 !important}
+html:root[data-look="material"] input[type="range"]::-moz-range-thumb{width:4px;height:32px;border-radius:2px;background:var(--md-primary);box-shadow:none;border:0}
 /* today, in a calendar or a list of days: its number on the primary */
 html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh.today b,.ygrid .today){background:var(--md-primary) !important;color:var(--md-on-primary) !important;box-shadow:none !important}
 @media (prefers-reduced-motion:reduce){html:root[data-look="material"] :is(.btn,.ctabtn,.okbtn,.fab){transition:none}}

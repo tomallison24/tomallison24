@@ -3060,6 +3060,7 @@ html[data-theme="dark"] .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-s
 @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.18)}}
 html[data-look]:not([data-look="glass"]) .aos-fback{color:var(--text,#2B2522);background:var(--mc-card,#FBF3E2);-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 0 0 1.5px var(--mc-edge,rgba(43,37,34,.22)),0 4px 14px rgba(43,37,34,.18)}
+html[data-look="material"]:not([data-look="glass"]) .aos-fback{border-radius:16px;background:var(--md-primary-container);color:var(--md-on-primary-container);box-shadow:var(--md-elev3)}
 @keyframes aos-fb-in{from{transform:scale(.6);opacity:0}}
 @media (prefers-reduced-motion: reduce){.aos-fback{animation:none;transition:none}}`;
   function floatBack() {
