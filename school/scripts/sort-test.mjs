@@ -347,6 +347,10 @@ test('the day school is back, said in a no-school post, is a school day', () => 
     for (const d of ['2026-11-23', '2026-11-25', '2026-11-27']) assert.ok(s.off.has(d), body + ': no school on ' + d);
     assert.ok(!s.off.has('2026-11-30'), body + ': Nov 30 is a school day');
     assert.equal(s.top.d, '2026-11-30'); assert.deepEqual(s.top.gaps, []);
+    // nor is it listed in Coming up or the year as a day off
+    assert.ok(!s.coming.some(e => e.d === '2026-11-30'), body + ': Nov 30 is not in Coming up'); assert.ok(!s.year.some(e => e.d === '2026-11-30' && e.kind === 'noschool'));
+    const wk = S.sections(xs, { now: new Date(2026, 10, 20, 18), me: { grade: 0 } });
+    assert.ok(wk.coming.some(e => e.d === '2026-11-23' && e.kind === 'noschool'), body + ': the break itself is listed');
   }
   // a day off said after such words in another sentence still counts
   const two = read([{ id: 'r', threadId: 'r', date: at, subject: 'No School reminders', text: 'Welcome back, families. There is no school on Friday, December 4.' }]);

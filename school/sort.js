@@ -467,7 +467,8 @@
     const dated = [];
     for (const x of mine) {
       if (x.aud === 'record' || x.kind === 'message') continue;
-      if (DATED[x.kind]) for (const d of datesFor(x, grade)) dated.push({ id: x.id, d: d.d, end: d.end, time: d.time, title: x.title, kind: x.kind });
+      const back = x.kind === 'noschool' ? backDays(x) : null;   // the day school is back is not listed as a day off
+      if (DATED[x.kind]) for (const d of datesFor(x, grade)) if (!back || !back.has(d.d)) dated.push({ id: x.id, d: d.d, end: d.end, time: d.time, title: x.title, kind: x.kind });
       for (const e of eventsOf(x)) if (forGrade(gradesOfEvent(e), grade)) dated.push({ id: x.id, d: e.d, end: e.end, time: e.time, title: e.what, kind: OFF_WORDS.test(e.what) ? 'noschool' : WEAR.test(e.what) ? 'wear' : 'event', from: x.title });
     }
     // the first of each, in one pass; a day off said twice (its own post, and the newsletter's list) is one day off
