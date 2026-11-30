@@ -404,10 +404,95 @@ ${BAND}::after{content:'';position:absolute;left:-30%;right:-30%;top:62%;height:
 const MATERIAL_OWN = ['sparkle'];
 // what one app draws that no other does, in Material
 const MATERIAL_APP = {
+  // Notes: a note's colour is its card's tint, with no ring round it
+  notes: M => `${M} :is(.card,.paper)[data-color]:not([data-color="none"]){box-shadow:none !important;border-color:transparent !important}
+`,
+  // Meals: the shopping list's tick boxes Material's checkboxes; a picked option tonal; the "current" badge a tonal label
+  meals: M => `${M} .irow .box{box-shadow:inset 0 0 0 2px var(--md-on-surface-variant) !important;border-radius:2px !important;background:transparent !important;width:18px;height:18px;margin:3px}
+${M} .irow[aria-checked="true"] .box{background:var(--md-primary) !important;color:var(--md-on-primary);box-shadow:none !important}
+${M} .optcard[aria-checked="true"]{background:var(--md-secondary-container) !important;box-shadow:none !important}
+${M} .prime{box-shadow:none;background:var(--md-secondary-container);color:var(--md-on-secondary-container);letter-spacing:normal}
+`,
+  // Fitness: no Vintage tab on top of the tiles
+  fitness: M => `${M} :is(.stat,.kpi,.htile)::before{display:none}
+`,
+  // Junction: the buttons over the road on a surface (the rulebook's bare icon buttons vanish on the map); the green and the
+  // next phase tonal, not ringed
+  junction: M => `${M} .acts .iconbtn{background:var(--md-surface);color:var(--md-on-surface);box-shadow:var(--md-elev1)}
+${M} .phase.on{box-shadow:none;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+${M} .phase.next{box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+`,
+  // Sparkle Kingdom keeps its own shapes; it takes Material's colours (its main button the primary) and type (the story's
+  // words too, not Chalkboard)
+  sparkle: M => `${M}{--cta:var(--md-primary);--cta-ink:var(--md-on-primary)}
+${M} .game{font-family:${LOOKS.material.font}}
+`,
+  // Clock: plain faces (no Vintage starburst); the alarm's time a big filled field; the stopwatch's Start filled, Lap
+  // tonal, Stop in the error container, fully round with no ring; the snooze lengths outlined chips
+  clock: M => `${M} .face .rays{display:none}
+${M} .timepick input{box-shadow:none !important;border-radius:28px !important;background:var(--md-container) !important;font-weight:400}
+${M} .round{box-shadow:none !important;background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+${M} .round.go{background:var(--md-primary) !important;color:var(--md-on-primary) !important}
+${M} .round.stop{background:var(--md-error-container) !important;color:var(--md-error) !important}
+${M} .snoozes button:not([aria-pressed="true"]){border-radius:8px;background:transparent;box-shadow:inset 0 0 0 1px var(--md-outline-variant);color:var(--md-on-surface-variant)}
+${M} .snoozes button[aria-pressed="true"]{border-radius:8px}
+`,
+  // Calendar: today in the day strip on the primary, as in the month (the rulebook's picked thumb would hide it)
+  calendar: M => `${M} .strip > .slthumb.today{background:var(--md-primary) !important;color:var(--md-on-primary) !important}
+`,
+  // Mail: the message's body a plain surface, no edge; a warning button outlined in Material's way
+  mail: M => `${M} .mbody.html{border-color:transparent}
+${M} .act.warn{box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+${M} .menu .ico{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+${M} .menu .ico svg{stroke:currentColor}
+`,
+  // Orders: the carrier badge a tonal label
+  orders: M => `${M} .cpill{box-shadow:none;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:8px}
+${M} .cpill.warn{box-shadow:none;background:var(--md-error-container);color:var(--md-error)}
+`,
+  // Money: a sync problem is an error container, not a blue stamp; the chart's series in distinct Google colours
+  money: M => `${M} .alert{box-shadow:none;background:var(--md-error-container)}
+${M}{--mk0:#0B57D0;--mk1:#198639;--mk2:#8E44AD;--mk3:#E37400;--mk4:#B5367F;--mk5:#80868B}
+${darkBoth('--mk0:#A8C7FA;--mk1:#6DD58C;--mk2:#D7AEFB;--mk3:#FFB870;--mk4:#FFB0C8;--mk5:#9AA0A6').replace(/:root/g, M)}${[0, 1, 2, 3, 4, 5].map(k => `${M} [data-k="${k}"]{--k:var(--mk${k})}`).join(' ')}
+`,
+  // News and Sports: the app's own Material icon by the title (the Vintage block shows icon.svg); a quiet button is
+  // outlined in Material's outline, 1 thick
+  news: M => `${M} img.logo.vintage-logo{content:url(icon-material.svg?v=1);box-shadow:none}
+${M} :is(.sum-btn,.ai-open,.text-btn){box-shadow:inset 0 0 0 1px var(--md-outline-variant) !important}
+${M} .sum-btn{background:transparent !important}
+`,
+  sports: M => `${M} img.logo.vintage-logo{content:url(icon-material.svg?v=1);box-shadow:none}
+${M} :is(.sum-btn,.ai-open,.text-btn){box-shadow:inset 0 0 0 1px var(--md-outline-variant) !important}
+${M} .sum-btn{background:transparent !important}
+`,
+  // Podcasts: no artwork is a tonal square, not Vintage's two-colour wash; the play pill is a tonal button
+  podcasts: M => `${M}{--art-a:var(--md-container);--art-b:var(--md-container)}
+${M} .playpill{box-shadow:none !important;background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+${M} .playpill.done{background:var(--md-container) !important;color:var(--md-on-surface-variant) !important}
+`,
+  // Travel: the next thing is a tonal card in its own tint, without Vintage's ring, corner disc or dashed route; its labels
+  // are tonal, and the live status a plain tonal cell
+  travel: M => `${M} .hero{box-shadow:none !important}
+${M} .hero::before{display:none}
+${M} .hero .k{box-shadow:none;background:color-mix(in srgb,var(--tint,var(--md-primary)) 16%,var(--md-surface));border-radius:8px;letter-spacing:normal}
+${M} .hero .line{border-top-style:solid;border-top-width:2px}
+${M} .live .cell,${M} .live .cell:is(:first-child,:last-child,:only-child){box-shadow:none !important;background:var(--md-container)}
+${M} .verify{box-shadow:none !important;background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+${M} .st{box-shadow:inset 0 0 0 1px var(--md-outline-variant) !important;border-radius:8px}
+${M} .st.ok{box-shadow:none !important;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+${M} :is(.herodone,.heronav) svg{box-shadow:none;background:color-mix(in srgb,var(--md-surface) 70%,transparent)}
+`,
+  // Places: the map in its own colours (no sepia), the place card on it a Material menu surface
+  places: M => `${M} .leaflet-tile-pane{filter:none !important}
+${M} .bizpop .leaflet-popup-content-wrapper{border-radius:16px;background:var(--md-low);box-shadow:var(--md-elev2)}
+${M} .bizpop .leaflet-popup-tip{background:var(--md-low);box-shadow:none}
+${M} .bizacts button{border-radius:999px;box-shadow:inset 0 0 0 1px var(--md-outline-variant);color:var(--md-primary)}
+`,
   // Weather draws its own sky: in Material the ground is Material's own whatever the weather, and the disc the weather sits
   // on is a tonal shape in the primary container
   weather: M => `${M}[data-c],${M} [data-c]{--disc:var(--md-primary-container);--ground:var(--md-ground);--wv-disc-ink:var(--md-on-primary-container);--wv-night-disc:var(--md-primary-container)}
 ${M}[data-c]{background:var(--md-ground)}
+${M} .w3-rays{display:none}
 `,
 };
 function material(app) {
@@ -418,12 +503,12 @@ function material(app) {
   const LIGHT = '--md-primary:#0B57D0;--md-on-primary:#FFFFFF;--md-primary-container:#D3E3FD;--md-on-primary-container:#041E49;--md-secondary-container:#C2E7FF;--md-on-secondary-container:#001D35;'
     + '--md-ground:#F0F4F9;--md-surface:#FFFFFF;--md-low:#F8FAFD;--md-container:#E9EEF6;--md-highest:#DDE3EA;--md-sheet:#F0F4F9;--md-sheet-card:#FFFFFF;'
     + '--md-on-surface:#1F1F1F;--md-on-surface-variant:#444746;--md-outline:#747775;--md-outline-variant:#C4C7C5;--md-error:#B3261E;--md-error-container:#F9DEDC;'
-    + '--md-inverse-surface:#303030;--md-inverse-on-surface:#F2F2F2;--md-scrim:rgba(0,0,0,.32);--md-fill:#0B57D0;'
+    + '--md-inverse-surface:#303030;--md-inverse-on-surface:#F2F2F2;--md-inverse-primary:#A8C7FA;--md-scrim:rgba(0,0,0,.32);--md-fill:#0B57D0;'
     + '--md-elev1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);--md-elev2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);--md-elev3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)';
   const DARK = '--md-primary:#A8C7FA;--md-on-primary:#062E6F;--md-primary-container:#0842A0;--md-on-primary-container:#D3E3FD;--md-secondary-container:#004A77;--md-on-secondary-container:#C2E7FF;'
     + '--md-ground:#131314;--md-surface:#1E1F20;--md-low:#1B1B1B;--md-container:#282A2C;--md-highest:#333537;--md-sheet:#1E1F20;--md-sheet-card:#282A2C;'
     + '--md-on-surface:#E3E3E3;--md-on-surface-variant:#C4C7C5;--md-outline:#8E918F;--md-outline-variant:#444746;--md-error:#F2B8B5;--md-error-container:#8C1D18;'
-    + '--md-inverse-surface:#E3E3E3;--md-inverse-on-surface:#303030;--md-scrim:rgba(0,0,0,.5);--md-fill:#1A73E8';
+    + '--md-inverse-surface:#E3E3E3;--md-inverse-on-surface:#303030;--md-inverse-primary:#0B57D0;--md-scrim:rgba(0,0,0,.5);--md-fill:#1A73E8';
   const head = `/* Material: Google's Material 3 Expressive, as the Google Home app wears it. Google Sans Flex for every word (SIL
    Open Font License, ../home/fonts); Google's static colour scheme as --md-* tokens. Vintage's disc, dot and pill behind
    the title go, and the three little bars under it. */
@@ -433,12 +518,12 @@ ${dark(DARK)}${HEADS}{font-family:${LOOKS.material.display};font-style:normal;fo
 ${M} body{font-family:${F}}
 ${SHAPE(1)},${SHAPE(2)},${SHAPE(3)},:root .aos-sky-cap{display:none}
 `;
-  if (MATERIAL_OWN.includes(app)) return head;
+  if (MATERIAL_OWN.includes(app)) return head + (MATERIAL_APP[app] ? MATERIAL_APP[app](M) : '');
   const PICKED = `${M} :is(.seg:not(.slides) button[aria-pressed="true"],.seg button[aria-checked="true"],.tabs:not(.slides) .tab[aria-selected="true"],.chip.on,.chip[aria-pressed="true"],.chip[aria-selected="true"],.fchip[aria-pressed="true"],.opt[aria-checked="true"],.opt[aria-pressed="true"],.pillbtn[aria-pressed="true"],.frow .unit button[aria-pressed="true"]),${M} :not(.slides) > .seg[aria-selected="true"]`;
   const CARDS = ':is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner)';
   return head + `/* ---- the rulebook, the same in every app (Sparkle Kingdom aside) ---- */
 ${M}{--bg:var(--md-ground);--accent:var(--md-primary);--accent-text:var(--md-primary);--accent-ink:var(--md-primary);--on-accent:var(--md-on-primary);--icon:var(--md-primary);
-  --cta:var(--md-primary);--cta-ink:var(--md-on-primary);--seg-thumb:var(--md-secondary-container);--sel-ink:var(--md-on-secondary-container);--mc-on-mustard:var(--md-on-secondary-container);--mc-orange:var(--md-fill);--today:var(--md-primary);--today-text:var(--md-primary);--mc-walnut:var(--md-container);
+  --cta:var(--md-primary);--cta-ink:var(--md-on-primary);--seg-thumb:var(--md-secondary-container);--sel-ink:var(--md-on-secondary-container);--mc-mustard:var(--md-secondary-container);--mc-on-mustard:var(--md-on-secondary-container);--mc-orange:var(--md-fill);--today:var(--md-primary);--today-text:var(--md-primary);--mc-walnut:var(--md-container);
   --mc-card:var(--md-surface);--mc-card-2:var(--md-container);--glass:var(--md-surface);--glass-2:var(--md-container);--tile:var(--md-surface);--pill:var(--md-container);
   --mc-edge:transparent;--gb-edge:transparent;--tile-edge:transparent;--bar-rim:transparent;--lg-rim:0 0 #0000;--lgs-edge:transparent;--lgs-rim:transparent;--gb-shadow:none;
   --hair:var(--md-outline-variant);--hair-2:color-mix(in srgb,var(--md-outline-variant) 55%,transparent);--fill:color-mix(in srgb,var(--md-on-surface) 8%,transparent);
@@ -451,7 +536,7 @@ ${M} body :where(*):not(.se){text-transform:none !important;letter-spacing:norma
 /* a sheet is one step up, so what sits on it is a step up again */
 ${M} :is(.sheet,.st-sheet){--mc-card:var(--md-sheet-card);--glass:var(--md-sheet-card);--tile:var(--md-sheet-card)}
 /* section titles: Material's label, in the primary colour, as Android's Settings has them; no capitals or tracking */
-${M} :is(.sechead,.label,.sect,.vsec-h){font-size:14px;font-weight:500;letter-spacing:.006em;text-transform:none;color:var(--md-primary)}
+${M} :is(.sechead,.label,.sect h3,.vsec-h):not(.opt .label){font-size:14px;font-weight:500;letter-spacing:.006em;text-transform:none;color:var(--md-primary)}
 ${M} :is(.sechead,.label) span{letter-spacing:0}
 /* cards: a tonal surface, 20 round (large increased), no edge, no shadow */
 ${M} ${CARDS}{border-radius:20px;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -460,6 +545,7 @@ ${M} :is(.sheet,.st-sheet) ${CARDS}{border-radius:16px}
    primary; the quiet one outlined; a destructive one outlined in the error colour */
 ${M} :is(.btn,.ctabtn,.okbtn,.send,.textbtn,.banner button){border-radius:999px;font-weight:500;letter-spacing:.006em;text-transform:none;transition:border-radius .2s var(--md-ease),background-color .2s,transform .18s}
 ${M} :is(.btn,.ctabtn,.okbtn):active{border-radius:14px;filter:none}
+${M} .btn:not(.quiet):not(.cta):not(.ctabtn):not(.okbtn):not(.fab):not(.danger):not(.warn):not(.primary):not(.go){box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} .btn.quiet:not(.danger){background:transparent;color:var(--md-primary);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} :is(.btn.danger,.btn.warn,.btn.quiet.danger){background:transparent;color:var(--md-error);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} .textbtn:not(.danger){color:var(--md-primary)}
@@ -478,6 +564,16 @@ ${M} :is(.search,.sbox,.askipsy){background:var(--md-container) !important;box-s
 ${M} :is(.search,.sbox,.askipsy):focus-within{box-shadow:inset 0 0 0 2px var(--md-primary) !important}
 /* chips: 8 round with a thin outline; picked, the secondary container and no outline */
 ${M} :is(.chip,.fchip,.opt,.pillbtn,.morebtn){border-radius:8px;background:transparent;color:var(--md-on-surface-variant);font-weight:500;box-shadow:inset 0 0 0 1px var(--md-outline-variant);border-color:transparent}
+/* a button drawn as a pill (Tag, Back, Change, Use it) is an outlined button, fully round, not a chip */
+${M} :is(.pillbtn,.morebtn){border-radius:999px}
+/* a card or a group of rows in a sheet: the sheet's own card colour, not a grey wash */
+${M} :is(.sheet,.st-sheet) :is(.card,.rgroup):not(.hero){background:var(--md-sheet-card)}
+/* a link drawn as a button is a button: no underline */
+${M} a:is(.btn,.ctabtn,.okbtn){text-decoration:none}
+/* a choice that is a row of a list (a card of options, as News' sources), not a chip: a list item, parted by a divider */
+${M} .card > .opt{border-radius:0 !important;box-shadow:none !important;background:transparent !important;color:var(--md-on-surface) !important;font-weight:400}
+${M} .card > .opt + .opt{box-shadow:inset 0 1px 0 var(--md-outline-variant) !important}
+${M} .card > .opt .label{color:inherit}
 /* picked: the secondary container under it (the sliding thumb, or the button itself where nothing slides) */
 ${M} :is(.slthumb,.vt-thumb){background:var(--md-secondary-container) !important;box-shadow:none !important;border-radius:999px}
 ${PICKED}{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important;box-shadow:none !important}
@@ -507,10 +603,18 @@ ${M} :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu){border-radius:16px;bac
 ${M} :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu) button{border-radius:12px}
 ${M} :is(.viewmenu,.pmenu) .ic{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
 ${M} :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
+${M} :is(.toast,#toast) :is(button,a){color:var(--md-inverse-primary) !important}
 /* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
-${M} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
-${M} :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
+${M} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
+${M} :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
 ${M} :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
+/* a field written into a row of a form is the row's value (a list item, as Android's settings): no box; the row underlines
+   in the primary while you type */
+${M} .frow:focus-within{box-shadow:inset 0 -2px 0 var(--md-primary)}
+/* sliders: Material 3 Expressive's, a thin bar for a handle on a tonal track */
+${M} input[type="range"]{accent-color:var(--md-primary)}
+${M} input[type="range"]::-webkit-slider-thumb{width:4px !important;height:32px !important;border-radius:2px !important;background:var(--md-primary) !important;box-shadow:none !important;border:0 !important}
+${M} input[type="range"]::-moz-range-thumb{width:4px;height:32px;border-radius:2px;background:var(--md-primary);box-shadow:none;border:0}
 /* today, in a calendar or a list of days: its number on the primary */
 ${M} :is(.mday.today .n,.drow.today .dn b,.tghead .dh.today b,.ygrid .today){background:var(--md-primary) !important;color:var(--md-on-primary) !important;box-shadow:none !important}
 @media (prefers-reduced-motion:reduce){${M} :is(.btn,.ctabtn,.okbtn,.fab){transition:none}}

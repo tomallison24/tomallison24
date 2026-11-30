@@ -99,6 +99,7 @@
         'School: a break in the school\'s newsletter is a day off for every grade again. A date written like \"Nov- 17th\" was read as 17th grade, and a line that only mentioned Grades 4–7 was taken for a heading, so the dates under them (Fall Break among them) were left out for younger children. Newsletters already on your phone are read again',
         'School: a post that only mentions a break is no longer a day off. The Angel Tree post ("As winter break approaches… apply by November 20th") had made Nov 20 a no-school day; now only a post that says no school, no classes or that the school is closed counts, and posts already on your phone are put right',
         'School: the day school is back is a school day. A no-school post that also said when classes resume ("Happy Thanksgiving… see you Monday, November 30") made that day a day off too, and listed it in Coming up as No school',
+        'Material, a last pass over every app: nothing of the other looks is left. Section titles colour only the heading; lists of choices are rows, not chips; fields in a form are its rows; sliders, checkboxes and pill buttons are Material\'s; cards in a sheet are the sheet\'s own; the helper\'s chat, its button and the walkthrough are solid Material surfaces; News and Sports show their Material icon; Weather\'s rays, Clock\'s starbursts, Travel\'s stamp, Places\' sepia map, Fitness\' tabs and aOS\'s sticker rings are gone',
         'School: the weekly newsletter no longer sits in Needs you with a due date ("Tiger Times 8/23/2026 · Due Fri, Apr 23"). One with a sign-up form in it was read as an ask',
         'News is headlines only now: UK, World, US, Business, Tech, AI, Science and Stem cells. Sport, its scores and its tables are in Sports',
         'Calendar: the fixtures of the teams you follow are the Sports layer now (it was News), and a game opens in Sports',
@@ -2118,6 +2119,15 @@ html[data-look="material"] #aos-welcome.mc::before, html[data-look="material"] #
 html[data-look="material"] #aos-welcome.mc .c-panel { box-shadow: none; border-radius: 28px; }
 html[data-look="material"] #aos-welcome.mc .w-btn { background: var(--w-btn) !important; color: var(--w-on-btn) !important; border-radius: 999px; box-shadow: none; font-weight: 500; }
 html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; letter-spacing: -.015em; }
+/* Material's walkthrough: the coach card a solid surface, lifted (not Sea glass's frost); Next a filled button; Skip a text button */
+html[data-look="material"] #aos-welcome { --ms-card: #F0F4F9; --ms-ink: #1F1F1F; --ms-btn: #0B57D0; --ms-on-btn: #FFFFFF; --ms-btn-quiet: #E9EEF6; }
+html[data-look="material"][data-theme="dark"] #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; }
+@media (prefers-color-scheme: dark) { html[data-look="material"]:not([data-theme="light"]) #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; } }
+html[data-look="material"] #aos-welcome .s-card { background: var(--ms-card); color: var(--ms-ink); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); }
+html[data-look="material"] #aos-welcome .s-card h3 { font-weight: 500; letter-spacing: 0; }
+html[data-look="material"] #aos-welcome .s-next { border-radius: 999px; font-weight: 500; background: var(--ms-btn) !important; color: var(--ms-on-btn) !important; box-shadow: none; }
+html[data-look="material"] #aos-welcome .s-card :is(.s-back, .s-prev) { border-radius: 999px; background: var(--ms-btn-quiet) !important; color: var(--ms-ink); box-shadow: none; }
+html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card); color: var(--ms-btn); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); font-weight: 500; }
 `;
 
   // ---- the overlay ----
@@ -3061,6 +3071,7 @@ html[data-theme="dark"] .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-s
 @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.18)}}
 html[data-look]:not([data-look="glass"]) .aos-fback{color:var(--text,#2B2522);background:var(--mc-card,#FBF3E2);-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 0 0 1.5px var(--mc-edge,rgba(43,37,34,.22)),0 4px 14px rgba(43,37,34,.18)}
+html[data-look="material"]:not([data-look="glass"]) .aos-fback{border-radius:16px;background:var(--md-primary-container);color:var(--md-on-primary-container);box-shadow:var(--md-elev3)}
 @keyframes aos-fb-in{from{transform:scale(.6);opacity:0}}
 @media (prefers-reduced-motion: reduce){.aos-fback{animation:none;transition:none}}`;
   function floatBack() {
