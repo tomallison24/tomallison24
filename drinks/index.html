@@ -834,6 +834,7 @@ html:root[data-look="material"] :is(.sheet,.st-sheet) :is(.card,.rgroup,.group,.
    primary; the quiet one outlined; a destructive one outlined in the error colour */
 html:root[data-look="material"] :is(.btn,.ctabtn,.okbtn,.send,.textbtn,.banner button){border-radius:999px;font-weight:500;letter-spacing:.006em;text-transform:none;transition:border-radius .2s var(--md-ease),background-color .2s,transform .18s}
 html:root[data-look="material"] :is(.btn,.ctabtn,.okbtn):active{border-radius:14px;filter:none}
+html:root[data-look="material"] .btn:not(.quiet):not(.cta):not(.ctabtn):not(.okbtn):not(.fab):not(.danger):not(.warn):not(.primary):not(.go){box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 html:root[data-look="material"] .btn.quiet:not(.danger){background:transparent;color:var(--md-primary);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 html:root[data-look="material"] :is(.btn.danger,.btn.warn,.btn.quiet.danger){background:transparent;color:var(--md-error);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 html:root[data-look="material"] .textbtn:not(.danger){color:var(--md-primary)}
@@ -893,9 +894,12 @@ html:root[data-look="material"] :is(.viewmenu,.pmenu) .ic{background:var(--md-se
 html:root[data-look="material"] :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
 html:root[data-look="material"] :is(.toast,#toast) :is(button,a){color:var(--md-inverse-primary) !important}
 /* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
-html:root[data-look="material"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
-html:root[data-look="material"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
+html:root[data-look="material"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
+html:root[data-look="material"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
 html:root[data-look="material"] :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
+/* a field written into a row of a form is the row's value (a list item, as Android's settings): no box; the row underlines
+   in the primary while you type */
+html:root[data-look="material"] .frow:focus-within{box-shadow:inset 0 -2px 0 var(--md-primary)}
 /* sliders: Material 3 Expressive's, a thin bar for a handle on a tonal track */
 html:root[data-look="material"] input[type="range"]{accent-color:var(--md-primary)}
 html:root[data-look="material"] input[type="range"]::-webkit-slider-thumb{width:4px !important;height:32px !important;border-radius:2px !important;background:var(--md-primary) !important;box-shadow:none !important;border:0 !important}

@@ -404,6 +404,29 @@ ${BAND}::after{content:'';position:absolute;left:-30%;right:-30%;top:62%;height:
 const MATERIAL_OWN = ['sparkle'];
 // what one app draws that no other does, in Material
 const MATERIAL_APP = {
+  // Notes: a note's colour is its card's tint, with no ring round it
+  notes: M => `${M} :is(.card,.paper)[data-color]:not([data-color="none"]){box-shadow:none !important;border-color:transparent !important}
+`,
+  // Meals: the shopping list's tick boxes Material's checkboxes; a picked option tonal; the "current" badge a tonal label
+  meals: M => `${M} .irow .box{box-shadow:inset 0 0 0 2px var(--md-on-surface-variant) !important;border-radius:2px !important;background:transparent !important;width:18px;height:18px;margin:3px}
+${M} .irow[aria-checked="true"] .box{background:var(--md-primary) !important;color:var(--md-on-primary);box-shadow:none !important}
+${M} .optcard[aria-checked="true"]{background:var(--md-secondary-container) !important;box-shadow:none !important}
+${M} .prime{box-shadow:none;background:var(--md-secondary-container);color:var(--md-on-secondary-container);letter-spacing:normal}
+`,
+  // Fitness: no Vintage tab on top of the tiles
+  fitness: M => `${M} :is(.stat,.kpi,.htile)::before{display:none}
+`,
+  // Junction: the buttons over the road on a surface (the rulebook's bare icon buttons vanish on the map); the green and the
+  // next phase tonal, not ringed
+  junction: M => `${M} .acts .iconbtn{background:var(--md-surface);color:var(--md-on-surface);box-shadow:var(--md-elev1)}
+${M} .phase.on{box-shadow:none;background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+${M} .phase.next{box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+`,
+  // Sparkle Kingdom keeps its own shapes; it takes Material's colours (its main button the primary) and type (the story's
+  // words too, not Chalkboard)
+  sparkle: M => `${M}{--cta:var(--md-primary);--cta-ink:var(--md-on-primary)}
+${M} .game{font-family:${LOOKS.material.font}}
+`,
   // Clock: plain faces (no Vintage starburst); the alarm's time a big filled field; the stopwatch's Start filled, Lap
   // tonal, Stop in the error container, fully round with no ring; the snooze lengths outlined chips
   clock: M => `${M} .face .rays{display:none}
@@ -495,7 +518,7 @@ ${dark(DARK)}${HEADS}{font-family:${LOOKS.material.display};font-style:normal;fo
 ${M} body{font-family:${F}}
 ${SHAPE(1)},${SHAPE(2)},${SHAPE(3)},:root .aos-sky-cap{display:none}
 `;
-  if (MATERIAL_OWN.includes(app)) return head;
+  if (MATERIAL_OWN.includes(app)) return head + (MATERIAL_APP[app] ? MATERIAL_APP[app](M) : '');
   const PICKED = `${M} :is(.seg:not(.slides) button[aria-pressed="true"],.seg button[aria-checked="true"],.tabs:not(.slides) .tab[aria-selected="true"],.chip.on,.chip[aria-pressed="true"],.chip[aria-selected="true"],.fchip[aria-pressed="true"],.opt[aria-checked="true"],.opt[aria-pressed="true"],.pillbtn[aria-pressed="true"],.frow .unit button[aria-pressed="true"]),${M} :not(.slides) > .seg[aria-selected="true"]`;
   const CARDS = ':is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner)';
   return head + `/* ---- the rulebook, the same in every app (Sparkle Kingdom aside) ---- */
@@ -522,6 +545,7 @@ ${M} :is(.sheet,.st-sheet) ${CARDS}{border-radius:16px}
    primary; the quiet one outlined; a destructive one outlined in the error colour */
 ${M} :is(.btn,.ctabtn,.okbtn,.send,.textbtn,.banner button){border-radius:999px;font-weight:500;letter-spacing:.006em;text-transform:none;transition:border-radius .2s var(--md-ease),background-color .2s,transform .18s}
 ${M} :is(.btn,.ctabtn,.okbtn):active{border-radius:14px;filter:none}
+${M} .btn:not(.quiet):not(.cta):not(.ctabtn):not(.okbtn):not(.fab):not(.danger):not(.warn):not(.primary):not(.go){box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} .btn.quiet:not(.danger){background:transparent;color:var(--md-primary);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} :is(.btn.danger,.btn.warn,.btn.quiet.danger){background:transparent;color:var(--md-error);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
 ${M} .textbtn:not(.danger){color:var(--md-primary)}
@@ -581,9 +605,12 @@ ${M} :is(.viewmenu,.pmenu) .ic{background:var(--md-secondary-container) !importa
 ${M} :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
 ${M} :is(.toast,#toast) :is(button,a){color:var(--md-inverse-primary) !important}
 /* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
-${M} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
-${M} :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
+${M} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
+${M} :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
 ${M} :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
+/* a field written into a row of a form is the row's value (a list item, as Android's settings): no box; the row underlines
+   in the primary while you type */
+${M} .frow:focus-within{box-shadow:inset 0 -2px 0 var(--md-primary)}
 /* sliders: Material 3 Expressive's, a thin bar for a handle on a tonal track */
 ${M} input[type="range"]{accent-color:var(--md-primary)}
 ${M} input[type="range"]::-webkit-slider-thumb{width:4px !important;height:32px !important;border-radius:2px !important;background:var(--md-primary) !important;box-shadow:none !important;border:0 !important}

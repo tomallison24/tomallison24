@@ -1194,6 +1194,15 @@
 .ipsy-in:focus{outline:2px solid var(--accent,#3B7366);outline-offset:1px}
 .ipsy-material.ipsy-material .ipsy-in{border:0;border-radius:24px !important;background:var(--md-container,#E9EEF6) !important;box-shadow:none !important}
 .ipsy-material.ipsy-material .ipsy-in:focus{outline:0;box-shadow:inset 0 0 0 2px var(--md-primary,#0B57D0) !important}
+.ipsy-material.ipsy-material .ipsy-chip{border:0;box-shadow:inset 0 0 0 1px var(--md-outline-variant,#C4C7C5);border-radius:8px;background:transparent}
+.ipsy-material.ipsy-material .ipsy-ask{border:0;background:var(--md-container,#E9EEF6)}
+.ipsy-material.ipsy-material .ipsy-name{border:0;border-radius:4px;background:transparent;box-shadow:inset 0 0 0 1px var(--md-outline,#747775)}
+.ipsy-material.ipsy-material .ipsy-whobtn[aria-checked="true"]{box-shadow:none;background:var(--md-secondary-container,#C2E7FF)}
+.ipsy-material.ipsy-hint.ipsy-hint{background:var(--md-low,#F8FAFD);color:var(--md-on-surface,#1F1F1F);box-shadow:var(--md-elev2)}
+.ipsy-material.ipsy-material .ipsy-undo{color:var(--md-primary,#0B57D0)}
+/* the helper's button: in Material it sits in a container, as a FAB, so it never reads as a stray mark over the page */
+.ipsy-material.ipsy-btn:not(.askipsy *),.ipsy-material .ipsy-btn:not(.askipsy *){width:64px;height:64px;border-radius:18px;background:var(--md-container,#E9EEF6);box-shadow:var(--md-elev3)}
+.ipsy-material.ipsy-btn:not(.askipsy *) .ipsy-host,.ipsy-material .ipsy-btn:not(.askipsy *) .ipsy-host{width:78%;height:78%;margin:11%}
 .ipsy-send{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--cta,var(--accent,#3B7366));color:var(--cta-ink,#10181A);font-size:20px;font-weight:700;cursor:pointer}
 .ipsy-vintage .ipsy-send{background:var(--cta,#C24C28);color:var(--cta-ink,#FFF8EC)}
 .ipsy-send:disabled{opacity:.45;cursor:default}
