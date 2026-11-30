@@ -23,46 +23,58 @@ this is that page, with a Fixtures view and its own headlines, helper and Calend
 - **No build step** for the app itself: `index.html`, `app.js` and `ipsy-tools.js` are the whole app;
   `sw.js` keeps it working offline.
 
-## The three views
+## The five pages
 
-A pill at the bottom, in reach of a thumb, picks the view (swiping the page sideways moves between
-them too), and **a bar of sports runs across the top of every view**:
+The floating button at the bottom, in reach of a thumb, opens a menu of the pages (swiping the page sideways
+moves between them too, in this order), with **Filter** under a line: My teams, Scores, Fixtures, Tables and
+News. The page you were on is kept on the phone (`sports.view`); Sports first opens on Scores, and so does a
+phone that kept the Overview, which had everything on one page and is gone. The header is the title and
+Settings; there's no Refresh (the scores refresh themselves, below, and the headlines each time you come back).
 
-- **All** (or **My filters**, with how many, once you've picked some in the filter panel; a ✕
-  beside it resets them, with Undo),
+**A bar of sports runs across the top of every page**:
+
+- **All** (or **My filters**, with how many, once you've picked some under Filter),
 - the sports: Soccer, Rugby (union and league), NFL, NBA, MLB, NHL, Cricket, F1, Tennis and Golf
   (the `bar` list in `sport-catalog.json`: a label and the sports it covers). Tap one and the scores,
   fixtures, table and headlines are that sport's; tap it again, or All, to go back. It is kept on the
-  phone (`sports.sport`). Cricket, F1, Tennis and Golf have headlines but no league here, and say so,
-- the sliders, which open the filter panel (below).
+  phone (`sports.sport`). Cricket, F1, Tennis and Golf have headlines but no league here, and say so.
 
-**Your favorite teams** are not in the bar: they are **My teams**, at the top of the Overview
-(Liverpool, England ⚽, England 🏉 and Northampton: the `quick` list). Tap one for that team's own
-page; its name then leads the bar with a ✕ until you tap it (back to the sport you were on) or All.
+**Filter** (in the menu, with how many you follow) opens the filter panel (below). What you follow there
+narrows Scores, Tables and News; Fixtures starts on every game whatever you follow (its own pill, below).
+
+**My teams.** Your favorite teams (Liverpool, England ⚽, England 🏉 and Northampton: the `quick` list),
+each on one line with its game on now, today's result or its next game, then **Coming up**: their next six
+games, soonest first, with **All N in Fixtures** for the rest (Fixtures on My teams). With a sport picked,
+only your teams of that sport. Tap a team for its own page: its games on now and today, what is coming up
+(every league it plays in, each under its name, with no league to pick), its league's table (the first league
+in `leagues.json` it has a game or fixture in; the pill picks another), then its news. Its name then leads the
+bar with a ✕ until you tap it (back to the sport you were on) or All, and the other pages are that team's too.
 A sport picked in the bar is for looking, not following: Calendar's layer keeps to the teams you follow.
 
-**Overview.** **My teams** comes first (with a sport picked, your teams of that sport): each on one
-line with its game on now, today's result or its next game (tap it for that team), then **Scores** (live, finished and
-today's games) and **Coming up** (the next few fixtures), each with its own league pill, a **Table**,
-and the six newest headlines with **All N stories** for the rest. Pick a team and the page is that
-team's: its games on now and today, what is coming up (every league it plays in, each under its
-name, with no league to pick), its league's table (the first league in `leagues.json` it has a game
-or fixture in; the pill picks another), then its news.
+**Scores.** Today's games (live, then to come, then finished), behind a league pill. **One line a game**: the
+clock or kick-off time on the left with where to watch in the US small under it, then the two sides facing
+each other across the score (v before kick-off; at, for the US leagues, which put the away side first). With
+no games today it says so, with **See fixtures**.
 
-**Fixtures.** Every game still to come, a day at a time: Today, Tomorrow, then each date, the
-leagues under their names (the pinned ones first) and each game with its kick-off time and where to
-watch in the US. Three days to start with and **Show N more days** for the rest; a team's fixtures
-are few, so they are all shown. It reads today's scoreboards (games not yet started) and the saved
-fixtures: up to 14 days ahead and 10 a league, plus every fixture of the one-tap teams, looking 21
-days ahead in their leagues to get past international breaks. Fixtures are only as fresh as the
-last publish; the foot of the page says when.
+**Fixtures.** Every game still to come, a day at a time: Today, Tomorrow, then each date, the leagues under
+their names (the pinned ones first) and each game with its kick-off time. Three days to start with and
+**Show N more days** for the rest. **The pill at the top** (Showing) picks what: **All games** (to start
+with, whatever you follow), **My teams** (the `quick` teams' games), **My filters** (what you follow, when you
+follow something), then each league with games to come and how many, the pinned ones first. The pick is kept
+on the phone (`sports.fixtures.filter`); My teams and My filters show every day at once. With a sport picked
+in the bar it is **All Soccer** (or Rugby…) and that sport's leagues; on a team's page there's no pill, only
+that team's games. It reads today's scoreboards (games not yet started) and the saved fixtures: up to 14 days
+ahead and 10 a league, plus every fixture of the one-tap teams, looking 21 days ahead in their leagues to get
+past international breaks. Fixtures are only as fresh as the last publish; the foot of the page says when.
+
+**Tables.** One league's table (below).
 
 **News.** Every sport headline, newest first, the newest large when it has a picture. Tap one for
 the publisher's page, or the sparkle on it for Claude's summary (below).
 
 ## The league pills
 
-Scores and Coming up each show the **Premier League** to start with. The pill's menu lists the
+Scores (and Coming up, on a team's page) shows the **Premier League** to start with. The pill's menu lists the
 leagues that have games in that block, with how many (live ones have a red dot), and **All
 leagues**, which gives every league its own heading. The **Premier League and Premiership Rugby**
 are pinned: they come first under All leagues, above a line, whenever they have games (`"pin": true`
@@ -82,7 +94,7 @@ or stop without notice.
 
 ## The filter panel
 
-The sliders open a panel with a search box and three lists: Sports, Competitions and Teams (from
+**Filter**, in the menu at the bottom, opens a panel with a search box and three lists: Sports, Competitions and Teams (from
 `sport-catalog.json`). Tick anything you follow, or search for a player, driver or event and follow
 it as a keyword. **Show N stories** closes the panel.
 
@@ -97,7 +109,7 @@ it as a keyword. **Show N stories** closes the panel.
 
 ## The table
 
-On the Overview, the **Table** section shows one league's standings at a time, with a pill to pick the league
+The **Tables** page shows one league's standings at a time, with a pill to pick the league
 (the same leagues as Scores, narrowed by your filters; it opens on the
 Premier League). It reads ESPN's standings feed
 (`site.web.api.espn.com/apis/v2/sports/<path>/standings`) and refreshes on the scores' timer: every minute while a game in
@@ -185,8 +197,8 @@ Arsenal*, *What are the top sport stories?*
 
 - **What it can do** (`ipsy-tools.js`, on the phone): today's scores, the fixtures coming up and a
   league's table, from ESPN as the app reads them (a team, a league, or the teams you follow); find
-  stories in the published sport headlines and summarize one; show a part of the app (Scores or the
-  table on the Overview, Fixtures, News), a story or a match page on screen behind the chat. For
+  stories in the published sport headlines and summarize one; show a page of the app (My teams, Scores,
+  Fixtures or Tables, for a league, or News), a story or a match page on screen behind the chat. For
   anything newer it searches the web and says that it did.
 - **What it changes**, only on this phone: the sports, teams and keywords you follow, and the one-tap
   team. Each change shows in the chat with **Undo**.

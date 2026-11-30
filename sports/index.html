@@ -394,22 +394,32 @@
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .toast { transition: none; } }
 
   /* ---- Scores ---- */
-  .scores .game { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+  /* A game on one line: the clock or time (where to watch under it), then the two sides facing across the score. */
+  .scores .game { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 12px 8px 14px; }
   .scores .game + .game::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 0.5px solid var(--hairline); }
   .scores .game:active { background: var(--hairline); }
-  .gstat { width: 54px; flex: none; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .gstat.in { color: var(--live); display: flex; align-items: center; gap: 5px; }
+  .gstat { width: 64px; flex: none; display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gstat .gclock { display: flex; align-items: center; gap: 5px; }
+  .gstat.in { color: var(--live); }
   .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); flex: none; animation: pulse 1.4s ease-in-out infinite; }
-  .gteams { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-  .gteam { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 500; }
+  .gteams { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+  .gteam { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 15px; font-weight: 500; }
+  .gteam.a { justify-content: flex-end; text-align: right; }
+  .gteams .gname { flex: 0 1 auto; }
+  .gmid { min-width: 42px; display: flex; justify-content: center; align-items: baseline; gap: 3px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gmid.vs { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .gdash { color: var(--muted); font-weight: 500; }
   .glogo { width: 20px; height: 20px; flex: none; object-fit: contain; }
   .gname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gscore { min-width: 22px; text-align: right; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .game.decided .gteam:not(.win) { color: var(--muted); }
+  .gscore { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .game.decided :is(.gteam, .gscore):not(.win) { color: var(--muted); }
   .game.decided .gteam.win { font-weight: 700; }
-  .gtv { display: flex; align-items: center; gap: 9px; margin-top: -1px; font-size: 12px; font-weight: 500; color: var(--muted); }
-  .gtv svg { width: 16px; height: 16px; flex: none; margin: 0 2px; color: var(--icon); }  /* centred under the 20px team logos */
-  .gtv span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gtv { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 500; color: var(--muted); }
+  /* Fixtures: what it shows, its pill on the right. */
+  .fixhead { margin-bottom: 2px; }
+  /* The floating menu: the pages, then Filter under a line. */
+  .viewmenu hr { border: 0; border-top: 0.5px solid var(--hairline); margin: 4px 10px; }
+  .viewmenu .sub { font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* A block (Scores, Coming up): its name on the left, the league pill on the right. */
   main .sect { position: relative; }
   main .sect + .sect { margin-top: 4px; }
@@ -1290,19 +1300,16 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
       <button class="round-btn glass" id="setBtn" type="button" aria-label="Settings" aria-haspopup="dialog">
         <svg class="gear" viewBox="0 0 24 24" stroke-width="1.7" aria-hidden="true" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.3 2.3 2.6-.7.6 2.6 2.6.6-.7 2.6 2.3 1.3-2.3 1.3.7 2.6-2.6.6-.6 2.6-2.6-.7L12 20.5l-1.3-2.3-2.6.7-.6-2.6-2.6-.6.7-2.6L3.5 12l2.3-1.3-.7-2.6 2.6-.6.6-2.6 2.6.7z"/></svg>
       </button>
-      <button class="round-btn glass" id="refresh" aria-label="Refresh">
-        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.2a8 8 0 0 0-14.6-4.4L4 8.4"/><path d="M4 3.8v4.6h4.6"/><path d="M4 12.8a8 8 0 0 0 14.6 4.4l1.4-1.6"/><path d="M20 20.2v-4.6h-4.6"/></svg>
-      </button>
     </div>
   </header>
 </div>
 
 <div class="filterbar" id="filterbar" aria-label="My teams"></div>
 
-<!-- The view picker (Overview, Fixtures, News), at the bottom in reach of a thumb; the menu opens upwards. -->
+<!-- The floating menu (My teams, Scores, Fixtures, Tables, News, then Filter), at the bottom in reach of a thumb; it opens upwards. -->
 <nav class="vbar" id="vbar">
-  <button id="viewBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Show a view"><span class="vb-ic" id="vbIcon"></span><span id="vbName">Overview</span><span class="vb-chev"></span></button>
-  <div class="viewmenu" id="viewMenu" role="listbox" aria-label="View" hidden></div>
+  <button id="viewBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Pages and filter"><span class="vb-ic" id="vbIcon"></span><span id="vbName">Scores</span><span class="vb-chev"></span></button>
+  <div class="viewmenu" id="viewMenu" role="menu" aria-label="Pages" hidden></div>
 </nav>
 
 <div class="wrap">

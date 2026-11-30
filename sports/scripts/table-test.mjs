@@ -1,4 +1,4 @@
-// Checks Sports' table (on the Overview): a league's standings from ESPN, read
+// Checks Sports' table (the Tables page, and a team's page): a league's standings from ESPN, read
 // live and refreshed on the scores timer, with stand-ins for ESPN (no network):
 // the soccer shape (one table, a rank, points, ESPN's zone colours), the US shape
 // (conferences, wins and losses), a league with no table, ESPN not answering (the
@@ -75,7 +75,8 @@ async function open(extra = {}, init = {}) {
   });
   await ctx.addInitScript(([init]) => {
     localStorage.setItem('aos.seen', JSON.stringify({ sports: '999' }));
-     localStorage.setItem('sports.table.full', 'true');   // the whole table, as Full table shows it (the short one has a step of its own, last)
+     localStorage.setItem('sports.table.full', 'true');
+    localStorage.setItem('sports.view', '"tables"');      // the Tables page   // the whole table, as Full table shows it (the short one has a step of its own, last)
     for (const [k, v] of Object.entries(init)) localStorage.setItem(k, JSON.stringify(v));
   }, [init]);
   const page = await ctx.newPage();

@@ -78,7 +78,7 @@ window.SportsIpsy = function (app) {
     app.setQuick(key || null);            // setQuick(key) turns that team on; setQuick(null) goes back to your filters
   }
 
-  const NAMES = { scores: 'the Overview, at Scores', table: 'the Overview, at the table', fixtures: 'the Fixtures view', news: 'the News view' };
+  const NAMES = { teams: 'the My teams page', scores: 'the Scores page', table: 'the Tables page', fixtures: 'the Fixtures page', news: 'the News page' };
 
   const tools = {
     async find_stories(q) {
@@ -179,11 +179,12 @@ window.SportsIpsy = function (app) {
 
     async show_sport(q) {
       await sportReady();
-      const view = ['news', 'scores', 'table', 'fixtures'].includes(q.view) ? q.view : 'scores';
+      const view = ['news', 'scores', 'table', 'fixtures', 'teams'].includes(q.view) ? q.view : 'scores';
       const l = q.league ? leagueOf(q.league) : null;
       app.setMode(view);
-      if (l && view === 'scores') { app.setLeague('scores', l.id); app.setLeague('next', l.id); }
+      if (l && view === 'scores') app.setLeague('scores', l.id);
       if (l && view === 'table') app.setLeague('table', l.id);
+      if (l && view === 'fixtures') app.setLeague('fixtures', l.id);
       if (q.game_id) {
         const has = x => [...(app.scores[x.id] || []), ...(app.fixtures[x.id] || [])].some(g => String(g.id) === String(q.game_id));
         const lg = l && has(l) ? l : app.leagues.find(has);
@@ -191,7 +192,7 @@ window.SportsIpsy = function (app) {
         app.openMatch(lg.id, String(q.game_id));
         return { content: { shown: 'the match page', note: 'It is open behind the chat; closing the chat shows it.' } };
       }
-      return { content: { shown: NAMES[view] + (l && view !== 'fixtures' && view !== 'news' ? ', ' + l.label : ''), note: 'It is on screen behind the chat.' } };
+      return { content: { shown: NAMES[view] + (l && view !== 'news' && view !== 'teams' ? ', ' + l.label : ''), note: 'It is on screen behind the chat.' } };
     },
 
     async find_sport_options(q) {
