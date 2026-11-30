@@ -404,6 +404,16 @@ ${BAND}::after{content:'';position:absolute;left:-30%;right:-30%;top:62%;height:
 const MATERIAL_OWN = ['sparkle'];
 // what one app draws that no other does, in Material
 const MATERIAL_APP = {
+  // Clock: plain faces (no Vintage starburst); the alarm's time a big filled field; the stopwatch's Start filled, Lap
+  // tonal, Stop in the error container, fully round with no ring; the snooze lengths outlined chips
+  clock: M => `${M} .face .rays{display:none}
+${M} .timepick input{box-shadow:none !important;border-radius:28px !important;background:var(--md-container) !important;font-weight:400}
+${M} .round{box-shadow:none !important;background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+${M} .round.go{background:var(--md-primary) !important;color:var(--md-on-primary) !important}
+${M} .round.stop{background:var(--md-error-container) !important;color:var(--md-error) !important}
+${M} .snoozes button:not([aria-pressed="true"]){border-radius:8px;background:transparent;box-shadow:inset 0 0 0 1px var(--md-outline-variant);color:var(--md-on-surface-variant)}
+${M} .snoozes button[aria-pressed="true"]{border-radius:8px}
+`,
   // Calendar: today in the day strip on the primary, as in the month (the rulebook's picked thumb would hide it)
   calendar: M => `${M} .strip > .slthumb.today{background:var(--md-primary) !important;color:var(--md-on-primary) !important}
 `,
@@ -470,12 +480,12 @@ function material(app) {
   const LIGHT = '--md-primary:#0B57D0;--md-on-primary:#FFFFFF;--md-primary-container:#D3E3FD;--md-on-primary-container:#041E49;--md-secondary-container:#C2E7FF;--md-on-secondary-container:#001D35;'
     + '--md-ground:#F0F4F9;--md-surface:#FFFFFF;--md-low:#F8FAFD;--md-container:#E9EEF6;--md-highest:#DDE3EA;--md-sheet:#F0F4F9;--md-sheet-card:#FFFFFF;'
     + '--md-on-surface:#1F1F1F;--md-on-surface-variant:#444746;--md-outline:#747775;--md-outline-variant:#C4C7C5;--md-error:#B3261E;--md-error-container:#F9DEDC;'
-    + '--md-inverse-surface:#303030;--md-inverse-on-surface:#F2F2F2;--md-scrim:rgba(0,0,0,.32);--md-fill:#0B57D0;'
+    + '--md-inverse-surface:#303030;--md-inverse-on-surface:#F2F2F2;--md-inverse-primary:#A8C7FA;--md-scrim:rgba(0,0,0,.32);--md-fill:#0B57D0;'
     + '--md-elev1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);--md-elev2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);--md-elev3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15)';
   const DARK = '--md-primary:#A8C7FA;--md-on-primary:#062E6F;--md-primary-container:#0842A0;--md-on-primary-container:#D3E3FD;--md-secondary-container:#004A77;--md-on-secondary-container:#C2E7FF;'
     + '--md-ground:#131314;--md-surface:#1E1F20;--md-low:#1B1B1B;--md-container:#282A2C;--md-highest:#333537;--md-sheet:#1E1F20;--md-sheet-card:#282A2C;'
     + '--md-on-surface:#E3E3E3;--md-on-surface-variant:#C4C7C5;--md-outline:#8E918F;--md-outline-variant:#444746;--md-error:#F2B8B5;--md-error-container:#8C1D18;'
-    + '--md-inverse-surface:#E3E3E3;--md-inverse-on-surface:#303030;--md-scrim:rgba(0,0,0,.5);--md-fill:#1A73E8';
+    + '--md-inverse-surface:#E3E3E3;--md-inverse-on-surface:#303030;--md-inverse-primary:#0B57D0;--md-scrim:rgba(0,0,0,.5);--md-fill:#1A73E8';
   const head = `/* Material: Google's Material 3 Expressive, as the Google Home app wears it. Google Sans Flex for every word (SIL
    Open Font License, ../home/fonts); Google's static colour scheme as --md-* tokens. Vintage's disc, dot and pill behind
    the title go, and the three little bars under it. */
@@ -569,6 +579,7 @@ ${M} :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu){border-radius:16px;bac
 ${M} :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu) button{border-radius:12px}
 ${M} :is(.viewmenu,.pmenu) .ic{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
 ${M} :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
+${M} :is(.toast,#toast) :is(button,a){color:var(--md-inverse-primary) !important}
 /* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
 ${M} :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
 ${M} :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow input.txt):not(.frow textarea):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}

@@ -2117,6 +2117,15 @@ html[data-look="material"] #aos-welcome.mc::before, html[data-look="material"] #
 html[data-look="material"] #aos-welcome.mc .c-panel { box-shadow: none; border-radius: 28px; }
 html[data-look="material"] #aos-welcome.mc .w-btn { background: var(--w-btn) !important; color: var(--w-on-btn) !important; border-radius: 999px; box-shadow: none; font-weight: 500; }
 html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; letter-spacing: -.015em; }
+/* Material's walkthrough: the coach card a solid surface, lifted (not Sea glass's frost); Next a filled button; Skip a text button */
+html[data-look="material"] #aos-welcome { --ms-card: #F0F4F9; --ms-ink: #1F1F1F; --ms-btn: #0B57D0; --ms-on-btn: #FFFFFF; --ms-btn-quiet: #E9EEF6; }
+html[data-look="material"][data-theme="dark"] #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; }
+@media (prefers-color-scheme: dark) { html[data-look="material"]:not([data-theme="light"]) #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; } }
+html[data-look="material"] #aos-welcome .s-card { background: var(--ms-card); color: var(--ms-ink); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); }
+html[data-look="material"] #aos-welcome .s-card h3 { font-weight: 500; letter-spacing: 0; }
+html[data-look="material"] #aos-welcome .s-next { border-radius: 999px; font-weight: 500; background: var(--ms-btn) !important; color: var(--ms-on-btn) !important; box-shadow: none; }
+html[data-look="material"] #aos-welcome .s-card :is(.s-back, .s-prev) { border-radius: 999px; background: var(--ms-btn-quiet) !important; color: var(--ms-ink); box-shadow: none; }
+html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card); color: var(--ms-btn); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); font-weight: 500; }
 `;
 
   // ---- the overlay ----
