@@ -148,25 +148,25 @@ for (const [scheme, design] of [['dark', 'glass'], ['light', 'vintage']]) {
     const p = await popup(page, 'automation.1785890100001');
     assert.equal(p.title, 'Blinds - Open Office Blinds at 08:30');
     assert.equal(p.pill, 'On');
-    assert.match(p.body, /^\s*Status\s*On\s*Last ran\s*—\s*On\s*CONTROLS\s*Office blinds\s*Now open 50%\s*Opens/, 'its switch, its state now, and what it does to it');
-    assert.match(p.body, /WHAT IT DOES\s*Opens both VELUX office blinds fully each morning\./);
-    assert.match(p.body, /RUNS\s*At 8:30 AM/);
-    assert.match(p.body, /ONLY IF\s*Guest mode is off/);
+    assert.match(p.body, /^\s*Status\s*On\s*Last ran\s*—\s*On\s*Controls\s*Office blinds\s*Now open 50%\s*Opens/, 'its switch, its state now, and what it does to it');
+    assert.match(p.body, /What it does\s*Opens both VELUX office blinds fully each morning\./);
+    assert.match(p.body, /Runs\s*At 8:30 AM/);
+    assert.match(p.body, /Only if\s*Guest mode is off/);
     assert.doesNotMatch(p.body, /Read from|automations\.yaml|Run and change it/, 'no note on where it was read from');
   });
   await test(`${label}: what Home Assistant's own list says: the mirror only reads the thermostats, seconds kept, devices made by a template found, Goodnight sends nothing itself`, async () => {
     const mirror = await popup(page, 'automation.signal_lr_setpoint_mirror');
-    assert.doesNotMatch(mirror.body, /CONTROLS/);
-    assert.match(mirror.body, /WATCHES\s*Living room living room/);
-    assert.match((await popup(page, 'automation.thermostat_hold_release_0400')).body, /RUNS\s*At 4:00:30 AM/);
-    assert.match((await popup(page, 'automation.1785890100004')).body, /CONTROLS\s*Office blinds.*Office left blind.*Office right blind/s);
-    assert.match((await popup(page, 'automation.signal_dyson_restore_night')).body, /CONTROLS\s*Sofias dyson night mode/);
-    assert.match((await popup(page, 'automation.blink_snapshot_on_motion')).body, /CONTROLS\s*Garage/);
+    assert.doesNotMatch(mirror.body, /Controls/);
+    assert.match(mirror.body, /Watches\s*Living room living room/);
+    assert.match((await popup(page, 'automation.thermostat_hold_release_0400')).body, /Runs\s*At 4:00:30 AM/);
+    assert.match((await popup(page, 'automation.1785890100004')).body, /Controls\s*Office blinds.*Office left blind.*Office right blind/s);
+    assert.match((await popup(page, 'automation.signal_dyson_restore_night')).body, /Controls\s*Sofias dyson night mode/);
+    assert.match((await popup(page, 'automation.blink_snapshot_on_motion')).body, /Controls\s*Garage/);
     const home = await popup(page, 'automation.home_first_one_back');
-    assert.match(home.body, /CONTROLS\s*Garage camera motion detection/);
-    assert.doesNotMatch(home.body.split('WATCHES')[0], /Yard/, 'the Yard is only named in the push');
+    assert.match(home.body, /Controls\s*Garage camera motion detection/);
+    assert.doesNotMatch(home.body.split('Watches')[0], /Yard/, 'the Yard is only named in the push');
     const gn = (await popup(page, 'automation.1785000000001')).body;
-    assert.doesNotMatch(gn, /NOTIFIES/);
+    assert.doesNotMatch(gn, /Notifies/);
     assert.match(gn, /Elena lamp\s*(Now [^A-Z]*)?Sets to 1%/);
     // Away turns the lamps off, whatever they are at now (the Sunset Ladder may have them at 25%).
     assert.match((await popup(page, 'automation.away_everyone_out')).body, /Side lamps\s*Now 25%\s*Turns off/);
@@ -185,12 +185,12 @@ for (const [scheme, design] of [['dark', 'glass'], ['light', 'vintage']]) {
     const bl = await popup(page, 'automation.blinds_open_office_blinds_at_08_30');
     assert.equal(bl.pill, 'Off');
     assert.match(bl.body, /Last ran\s*Never/);
-    assert.match(bl.body, /CONTROLS\s*Office Blinds\s*Now open 40%\s*Opens/, 'the device\'s own name and state, and what it does');
+    assert.match(bl.body, /Controls\s*Office Blinds\s*Now open 40%\s*Opens/, 'the device\'s own name and state, and what it does');
     assert.equal((await popup(page, 'automation.mom_s_awake')).pill, 'Running now');
     assert.match(await page.textContent('#secSum'), /1 running · 2 ran today · 1 off/);
   });
   await test('live, not an admin: what each does comes from the copy (Home Assistant turned the config down, asked once)', async () => {
-    assert.match((await popup(page, 'automation.goodnight')).body, /WHAT IT DOES\s*Shuts the house down for the night\./);
+    assert.match((await popup(page, 'automation.goodnight')).body, /What it does\s*Shuts the house down for the night\./);
     assert.match((await popup(page, 'automation.porch_at_dusk')).body, /Not in Home's copy/);
     assert.equal(asked.length, 1, 'asked: ' + asked.join());
   });
@@ -220,9 +220,9 @@ for (const [scheme, design] of [['dark', 'glass'], ['light', 'vintage']]) {
     await page.waitForFunction(() => document.querySelector('#g-autos [data-dv="autos:automation.porch_at_dusk"]')
       && document.querySelector('#g-autos [data-dv="autos:automation.porch_at_dusk"]').closest('.au-group').querySelector('.vsec-h span').textContent === 'Lights');
     const p = await popup(page, 'automation.porch_at_dusk');
-    assert.match(p.body, /CONTROLS\s*Porch Light\s*Now off\s*Turns on/);
-    assert.match(p.body, /WHAT IT DOES\s*Turns the porch light on at dusk\./);
-    assert.match(p.body, /RUNS\s*15 min before sunset/);
+    assert.match(p.body, /Controls\s*Porch Light\s*Now off\s*Turns on/);
+    assert.match(p.body, /What it does\s*Turns the porch light on at dusk\./);
+    assert.match(p.body, /Runs\s*15 min before sunset/);
     assert.doesNotMatch(p.body, /Read from/, 'no note on where it was read from');
     assert.equal(asked.length, 4, 'each automation asked for once');
   });

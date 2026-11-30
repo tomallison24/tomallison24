@@ -592,7 +592,7 @@ function fxHTML(u, r, top = 150) {
 }
 
 function pillHTML(r) {
-  const words = { drying: 'Drying', holding: 'Holding', full: 'Tank Full', off: 'Off', offline: 'Offline' };
+  const words = { drying: 'Drying', holding: 'Holding', full: 'Tank full', off: 'Off', offline: 'Offline' };
   const pill = (r.mood === 'drying' || r.mood === 'holding') && r.md ? `${words[r.mood]} · ${esc(r.md)}` : words[r.mood];
   return `<span class="dg-pill">${r.mood === 'full' ? '<i></i>' : ''}${pill}</span>`;
 }
@@ -628,7 +628,7 @@ function tankHTML(u, r, size) {
   const tick = tgt != null && on ? `<div class="dg-tick" style="top:${(100 - Math.max(0, Math.min(100, tgt))).toFixed(1)}%;"><i></i><span>${tgt}</span></div>` : '';
   return `<div class="tank ${size}">${halo}
       <div class="tk"><div class="dg-water" style="height:${lvl}%;background:linear-gradient(180deg, rgba(${wc},${wa}) 0%, rgba(${wc},${(wa * 0.55).toFixed(2)}) 100%);"></div>${wave}${bub}</div>
-      <div class="glass">${tick}<div class="dg-num">${cur == null ? '--' : cur}<span>%</span></div><div class="dg-lbl">HUMIDITY</div></div>
+      <div class="glass">${tick}<div class="dg-num">${cur == null ? '--' : cur}<span>%</span></div><div class="dg-lbl">Humidity</div></div>
     </div>`;
 }
 
@@ -656,7 +656,7 @@ function tgtHTML(u, r) {
   const v = r.tgt, pct = v == null ? 0 : Math.max(0, Math.min(100, (v - T_MIN) / (T_MAX - T_MIN) * 100));
   const off = r.mood === 'offline' || v == null;
   return `<button class="disc" data-a="minus" aria-label="Lower the target"${off || v <= T_MIN ? ' disabled' : ''}>${svg('minus', 20)}</button>
-    <div class="tgt"><div class="tgt-row"><span>TARGET</span><span>${v == null ? '--' : v + '%'}</span></div><div class="tgt-bar"><i style="width:${pct}%"></i></div></div>
+    <div class="tgt"><div class="tgt-row"><span>Target</span><span>${v == null ? '--' : v + '%'}</span></div><div class="tgt-bar"><i style="width:${pct}%"></i></div></div>
     <button class="disc" data-a="plus" aria-label="Raise the target"${off || v >= T_MAX ? ' disabled' : ''}>${svg('plus', 20)}</button>`;
 }
 
@@ -706,7 +706,7 @@ function featHTML(u, r) {
 function enHTML(u) {
   const pw = num(u.pw), day = num(u.day), month = num(u.month);
   const stat = (k, v) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`;
-  return `<div class="stats">${stat('NOW', isNaN(pw) ? '—' : (pw < 10 ? pw.toFixed(1) : Math.round(pw)) + ' W')}${stat('TODAY', isNaN(day) ? '—' : day.toFixed(2) + ' kWh')}${stat('MONTH', isNaN(month) ? '—' : month.toFixed(1) + ' kWh')}</div>`;
+  return `<div class="stats">${stat('Now', isNaN(pw) ? '—' : (pw < 10 ? pw.toFixed(1) : Math.round(pw)) + ' W')}${stat('Today', isNaN(day) ? '—' : day.toFixed(2) + ' kWh')}${stat('Month', isNaN(month) ? '—' : month.toFixed(1) + ' kWh')}</div>`;
 }
 
 // ---------------------------------------------------------------------------

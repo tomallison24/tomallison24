@@ -2,8 +2,8 @@
 // so a new deploy (and fresh scores and headlines) show up on the next open; the
 // cache is only the fallback when offline. Crests and story images come from ESPN
 // and the publishers and are left to the browser's own cache.
-const CACHE = 'sports-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'sport-catalog.json', 'leagues.json', 'manifest.webmanifest?v=1', 'icon.svg?v=1', 'icon-glass.svg?v=1', 'icon-180.png?v=1', 'icon-512.png?v=1', 'icon-glass-180.png?v=1', 'icon-glass-512.png?v=1', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
+const CACHE = 'sports-v2';
+const SHELL = ['./', 'index.html', 'app.js', 'sport-catalog.json', 'leagues.json', 'manifest.webmanifest?v=1', 'icon.svg?v=1', 'icon-glass.svg?v=1', 'icon-layers.svg?v=1', 'icon-grid.svg?v=1', 'icon-material.svg?v=1', 'icon-180.png?v=1', 'icon-512.png?v=1', 'icon-glass-180.png?v=1', 'icon-glass-512.png?v=1', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

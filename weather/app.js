@@ -92,8 +92,8 @@ const V = {
     windy: 'var(--wv-olive)', 'windy-variant': 'var(--wv-olive)', exceptional: 'var(--wv-orange)', lightning: 'var(--wv-ink)', 'lightning-rainy': 'var(--wv-ink)'   // storms: an ink cloud; the bolt and drops get their own colours (STORM_PARTS)
   },
   words: {
-    sunny: 'Sunny', 'clear-night': 'Clear', partlycloudy: 'Partly Cloudy', cloudy: 'Cloudy', rainy: 'Rain',
-    pouring: 'Heavy Rain', snowy: 'Snow', 'snowy-rainy': 'Sleet', fog: 'Fog', hail: 'Hail',
+    sunny: 'Sunny', 'clear-night': 'Clear', partlycloudy: 'Partly cloudy', cloudy: 'Cloudy', rainy: 'Rain',
+    pouring: 'Heavy rain', snowy: 'Snow', 'snowy-rainy': 'Sleet', fog: 'Fog', hail: 'Hail',
     lightning: 'Thunderstorms', 'lightning-rainy': 'Thunderstorms', windy: 'Windy', 'windy-variant': 'Windy',
     exceptional: 'Severe'
   },

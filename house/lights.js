@@ -63,7 +63,7 @@ for (const r of L_ROOMS) for (const [id, name, members, kind] of r.lights) L_ALL
 // A room's lights that dim (not the on/off-only ones), and the rooms that get an "All lights" pill: two or more of them.
 const L_DIMS = R => R.lights.filter(([, , , kind]) => kind !== 'onoff').map(x => x[0]);
 const L_ALLPILL = R => L_DIMS(R).length >= 2;
-const L_SWATCH = [['white', 'White', '255,255,255', null], ['warm', 'Warm White', '255,217,168', [30, 25]], ['red', 'Red', '255,59,48', [0, 100]],
+const L_SWATCH = [['white', 'White', '255,255,255', null], ['warm', 'Warm white', '255,217,168', [30, 25]], ['red', 'Red', '255,59,48', [0, 100]],
   ['green', 'Green', '52,199,89', [120, 100]], ['blue', 'Blue', '59,130,246', [220, 100]], ['purple', 'Purple', '168,85,247', [280, 100]]];
 const L_STRIP = 'light.tian_hao_rgbdeng_dai_kong_zhi_qi_wifi', L_CUSTOM = 'input_text.signal_tv_strip_custom_hs';
 const L_TINT = dual({ c: '255,196,128' }, { c: '227,167,47' });   // a light with no colour of its own: mustard in Vintage
@@ -204,11 +204,11 @@ family({
       fx: skyHTML(r.on ? grad('#1C1B1A', '#272523', '#3A3633') : grad('#17181A', '#212326', '#33363B'), r.pc, r.on ? { pool: 'breathe', poolA: 0.08 + 0.12 * r.bri / 100 } : {}, 150),
       parts: [
         ['hero', `<div class="uhero lphero">${this.halo(r, '50%')}${this.badge(r, 120)}<div class="dg-title">${r.offline ? offWord(id) : r.on ? (r.onoff ? 'On' : Math.round(r.bri) + '%') : 'Off'}</div></div>`],
-        r.onoff ? null : ['bri', sliderHTML('bri', r.bri, 1, 100, 1, { label: 'BRIGHTNESS', shown: r.on ? Math.round(r.bri) + '%' : 'Off', unit: '%', tint: r.pc, dis: r.offline })],
+        r.onoff ? null : ['bri', sliderHTML('bri', r.bri, 1, 100, 1, { label: 'Brightness', shown: r.on ? Math.round(r.bri) + '%' : 'Off', unit: '%', tint: r.pc, dis: r.offline })],
         ['power', grp(swRow('toggle', 'Power', 'power', r.on, tint, { dis: r.offline, wait: tWaiting(r.d, 'power') }), true)],
-        L.kind === 'strip' ? ['colour', lbl('COLOR') + this.swatches(r)] : null,
-        ms.length ? ['members', lbl('LIGHTS IN THIS GROUP') + `<div class="group">${memberRows}</div>`] : null,
-        lightW(id) != null ? energyPart(withToday([['NOW', fmtW(lightW(id))]], id), true) : null,
+        L.kind === 'strip' ? ['colour', lbl('Color') + this.swatches(r)] : null,
+        ms.length ? ['members', lbl('Lights in this group') + `<div class="group">${memberRows}</div>`] : null,
+        lightW(id) != null ? energyPart(withToday([['Now', fmtW(lightW(id))]], id), true) : null,
       ],
     };
   },

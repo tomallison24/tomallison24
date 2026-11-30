@@ -608,7 +608,7 @@
       g.tags = TAGS.filter(x => now.has(x)); g.tagBy = 'you';
       save(); render(); tagMenu(id);
     }}));
-    if (S.set.ai && claudeOn() && signedIn()) rows.push({label: 'Let Ipsy Pick', sub: 'From the show’s description', icon: I.tag, run: () => {
+    if (S.set.ai && claudeOn() && signedIn()) rows.push({label: 'Let Ipsy pick', sub: 'From the show’s description', icon: I.tag, run: () => {
       const g = followOf(id); if (!g) return;
       delete g.tags; delete g.tagBy; tagOff = false;
       save(); render(); autoTag();
@@ -1077,27 +1077,27 @@
     if (!e) return;
     const played = isPlayed(k), q = inQueue(k), saved = isSaved(k);
     const rows = [
-      {label:'Play Next', icon:I.next, run:() => queue(e, true)},
-      q ? {label:'Remove from Up Next', icon:I.x, run:() => unqueue(k)} : {label:'Play Later', sub:'At the end of Up Next', icon:I.last, run:() => queue(e, false)},
-      {label: saved ? 'Remove from Saved' : 'Save Episode', icon: saved ? I.bmOn : I.bm, run:() => toggleSave(k)},
-      {label: played ? 'Mark as Unplayed' : 'Mark as Played', icon: played ? I.circle : I.done, run:() => markPlayed(k, !played)},
-      {label:'Share Episode', icon:I.share, run:() => share(e.t, e.st, e.link || e.u)}
+      {label:'Play next', icon:I.next, run:() => queue(e, true)},
+      q ? {label:'Remove from Up Next', icon:I.x, run:() => unqueue(k)} : {label:'Play later', sub:'At the end of Up Next', icon:I.last, run:() => queue(e, false)},
+      {label: saved ? 'Remove from Saved' : 'Save episode', icon: saved ? I.bmOn : I.bm, run:() => toggleSave(k)},
+      {label: played ? 'Mark as unplayed' : 'Mark as played', icon: played ? I.circle : I.done, run:() => markPlayed(k, !played)},
+      {label:'Share episode', icon:I.share, run:() => share(e.t, e.st, e.link || e.u)}
     ];
-    if (st.show !== e.sid) rows.push({label:'Go to Show', icon:I.podcast, run:() => { closeSheet('epSheet'); closeSheet('np'); openShowById(e.sid); }});
+    if (st.show !== e.sid) rows.push({label:'Go to show', icon:I.podcast, run:() => { closeSheet('epSheet'); closeSheet('np'); openShowById(e.sid); }});
     choose(e.t, rows, true);
   }
   $('showMore').onclick = () => {
     const id = st.show, sh = shows.get(id), f = followOf(id), feed = (sh && sh.feed) || (st.showMeta && st.showMeta.feed);
     if (!id) return;
     const rows = [];
-    if (sh && sh.eps.length) rows.push({label:'Mark All as Played', icon:I.done, run:() => {
+    if (sh && sh.eps.length) rows.push({label:'Mark all as played', icon:I.done, run:() => {
       const before = {}; sh.eps.forEach(e => { before[e.k] = S.prog[e.k]; S.prog[e.k] = {p:true, t:0, d:(S.prog[e.k] && S.prog[e.k].d) || 0, at:Date.now()}; });
       save(); render();
       toast('Marked ' + sh.eps.length + ' episodes as played', () => { Object.entries(before).forEach(([k, p]) => { if (p) S.prog[k] = p; else delete S.prog[k]; }); save(); render(); });
     }});
-    if (feed) rows.push({label:'Share Show', icon:I.share, run:() => share(sh ? sh.title : '', 'Podcast', showLink(feed))});
-    if (feed) rows.push({label:'Copy Feed Link', icon:I.link, run:async () => { try { await navigator.clipboard.writeText(feed); toast('Feed link copied'); } catch(e) { toast(feed); } }});
-    if (feed) rows.push({label:'Check for New Episodes', icon:I.refresh, run:async () => {
+    if (feed) rows.push({label:'Share show', icon:I.share, run:() => share(sh ? sh.title : '', 'Podcast', showLink(feed))});
+    if (feed) rows.push({label:'Copy feed link', icon:I.link, run:async () => { try { await navigator.clipboard.writeText(feed); toast('Feed link copied'); } catch(e) { toast(feed); } }});
+    if (feed) rows.push({label:'Check for new episodes', icon:I.refresh, run:async () => {
       st.showErr = '';
       try { await loadShow(feed, id, st.showMeta); toast('Up to date'); } catch(e) { toast(e.message || 'Couldn’t update'); }
       if (st.show === id) renderShow();
@@ -1471,7 +1471,7 @@
         video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
       else if (document.pictureInPictureElement) await document.exitPictureInPicture();
       else await video.requestPictureInPicture();
-    } catch(e) { toast('Picture in Picture isn’t available here.'); }
+    } catch(e) { toast('Picture in picture isn’t available here.'); }
   };
   $('npFull').onclick = () => {
     try {

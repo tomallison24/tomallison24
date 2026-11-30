@@ -18,7 +18,7 @@ const VACS = [
     charging: 'binary_sensor.shark_charging', error: 'binary_sensor.shark_error', mode: 'select.shark_clean_mode', toggle: 'script.toggle_shark_clean', locate: true,
     rooms: [['button.shark_clean_room', 'Room'], ['button.shark_clean_room_1', 'Room 1'], ['button.shark_clean_room_2', 'Room 2']] },
   { id: 'john', name: 'Ecovacs', ent: 'vacuum.john', battery: 'sensor.john_battery', wifi: 'sensor.john_wi_fi_rssi', err: 'sensor.john_error', toggle: 'script.toggle_ecovacs_clean',
-    relocate: 'button.john_relocate', selects: [['select.john_water_flow_level', 'WATER FLOW'], ['select.john_active_map', 'MAP']],
+    relocate: 'button.john_relocate', selects: [['select.john_water_flow_level', 'Water flow'], ['select.john_active_map', 'Map']],
     switches: [['switch.john_advanced_mode', 'Advanced mode'], ['switch.john_carpet_auto_boost_suction', 'Carpet boost'], ['switch.john_clean_preference', 'Clean preference'], ['switch.john_continuous_cleaning', 'Continuous cleaning'], ['switch.john_true_detect', 'TrueDetect']],
     mop: 'binary_sensor.john_mop_attached', map: 'image.john_map', life: [['filter', 'Filter'], ['main_brush', 'Main brush'], ['side_brush', 'Side brush'], ['unit_care', 'Unit care']] },
 ];
@@ -43,7 +43,7 @@ family({
     const end = 135 + 270 * pct / 100, w = size === 'lg' ? 7 : 11;
     return `<div class="varc ${size}" style="--a:${a}"><svg viewBox="0 0 200 200" aria-hidden="true"><path d="${arc(135, 405)}" stroke="rgba(255,255,255,0.16)" stroke-width="${w}" stroke-linecap="round" fill="none"/>
       ${pct ? `<path d="${arc(135, Math.max(136, end))}" stroke="rgb(${a})" stroke-width="${w}" stroke-linecap="round" fill="none"${r.mood === 'charging' ? ' class="t-flow" stroke-dasharray="6 6"' : ''}/>` : ''}</svg>
-      <div class="num"><em>BATTERY</em><b>${isNaN(r.bat) ? '--' : Math.round(r.bat)}<span>%</span></b></div>${size === 'lg' ? `<i class="vbot">${svg('vacuum', 26)}</i>` : ''}</div>`;
+      <div class="num"><em>Battery</em><b>${isNaN(r.bat) ? '--' : Math.round(r.bat)}<span>%</span></b></div>${size === 'lg' ? `<i class="vbot">${svg('vacuum', 26)}</i>` : ''}</div>`;
   },
   sub(v, r) {
     if (r.offline) return v.id === 'john' ? 'Its integration is not signing in' : 'Not reachable';
@@ -86,17 +86,17 @@ family({
           <button class="tile" data-a="dock"${dis ? ' disabled' : ''}>${svg('dock', 20)}Dock</button>
           <button class="tile" data-a="stop"${dis ? ' disabled' : ''}>${svg('stop', 20)}Stop</button>
           ${v.locate ? `<button class="tile" data-a="locate"${dis ? ' disabled' : ''}>${svg('locate', 20)}Find</button>` : `<button class="tile" data-a="relocate"${dis || unav(v.relocate) ? ' disabled' : ''}>${svg('locate', 20)}Relocate</button>`}</div>`],
-        v.id === 'shark' ? ['suction', lbl('SUCTION') + segHTML('fan', [['normal', 'Eco'], ['eco', 'Normal'], ['max', 'Max']], r.fan, { dis, wait: tWaiting(r.d, 'fan') })] : null,
-        v.mode ? ['mode', lbl('MODE') + segHTML('cmode', [['Normal', 'Normal'], ['Matrix', 'Matrix']], r.cmode, { dis: gone(v.mode), wait: tWaiting(r.d, 'cmode') })] : null,
-        v.rooms ? ['rooms', lbl('CLEAN A ROOM') + `<div class="tiles nodrag">${v.rooms.map(([b, n]) => `<button class="tile" data-a="room" data-v="${b}"${unav(b) ? ' disabled' : ''}>${svg('room', 18)}${n}</button>`).join('')}</div>`] : null,
+        v.id === 'shark' ? ['suction', lbl('Suction') + segHTML('fan', [['normal', 'Eco'], ['eco', 'Normal'], ['max', 'Max']], r.fan, { dis, wait: tWaiting(r.d, 'fan') })] : null,
+        v.mode ? ['mode', lbl('Mode') + segHTML('cmode', [['Normal', 'Normal'], ['Matrix', 'Matrix']], r.cmode, { dis: gone(v.mode), wait: tWaiting(r.d, 'cmode') })] : null,
+        v.rooms ? ['rooms', lbl('Clean a room') + `<div class="tiles nodrag">${v.rooms.map(([b, n]) => `<button class="tile" data-a="room" data-v="${b}"${unav(b) ? ' disabled' : ''}>${svg('room', 18)}${n}</button>`).join('')}</div>`] : null,
         ...(v.selects || []).map(s => [s[0], sel(s)]),
-        v.switches ? ['sw', lbl('SETTINGS') + grp(v.switches.map(([sid, n]) => swRow('sw', n, 'tune', held(r.d, sid, val(sid)) === 'on', a, { v: sid, dis: gone(sid), wait: tWaiting(r.d, sid) })).join(''))] : null,
-        v.map && haPic(attr(v.map, 'entity_picture')) ? ['map', lbl('MAP') + `<div class="vmap"><img src="${esc(haPic(attr(v.map, 'entity_picture'), (st(v.map) || {}).lu))}" alt="The vacuum's map"></div>`] : null,
-        ['read', lbl('READINGS') + grp(readRow('battery', 'Battery', isNaN(r.bat) ? '—' : Math.round(r.bat) + '%' + (isOn(v.charging) ? ' · Charging' : ''))
+        v.switches ? ['sw', lbl('Settings') + grp(v.switches.map(([sid, n]) => swRow('sw', n, 'tune', held(r.d, sid, val(sid)) === 'on', a, { v: sid, dis: gone(sid), wait: tWaiting(r.d, sid) })).join(''))] : null,
+        v.map && haPic(attr(v.map, 'entity_picture')) ? ['map', lbl('Map') + `<div class="vmap"><img src="${esc(haPic(attr(v.map, 'entity_picture'), (st(v.map) || {}).lu))}" alt="The vacuum's map"></div>`] : null,
+        ['read', lbl('Readings') + grp(readRow('battery', 'Battery', isNaN(r.bat) ? '—' : Math.round(r.bat) + '%' + (isOn(v.charging) ? ' · Charging' : ''))
           + readRow('wifi', 'Wi-Fi', isNaN(num(v.wifi)) ? '—' : Math.round(num(v.wifi)) + ' dBm')
           + (v.mop ? readRow('mop', 'Mop', gone(v.mop) ? '—' : isOn(v.mop) ? 'Attached' : 'Not attached') : '')
           + readRow('alert', 'Error', esc(val(v.err) && !gone(v.err) ? val(v.err) : 'None')))],
-        v.life ? ['life', lbl('PARTS') + grp(v.life.map(([k, n]) => {
+        v.life ? ['life', lbl('Parts') + grp(v.life.map(([k, n]) => {
           const pct = num(`sensor.${v.id}_${k}_lifespan`), arm = isArmed('vl' + k);
           return actRow('life', arm ? `Tap again to reset the ${n.toLowerCase()}` : n, 'brush', { v: k, warn: arm, dis: unav(`button.${v.id}_reset_${k}_lifespan`), right: isNaN(pct) ? '—' : Math.round(pct) + '%' });
         }).join(''))] : null,
@@ -179,7 +179,7 @@ family({
   },
   sheet() {
     const r = this.read(BLINDS[0]), guest = held(dv('blinds', 'guest', 'Guest mode'), 'g', val(GUEST)) === 'on';
-    const side = b => { const q = this.read(b); return `<div class="bside">${sliderHTML('pos', q.tgt ?? q.pos ?? 0, 0, 100, 1, { v: b.id, label: b.name.toUpperCase(), shown: this.words(q), unit: '%', tint: BLIND.acc, dis: q.offline || gone(b.helper) })}
+    const side = b => { const q = this.read(b); return `<div class="bside">${sliderHTML('pos', q.tgt ?? q.pos ?? 0, 0, 100, 1, { v: b.id, label: b.name, shown: this.words(q), unit: '%', tint: BLIND.acc, dis: q.offline || gone(b.helper) })}
       ${this.chips(b, q).replace(/data-a="pos"/g, `data-a="pos" data-b="${b.id}"`)}</div>`; };
     return {
       title: 'Office Blinds', accent: BLIND.acc, pill: pillHTML2(this.words(r)),
@@ -188,7 +188,7 @@ family({
         ['hero', `<div class="uhero">${this.shade(r, 'lg')}<div class="dg-title">${this.words(r)}</div></div>`],
         val(DEPART) === 'locked' ? ['dep', `<div class="warnbar">${svg('lock', 18)}Departure mode - the blinds will not move</div>`] : null,
         ['all', side(BLINDS[0])],
-        ['sides', lbl('EACH BLIND') + BLINDS.slice(1).map(side).join('')],
+        ['sides', lbl('Each blind') + BLINDS.slice(1).map(side).join('')],
         ['guest', grp(swRow('guest', 'Guest mode', 'guest', guest, '250,144,62', { wait: tWaiting(dv('blinds', 'guest', 'Guest mode'), 'g'), dis: gone(GUEST) }), true)
           + '<p class="tnote">Skips the 08:30 open and the sunset close.</p>'],
       ],
@@ -260,7 +260,7 @@ family({
       <div class="glass">${svg(glyph, size === 'lg' ? 40 : 28)}${r.ck ? `<span class="hclk">${svg('clock', 12)}</span>` : ''}</div></div>`;
   },
   fx(r, top) { return skyHTML(H_SKY[r.mood], H_ACC[r.mood], { stars: r.mood === 'night' || r.mood === 'sound' ? 14 : 0, pool: r.lit && top > 100 ? 'breathe' : '', poolRgb: r.rgb, poolA: 0.1 + 0.12 * r.bri / 100, seed: 7 }, top); },
-  volStep(r, bare) { return stepHTML('VOLUME', r.vol + '%', r.vol, { bare, a: 'vol', dis: r.offline, atMin: r.vol <= 0, atMax: r.vol >= 100 }); },
+  volStep(r, bare) { return stepHTML('Volume', r.vol + '%', r.vol, { bare, a: 'vol', dis: r.offline, atMin: r.vol <= 0, atMax: r.vol >= 100 }); },
   mount(el) {
     el.innerHTML = cardHTML('nursery:hatch', `
       <div class="dg-top"><div data-r="hero"></div><div class="dg-info" data-r="info"></div></div>
@@ -292,13 +292,13 @@ family({
         ['vol', this.volStep(r)],
         ['main', grp(swRow('light', 'Light', 'lightbulb', r.lit, r.lit ? r.rgb : PAL.on, { dis, wait: tWaiting(r.d, 'light') })
           + swRow('snd', 'Sound', 'sound', r.playing, H_ACC.sound, { dis, wait: tWaiting(r.d, 'snd') }), true)],
-        ['sound', lbl('SOUND') + `<div class="sndrow"><button class="disc" data-a="sndstep" data-v="-1" aria-label="Previous sound"${dis || !list.length ? ' disabled' : ''}>${svg('prev', 20)}</button>
+        ['sound', lbl('Sound') + `<div class="sndrow"><button class="disc" data-a="sndstep" data-v="-1" aria-label="Previous sound"${dis || !list.length ? ' disabled' : ''}>${svg('prev', 20)}</button>
           <b>${esc(niceSound(r.sound))}</b><button class="disc" data-a="sndstep" data-v="1" aria-label="Next sound"${dis || !list.length ? ' disabled' : ''}>${svg('next', 20)}</button></div>`],
         ['favs', `<div class="tiles two nodrag"><button class="tile${bedOn ? ' on' : ''}" data-a="bedtime"${dis || !st(HATCH.bed) ? ' disabled' : ''}>${svg('night', 20)}Bedtime</button>
           <button class="tile${morningOn ? ' on' : ''}" data-a="morning"${dis ? ' disabled' : ''}>${svg('sun', 20)}Morning</button></div>`],
-        ['bri', lbl('BRIGHTNESS') + segHTML('bseg', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]), r.lit ? Math.max(1, Math.min(10, Math.round(r.bri / 10))) : null, { cls: 'rail', dis })],
-        ['colour', lbl('COLOR') + `<div class="swatches nodrag">${H_COLOURS.map((x, i) => `<button class="swatch${near(x) && r.lit ? ' on' : r.lit ? ' dim' : ''}" data-a="colour" data-v="${i}" style="--c:${x.join(',')}" aria-label="Color ${i + 1}"${dis ? ' disabled' : ''}><i></i></button>`).join('')}</div>`],
-        ['clock', lbl('CLOCK') + segHTML('clock', [[0, 'Off'], [10, 'Dim'], [40, 'Mid'], [100, 'Bright']], r.ck === 0 ? 0 : r.ck < 25 ? 10 : r.ck < 70 ? 40 : 100, { dis: dis || gone(HATCH.clock) })],
+        ['bri', lbl('Brightness') + segHTML('bseg', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]), r.lit ? Math.max(1, Math.min(10, Math.round(r.bri / 10))) : null, { cls: 'rail', dis })],
+        ['colour', lbl('Color') + `<div class="swatches nodrag">${H_COLOURS.map((x, i) => `<button class="swatch${near(x) && r.lit ? ' on' : r.lit ? ' dim' : ''}" data-a="colour" data-v="${i}" style="--c:${x.join(',')}" aria-label="Color ${i + 1}"${dis ? ' disabled' : ''}><i></i></button>`).join('')}</div>`],
+        ['clock', lbl('Clock') + segHTML('clock', [[0, 'Off'], [10, 'Dim'], [40, 'Mid'], [100, 'Bright']], r.ck === 0 ? 0 : r.ck < 25 ? 10 : r.ck < 70 ? 40 : 100, { dis: dis || gone(HATCH.clock) })],
         ['more', grp(swRow('lock', 'Toddler lock', lock ? 'lock' : 'lockOpen', lock, a, { dis: gone(HATCH.lock), wait: tWaiting(r.d, 'lock') })
           + readRow('wifi', 'Wi-Fi', val(HATCH.wifi) === 'on' ? 'Connected' : val(HATCH.wifi) === 'off' ? 'Offline' : '—'), true)],
       ],
@@ -385,8 +385,8 @@ const EN = [
   { id: 'total', name: 'Total', icon: 'lightning', p: 'sensor.estimated_total_power', d: 'sensor.total_daily_energy', m: 'sensor.total_monthly_energy', c: 'sensor.estimated_total_cost_this_month', acc: '255,214,10' },
   { id: 'light', name: 'Lighting', icon: 'lightbulb', p: 'sensor.estimated_lighting_power', d: 'sensor.lighting_daily_energy', m: 'sensor.lighting_monthly_energy', c: 'sensor.estimated_lighting_cost_this_month', acc: '245,166,35' },
   { id: 'climate', name: 'Climate', icon: 'thermostat', p: 'sensor.estimated_climate_power', d: 'sensor.climate_daily_energy', m: 'sensor.climate_monthly_energy', c: 'sensor.estimated_climate_cost_this_month', acc: '255,179,138' },
-  { id: 'fans', name: 'Fans & Dehumidifiers', icon: 'fan', p: 'sensor.estimated_fan_dehumidifier_power', d: 'sensor.fan_dehumidifier_daily_energy', m: 'sensor.fan_dehumidifier_monthly_energy', c: 'sensor.estimated_fan_dehumidifier_cost_this_month', acc: '142,227,214' },
-  { id: 'dyheat', name: 'Dyson heating', note: 'part of Fans & Dehumidifiers', icon: 'fire', p: 'sensor.dyson_heating_power', d: 'sensor.dyson_heating_daily_energy', m: 'sensor.dyson_heating_monthly_energy', c: 'sensor.dyson_heating_cost_this_month', acc: '246,170,112' },
+  { id: 'fans', name: 'Fans & dehumidifiers', icon: 'fan', p: 'sensor.estimated_fan_dehumidifier_power', d: 'sensor.fan_dehumidifier_daily_energy', m: 'sensor.fan_dehumidifier_monthly_energy', c: 'sensor.estimated_fan_dehumidifier_cost_this_month', acc: '142,227,214' },
+  { id: 'dyheat', name: 'Dyson heating', note: 'part of Fans & dehumidifiers', icon: 'fire', p: 'sensor.dyson_heating_power', d: 'sensor.dyson_heating_daily_energy', m: 'sensor.dyson_heating_monthly_energy', c: 'sensor.dyson_heating_cost_this_month', acc: '246,170,112' },
   { id: 'tv', name: 'TV', note: 'not in the total', icon: 'tv', p: 'sensor.estimated_tv_power', d: 'sensor.tv_daily_energy', m: 'sensor.tv_monthly_energy', c: 'sensor.estimated_tv_cost_this_month', acc: '170,188,230' },
   { id: 'up', name: 'Upstairs Dehumidifier', note: 'plug', icon: 'plug', p: 'sensor.upstairs_dehumidifier_current_consumption', d: 'sensor.upstairs_dehumidifier_today_s_consumption', m: 'sensor.upstairs_dehumidifier_this_month_s_consumption', acc: '79,195,247' },
   { id: 'cube', name: 'Cube Dehumidifier', note: 'plug', icon: 'plug', p: 'sensor.m_d_dyson_current_consumption', d: 'sensor.m_d_dyson_today_s_consumption', m: 'sensor.m_d_dyson_this_month_s_consumption', acc: '255,183,77' },
@@ -403,7 +403,7 @@ family({
       put(this.el.querySelector(`[data-en="${x.id}"]`), `<div class="en-top"><span class="en-ic" style="--a:${x.acc}">${svg(x.icon, 18)}</span><span class="en-name">${x.name}${x.note ? `<small>${x.note}</small>` : ''}</span>
         <b class="en-now${!isNaN(w) && w < 1 ? ' idle' : ''}">${watts(x.p)}</b></div>
         ${share != null ? `<i class="en-bar"><b style="width:${share.toFixed(1)}%;background:rgb(${x.acc})"></b></i>` : ''}
-        ${statsHTML([['TODAY', kwh(x.d)], ['MONTH', kwh(x.m, 1)], ...(x.c ? [['COST', money(x.c)]] : [])])}`);
+        ${statsHTML([['Today', kwh(x.d)], ['Month', kwh(x.m, 1)], ...(x.c ? [['Cost', money(x.c)]] : [])])}`);
     }
     this.sum = isNaN(total) ? '—' : Math.round(total) + ' W now';
   },

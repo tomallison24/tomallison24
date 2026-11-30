@@ -99,6 +99,8 @@
         'School: a break in the school\'s newsletter is a day off for every grade again. A date written like \"Nov- 17th\" was read as 17th grade, and a line that only mentioned Grades 4–7 was taken for a heading, so the dates under them (Fall Break among them) were left out for younger children. Newsletters already on your phone are read again',
         'School: a post that only mentions a break is no longer a day off. The Angel Tree post ("As winter break approaches… apply by November 20th") had made Nov 20 a no-school day; now only a post that says no school, no classes or that the school is closed counts, and posts already on your phone are put right',
         'School: the day school is back is a school day. A no-school post that also said when classes resume ("Happy Thanksgiving… see you Monday, November 30") made that day a day off too, and listed it in Coming up as No school',
+        'Words in sentence case everywhere: Home\'s labels are no longer in capitals (Running now, Volume, Clean a room), and Calendar, Mail, Clock and Podcasts say New event, New message, World clock and Mark all as played',
+        'News and Sports show Pearl\'s and Tron\'s own icon by the title in those looks, not Vintage\'s',
         'Material, a last pass over every app: nothing of the other looks is left. Section titles colour only the heading; lists of choices are rows, not chips; fields in a form are its rows; sliders, checkboxes and pill buttons are Material\'s; cards in a sheet are the sheet\'s own; the helper\'s chat, its button and the walkthrough are solid Material surfaces; News and Sports show their Material icon; Weather\'s rays, Clock\'s starbursts, Travel\'s stamp, Places\' sepia map, Fitness\' tabs and aOS\'s sticker rings are gone',
         'School: the weekly newsletter no longer sits in Needs you with a due date ("Tiger Times 8/23/2026 · Due Fri, Apr 23"). One with a sign-up form in it was read as an ask',
         'News is headlines only now: UK, World, US, Business, Tech, AI, Science and Stem cells. Sport, its scores and its tables are in Sports',
@@ -754,13 +756,13 @@
       "cards": [
         {
           "i": "globe",
-          "t": "World Clock",
+          "t": "World clock",
           "d": "See your own time and the cities you add, each with its time, its day and how far ahead or behind it is."
         },
         {
           "i": "bell",
           "t": "Alarms",
-          "d": "Set alarms that repeat on the days you pick, each with a label, a sound and snooze. Sleep | Wake Up keeps your bedtime and wake-up time."
+          "d": "Set alarms that repeat on the days you pick, each with a label, a sound and snooze. Sleep | Wake up keeps your bedtime and wake-up time."
         },
         {
           "i": "clock",
@@ -799,13 +801,13 @@
         },
         {
           "i": "bell",
-          "t": "Remind Me",
-          "d": "Put a conversation away until Tomorrow, This Weekend or Next Week. It comes back unread at the top."
+          "t": "Remind me",
+          "d": "Put a conversation away until Tomorrow, This weekend or Next week. It comes back unread at the top."
         },
         {
           "i": "share",
           "t": "Send with Undo",
-          "d": "Reply, Reply All or Forward with attachments. Every send waits 5 seconds so you can take it back."
+          "d": "Reply, Reply all or Forward with attachments. Every send waits 5 seconds so you can take it back."
         },
         {
           "i": "star",
@@ -2353,9 +2355,9 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '[data-aos-demo="mail-row"] li', demo: MAIL_ROW, pad: 4, t: 'Flag, archive, trash', d: 'Swipe left to flag, archive or trash it. Every swipe has Undo.', g: 'swipe-left' },
     { sel: '[data-aos-demo="mail-row"] li', demo: MAIL_ROW, pad: 4, t: 'Marketing empties itself', d: 'Promotions move out of your inbox into Marketing, and anything there over 30 days old goes to the Trash.' },
     { sel: '[data-aos-demo="mail-row"] .tchip:not(.rem)', demo: MAIL_ROW, pad: 6, t: 'Tags that stick', d: 'Tag one email and everything from that sender gets the tag too, now and in future, even with the app closed.' },
-    { sel: '[data-aos-demo="mail-row"] .tchip.rem', demo: MAIL_ROW, pad: 6, t: 'Remind Me', d: 'Put a conversation away until Tomorrow, This Weekend or Next Week. It comes back unread at the top.' },
+    { sel: '[data-aos-demo="mail-row"] .tchip.rem', demo: MAIL_ROW, pad: 6, t: 'Remind me', d: 'Put a conversation away until Tomorrow, This weekend or Next week. It comes back unread at the top.' },
     // the compose button only shows once Gmail is connected: shown for this stop, hidden again after
-    { sel: '#fab', t: 'Send with Undo', d: 'Reply, Reply All or Forward with attachments. Every send waits 5 seconds so you can take it back.', g: 'tap',
+    { sel: '#fab', t: 'Send with Undo', d: 'Reply, Reply all or Forward with attachments. Every send waits 5 seconds so you can take it back.', g: 'tap',
       pre: () => { const f = document.getElementById('fab'); if (f && f.classList.contains('hide')) { f.classList.remove('hide'); f.dataset.aosShown = '1'; } } },
     { sel: '#screen .signin [data-act="signin"]', t: 'Connect Gmail', d: 'Connect your Gmail to start. Mail is a calmer view of your own inbox.', g: 'tap',
       pre: () => mailFab() },
@@ -2482,8 +2484,8 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '#setBtn', t: 'Healthy and safe', d: 'Every meal has the vegetables and protein your family’s rules ask for, and is checked against the family’s allergies. Set the rules here, with how many you cook for and how long on a weeknight.', g: 'tap' },
   ] };
   SPOTS.clock = { stops: [
-    { sel: ['#hero', '#tabs [data-tab="world"]'], t: 'World Clock', d: 'See your own time and the cities you add, each with its time, its day and how far ahead or behind it is. Tap + to add a city.' },
-    { sel: '#tabs [data-tab="alarms"]', t: 'Alarms', d: 'Set alarms that repeat on the days you pick, each with a label, a sound and snooze. Sleep | Wake Up keeps your bedtime and wake-up time.', g: 'tap' },
+    { sel: ['#hero', '#tabs [data-tab="world"]'], t: 'World clock', d: 'See your own time and the cities you add, each with its time, its day and how far ahead or behind it is. Tap + to add a city.' },
+    { sel: '#tabs [data-tab="alarms"]', t: 'Alarms', d: 'Set alarms that repeat on the days you pick, each with a label, a sound and snooze. Sleep | Wake up keeps your bedtime and wake-up time.', g: 'tap' },
     { sel: ['#tabs [data-tab="stopwatch"]', '#tabs [data-tab="timers"]'], t: 'Stopwatch and timers', d: 'A stopwatch with laps, the fastest and slowest marked, and as many timers as you like at once. Recent timers are one tap.', g: 'tap' },
     { sel: '#nightBtn', t: 'Nightstand', d: 'A dark bedside clock that keeps the screen on, so your alarm rings in the morning. Alarms ring only while Clock is open.', g: 'tap' },
     { sel: '#setBtn', t: 'Two designs', d: 'Vintage, mid-century with starburst clock faces, or Standard, in Sea glass. Pick one in Settings, and change it any time.', g: 'tap' },

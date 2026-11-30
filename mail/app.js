@@ -1815,7 +1815,7 @@ function boxMenuHTML() {
       l.name, inbox && state.tag === l.id, ico('<i class="dot"></i>'), tagHue(l.name))).join('') : '') +
     '<hr>' +
     row('box-view', 'data-view="marketing" translate="no"', settings.label, state.view === 'marketing', count(state.lists.mkt?.items?.length) + ico(ICON.mkt), 36) +
-    row('box-view', 'data-view="rules"', 'Manage Tags', state.view === 'rules', ico(ICON.label, true)) +
+    row('box-view', 'data-view="rules"', 'Manage tags', state.view === 'rules', ico(ICON.label, true)) +
   '</div>';
 }
 
@@ -1884,7 +1884,7 @@ function renderChrome() {
   $('#edit').textContent = sel ? 'Done' : 'Edit';
   $('#selall').classList.toggle('hide', !sel);
   const all = sel && items.length && items.every(it => sel.has(it.id));
-  $('#selall').textContent = all ? 'Deselect All' : 'Select All';
+  $('#selall').textContent = all ? 'Deselect all' : 'Select all';
   $('#title').textContent = sel ? (sel.size ? sel.size + ' Selected' : 'Select') : signedIn ? viewName() : 'Mail';
   $('#title').translate = !(signedIn && !sel && ownView());
   fitTitle();
@@ -1904,7 +1904,7 @@ function renderChrome() {
   $('#foot').classList.toggle('hide', !!sel);
   if (sel) {
     const chosen = items.filter(it => sel.has(it.id));
-    $('#sel-mark').textContent = chosen.some(it => it.unread) || !chosen.length ? 'Mark as Read' : 'Mark as Unread';
+    $('#sel-mark').textContent = chosen.some(it => it.unread) || !chosen.length ? 'Mark as read' : 'Mark as unread';
     $('#sel-mark').disabled = $('#sel-trash').disabled = $('#sel-archive').disabled = !chosen.length;
     $('#sel-count').textContent = chosen.length ? chosen.length + ' of ' + items.length : '';
   }
@@ -2475,7 +2475,7 @@ function renderFileSheet() {
     (img ? '<img class="fprev" src="' + s.url + '" alt="' + esc(f.name) + '">' : '') +
     (s.error ? '<p class="note cnote-bad">Couldn’t download it: ' + esc(s.error) + '</p>'
       : !s.url ? '<p class="fwait">Downloading…</p>'
-      : '<button class="btn" data-act="file-share">Share or Save…</button>' +
+      : '<button class="btn" data-act="file-share">Share or save…</button>' +
         (ok ? '<a class="btn ghost" href="' + s.url + '" target="_blank" rel="noopener">Open</a>' : '')) +
     '<button class="btn ghost" data-act="sheet-close">Done</button>';
 }
@@ -2665,7 +2665,7 @@ function draftFrom(mode, r) {
   };
 }
 
-const COMPOSE_TITLE = { new: 'New Message', reply: 'Reply', all: 'Reply All', fwd: 'Forward' };
+const COMPOSE_TITLE = { new: 'New message', reply: 'Reply', all: 'Reply all', fwd: 'Forward' };
 
 function openCompose(job, { note } = {}) {
   state.compose = { mode: 'new', to: '', cc: '', subject: '', body: '', files: [], ...job, start: job.body || '' };
@@ -2675,7 +2675,7 @@ function openCompose(job, { note } = {}) {
   el.innerHTML = '<div class="cwrap">' +
     '<div class="ctop">' +
       '<button class="iconbtn" data-act="compose-cancel" aria-label="Cancel">' + ICON.x + '</button>' +
-      '<span class="ctitle">' + esc(COMPOSE_TITLE[c.mode] || 'New Message') + '</span>' +
+      '<span class="ctitle">' + esc(COMPOSE_TITLE[c.mode] || 'New message') + '</span>' +
       '<button class="send" data-act="compose-send" aria-label="Send">' + ICON.up + '</button>' +
     '</div>' +
     (note ? '<div class="card cnote-bad">' + esc(note) + '</div>' : '') +
@@ -2685,7 +2685,7 @@ function openCompose(job, { note } = {}) {
       '<label class="cf"><span>Subject:</span><input id="c-subj" type="text" value="' + esc(c.subject) + '"></label>' +
       '<textarea id="c-body" aria-label="Message">' + esc(c.body) + '</textarea>' +
       '<div class="cfiles" id="c-files"></div>' +
-      '<button class="cattach" data-act="compose-attach">' + ICON.clip + 'Add Attachment</button>' +
+      '<button class="cattach" data-act="compose-attach">' + ICON.clip + 'Add attachment</button>' +
       '<input id="c-pick" type="file" multiple hidden>' +
     '</div>' +
   '</div>';
@@ -2833,7 +2833,7 @@ async function cancelCompose() {
   if (!typed) return closeCompose();
   const pick = await choiceSheet({
     title: 'Keep this message?',
-    options: [{ id: 'save', label: 'Save Draft', primary: true }, { id: 'delete', label: 'Delete Draft', danger: true }],
+    options: [{ id: 'save', label: 'Save draft', primary: true }, { id: 'delete', label: 'Delete draft', danger: true }],
   });
   if (!pick) return;                                   // Cancel: back to writing
   if (pick === 'delete') return closeCompose();
@@ -2981,10 +2981,10 @@ function unsubSheet(m) {
     go = '<button class="btn" data-act="unsub-go">Unsubscribe</button>';
   } else if (u.mailto) {
     body = 'Sends an unsubscribe email from your Gmail to <b>' + esc(mailtoOf(u.mailto)?.to || '') + '</b>.';
-    go = '<button class="btn" data-act="unsub-go">Send Unsubscribe Email</button>';
+    go = '<button class="btn" data-act="unsub-go">Send unsubscribe email</button>';
   } else {
     body = 'Opens ' + esc(who) + '’s unsubscribe page in Safari.';
-    go = '<a class="btn" data-act="unsub-web" href="' + esc(u.https) + '" target="_blank" rel="noopener noreferrer">Open Unsubscribe Page</a>';
+    go = '<a class="btn" data-act="unsub-web" href="' + esc(u.https) + '" target="_blank" rel="noopener noreferrer">Open unsubscribe page</a>';
   }
   el.innerHTML = '<div class="scrim" data-act="sheet-close"></div>' +
     '<div class="sheet" role="dialog" aria-modal="true" aria-label="Unsubscribe">' +
@@ -3043,10 +3043,10 @@ async function readerMore() {
   if (!r) return;
   const who = senderOf(r), last = [...(r.msgs || [])].reverse().find(m => m.unsub);
   const pick = await choiceSheet({ title: who.name || who.email, body: esc(who.email), own: true, options: [
-    { id: 'remind', label: 'Remind Me', primary: true },
+    { id: 'remind', label: 'Remind me', primary: true },
     ...(last ? [{ id: 'unsub', label: 'Unsubscribe' }] : []),
-    tidyKept(who.email) ? { id: 'tidy-allow', label: 'Let Tidy Tidy This Sender' } : { id: 'tidy-keep', label: 'Never Tidy This Sender' },
-    { id: 'block', label: 'Block Sender', danger: true },
+    tidyKept(who.email) ? { id: 'tidy-allow', label: 'Let Tidy tidy this sender' } : { id: 'tidy-keep', label: 'Never tidy this sender' },
+    { id: 'block', label: 'Block sender', danger: true },
   ] });
   if (pick === 'tidy-keep') {
     setTidyKeep(who.email, true);
@@ -3056,7 +3056,7 @@ async function readerMore() {
   if (pick === 'tidy-allow') { setTidyKeep(who.email, false); toast('Tidy can tidy ' + who.email + ' again'); }
   if (pick === 'remind') {
     const item = r.item, opts = remindChoices();
-    const when = await choiceSheet({ title: 'Remind Me',
+    const when = await choiceSheet({ title: 'Remind me',
       options: opts.map((o, i) => ({ id: String(i), label: o.label + ' · ' + shortDate(o.date), primary: i === 0 })) });
     if (when != null) remindMe(item, opts[Number(when)].date);
   }
@@ -3081,10 +3081,10 @@ function remindChoices(now = new Date()) {
   const at = n => { const d = new Date(now); d.setDate(d.getDate() + n); return d; };
   const dow = now.getDay();                                   // 0 Sunday … 6 Saturday
   const days = [1, (6 - dow + 7) % 7 || 7, (8 - dow) % 7 || 7];
-  const labels = ['Tomorrow', dow === 6 || dow === 0 ? 'Next Weekend' : 'This Weekend', 'Next Week'];
+  const labels = ['Tomorrow', dow === 6 || dow === 0 ? 'Next weekend' : 'This weekend', 'Next week'];
   // On a Friday the weekend is tomorrow, on a Sunday next week is: offer the one after instead
   for (let i = 1; i < days.length; i++) {
-    while (days.slice(0, i).includes(days[i])) { days[i] += 7; if (i === 1) labels[1] = 'Next Weekend'; }
+    while (days.slice(0, i).includes(days[i])) { days[i] += 7; if (i === 1) labels[1] = 'Next weekend'; }
   }
   return days.map((n, i) => ({ label: labels[i], date: at(n) }));
 }
@@ -3923,7 +3923,7 @@ async function doRestore(item, btn, li, { keep = false } = {}) {
       String(f.criteria?.from || '').toLowerCase() === match);
     if (wasTidied && keep) toast('Back in the inbox — Tidy will always keep mail from ' + item.email);
     else if (ruled) toast('Back in the inbox. The rule is still on — remove it under Rules.');
-    else if (!tidyKept(item.email)) toast('Back in the inbox', { action: () => { setTidyKeep(item.email, true); toast('Mail from ' + item.email + ' will always stay in the inbox'); }, label: 'Always Keep', ms: 8000 });
+    else if (!tidyKept(item.email)) toast('Back in the inbox', { action: () => { setTidyKeep(item.email, true); toast('Mail from ' + item.email + ' will always stay in the inbox'); }, label: 'Always keep', ms: 8000 });
     else toast('Back in the inbox');
   } catch (err) {
     if (btn) { btn.disabled = false; btn.innerHTML = ICON.back; }
@@ -4021,7 +4021,7 @@ document.addEventListener('click', async e => {
       const r = state.reading;
       if (!r?.msgs?.length) return;
       const pick = await choiceSheet({ title: r.item.subject, own: r.item.subject !== '(no subject)', options: [
-        { id: 'reply', label: 'Reply', primary: true }, { id: 'all', label: 'Reply All' }, { id: 'fwd', label: 'Forward' }] });
+        { id: 'reply', label: 'Reply', primary: true }, { id: 'all', label: 'Reply all' }, { id: 'fwd', label: 'Forward' }] });
       if (pick) openCompose(draftFrom(pick, r));
       return;
     }

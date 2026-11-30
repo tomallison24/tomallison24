@@ -42,7 +42,7 @@ const DY_SENS = [['Off', 'Off'], ['Good', 'Low'], ['Default', 'Std'], ['Sensitiv
 const aqBand = (kind, v) => isNaN(v) ? -1 : AQ_CUT[kind].findIndex(c => v <= c) < 0 ? 3 : AQ_CUT[kind].findIndex(c => v <= c);
 
 family({
-  id: 'dyson', name: 'Air Purifiers', icon: 'purifier', group: 'Climate', order: 3,
+  id: 'dyson', name: 'Air purifiers', icon: 'purifier', group: 'Climate', order: 3,
 
   read(y) {
     const d = dv('dyson', y.id, y.name), f = st(y.fan), F = f ? f.attributes : {}, c = st(y.clim), C = c ? c.attributes : {};
@@ -79,7 +79,7 @@ family({
   fanWord(r) { return r.fauto ? 'Auto' : `Fan ${r.spd}${r.auto ? ' · Auto' : ''}`; },
   sub(y, r) {
     if (r.offline) return 'The unit is not reachable';
-    return [r.worst >= 0 ? 'Air ' + AQ_WORD[r.worst] : '', isNaN(r.rh) ? '' : Math.round(r.rh) + '% RH', r.mood === 'fan' || r.mood === 'off' ? '' : r.fauto ? 'Fan Auto' : 'Fan ' + r.spd].filter(Boolean).join(' · ');
+    return [r.worst >= 0 ? 'Air ' + AQ_WORD[r.worst].toLowerCase() : '', isNaN(r.rh) ? '' : Math.round(r.rh) + '% RH', r.mood === 'fan' || r.mood === 'off' ? '' : r.fauto ? 'Fan auto' : 'Fan ' + r.spd].filter(Boolean).join(' · ');
   },
   // The rotor: ten curved glass blades, lit up to the speed, turning faster
   // with it (a turn every max(2.5, 26 - 2.3 x speed) seconds), the frosted
@@ -95,7 +95,7 @@ family({
     const t = isNaN(r.temp) ? (gone(y.temp) && !r.offline ? '…' : '--') : Math.round(r.temp);
     return `<div class="rotor ${size}${r.spdv ? ' spin' : ''}${r.osc && r.spdv ? ' osc' : ''}" style="--a:${a};--dur:${dur}">
       ${r.spdv ? '<i class="swirl"></i>' : ''}<svg viewBox="0 0 200 200" aria-hidden="true"><g class="rot">${bl}</g></svg>
-      <div class="hub"><em>ROOM</em><b>${t}<span>°</span></b></div></div>`;
+      <div class="hub"><em>Room</em><b>${t}<span>°</span></b></div></div>`;
   },
   fx(y, r, top) {
     const a = this.acc(y, r);
@@ -105,7 +105,7 @@ family({
     return skyHTML(y.skies[r.mood] || y.skies.off, a, { ...fx, seed: 41 }, top);
   },
   speedStep(y, r, bare) {
-    return stepHTML('SPEED', !r.on ? 'Off' : r.fauto ? 'Auto' : r.spd + (r.auto ? ' · Auto' : ''), r.spd * 10, { bare, a: 'spd', dis: r.offline, atMin: !r.fauto && r.spd <= 1, atMax: r.spd >= 10 });
+    return stepHTML('Speed', !r.on ? 'Off' : r.fauto ? 'Auto' : r.spd + (r.auto ? ' · Auto' : ''), r.spd * 10, { bare, a: 'spd', dis: r.offline, atMin: !r.fauto && r.spd <= 1, atMax: r.spd >= 10 });
   },
 
   mount(el) {
@@ -141,26 +141,26 @@ family({
       title: y.name, accent: a, fx: this.fx(y, r, 150), pill: pillHTML2(r.tilt ? 'Tilted' : words[r.mood]),
       parts: [
         ['hero', `<div class="uhero">${this.rotor(y, r, 'lg')}<div class="dg-title">${this.title(y, r)}</div><div class="dg-sub">${this.sub(y, r)}</div></div>`],
-        ['spd', lbl('SPEED') + segHTML('rail', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]), r.on && !r.fauto ? r.spd : null, { cls: 'rail' + (r.fauto ? ' auto' : ''), dis: r.offline, wait: tWaiting(r.d, 'pct') })],
+        ['spd', lbl('Speed') + segHTML('rail', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]), r.on && !r.fauto ? r.spd : null, { cls: 'rail' + (r.fauto ? ' auto' : ''), dis: r.offline, wait: tWaiting(r.d, 'pct') })],
         ['power', grp(swRow('power', 'Power', 'power', r.on, tint, { dis: r.offline, wait: tWaiting(r.d, 'power') }), true)],
-        r.hv != null ? ['mode', lbl('MODE') + segHTML('hvac', modes.map(m => [m, { off: 'Off', cool: 'Cool', heat: 'Heat' }[m]]), r.hv, { dis: r.offline, wait: tWaiting(r.d, 'hvac') })] : null,
-        r.hv === 'heat' ? ['heat', stepHTML('HEAT TO', r.tgt == null ? '--' : Math.round(r.tgt) + '°', r.tgt == null ? 0 : (r.tgt - lo) / (hi - lo) * 100, { a: 'hstep', cls: 'tgt-gap', dis: r.offline, atMin: r.tgt <= lo, atMax: r.tgt >= hi })] : null,
-        ['preset', lbl('CONTROL') + segHTML('preset', [['Auto', 'Auto'], ['Normal', 'Manual']], r.auto ? 'Auto' : 'Normal', { dis: r.offline || !r.on, wait: tWaiting(r.d, 'preset') })],
-        ['flow', lbl('AIRFLOW') + (y.flow === 'dir'
+        r.hv != null ? ['mode', lbl('Mode') + segHTML('hvac', modes.map(m => [m, { off: 'Off', cool: 'Cool', heat: 'Heat' }[m]]), r.hv, { dis: r.offline, wait: tWaiting(r.d, 'hvac') })] : null,
+        r.hv === 'heat' ? ['heat', stepHTML('Heat to', r.tgt == null ? '--' : Math.round(r.tgt) + '°', r.tgt == null ? 0 : (r.tgt - lo) / (hi - lo) * 100, { a: 'hstep', cls: 'tgt-gap', dis: r.offline, atMin: r.tgt <= lo, atMax: r.tgt >= hi })] : null,
+        ['preset', lbl('Control') + segHTML('preset', [['Auto', 'Auto'], ['Normal', 'Manual']], r.auto ? 'Auto' : 'Normal', { dis: r.offline || !r.on, wait: tWaiting(r.d, 'preset') })],
+        ['flow', lbl('Airflow') + (y.flow === 'dir'
           ? segHTML('flow', [['forward', 'Front'], ['reverse', 'Back']], r.flow, { dis: r.offline || !r.on, wait: tWaiting(r.d, 'flow') })
           : segHTML('flow', [['focus', 'Focus'], ['diffuse', 'Diffuse']], r.flow, { dis: r.offline || gone(y.clim), wait: tWaiting(r.d, 'flow') }))],
-        ['feat', lbl('FEATURES') + grp(swRow('osc', 'Swing', 'swing', r.osc, a, { dis: r.offline || !r.on, wait: tWaiting(r.d, 'osc') })
+        ['feat', lbl('Features') + grp(swRow('osc', 'Swing', 'swing', r.osc, a, { dis: r.offline || !r.on, wait: tWaiting(r.d, 'osc') })
           + swRow('night', 'Night mode', 'night', r.night, a, { dis: gone(y.night), wait: tWaiting(r.d, 'night'), sub: !r.on && y.prevNight ? 'As it will be when it turns on' : '' })
           + swRow('sense', 'Sensing', 'eye', r.sense, a, { dis: gone(y.sense), wait: tWaiting(r.d, 'sense'), sub: 'Keeps reading the air while off' }))],
-        y.sens ? ['sens', lbl('AIR SENSITIVITY') + segHTML('sens', DY_SENS, r.sens, { dis: gone(y.sens), wait: tWaiting(r.d, 'sens') })] : null,
-        ['aq', lbl('AIR QUALITY' + (r.worst >= 0 ? ' · ' + AQ_WORD[r.worst].toUpperCase() : '')) + grp(statsHTML(aqTiles))],
+        y.sens ? ['sens', lbl('Air sensitivity') + segHTML('sens', DY_SENS, r.sens, { dis: gone(y.sens), wait: tWaiting(r.d, 'sens') })] : null,
+        ['aq', lbl('Air quality' + (r.worst >= 0 ? ' · ' + AQ_WORD[r.worst] : '')) + grp(statsHTML(aqTiles))],
         (() => {
           const w = dysonW(y), heat = num(y.heated), run = num(y.runtime);
           // Home Assistant's own daily meter for this unit; before it exists, the same sum from today's hours.
           const today = estToday(y.id) ?? (isNaN(heat) ? null : heat * 1.5 + Math.max(0, (isNaN(run) ? 0 : run) - heat) * 0.006);
-          return energyPart([['NOW', fmtW(w)], ['TODAY', fmtKwh(today)]], true);
+          return energyPart([['Now', fmtW(w)], ['Today', fmtKwh(today)]], true);
         })(),
-        ['read', lbl('READINGS') + grp(
+        ['read', lbl('Readings') + grp(
           readRow('filter', y.filterName || 'Filter', isNaN(fl) ? '—' : Math.round(fl) + '%', fl <= 10 ? 'due' : '')
           + (y.carbon ? readRow('filter', 'Carbon filter', isNaN(num(y.carbon)) ? '—' : Math.round(num(y.carbon)) + '%') : '')
           + (y.tilt ? readRow('tilt', 'Position', r.tilt ? 'Tilted' : 'Upright', r.tilt ? 'due' : '') : '')

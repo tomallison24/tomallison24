@@ -21,7 +21,7 @@
   const ROOM_HUE = { calendar: '176,102,84', meals: '238,140,60', notes: '234,220,150', house: '240,182,72', orders: '122,71,2', weather: '100,195,226', news: '69,93,118', sports: '32,128,170', mail: '66,105,182', clock: '52,61,114', podcasts: '128,149,214', travel: '18,147,144', places: '117,181,103', fitness: '210,96,136', drinks: '220,162,174', money: '116,47,72', sparkle: '153,112,213', school: '196,72,56', improve: '178,104,166', junction: '104,84,198' };
   const GRID_HUE = { notes: '77,81,86', podcasts: '164,50,60', places: '206,51,54', meals: '151,13,19', news: '112,127,146', sports: '112,127,146', fitness: '41,45,51', travel: '41,45,51', drinks: '112,127,146', weather: '112,127,146', calendar: '91,108,129', mail: '151,56,53', house: '251,96,73', orders: '228,31,36', sparkle: '220,27,33', money: '120,58,54', school: '200,58,44', improve: '164,50,60', junction: '196,40,46' };   // and in Tron
   const HUE = new Proxy(ROOM_HUE, { get: (o, id) => (lookNow() === 'grid' && GRID_HUE[id]) || o[id] });
-  const CAT = { clock: 'Utilities', mail: 'Productivity', calendar: 'Productivity', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Productivity', podcasts: 'Entertainment', travel: 'Travel', places: 'Travel', orders: 'Shopping', fitness: 'Health & Fitness', drinks: 'Health & Fitness', meals: 'Food & Drink', house: 'Lifestyle', sparkle: 'Games', money: 'Finance', school: 'Education', improve: 'Productivity', junction: 'Games' };
+  const CAT = { clock: 'Utilities', mail: 'Productivity', calendar: 'Productivity', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Productivity', podcasts: 'Entertainment', travel: 'Travel', places: 'Travel', orders: 'Shopping', fitness: 'Health & fitness', drinks: 'Health & fitness', meals: 'Food & drink', house: 'Lifestyle', sparkle: 'Games', money: 'Finance', school: 'Education', improve: 'Productivity', junction: 'Games' };
   const SHARED = ['calendar', 'travel', 'notes', 'places', 'meals', 'money', 'improve'];
   const group = id => D.CORE.includes(id) ? 'Core apps' : 'Allison family apps';
   // what each app needs from a new person today: ok = nothing to do, once = a one-time step
@@ -218,7 +218,7 @@
         <div>${line(SHARED.includes(id) ? 'people' : 'lock')}<i>${SHARED.includes(id) ? 'Shared with family' : 'Just you'}</i></div>
         <div>${line('sparkle')}<i>Allison Corporation</i></div>
       </div>
-      <div class="sec"><h2>What's New</h2></div>
+      <div class="sec"><h2>What's new</h2></div>
       <div class="wn"><small>${mk(r ? r.v : v)} · ${esc((r || live[live.length - 1]).date || '')}</small>${e ? `<ul data-ipsy="as-is">${hi(r.apps[id]).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : `<p>Part of ${mk(v)}: ${esc(live[live.length - 1].title)}.</p>`}</div>
       <div class="sec"><h2>Preview</h2></div>
       <div class="shots">${T(id).cards.map(c => `<div class="shot">${line(c.i)}<b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join('')}</div>

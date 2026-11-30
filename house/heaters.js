@@ -69,7 +69,7 @@ const heaters = family({
     for (let i = 0; i < 7; i++) f += `<i style="--f:${fill}%;--d:${(i * 0.18).toFixed(2)}s"></i>`;
     return `<div class="fins ${size}${r.mood === 'heating' ? ' hot' : ''}" style="--a:${a}">
       <div class="fin-row">${f}</div>
-      <div class="glass"><div class="dg-num">${r.tgt == null ? '--' : Math.round(r.tgt)}<span>°</span></div><div class="dg-lbl">HEAT TO</div></div></div>`;
+      <div class="glass"><div class="dg-num">${r.tgt == null ? '--' : Math.round(r.tgt)}<span>°</span></div><div class="dg-lbl">Heat to</div></div></div>`;
   },
   fx(h, r, top) {
     const a = h.acc[r.mood];
@@ -78,7 +78,7 @@ const heaters = family({
   },
   step(h, r, bare) {
     const v = r.tgt;
-    return stepHTML('TARGET', v == null ? '--' : Math.round(v) + '°', v == null ? 0 : (v - HT_LO) / (HT_HI - HT_LO) * 100,
+    return stepHTML('Target', v == null ? '--' : Math.round(v) + '°', v == null ? 0 : (v - HT_LO) / (HT_HI - HT_LO) * 100,
       { bare, dis: !r.on, atMin: v != null && v <= HT_LO, atMax: v != null && v >= HT_HI });
   },
 
@@ -113,12 +113,12 @@ const heaters = family({
         ['hero', `<div class="uhero">${this.fins(h, r, 'lg')}<div class="dg-title">${this.title(h, r)}</div><div class="dg-sub">${r.offline ? 'The heater is not reachable' : this.setting(r) + ' · it has no thermometer, so it heats to the target by its own sensor'}</div></div>`],
         ['tgt', this.step(h, r)],
         ['power', grp(swRow('power', 'Power', 'power', r.on, a === h.acc.off ? PAL.on : a, { dis: r.offline, wait: tWaiting(r.d, 'mode') }), true)],
-        ['level', lbl('WATTAGE') + segHTML('level', HT_WATTS, r.high ? '2' : '1', { dis: r.offline || gone(h.level), wait: tWaiting(r.d, 'level') })],
-        ['preset', lbl('MODE') + segHTML('preset', r.modes.map(m => [m, esc(htCap(m))]), r.preset, { dis: r.offline, wait: tWaiting(r.d, 'preset') })],
-        r.hasTimer ? ['timer', lbl('COUNTDOWN' + (r.on && r.left ? ' · OFF IN ' + htLeft(r.left).toUpperCase() : '')) + chipsHTML('timer', HT_HOURS, r.on ? r.hrs : null, { dis: !r.on })] : null,
-        ['feat', lbl('FEATURES') + grp(swRow('lock', 'Child lock', r.lock ? 'lock' : 'lockOpen', r.lock, a, { dis: gone(h.lock), wait: tWaiting(r.d, 'lock') })
+        ['level', lbl('Wattage') + segHTML('level', HT_WATTS, r.high ? '2' : '1', { dis: r.offline || gone(h.level), wait: tWaiting(r.d, 'level') })],
+        ['preset', lbl('Mode') + segHTML('preset', r.modes.map(m => [m, esc(htCap(m))]), r.preset, { dis: r.offline, wait: tWaiting(r.d, 'preset') })],
+        r.hasTimer ? ['timer', lbl('Countdown' + (r.on && r.left ? ' · Off in ' + htLeft(r.left) : '')) + chipsHTML('timer', HT_HOURS, r.on ? r.hrs : null, { dis: !r.on })] : null,
+        ['feat', lbl('Features') + grp(swRow('lock', 'Child lock', r.lock ? 'lock' : 'lockOpen', r.lock, a, { dis: gone(h.lock), wait: tWaiting(r.d, 'lock') })
           + swRow('light', 'Backlight', 'lightbulb', r.back, a, { dis: gone(h.light), wait: tWaiting(r.d, 'light') }))],
-        ['read', lbl('ENERGY · METERED') + grp(statsHTML([['NOW', watts(h.power)], ['TODAY', kwh(h.energy)], ['HEATED TODAY', hm(num(h.heated))]]))],
+        ['read', lbl('Energy · Metered') + grp(statsHTML([['Now', watts(h.power)], ['Today', kwh(h.energy)], ['Heated today', hm(num(h.heated))]]))],
       ],
     };
   },

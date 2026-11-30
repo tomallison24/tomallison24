@@ -351,7 +351,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (!SN) { toast(NOTES_SAY.signin); return; }
     const s = last || P.sections(items, { now: new Date(), me: me(), done, moved }), ask = s.needs.find(n => n.id === id) || x;
     const date = remindDay(ask), when = ask.due ? 'Due ' + day(ask.due) : (x.dates || [])[0] ? day(x.dates[0].d) : '';
-    const notes = ['From School' + (x.author ? ', ' + x.author : ''), when].filter(Boolean).join('\n');
+    const notes = ['From school' + (x.author ? ', ' + x.author : ''), when].filter(Boolean).join('\n');
     remindBusy = true; if (st.item === id) openItem(id);
     const res = await SN.addTodos({ list: 'Family', items: [{ key: 'school:' + x.id, title: x.title.slice(0, 200), date, notes }] });
     remindBusy = false; if (st.item === id) openItem(id);

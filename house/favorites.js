@@ -50,7 +50,7 @@ const FAV_AUTOS = [
   { id: 'goodnight', name: 'Goodnight', icon: 'night', acc: '150,160,255', script: 'script.goodnight', ack: 'input_boolean.signal_goodnight_ack' },
   { id: 'evening', name: 'Evening Lights', icon: 'sunset', acc: '255,176,110', script: 'script.evening_lights', ack: 'input_boolean.signal_evening_lights_ack' },
   { id: 'awake', name: "Mom's Awake", icon: 'sun', acc: '255,214,120', script: 'script.moms_awake', ack: 'input_boolean.signal_moms_awake_ack' },
-  { id: 'bug', name: 'Report a Bug', icon: 'bug', acc: '190,194,204', form: true },
+  { id: 'bug', name: 'Report a bug', icon: 'bug', acc: '190,194,204', form: true },
   { id: 'sitter', name: 'Babysitter', onName: 'Sitter armed', icon: 'child', acc: '255,150,190', toggle: 'input_boolean.babysitter_mode' },
   { id: 'hatch', name: 'Hatch Green', icon: 'nightBulb', acc: '120,220,150', script: 'script.hatch_bedtime', ack: 'script.hatch_bedtime', vars: { light: 'green' } },
 ];
@@ -61,8 +61,8 @@ const FAV_PAUSE = 'yard', FAV_PAUSES = PAUSES.map(([m, l]) => [m, m < 60 ? m + '
 // The weather pill: the condition as the Weather app shows it - its icon (the
 // night's after sunset), its name, and a glow of its colour.
 const FAV_WX = {
-  sunny: ['sun', 'Sunny', '255,214,120'], 'clear-night': ['night', 'Clear', '150,160,255'], partlycloudy: ['wxPartly', 'Partly Cloudy', '160,200,255'],
-  cloudy: ['wxCloudy', 'Cloudy', '170,182,198'], rainy: ['wxRainy', 'Rain', '120,170,255'], pouring: ['wxPouring', 'Heavy Rain', '110,150,255'],
+  sunny: ['sun', 'Sunny', '255,214,120'], 'clear-night': ['night', 'Clear', '150,160,255'], partlycloudy: ['wxPartly', 'Partly cloudy', '160,200,255'],
+  cloudy: ['wxCloudy', 'Cloudy', '170,182,198'], rainy: ['wxRainy', 'Rain', '120,170,255'], pouring: ['wxPouring', 'Heavy rain', '110,150,255'],
   snowy: ['wxSnowy', 'Snow', '215,232,255'], 'snowy-rainy': ['wxSleet', 'Sleet', '180,210,255'], fog: ['wxFog', 'Fog', '180,186,196'],
   hail: ['wxHail', 'Hail', '190,215,255'], lightning: ['wxStorm', 'Thunderstorms', '170,150,255'], 'lightning-rainy': ['wxStormRain', 'Thunderstorms', '170,150,255'],
   windy: ['wxWindy', 'Windy', '170,220,210'], 'windy-variant': ['wxWindy', 'Windy', '170,220,210'], exceptional: ['alert', 'Weather alert', '255,170,120'],
@@ -208,7 +208,7 @@ family({
     this.run = this.running();
     const run = this.el.querySelector('[data-r="run"]');
     run.hidden = !this.run.length;
-    put(run, `<div class="run-h"><i></i>RUNNING NOW<span>${this.run.length}</span></div><div class="runchips">${this.run.map((x, i) =>
+    put(run, `<div class="run-h"><i></i>Running now<span>${this.run.length}</span></div><div class="runchips">${this.run.map((x, i) =>
       `<button class="runchip${x.idle ? ' idle' : ''}" data-a="go" data-v="${i}"><i></i><b translate="no">${esc(x.name)}</b><span>${esc(x.word)}</span></button>`).join('')}</div>`);
     run.dataset.dv = 'fav:run';
 
@@ -256,14 +256,14 @@ family({
     if (id !== 'bug') return null;
     const ack = isOn('input_boolean.signal_bug_logged_ack');
     return {
-      title: 'Report a Bug', ours: true, accent: '190,194,204', pill: ack ? pillHTML2('Logged', PAL.on) : '',
+      title: 'Report a bug', ours: true, accent: '190,194,204', pill: ack ? pillHTML2('Logged', PAL.on) : '',
       fx: skyHTML(grad('#17181A', '#212326', '#33363B'), '190,194,204', {}, 150),
       parts: [
         // Never redrawn (its HTML never changes), so what is typed stays put.
         ['form', `<div class="bugform nodrag">
           <label class="field"><span>Title</span><input id="bugTitle" maxlength="80" placeholder="What's wrong" autocomplete="off"></label>
           <label class="field"><span>Description</span><textarea id="bugDesc" maxlength="255" rows="4" placeholder="What happened, and where"></textarea></label></div>`],
-        ['sev', lbl('SEVERITY') + segHTML('sev', [['Low', 'Low'], ['Medium', 'Medium'], ['High', 'High']], this.sev)],
+        ['sev', lbl('Severity') + segHTML('sev', [['Low', 'Low'], ['Medium', 'Medium'], ['High', 'High']], this.sev)],
         ['go', `<div class="camacts"><button class="ghost big" data-a="logbug">${svg(ack ? 'check' : 'bug', 18)}${ack ? 'Logged' : 'Log bug'}</button></div>`],
       ],
     };
@@ -296,7 +296,7 @@ family({
       t.value = ''; dsc.value = ''; this.sev = 'Medium';
       toast('Bug logged.');
       render();
-    } catch (e) { toast('Report a Bug: ' + e.message); }
+    } catch (e) { toast('Report a bug: ' + e.message); }
   },
 
   samples: e => ({

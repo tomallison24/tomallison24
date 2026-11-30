@@ -68,7 +68,7 @@ family({
     return pz ? `<span class="cp-t">${svg('timer', 12)}${pz.mins != null ? pz.mins + ' min' : 'Paused'}</span>` : '';
   },
   snap(name, pic, badge, age, extra = '') {
-    const b = badge ? `<span class="cbadge ${badge}">${badge === 'active' ? '<i></i>' : ''}${badge.toUpperCase()}</span>` : '';
+    const b = badge ? `<span class="cbadge ${badge}">${badge === 'active' ? '<i></i>' : ''}${badge.charAt(0).toUpperCase() + badge.slice(1)}</span>` : '';
     return `<div class="snap">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div class="noimg">${svg('cctv', 34)}<span>${mode === 'live' ? 'No picture yet' : 'Connect to see the picture'}</span></div>`}
       ${b}<span class="cname" translate="no">${esc(name)}</span>${age ? `<span class="cage">${age}</span>` : ''}${extra}</div>`;
   },
@@ -104,7 +104,7 @@ family({
     const dpic = haPic(attr(DOORBELL.cam, 'entity_picture'), (st(DOORBELL.cam) || {}).lu);
     put(door.querySelector('[data-r="fx"]'), skyHTML(grad('#17181A', '#212326', '#33363B'), '190,194,204', {}));
     put(door.querySelector('[data-r="snap"]'), this.snap(DOORBELL.name, dpic, '', '', `<button class="livebtn" data-a="open">${svg('video', 16)}Live</button>`));
-    put(door.querySelector('[data-r="tiles"]'), `<div class="ctiles"><div><small>LAST RING</small><b>${evWhen(DOORBELL.chime)}</b></div><div><small>LAST MOTION</small><b>${evWhen(DOORBELL.motion)}</b><em>${esc(evWhat(DOORBELL.motion))}</em></div></div>`);
+    put(door.querySelector('[data-r="tiles"]'), `<div class="ctiles"><div><small>Last ring</small><b>${evWhen(DOORBELL.chime)}</b></div><div><small>Last motion</small><b>${evWhen(DOORBELL.motion)}</b><em>${esc(evWhat(DOORBELL.motion))}</em></div></div>`);
     door.classList.toggle('offline', gone(DOORBELL.cam));
   },
   paintCam(el, c) {
@@ -133,7 +133,7 @@ family({
           ['view', L && L.status !== 'error' ? `<div class="camv"><video data-live playsinline muted autoplay></video>${L.status !== 'playing' ? `<div class="camwait">${svg('video', 26)}Connecting…</div>` : ''}</div>` : `<div class="camv">${this.snap('', pic, '', '')}</div>`],
           ['live', `<div class="camacts"><button class="ghost big" data-a="${L && L.status !== 'error' ? 'stop' : 'live'}"${mode !== 'live' ? ' disabled' : ''}>${svg(L && L.status !== 'error' ? 'stop' : 'video', 18)}${L && L.status !== 'error' ? 'Stop' : 'Watch live'}</button></div>
             ${L && L.status === 'error' ? `<p class="tnote">${esc(L.msg)}</p>` : mode !== 'live' ? '<p class="tnote">Live view needs Home Assistant connected.</p>' : ''}`],
-          ['tiles', lbl('EVENTS') + grp(readRow('bell', 'Last ring', evWhen(DOORBELL.chime) + (evWhat(DOORBELL.chime) ? ' · ' + esc(evWhat(DOORBELL.chime)) : ''))
+          ['tiles', lbl('Events') + grp(readRow('bell', 'Last ring', evWhen(DOORBELL.chime) + (evWhat(DOORBELL.chime) ? ' · ' + esc(evWhat(DOORBELL.chime)) : ''))
             + readRow('motion', 'Last motion', evWhen(DOORBELL.motion) + (evWhat(DOORBELL.motion) ? ' · ' + esc(evWhat(DOORBELL.motion)) : '')))],
         ],
       };
@@ -149,8 +149,8 @@ family({
         ['acts', `<div class="camacts"><button class="ghost big" data-a="snapshot"${r.offline ? ' disabled' : ''}>${svg('iris', 18)}Take a snapshot</button></div>`],
         ['motion', grp(swRow('motion', 'Motion detection', 'motion', r.on, sys.armed ? PAL.on : PAL.amber, { dis: gone(c.sw), wait: tWaiting(r.d, 'sw'), sub: r.on && !sys.armed ? 'On, but the system is disarmed' : '' }), true)],
         ['pause', (() => { const left = this.pauseLeft(c, r);
-          return `<div class="glbl cp-lbl"><span>PAUSE MOTION DETECTION</span>${this.pauseLine(c, r)}</div>` + chipsHTML('pause', PAUSES, left && left.mins != null ? left.m : null, { dis: !r.on && !left }); })()],
-        ['read', lbl('READINGS') + grp(readRow('motion', 'Last motion', mo && mo.state === 'on' ? 'Detected' : mo && mo.lc ? ago(mo.lc) : '—')
+          return `<div class="glbl cp-lbl"><span>Pause motion detection</span>${this.pauseLine(c, r)}</div>` + chipsHTML('pause', PAUSES, left && left.mins != null ? left.m : null, { dis: !r.on && !left }); })()],
+        ['read', lbl('Readings') + grp(readRow('motion', 'Last motion', mo && mo.state === 'on' ? 'Detected' : mo && mo.lc ? ago(mo.lc) : '—')
           + readRow('battery', 'Battery', gone(c.battery) ? '—' : low ? 'Low' : 'OK', low ? 'due' : '')
           + readRow('therm', 'Temperature', isNaN(num(c.temp)) ? '—' : Math.round(num(c.temp)) + esc(tu))
           + readRow('wifi', 'Wi-Fi', wifi))],

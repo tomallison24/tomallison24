@@ -3,8 +3,8 @@
 // is only the fallback when offline. Story images come from the publishers
 // and are left to the browser's own cache. The same file runs at the old News
 // Vintage address too (the deploy copies news/ there).
-const CACHE = 'news-v68';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest?v=3', 'icon.svg?v=4', 'icon-glass.svg?v=1', 'icon-180.png?v=6', 'icon-512.png?v=6', 'icon-glass-180.png?v=6', 'icon-glass-512.png?v=6', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
+const CACHE = 'news-v69';
+const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest?v=3', 'icon.svg?v=4', 'icon-glass.svg?v=1', 'icon-layers.svg?v=1', 'icon-grid.svg?v=1', 'icon-material.svg?v=1', 'icon-180.png?v=6', 'icon-512.png?v=6', 'icon-glass-180.png?v=6', 'icon-glass-512.png?v=6', '../home/slide.js', '../home/settings.js', '../home/account.js', '../home/sheet.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/redact.js', '../home/ipsy.js', 'ipsy-tools.js', '../home/names.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
