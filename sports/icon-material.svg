@@ -8,6 +8,6 @@
       </g>
     </mask>
   </defs>
-  <rect width="512" height="512" fill="#D8EDF7"/>
-  <rect width="512" height="512" fill="#12597D" mask="url(#cut)"/>
+  <rect width="512" height="512" fill="#D3E3FD"/>
+  <rect width="512" height="512" fill="#0842A0" mask="url(#cut)"/>
 </svg>
