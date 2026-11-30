@@ -347,10 +347,29 @@ test('the day school is back, said in a no-school post, is a school day', () => 
     for (const d of ['2026-11-23', '2026-11-25', '2026-11-27']) assert.ok(s.off.has(d), body + ': no school on ' + d);
     assert.ok(!s.off.has('2026-11-30'), body + ': Nov 30 is a school day');
     assert.equal(s.top.d, '2026-11-30'); assert.deepEqual(s.top.gaps, []);
+    // nor is it listed in Coming up or the year as a day off
+    assert.ok(!s.coming.some(e => e.d === '2026-11-30'), body + ': Nov 30 is not in Coming up'); assert.ok(!s.year.some(e => e.d === '2026-11-30' && e.kind === 'noschool'));
+    const wk = S.sections(xs, { now: new Date(2026, 10, 20, 18), me: { grade: 0 } });
+    assert.ok(wk.coming.some(e => e.d === '2026-11-23' && e.kind === 'noschool'), body + ': the break itself is listed');
   }
   // a day off said after such words in another sentence still counts
   const two = read([{ id: 'r', threadId: 'r', date: at, subject: 'No School reminders', text: 'Welcome back, families. There is no school on Friday, December 4.' }]);
   assert.ok(S.daysOff(two).has('2026-12-04'));
+});
+
+// "TMSA Cary Tiger Times 8/23/2026 · Due Fri, Apr 23" sat in Needs you: the newsletter had a sign-up form's link in it, so it was
+// read as an ask, due on the last date it mentions. The weekly newsletter is a newsletter.
+test('a newsletter with a form in it is a newsletter, not an ask', () => {
+  const at = Date.parse('2026-08-23T22:00:00Z');
+  const text = 'Greetings, families! Please fill out the volunteer form: https://forms.gle/abc123\n\n## Upcoming Events\n\n- **September 7** – Labor Day (No School)\n- **April 23** – Spring Showcase';
+  const xs = read([{ id: 'tt8', threadId: 'tt8', date: at, subject: 'TMSA Cary Tiger Times 8/23/2026', text }]);
+  assert.equal(xs[0].kind, 'newsletter');
+  assert.equal(S.kindOf('Volunteer sign-up for the Tiger Times team', '', []), 'form', 'a title that asks is still an ask');
+  // one kept on the phone as an ask from before: out of Needs you, and its list of dates is read
+  const kept = Object.assign({}, xs[0], { kind: 'form', evv: undefined, events: undefined, dates: [{ d: '2026-09-07', end: '', time: '' }, { d: '2027-04-23', end: '', time: '' }] });
+  const s = S.sections([kept], { now: new Date(2026, 7, 30, 10), me: { grade: 0 } });
+  assert.deepEqual(s.needs, []);
+  assert.ok(s.off.has('2026-09-07'), 'its days off count');
 });
 
 console.log(n + ' tests passed');
