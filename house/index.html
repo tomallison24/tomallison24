@@ -157,6 +157,11 @@
     nav.vtop > button .vt-ic { display: none; }
   }
   @media (min-width: 700px) and (max-width: 819px) { nav.vtop > button { padding: 0 8px; font-size: 12.5px; letter-spacing: 0; } }
+  /* eight views (with Updates): the names a little closer, so all of them still fit */
+  @media (min-width: 1080px) and (max-width: 1199px) { nav.vtop:has(> button:nth-of-type(8)) > button { gap: 0; padding: 0 11px; } nav.vtop:has(> button:nth-of-type(8)) > button .vt-ic { display: none; } }
+  @media (min-width: 1200px) and (max-width: 1239px) { nav.vtop:has(> button:nth-of-type(8)) > button { padding: 0 9px 0 5px; gap: 5px; font-size: 14px; } }
+  @media (min-width: 820px) and (max-width: 1079px) { nav.vtop:has(> button:nth-of-type(8)) > button { padding: 0 8px; } }
+  @media (min-width: 700px) and (max-width: 819px) { nav.vtop:has(> button:nth-of-type(8)) > button { padding: 0 5px; font-size: 12px; } }
   /* ---- on a phone the same bar floats at the bottom, in reach of a thumb: one icon per view, no menu to open,
      the one you're on lit by the slider; the view's name is the title at the top. Hidden under a popup. ---- */
   @media (max-width: 699px) {
