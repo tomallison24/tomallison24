@@ -100,6 +100,7 @@
         'School: a break in the school\'s newsletter is a day off for every grade again. A date written like \"Nov- 17th\" was read as 17th grade, and a line that only mentioned Grades 4–7 was taken for a heading, so the dates under them (Fall Break among them) were left out for younger children. Newsletters already on your phone are read again',
         'School: a post that only mentions a break is no longer a day off. The Angel Tree post ("As winter break approaches… apply by November 20th") had made Nov 20 a no-school day; now only a post that says no school, no classes or that the school is closed counts, and posts already on your phone are put right',
         'School: the day school is back is a school day. A no-school post that also said when classes resume ("Happy Thanksgiving… see you Monday, November 30") made that day a day off too, and listed it in Coming up as No school',
+        'aOS Home\'s app icons are 15% bigger',
         'Material\'s app icons are in Google\'s colours: each app keeps its colour family (blue, red, yellow, green or purple) as a tonal tile, deep at night; Clock\'s is a plain clock face',
         'Words in sentence case everywhere: Home\'s labels are no longer in capitals (Running now, Volume, Clean a room), and Calendar, Mail, Clock and Podcasts say New event, New message, World clock and Mark all as played',
         'News and Sports show Pearl\'s and Tron\'s own icon by the title in those looks, not Vintage\'s',
