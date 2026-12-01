@@ -575,6 +575,32 @@
 .au-desc p:first-child { font-size: 17px; font-weight: 500; }
 .au-full p, .au-full p:first-child { font-size: 14px; font-weight: 400; opacity: .85; }
 .au-helpers { margin-top: 0; }
+/* Updates (updates.js): each waiting update on a line with Install, its popup the versions, release notes and Skip */
+.up-row { padding: 0 10px 0 14px; gap: 8px; }
+.up-row .au-open { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; padding: 12px 0; text-align: left; }
+.up-row .k { font-weight: 500; line-height: 1.3; }
+.up-row .k small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; opacity: .7; font-variant-numeric: tabular-nums; }
+.up-row .up-go { flex: none; min-width: 84px; height: 36px; margin: 0; }
+.up-row .up-go.armed { min-width: 96px; }
+.up-busy { flex: none; position: relative; display: block; width: 84px; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(127,127,127,0.22); }
+.up-busy i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: rgb(120,200,170); transition: width .4s ease; }
+.up-busy i.indet { animation: up-indet 1.4s ease-in-out infinite; }
+@keyframes up-indet { 0% { left: -30%; } 100% { left: 100%; } }
+.up-bar { padding: 4px 8px 0; }
+.up-bar .up-busy { width: 100%; }
+.up-done { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 16px 24px; text-align: center; }
+.up-done svg { opacity: .8; }
+.up-done b { font-size: 17px; font-weight: 600; }
+.up-done small { font-size: 13px; opacity: .65; }
+.up-allbox { margin-bottom: 22px; }
+.up-allnote { margin: 8px 14px 10px; }
+.up-notes ul { margin: 0 4px 10px; padding-left: 20px; font-size: 14px; line-height: 1.45; opacity: .85; }
+.up-notes .up-h { font-weight: 600; opacity: 1; }
+a.up-link { color: inherit; text-decoration: none; }
+.vt-ic { position: relative; }
+.vt-badge { position: absolute; top: -3px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #E5484D; color: #fff;
+  font: 700 10px/16px system-ui, sans-serif; font-style: normal; text-align: center; box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { .up-busy i.indet { animation: none; left: 0; width: 100% !important; opacity: .5; } }
 
 @media (prefers-reduced-motion: reduce) { .awaypill { animation: none; } .away-dot::after { display: none; } }
 /* The leaf chip on a Nest card while the house is in Eco. */

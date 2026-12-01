@@ -94,10 +94,10 @@ test('the brief: the day\'s events, deliveries due, pickups, tonight\'s dinner, 
 });
 test('the counts on Home\'s icons: deliveries due today and pickups waiting, reminders due or late; the weather\'s kind', () => {
   seedDay();
-  assert.deepEqual(aosFind.badges(), { orders: 2, notes: 2 }, 'Target and Costco, not the gift or the delivered one; the late and today\'s reminders, not done or tomorrow\'s');
+  assert.deepEqual(aosFind.badges(), { orders: 2, notes: 2, house: 0 }, 'Target and Costco, not the gift or the delivered one; the late and today\'s reminders, not done or tomorrow\'s');
   assert.equal(aosFind.weather().kind, 'rainy');
   store.clear();
-  assert.deepEqual(aosFind.badges(), { orders: 0, notes: 0 }, 'an empty phone: none');
+  assert.deepEqual(aosFind.badges(), { orders: 0, notes: 0, house: 0 }, 'an empty phone: none');
 });
 test('the trip card: the next trip within a week, with what happens while away, and the words for Ipsy', () => {
   seedDay();
@@ -109,6 +109,19 @@ test('the trip card: the next trip within a week, with what happens while away, 
   seedDay({ tripIn: 10 }); assert.equal(aosFind.brief().trip, null, 'over a week away: no card yet');
   seedDay({ tripIn: -1 }); assert.equal(aosFind.brief().trip.starts, 'Under way', 'and while it\'s on');
   seedDay({ tripIn: -6 }); assert.equal(aosFind.brief().trip, null, 'over: gone');
+});
+test('Home Assistant updates waiting (Home\'s Updates view, house.updates): on Home\'s icon and a line in the brief, while fresh', () => {
+  store.clear();
+  put('house.updates', { n: 4, names: ['Home Assistant Core', 'Mosquitto broker', 'Mushroom'], at: Date.now() - 3600e3 });
+  assert.equal(aosFind.badges().house, 4);
+  assert.deepEqual(aosFind.brief().lines, [{ app: 'house', text: '4 Home Assistant updates waiting: Home Assistant Core, Mosquitto broker and Mushroom and more' }]);
+  put('house.updates', { n: 1, names: ['Mushroom'], at: Date.now() });
+  assert.equal(aosFind.brief().lines[0].text, 'A Home Assistant update waiting: Mushroom');
+  put('house.updates', { n: 2, names: ['A', 'B'], at: Date.now() - 4 * 864e5 });
+  assert.equal(aosFind.badges().house, 0, 'not seen for over three days: nothing said');
+  assert.deepEqual(aosFind.brief().lines, []);
+  put('house.updates', { n: 0, names: [], at: Date.now() });
+  assert.equal(aosFind.badges().house, 0, 'up to date');
 });
 test('an empty phone: no lines, no trip', () => {
   store.clear();

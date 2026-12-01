@@ -164,6 +164,10 @@
       display: flex; gap: 2px; width: max-content; max-width: calc(100vw - 24px); padding: 5px; border-radius: 999px;
       transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
     nav.vtop > button { width: 46px; height: 46px; padding: 0; gap: 0; justify-content: center; }
+    /* eight views (with Updates): still 44 points a tap, closer together, so all of them fit a phone; nine (Labs with an idea in it) scroll */
+    nav.vtop:has(> button:nth-of-type(8)) { gap: 0; padding: 4px; }
+    nav.vtop:has(> button:nth-of-type(8)) > button { width: 44px; }
+    nav.vtop:has(> button:nth-of-type(9)) { overflow-x: auto; scrollbar-width: none; }
     nav.vtop > button .vt-n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     nav.vtop > button[data-view] .vt-ic { width: 30px; height: 30px; background: none; }
     nav.vtop > button .vt-ic svg { width: 23px; height: 23px; }
@@ -1283,6 +1287,7 @@ html:root[data-look="material"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh
 <script src="schedule.js"></script>
 <script src="automations-data.js"></script>   <!-- ha-config's automations and scripts (tools/automations.py), for the Automations view -->
 <script src="automations.js"></script>
+<script src="updates.js"></script>   <!-- every update Home Assistant has waiting, to install here -->
 <script src="../weather/data.js"></script>   <!-- the Weather app's data, for the weather pill -->
 <script src="favorites.js"></script>
 <script src="bg.js"></script>

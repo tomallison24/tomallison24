@@ -8,8 +8,9 @@
 //                        (../weather/data.js) for Weather's place, when its last one is over 10 minutes
 //                        old (as Weather does; force: over a minute, Home's pull to refresh), and kept in
 //                        Weather's cache, so Weather opens with it too
-//   aosFind.badges()   -> { orders: n, notes: n }: the counts on Home's icons, as the brief counts them:
-//                        deliveries due today and pickups waiting (Orders), reminders due today or late (Notes)
+//   aosFind.badges()   -> { orders: n, notes: n, house: n }: the counts on Home's icons, as the brief counts them:
+//                        deliveries due today and pickups waiting (Orders), reminders due today or late (Notes),
+//                        Home Assistant updates waiting (Home's Updates view, house.updates)
 //   aosFind.next()     -> { when: '4:00 PM', title, then: '6:30 PM · Dinner', where } or null
 //                        the next thing on the Family calendar, today or tomorrow (Calendar's .ics,
 //                        turned into occurrences by ../calendar/ical.js, as Calendar does)
@@ -248,6 +249,9 @@
     // reminders due today or late
     const n = get('allison-notes-v1'), rem = n && Array.isArray(n.todos) ? n.todos.filter(x => x && !x.done && x.date && x.date <= today) : [];
     if (rem.length) { const late = rem.filter(x => x.date < today).length; lines.push({ app: 'notes', text: plural(rem.length, 'reminder') + ' due' + (late ? ' (' + late + ' late)' : ' today') + ': ' + (rem[0].title || 'Reminder') + (rem.length > 1 ? ' and more' : '') }); }
+    // Home Assistant updates waiting (Home's Updates view keeps how many, while it's connected)
+    const up = haUpdates();
+    if (up) lines.push({ app: 'house', text: (up.n === 1 ? 'A Home Assistant update' : up.n + ' Home Assistant updates') + ' waiting' + (up.names.length ? ': ' + list(up.names) + (up.n > up.names.length ? ' and more' : '') : '') });
     // School: today's or tomorrow's school day (what to wear or bring, events, a day off), and what's due by tomorrow
     lines.push(...schoolLines(t));
     // the next trip, within a week or under way
@@ -269,6 +273,12 @@
     return { lines: lines.slice(0, 6), trip };
   }
 
+  // Home Assistant's updates waiting, as Home's Updates view last saw them connected (house.updates), within three days
+  function haUpdates() {
+    const u = get('house.updates');
+    if (!u || !(u.n > 0) || !(Date.now() - (u.at || 0) < 3 * 864e5)) return null;
+    return { n: u.n, names: Array.isArray(u.names) ? u.names.filter(x => typeof x === 'string').slice(0, 3) : [] };
+  }
   // the counts on Home's icons (aOS/home-tab.js): what the brief has a line for, as a number
   function badges() {
     const t = ymd(new Date()), os = orders();
@@ -276,6 +286,7 @@
     return {
       orders: os.filter(o => o.status === 'pickup' || (o.eta && o.eta <= t && (o.etaEnd || o.eta) >= t)).length,
       notes: n && Array.isArray(n.todos) ? n.todos.filter(x => x && !x.done && x.date && x.date <= t).length : 0,
+      house: (haUpdates() || {}).n || 0,
     };
   }
   window.aosFind = { weather, refreshWeather, next, search, brief, badges };

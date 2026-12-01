@@ -48,6 +48,8 @@ const ICONS = {
   fire: 'M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z',
   snow: 'M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z',
   sync: 'M12,18A6,6 0 0,1 6,12C6,11 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4Z',
+  update: 'M21,10.12H14.22L16.96,7.3C14.23,4.6 9.81,4.5 7.08,7.2C4.35,9.91 4.35,14.28 7.08,17C9.81,19.7 14.23,19.7 16.96,17C18.32,15.65 19,14.08 19,12.1H21C21,14.08 20.12,16.65 18.36,18.39C14.85,21.87 9.15,21.87 5.64,18.39C2.14,14.92 2.11,9.28 5.62,5.81C9.13,2.34 14.76,2.34 18.27,5.81L21,3V10.12M12.5,8V12.25L16,14.33L15.28,15.54L11,13V8H12.5Z',
+  download: 'M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z',
   thermostat: 'M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z',
   humid: 'M12,3.25C12,3.25 6,10 6,14C6,17.32 8.69,20 12,20A6,6 0 0,0 18,14C18,10 12,3.25 12,3.25M14.47,9.97L15.53,11.03L9.53,17.03L8.47,15.97M9.75,10A1.25,1.25 0 0,1 11,11.25A1.25,1.25 0 0,1 9.75,12.5A1.25,1.25 0 0,1 8.5,11.25A1.25,1.25 0 0,1 9.75,10M14.25,14.5A1.25,1.25 0 0,1 15.5,15.75A1.25,1.25 0 0,1 14.25,17A1.25,1.25 0 0,1 13,15.75A1.25,1.25 0 0,1 14.25,14.5Z',
   timer: 'M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z',
@@ -1363,6 +1365,7 @@ const VIEWS = [
   { id: 'security', name: 'Security', icon: 'shield', quiet: 'Disarmed' },
   { id: 'around', name: 'Around the house', icon: 'home', quiet: 'All quiet' },
   { id: 'autos', name: 'Automations', icon: 'sync', quiet: 'All on' },   // every Home Assistant automation, to see (automations.js)
+  { id: 'updates', name: 'Updates', icon: 'update', quiet: 'Up to date', badge: () => typeof UPD !== 'undefined' ? UPD.list().filter(r => r.waiting).length : 0 },   // every update Home Assistant has waiting, to install (updates.js)
   { id: 'labs', name: 'Labs', icon: 'flask', quiet: 'Ideas' },   // designs tried out live (a labs.js); hidden while it has none
 ];
 const SECTIONS = [
@@ -1412,10 +1415,12 @@ function renderViewHead() {
 // only when the views shown change, so a tap stays where it is.
 function drawTopNav() {
   const nav = $('vtop'); if (!nav) return;
-  const shown = VIEWS.filter(viewShown), key = shown.map(v => v.id).join();
+  // a view with a count (Updates: how many are waiting) carries it on its icon, and says it
+  const shown = VIEWS.filter(viewShown), nOf = v => (v.badge && v.badge()) || 0, key = shown.map(v => v.id + nOf(v)).join();
   if (nav.dataset.key !== key) {
     nav.dataset.key = key; nav.classList.remove('ready');
-    put(nav, '<i class="vt-thumb" aria-hidden="true"></i>' + shown.map(v => `<button type="button" data-view="${v.id}" aria-label="${esc(v.name)}"><span class="vt-ic" aria-hidden="true">${svg(v.icon, 17)}</span><span class="vt-n">${esc(v.name)}</span></button>`).join(''));
+    put(nav, '<i class="vt-thumb" aria-hidden="true"></i>' + shown.map(v => { const n = nOf(v);
+      return `<button type="button" data-view="${v.id}" aria-label="${esc(v.name)}${n ? `, ${n} waiting` : ''}"><span class="vt-ic" aria-hidden="true">${svg(v.icon, 17)}${n ? `<em class="vt-badge">${n > 9 ? '9+' : n}</em>` : ''}</span><span class="vt-n">${esc(v.name)}</span></button>`; }).join(''));
   }
   let cur = null;
   for (const b of nav.querySelectorAll('[data-view]')) {
