@@ -753,6 +753,84 @@ for (const [size, design] of [[[1024, 768], 'glass'], [[744, 1133], 'vintage']])
   });
   await ctx.close();
 }
+// ---- Updates (updates.js): what Home Assistant has waiting, installed from here ----
+{
+  const { ctx, page, errors } = await phone('dark');
+  const row = id => `#g-updates [data-dv="updates:${id}"]`;
+  const names = async () => (await page.locator('#g-updates .au-group').evaluateAll(gs => gs.map(g => [g.querySelector('.vsec-h span').textContent, [...g.querySelectorAll('.up-row .k > span')].map(s => s.textContent)])));
+  await test('Updates: its own view, its count on its icon; Home Assistant first, then add-ons and devices, then what was skipped', async () => {
+    const b = page.locator('#vtop [data-view="updates"]');
+    assert.equal(await b.getAttribute('aria-label'), 'Updates, 5 waiting');
+    assert.equal((await b.locator('.vt-badge').textContent()).trim(), '5');
+    await b.click(); await page.waitForTimeout(300);
+    assert.equal((await page.textContent('#viewName')).trim(), 'Updates');
+    assert.equal((await page.textContent('#secSum')).trim(), '5 available');
+    assert.deepEqual(await names(), [['Home Assistant', ['Home Assistant Operating System', 'Home Assistant Core']],
+      ['Add-ons and devices', ['Mosquitto broker', 'Mushroom', 'Studio Code Server']], ['Skipped', ['ESPHome Device Builder']]]);
+    assert.equal((await page.locator(row('update.mosquitto_broker_update') + ' small').textContent()).trim(), '6.5.1 → 6.5.2');
+    assert.equal(await page.locator(row('update.esphome_update') + ' [data-a="install"]').count(), 0, 'nothing to install on a skipped one');
+    assert.equal(await page.locator('#g-updates [data-a="upall"]').count(), 1);
+    assert.match(await page.textContent('#g-updates .up-allbox'), /Update all \(4\)/, 'everything but the OS');
+    assert.equal(await page.evaluate(() => localStorage.getItem('house.updates')), null, 'the preview tells aOS nothing');
+  });
+  await test('Updates: an add-on installs on one tap, with its progress, and leaves the list', async () => {
+    await page.click(row('update.mosquitto_broker_update') + ' [data-a="install"]');
+    await page.waitForSelector(row('update.mosquitto_broker_update') + '.busy');
+    assert.match(await page.textContent(row('update.mosquitto_broker_update') + ' small'), /^Installing…/);
+    await page.waitForSelector(row('update.mosquitto_broker_update'), { state: 'detached', timeout: 5000 });
+    assert.equal((await page.textContent('#secSum')).trim(), '4 available');
+    assert.equal((await page.locator('#vtop [data-view="updates"] .vt-badge').textContent()).trim(), '4');
+  });
+  await test('Updates: Core takes a second tap (Home Assistant restarts); its popup has the versions, a backup on to start with, and its notes', async () => {
+    const go = row('update.home_assistant_core_update') + ' [data-a="install"]';
+    await page.click(go);
+    assert.equal((await page.textContent(go)).trim(), 'Tap again');
+    assert.match(await page.textContent(row('update.home_assistant_core_update') + ' small'), /Home Assistant restarts/);
+    assert.equal(await page.locator(row('update.home_assistant_core_update') + '.busy').count(), 0, 'not yet');
+    await page.click(row('update.home_assistant_core_update') + ' [data-a="open"]'); await page.waitForTimeout(500);
+    assert.equal((await page.textContent('#dTitle')).trim(), 'Home Assistant Core');
+    assert.deepEqual((await page.locator('#devWrap .stat b').allTextContents()).map(t => t.trim()), ['2026.11.3', '2026.12.0']);
+    assert.equal(await page.getAttribute('#devWrap [data-a="upbk"]', 'aria-checked'), 'true', 'back up first: on for Core');
+    assert.deepEqual(await page.locator('#devWrap .up-notes li').allTextContents(), ['A new look for the energy dashboard', 'Faster automations editor', '12 new integrations']);
+    assert.equal(await page.getAttribute('#devWrap a.up-link', 'href'), 'https://www.home-assistant.io/blog/');
+    await page.locator('#devWrap button[data-close]').first().click(); await page.waitForTimeout(400);
+  });
+  await test('Updates: an add-on\'s backup is off to start with; Skip moves it to Skipped, and Don\'t skip brings it back', async () => {
+    await page.click(row('update.studio_code_server_update') + ' [data-a="open"]'); await page.waitForTimeout(500);
+    assert.equal(await page.getAttribute('#devWrap [data-a="upbk"]', 'aria-checked'), 'false');
+    await page.click('#devWrap [data-a="upbk"]');
+    assert.equal(await page.getAttribute('#devWrap [data-a="upbk"]', 'aria-checked'), 'true', 'the switch turns it on');
+    await page.click('#devWrap [data-a="skip"]'); await page.waitForTimeout(300);
+    assert.equal(await page.locator('#devWrap [data-a="unskip"]').count(), 1);
+    await page.locator('#devWrap button[data-close]').first().click(); await page.waitForTimeout(400);
+    assert.deepEqual((await names()).find(g => g[0] === 'Skipped')[1], ['ESPHome Device Builder', 'Studio Code Server']);
+    await page.click(row('update.studio_code_server_update') + ' [data-a="open"]'); await page.waitForTimeout(500);
+    await page.click('#devWrap [data-a="unskip"]'); await page.waitForTimeout(300);
+    await page.locator('#devWrap button[data-close]').first().click(); await page.waitForTimeout(400);
+    assert.deepEqual((await names()).find(g => g[0] === 'Add-ons and devices')[1], ['Mushroom', 'Studio Code Server']);
+  });
+  await test('Updates: Update all takes a second tap, then installs one after another, Core last; the OS is left for its own tap', async () => {
+    await page.click('#g-updates [data-a="upall"]');
+    assert.match(await page.textContent('#g-updates .up-allbox'), /Tap again to update 3/);
+    assert.match(await page.textContent('#g-updates .up-allbox'), /restarts after Core, last/);
+    await page.click('#g-updates [data-a="upall"]');
+    await page.waitForFunction(() => /Updating 1 of 3/.test(document.querySelector('#g-updates .up-allbox').textContent));
+    await page.waitForFunction(() => !document.querySelector('#g-updates .up-allbox') && document.querySelectorAll('#g-updates .up-row').length === 2 && !document.querySelector('#g-updates .up-row.busy'), null, { timeout: 15000 });
+    { const got = await names(); assert.deepEqual(got, [['Home Assistant', ['Home Assistant Operating System']], ['Skipped', ['ESPHome Device Builder']]], JSON.stringify(got)); }
+    assert.equal((await page.textContent('#secSum')).trim(), '1 available');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(await page.evaluate(() => window.__csp || []), []);
+  });
+  await test('Updates: the last one in, it says everything is up to date, and the count leaves its icon', async () => {
+    const go = row('update.home_assistant_operating_system_update') + ' [data-a="install"]';
+    await page.click(go); await page.click(go);
+    await page.waitForSelector('#g-updates .up-done', { timeout: 5000 });
+    assert.match(await page.textContent('#g-updates .up-done'), /Everything is up to date/);
+    assert.equal(await page.locator('#vtop [data-view="updates"] .vt-badge').count(), 0);
+    assert.equal(await page.getAttribute('#vtop [data-view="updates"]', 'aria-label'), 'Updates');
+  });
+  await ctx.close();
+}
 await browser.close();
 server.close();
 console.log(passed + ' tests passed');

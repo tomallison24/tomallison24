@@ -233,10 +233,10 @@
     if (!quick.firstChild) { quick.innerHTML = `<button type="button" class="qhome" aria-label="${HOME}">${HOME_SVG}</button>`; quick.firstChild.onclick = () => window.aosTabs.show('home'); }
   }
   // an app's icon, with its count on it: Mail's unread, and what the brief counts (aOS/home-find.js badges):
-  // deliveries due today and pickups waiting on Orders, reminders due today or late on Notes
+  // deliveries due today and pickups waiting on Orders, reminders due today or late on Notes, Home Assistant updates on Home
   let due = {};
   const count = id => unread[id] || due[id] || 0;
-  const COUNTED = { mail: n => n + ' unread', orders: n => n + ' due today or waiting', notes: n => n + (n === 1 ? ' reminder' : ' reminders') + ' due' };
+  const COUNTED = { mail: n => n + ' unread', orders: n => n + ' due today or waiting', notes: n => n + (n === 1 ? ' reminder' : ' reminders') + ' due', house: n => n + (n === 1 ? ' update' : ' updates') + ' waiting' };
   const ic = id => { const n = count(id);
     return `<span class="ic"><img src="${icon(id)}" alt="" draggable="false">${n ? `<em class="unread" aria-hidden="true">${n > 99 ? '99+' : n}</em>` : ''}</span>`; };
   const label = id => { const n = count(id); return esc(name(id)) + (n ? ', ' + (COUNTED[id] ? COUNTED[id](n) : n + ' new') : ''); };

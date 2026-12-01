@@ -5,7 +5,7 @@ directly, instead of Lovelace and its community cards. It is called **Home**
 on the screen; the folder is `house/` because `home/` was the AllisonOS
 launcher (retired; it now holds the scripts every app shares), and its
 `localStorage` keys are `house.*`. It has every device on the Signal
-dashboard in six views, and every automation in a seventh, picked from a floating Liquid Glass bar at the
+dashboard in six views, every automation in a seventh and every Home Assistant update in an eighth, picked from a floating Liquid Glass bar at the
 bottom of the screen, in reach of a thumb: one icon per view, one tap to each,
 the one you're on lit. The view's name is the title at the top. It has two
 designs (**Settings → Design**; see "The two designs" below): **Vintage**,
@@ -34,6 +34,7 @@ hand just after the block in `index.html`.
 - **Security**: the Blink system and cameras, the Nest doorbell
 - **Around the house**: Vacuums, Blinds, Nursery (Olivia's Hatch), Printer, Energy
 - **Automations**: every Home Assistant automation, what it does and whether it is on, with a switch to turn each on or off (see "Automations" below)
+- **Updates**: every update Home Assistant has waiting (Core, the OS, add-ons, HACS, firmware), to install here (see "Updates" below)
 
 On a phone the views are a floating glass bar of icons at the bottom, in reach of a thumb: one tap to each,
 no menu to open, the one you're on lit by a circle that slides across to each view you tap (VoiceOver reads each
@@ -514,6 +515,34 @@ The Signal dashboard has had its own Automations view since 2026-10-22
 (ha-config `views_signal/automations.yaml`): the same switches, grouped as
 ha-config's `AUTOMATIONS.md`, with what starts each and when it last ran on
 the row; its details are Home Assistant's own dialog, not a popup like this.
+
+## Updates
+
+Every update Home Assistant has waiting, to install from Home instead of Home Assistant's own Settings > Updates
+(`updates.js`). Each is one of Home Assistant's `update.*` entities, live: on while a newer version is out, with
+its installed and latest versions, a summary, a link to the release notes and, while installing, how far it has got.
+
+- **The view**: **Home Assistant** first (Core, the OS, the Supervisor), then **Add-ons and devices**, then
+  **Skipped**. Each on a line with its versions ("2026.11.3 → 2026.12.0") and **Install**; while it installs, a
+  progress bar. Nothing waiting: "Everything is up to date". How many are waiting is on the view's icon in the bar.
+- **Install** calls `update.install`. Core and the OS restart Home Assistant (the OS, the whole machine), so they
+  take a second tap ("Tap again", and the line says Home Assistant restarts); Home reconnects by itself.
+- **Back up first**: in an update's popup, for those that can make one (Home Assistant's `backup` option): on to
+  start with for Core and the OS, off for the rest; the switch is remembered until Home is closed.
+- **Update all** (two or more waiting, a second tap): installs them one after another, each waiting for the last
+  to finish (`update.install` answers once it is in): add-ons and devices, then the Supervisor, then Core, which
+  restarts Home Assistant at the end. The OS restarts the machine, so it is left out, for its own tap, and says so.
+- **The popup** (tap a name): installed and new versions, Install, Back up first, **Skip this version**
+  (`update.skip`; **Don't skip** brings it back, `update.clear_skipped`), and **What's new**: Home Assistant's own
+  release notes (`update/release_notes`, asked for when the popup opens; Markdown shown as plain words), else the
+  summary, and **Full release notes** (its `release_url`, https only).
+- **Who can**: everyone in the family with Home connected. Home Assistant decides what a token may do, and a
+  refusal shows as it comes. **Not yet tried against a real Home Assistant**: the tests use the preview's sample
+  updates; whether Home Assistant lets a non-admin user's token install Core, OS and add-on updates (they go
+  through the Supervisor) is unconfirmed.
+- **In aOS**: while connected, Home keeps how many are waiting on the phone (`house.updates`: the count, three
+  names, when), and aOS shows the count on Home's icon and a line in the morning brief ("3 Home Assistant updates
+  waiting: …"), for three days after Home last saw them (`aOS/home-find.js`). The preview tells aOS nothing.
 
 ## Labs
 
