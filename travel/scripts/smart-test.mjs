@@ -225,7 +225,7 @@ const pick = (page, f) => page.evaluate(f);
     assert.equal(cards.filter(c => !c.ai).length >= 1, true, 'the trip that has everything has no button: ' + JSON.stringify(cards));
     if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, APP + '-aicard.png') }); }
     await page.click('.tripwrap [data-ai]');
-    await page.waitForFunction(() => /Ipsy filled in 2 details/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /aOS filled in 2 details/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
     assert.equal(seen.extract.length, 1, JSON.stringify(seen.extract.map(x => x.missing)));
     assert.deepEqual(seen.extract[0].missing.sort(), ['from', 'to']);
     assert.equal(seen.extract[0].type, 'flight');
@@ -581,12 +581,12 @@ const pick = (page, f) => page.evaluate(f);
     await page.click('#stCalOpt'); await page.click('#stCalOpt');     // any redraw of Settings
     await page.waitForFunction(() => /Models:/.test(document.getElementById('stModels').textContent), null, { timeout: 5000 });
     let sub = await page.textContent('#stModels');
-    assert.match(sub, /Models: Check Haiku 5\.5 \(the last answer came from it\); Ipsy Sonnet 5\.5\./, sub);
+    assert.match(sub, /Models: Check Haiku 5\.5 \(the last answer came from it\); aOS Sonnet 5\.5\./, sub);
     // a different model answering (a fallback, say) is said out loud
     await page.evaluate(() => { const k = Object.keys(localStorage).find(x => /-ai-last$/.test(x)); localStorage.setItem(k, JSON.stringify({ check: 'claude-opus-5-5-20261001' })); });
     await page.click('#stCalOpt'); await page.click('#stCalOpt');
     sub = await page.textContent('#stModels');
-    assert.match(sub, /Check Haiku 5\.5 \(but the last answer came from Opus 5\.5\); Ipsy Sonnet 5\.5\./, sub);
+    assert.match(sub, /Check Haiku 5\.5 \(but the last answer came from Opus 5\.5\); aOS Sonnet 5\.5\./, sub);
     await page.$eval('#stModels', e => e.scrollIntoView({ block: 'center' }));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, APP + '-models.png') });
   });
@@ -703,7 +703,7 @@ const pick = (page, f) => page.evaluate(f);
     assert.match(await page.textContent('#tpAi'), /Have aOS check this trip/);
     if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, APP + '-tripcheck.png') }); }
     await page.click('#tpAi');
-    await page.waitForFunction(() => /Ipsy updated 1 booking/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /aOS updated 1 booking/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
     assert.ok(seen.searches.some(q => q.startsWith('"KQ7T2M" after:')), seen.searches.join(' | '));
     const sent = seen.extract.filter(x => x.check);
     assert.equal(sent.length, 1, JSON.stringify(sent.map(x => x.known)));
@@ -767,7 +767,7 @@ const pick = (page, f) => page.evaluate(f);
     if (SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(SHOTS, APP + '-tocheck-ipsy.png') }); }
     const n = seen.extract.length;
     await page.click('#ckAi');
-    await page.waitForFunction(() => /Ipsy updated 1 booking/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /aOS updated 1 booking/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
     const sent = seen.extract.slice(n).filter(x => x.check);
     assert.ok(sent.length >= 1 && sent.some(x => x.known.depTime === '20:15'), JSON.stringify(sent.map(x => x.known)));
     const b = await ua();

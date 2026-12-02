@@ -291,7 +291,7 @@ for (const scheme of ['light', 'dark']) {
     await page.waitForSelector('#opage:not([hidden]) #opAi');
     await page.click('#opAi');
     await page.click('.ipsy-ask [data-ans="yes"]');                // asked once, in Ipsy's chat
-    await page.waitForFunction(() => /Ipsy fixed/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /aOS fixed/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
     assert.equal(sent.length, 1);
     assert.equal(sent[0].h['x-orders'], '1');
     assert.match(sent[0].b.subject, /Review your order updates/); assert.match(sent[0].b.text, /2000000-00000001/);
