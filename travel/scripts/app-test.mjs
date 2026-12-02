@@ -634,7 +634,7 @@ await step('Just me on a booking of yours: only you see it, with a small Just me
   await page.waitForSelector('#bkSheet:not([hidden])');
   assert.equal(await page.getAttribute('#bkOnly', 'aria-checked'), 'false');
   assert.equal(await page.textContent('#bkOnly .st-sub'), 'Only you see it, not the family.');
-  assert.equal(await page.textContent('#bkPriv .st-sub'), 'Hides this booking and its email from Ipsy.', 'Private says Ipsy');
+  assert.equal(await page.textContent('#bkPriv .st-sub'), 'Hides this booking and its email from aOS.', 'Private says Ipsy');
   // Canceled, Private and Just me are the shared switch rows (home/settings.js), not pills of Travel's own
   assert.deepEqual(await page.$$eval('#bkCx, #bkPriv, #bkOnly', bs => bs.map(b => b.getAttribute('role') === 'switch' && b.matches('.st-switch') && !!b.querySelector('.st-sw'))), [true, true, true]);
   assert.equal(await page.$$eval('#bkBody .opt, #bkBody .switch', n => n.length), 0, 'no switch of its own');

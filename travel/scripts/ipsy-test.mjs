@@ -252,7 +252,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
     await page.waitForFunction(() => document.querySelector('.ipsy-bubble').getAnimations().every(a => a.playState === 'finished'));
     assert.match(await page.textContent('.ipsy-consent'), /Anthropic.*AeroDataBox.*Undo.*asks before deleting/);
     assert.equal(await page.$eval('#ipsyIn', e => e.disabled), true, 'nothing is sent before OK');
-    assert.equal(await page.getAttribute('#ipsyIn', 'placeholder'), 'Ask Ipsy about your trips');
+    assert.equal(await page.getAttribute('#ipsyIn', 'placeholder'), 'Ask aOS about your trips');
     if (SHOTS && full) await page.screenshot({ path: path.join(SHOTS, design + '-' + scheme + '-consent.png') });
     await page.click('#ipsyOk');
     assert.equal(await page.$$eval('.ipsy-chip[data-ask]', e => e.length), 4);

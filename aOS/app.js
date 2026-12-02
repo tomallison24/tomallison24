@@ -331,7 +331,7 @@
   const tronIntro = () => introMode('aos.tron.intro'), vintageIntro = () => introMode('aos.vintage.intro'), glassIntro = () => introMode('aos.glass.intro'), layersIntro = () => introMode('aos.layers.intro');
   const looksLine = () => `${aosLook.get() === 'grid' ? 'Dark' : THEME_NAME(W.theme.read())} · ${(LOOKS.find(([id]) => id === aosLook.get()) || LOOKS[0])[1]}`;
   // AI helper (home/ipsy.js): the one you picked and its name, or none yet; and Claude, app by app
-  const helperLine = () => { const I = AllisonOS.ipsy, h = I && I.helper && I.helper(); if (!h) return 'Not picked yet'; const k = I.helpers.find(x => x.id === h.who); return h.name.trim() || (k && k.named) ? (h.name.trim() || k.named) + ' · ' + (k ? k.label : '') : (k ? k.label : '') + ', no name yet'; };
+  const helperLine = () => { const I = AllisonOS.ipsy, h = I && I.helper && I.helper(); if (!h) return 'Not picked yet'; const k = I.helpers.find(x => x.id === h.who); return (k ? (k.named || k.label) : 'Picked') + ' · called aOS'; };
   // Claude, app by app, on this phone (AllisonOS.claude, ../home/account.js): which apps it's turned off for
   const claudeLine = () => { const C = AllisonOS.claude; if (!C) return ''; const off = C.apps.filter(([id]) => !C.on(id)).map(([, n]) => n);
     return !off.length ? 'Used by every app' : off.length === C.apps.length ? 'Not used by any app' : 'Not used by ' + (off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0]); };

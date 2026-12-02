@@ -229,7 +229,7 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   // the Ipsy bar: type and the app is found; Return opens it
   check(await pg.locator('#ipsySlot .ipsy-btn').count() === 1, `Ipsy at the top, in the bar ${tag}`);
   await pg.locator('#hq').fill('wea'); await pg.waitForTimeout(150);
-  check(await pg.locator('#hmain').isHidden() && await pg.getAttribute('#hfound .htop', 'data-open') === 'weather' && /Ask Ipsy/.test(await pg.textContent('#hask')), `typing finds the app, Weather first, with Ask Ipsy under it ${tag}`);
+  check(await pg.locator('#hmain').isHidden() && await pg.getAttribute('#hfound .htop', 'data-open') === 'weather' && /Ask aOS/.test(await pg.textContent('#hask')), `typing finds the app, Weather first, with Ask aOS under it ${tag}`);
   check(JSON.stringify(await pg.evaluate(() => ['ca', 'po', 'trip', 'h'].map(t => aosHomeTab.findApps(t)[0]))) === '["calendar","podcasts","travel","house"]', `the start of a name first, then what an app does ${tag}`);
   await pg.locator('#hq').press('Enter'); await pg.waitForTimeout(1200);
   check((await state()).shown.join() === 'weather' && await pg.inputValue('#hq') === '', `Return opens the top hit, and the bar is empty again ${tag}`);
@@ -742,12 +742,13 @@ for (const signedIn of [false, true]) {
   check(JSON.parse(await pg.evaluate(() => localStorage.getItem('home.settings'))).theme === 'dark', 'light or dark, saved');
   await pg.click('#setupBox [data-snext]');
   check(await pg.locator('#setupBox .ipsy-whobtn').count() === 5 && await pg.locator('#setupBox .ipsy-whobtn[aria-checked="true"]').count() === 0, 'then every helper (five), none picked yet');
-  await pg.click('#setupBox .ipsy-whobtn[data-who="nova"]'); await pg.fill('#setupBox .ipsy-name', 'Biscuit');
+  await pg.click('#setupBox .ipsy-whobtn[data-who="nova"]');
+  check(await pg.locator('#setupBox .ipsy-name').isHidden(), 'no name to give: the helper is called aOS');
   await pg.click('#setupBox [data-snext]');
-  check(/You’re all set/.test(await pg.textContent('#setupBox')) && /Biscuit · AI/.test(await pg.textContent('#setupBox')), 'all set, with what was picked');
-  check(await pg.textContent('#helperSub') === 'Biscuit · AI' && await pg.locator('#helperPick .ipsy-whobtn[data-who="nova"][aria-checked="true"]').count() === 1, 'Account\'s Your helper, under it, follows');
+  check(/You’re all set/.test(await pg.textContent('#setupBox')) && /Nova · called aOS/.test(await pg.textContent('#setupBox')), 'all set, with what was picked');
+  check(await pg.textContent('#helperSub') === 'Nova · called aOS' && await pg.locator('#helperPick .ipsy-whobtn[data-who="nova"][aria-checked="true"]').count() === 1, 'Account\'s Your helper, under it, follows');
   const h = await pg.evaluate(() => ({ h: AllisonOS.ipsy.helper(), who: document.querySelector('#ipsySlot .ipsy-char').dataset.who, label: document.querySelector('#ipsySlot .ipsy-btn').getAttribute('aria-label') }));
-  check(h.h && h.h.who === 'nova' && h.h.name === 'Biscuit' && h.who === 'nova' && h.label === 'Ask Biscuit', `the helper is yours at once, on Home too (${JSON.stringify(h)})`);
+  check(h.h && h.h.who === 'nova' && h.who === 'nova' && h.label === 'Ask aOS', `the helper is yours at once, on Home too, called aOS (${JSON.stringify(h)})`);
   const old = await pg.evaluate(() => { const was = localStorage.getItem('aos.helper'); localStorage.setItem('aos.helper', '{"who":"otter","name":"Pip"}'); const h = AllisonOS.ipsy.helper(); localStorage.setItem('aos.helper', was); return h; });
   check(old && old.who === 'nova' && old.name === 'Pip', `a retired helper (the otter) is Nova now, its name kept (${JSON.stringify(old)})`);
   await pg.click('#setupBox [data-snext]'); await pg.waitForTimeout(500);

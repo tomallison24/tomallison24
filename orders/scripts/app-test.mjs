@@ -298,7 +298,7 @@ for (const scheme of ['light', 'dark']) {
     assert.ok(!/https?:/.test(sent[0].b.text), 'no links are sent');
     const o = await page.evaluate(() => window.__orders.orders.find(o => o.store === 'Walmart'));
     assert.equal(o.items[0].name, 'Mini Fridge 4L Cooler'); assert.equal(o.ai, true); assert.equal(o.guess, false);
-    assert.match(await page.textContent('#opBody .srcnote'), /fixed by Ipsy/);
+    assert.match(await page.textContent('#opBody .srcnote'), /fixed by aOS/);
     assert.match(await page.evaluate(() => JSON.parse(localStorage.getItem('ipsy.orders.chat')).view.map(v => v.text).join('|')), /Fixed Walmart: items/, 'the fix is in Ipsy\'s chat too');
     await page.click('#toastAct');
     const back = await page.evaluate(() => window.__orders.orders.find(o => o.store === 'Walmart'));
