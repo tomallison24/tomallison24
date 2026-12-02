@@ -699,7 +699,7 @@ await test('tags: Ipsy tags the shows (POST tags, signed in), Library filters by
   assert.equal(asked.length, 1, 'AI off: Beta Show, with no tags now, isn’t sent');
   await p.click('#libBody .stile[data-show="beta"]'); await p.waitForSelector('#showView:not([hidden]) .tagline');
   await p.click('#showBody .tagline'); await p.waitForSelector('#actSheet:not([hidden])');
-  assert.equal(await p.$('#actRows .rowbtn:has-text("Let Ipsy pick")'), null, 'AI off: no Let Ipsy pick');
+  assert.equal(await p.$('#actRows .rowbtn:has-text("Let aOS pick")'), null, 'AI off: no Let Ipsy pick');
   await p.evaluate(() => document.querySelector('#actSheet .scrim').click()); await p.waitForTimeout(300);
   await p.click('#showBack'); await p.waitForTimeout(300);
   await openSettings(p); await p.click('#setAi'); await p.waitForTimeout(200);

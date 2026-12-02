@@ -291,14 +291,14 @@ for (const scheme of ['light', 'dark']) {
     await page.waitForSelector('#opage:not([hidden]) #opAi');
     await page.click('#opAi');
     await page.click('.ipsy-ask [data-ans="yes"]');                // asked once, in Ipsy's chat
-    await page.waitForFunction(() => /Ipsy fixed/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
+    await page.waitForFunction(() => /aOS fixed/.test(document.getElementById('toastMsg').textContent), null, { timeout: 8000 });
     assert.equal(sent.length, 1);
     assert.equal(sent[0].h['x-orders'], '1');
     assert.match(sent[0].b.subject, /Review your order updates/); assert.match(sent[0].b.text, /2000000-00000001/);
     assert.ok(!/https?:/.test(sent[0].b.text), 'no links are sent');
     const o = await page.evaluate(() => window.__orders.orders.find(o => o.store === 'Walmart'));
     assert.equal(o.items[0].name, 'Mini Fridge 4L Cooler'); assert.equal(o.ai, true); assert.equal(o.guess, false);
-    assert.match(await page.textContent('#opBody .srcnote'), /fixed by Ipsy/);
+    assert.match(await page.textContent('#opBody .srcnote'), /fixed by aOS/);
     assert.match(await page.evaluate(() => JSON.parse(localStorage.getItem('ipsy.orders.chat')).view.map(v => v.text).join('|')), /Fixed Walmart: items/, 'the fix is in Ipsy\'s chat too');
     await page.click('#toastAct');
     const back = await page.evaluate(() => window.__orders.orders.find(o => o.store === 'Walmart'));

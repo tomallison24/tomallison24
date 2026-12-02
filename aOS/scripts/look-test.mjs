@@ -173,14 +173,14 @@ const selected = p => p.locator('#looks .dopt[aria-selected="true"]').evaluateAl
   if (await p.locator('#stories .story img').first().getAttribute('src').then(s => !/icon-pebble\.svg$/.test(s || ''))) pr.push('the apps\' icons are not Layers\' pebbles');
   await p.reload(); await p.evaluate(() => aosTabs.show('today')); await p.waitForSelector('#stories .story');
   if (await p.evaluate(() => document.documentElement.dataset.look) !== 'layers') pr.push('Layers is not kept over a reload');
-  // Pearl's helper: Lumen, a beam of light drawn on its canvas, called Lumen where the words say Ipsy
+  // Pearl's helper: a beam of light drawn on its canvas, called aOS where the words say Ipsy (as in every look)
   await p.evaluate(() => aosTabs.show('home'));
   await p.waitForSelector('#ipsySlot .ipsy-char[data-who="beam"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not Lumen, the beam of light, in Pearl'));
   const lit = await p.waitForFunction(() => { const c = document.querySelector('#ipsySlot canvas.h-beam'); if (!c || !c.width) return false;
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; return n > 40; }, null, { timeout: 3000 }).then(() => true, () => false);
   if (!lit) pr.push('Lumen\'s light is not drawn');
   const lph = await p.evaluate(() => document.getElementById('hq').placeholder);
-  if (!/ask Lumen$/.test(lph)) pr.push('in Pearl the helper is not called Lumen: ' + lph);
+  if (!/ask aOS$/.test(lph)) pr.push('in Pearl the helper is not called aOS: ' + lph);
   // Pearl's dust: pulled into the light and taken in, where you can see it, by the icons as well as the lines
   const took = await p.waitForFunction(() => { const s = window.aosPearl && aosPearl.stats(); return s && s.icons > 0 && s.taken >= 1 && s; }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => null);
   if (!took) pr.push('in Pearl, no dust was taken into the light or icons on Home: ' + JSON.stringify(await p.evaluate(() => window.aosPearl && aosPearl.stats())));
@@ -208,17 +208,22 @@ const selected = p => p.locator('#looks .dopt[aria-selected="true"]').evaluateAl
   if (!st.tint.split(',').every(c => ['#F0F4F9', '#131314'].includes(c.toUpperCase()))) pr.push('Material\'s bar colours are not its ground: ' + st.tint);
   if (!await p.evaluate(async () => { await document.fonts.load('500 16px "Google Sans Flex"', 'Home'); return document.fonts.check('500 16px "Google Sans Flex"', 'Home'); })) pr.push('Material\'s font (Google Sans Flex) did not load from ../home/fonts');
   if (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim().toUpperCase()) !== '#0B57D0') pr.push('Material\'s tokens (--md-primary) are not set');
-  // Material's helper: the aOS monogram (a ring and a stem for the a and the O, the channel between two halves for the S), called aOS
+  // Material's helper: aOS's lowercase a (a ring and a stem, one colour) and a spark clear of it (another colour), called aOS
   await p.evaluate(() => aosTabs.show('home'));
-  await p.waitForSelector('#ipsySlot .ipsy-char[data-who="mono"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not the aOS monogram in Material'));
+  await p.waitForSelector('#ipsySlot .ipsy-char[data-who="mono"]', { state: 'attached', timeout: 3000 }).catch(() => pr.push('the helper is not the a and spark in Material'));
   const mono = await p.evaluate(() => { const c = document.querySelector('#ipsySlot .ipsy-char[data-who="mono"]'); if (!c) return null; const cs = e => getComputedStyle(c.querySelector(e));
-    return { parts: ['.h-mring', '.h-mstem', '.h-mhalfA', '.h-mhalfB', '.h-mcut'].filter(q => c.querySelector(q)).length, face: c.querySelectorAll('.h-eyes, .h-smile, .h-arm').length,
-      ink: cs('.h-mring').stroke, stem: cs('.h-mstem').stroke, a: cs('.h-mhalfA').fill, b: cs('.h-mhalfB').fill }; });
-  if (!mono || mono.parts !== 5 || mono.face) pr.push('the monogram is not a ring, a stem, two halves and the S between them, with no face or arms: ' + JSON.stringify(mono));
-  else if (mono.ink !== mono.stem || mono.a === mono.b || mono.ink === mono.a) pr.push('the ring and stem should be one ink and the halves two colours: ' + JSON.stringify(mono));
+    const sp = c.querySelector('.h-mspark').getBBox(), st = c.querySelector('.h-mstem').getBBox(), rg = c.querySelector('.h-mring').getBBox();
+    return { parts: ['.h-mring', '.h-mstem', '.h-mspark'].filter(q => c.querySelector(q)).length, face: c.querySelectorAll('.h-eyes, .h-smile, .h-arm').length,
+      a: cs('.h-mring').stroke, stem: cs('.h-mstem').stroke, spark: cs('.h-mspark').fill, clear: (() => {   // the spark's outline, its nearest to the a's ink (ring and stem, each half its stroke out)
+        const el = c.querySelector('.h-mspark'), L = el.getTotalLength(), w = parseFloat(cs('.h-mring').strokeWidth) / 2, r = +c.querySelector('.h-mring').getAttribute('r');
+        const rx = rg.x + rg.width / 2, ry = rg.y + rg.height / 2, sx = st.x, s0 = st.y, s1 = st.y + st.height; let d = 1e9;
+        for (let i = 0; i <= 200; i++) { const q = el.getPointAtLength(L * i / 200); d = Math.min(d, Math.abs(Math.hypot(q.x - rx, q.y - ry) - r) - w, Math.hypot(q.x - sx, q.y - Math.max(s0, Math.min(s1, q.y))) - w); }
+        return d > 12; })() }; });
+  if (!mono || mono.parts !== 3 || mono.face) pr.push('the helper is not a ring and stem (the a) and a spark, with no face or arms: ' + JSON.stringify(mono));
+  else if (mono.a !== mono.stem || mono.a === mono.spark || !mono.clear) pr.push('the a should be one colour, the spark another, clear of it: ' + JSON.stringify(mono));
   const mph = await p.evaluate(() => document.getElementById('hq').placeholder);
   if (!/ask aOS$/.test(mph)) pr.push('in Material the helper is not called aOS: ' + mph);
-  report('Layers, Tron and Material: picked in Appearance, aOS and every app take it, with its own block, tint, icons and fonts, and Pearl\'s helper Lumen; Night Drive moves to Layers', pr); await ctx.close();
+  report('Layers, Tron and Material: picked in Appearance, aOS and every app take it, with its own block, tint, icons and fonts, and Pearl\'s helper (called aOS); Night Drive moves to Layers', pr); await ctx.close();
 }
 
 // 7. under an iPhone's solid status bar, an app's shapes fade in from its ground in every flat look (../home/sky.js),
@@ -302,7 +307,7 @@ for (const scheme of ['light', 'dark']) {
   if (st.before !== '-1' || st.after === 'none' || !/, 0\)$|transparent/.test(st.body)) pr.push('the light trail is not behind everything: ' + JSON.stringify(st));
   if (st.who !== 'rider') pr.push('the helper is not the Tron rider in Tron: ' + st.who);
   const ph = await p.evaluate(() => document.getElementById('hq').placeholder);
-  if (!/ask Ares$/.test(ph)) pr.push('in Tron the helper is not called Ares: ' + ph);
+  if (!/ask aOS$/.test(ph)) pr.push('in Tron the helper is not called aOS: ' + ph);
   // once a launch: a reload doesn't play it again
   await p.reload(); await p.waitForTimeout(300);
   if (await p.evaluate(() => !!document.getElementById('tronIntro'))) pr.push('the intro played again on a reload');
@@ -332,7 +337,7 @@ for (const scheme of ['light', 'dark']) {
   if (st.theme !== 'light' || st.who !== 'fox') pr.push('back in Vintage, Light and the fox did not come back: ' + JSON.stringify(st));
   await p.waitForTimeout(100);
   const ph2 = await p.evaluate(() => document.getElementById('hq').placeholder);
-  if (!/ask Biscuit$/.test(ph2)) pr.push('back in Vintage, the helper is not Biscuit again: ' + ph2);
+  if (!/ask aOS$/.test(ph2)) pr.push('back in Vintage, the helper (the fox) is not called aOS: ' + ph2);
   report('Tron, as in the car: dark only, the trail behind everything, the rider, and aOS\'s intro with its sound (once a launch, Skip, Off)', pr); await ctx.close();
 }
 

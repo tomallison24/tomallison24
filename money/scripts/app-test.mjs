@@ -258,7 +258,7 @@ await test('Ipsy’s daily check: a misreading corrected from the email, one it 
   await p.click('#main [data-act="checked"]');
   assert.equal(await p.locator('#txBody [data-tx]').count(), 2);
   await p.click('#txBody [data-tx="m5"]');
-  assert.match(await p.locator('#txBody').innerText(), /Ipsy corrected it from the email:\s*Merchant Joes Garag → Joe's Garage/);
+  assert.match(await p.locator('#txBody').innerText(), /aOS corrected it from the email:\s*Merchant Joes Garag → Joe's Garage/);
   await p.click('#txBody [data-undocheck]');
   const after = await p.evaluate(() => window.__money.D.tx.find(x => x.id === 'm5'));
   assert.equal(after.merchant, 'Joes Garag'); assert.equal(after.check.s, 'kept');
@@ -520,15 +520,15 @@ await test('Ipsy’s ideas: once a month on its own; Accept, No thanks, asked ag
   assert.equal(ideasCalls.length, 1, 'once this month, on its own');
   assert.ok(ideasCalls[0].includes('Costco') && !ideasCalls[0].includes('9876'), 'categories and merchants; no card');
   await view(p, 'month');
-  assert.match(await mainText(p), /Ipsy’s ideas for your categories\s+2/i, 'folded, with how many');
+  assert.match(await mainText(p), /aOS’s ideas for your categories\s+2/i, 'folded, with how many');
   await p.click('#main details[data-sec="ideas"] summary');
   const card = await mainText(p);
-  assert.match(card, /Ipsy’s ideas for your categories/i); assert.match(card, /Move\s+Costco\s+to\s+Groceries/); assert.match(card, /Merge\s+Auto Maintenance\s+into\s+Car/);
+  assert.match(card, /aOS’s ideas for your categories/i); assert.match(card, /Move\s+Costco\s+to\s+Groceries/); assert.match(card, /Merge\s+Auto Maintenance\s+into\s+Car/);
   await snap(p, 'ideas');
   await p.click('#main [data-idea-ok="move:costco>groceries"]');
   assert.ok((await asSeen()).filter(x => x.merchant === 'Costco').every(x => x.cat === 'Groceries'), 'accepted: every Costco is Groceries');
   await p.click('#main [data-idea-no="merge:automaintenance>car"]');
-  assert.doesNotMatch(await mainText(p), /Ipsy’s ideas/i, 'both answered');
+  assert.doesNotMatch(await mainText(p), /aOS’s ideas/i, 'both answered');
   assert.ok((await asSeen()).some(x => x.cat === 'Auto Maintenance'), 'said no: nothing changed');
   // asked again, from Settings: what it learns from goes with it, and what was answered isn't suggested again
   await p.click('#setBtn'); await unfold(p);

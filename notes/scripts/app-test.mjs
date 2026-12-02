@@ -639,7 +639,7 @@ await step('Just me on a note: Ella\'s phones only; marked on it; Private stays 
   assert.equal(await p.getAttribute('#edOnly', 'aria-checked'), 'true');
   assert.equal(await p.textContent('#edOnlyHint'), 'Only you see it, not the rest of the family.', 'the same one sentence, on or off');
   assert.equal(await p.getAttribute('#edPrivate', 'aria-checked'), 'false', 'not Private: that only hides it from Ipsy');
-  assert.equal(await p.textContent('#edPrivHint'), 'Hides this note from Ipsy.');
+  assert.equal(await p.textContent('#edPrivHint'), 'Hides this note from aOS.');
   await shot(p, 'just-me-note');
   await p.click('#edDone');
   await sentBy('ella', c => c.notes.some(n => n.title === 'Gift ideas' && n.only === true));

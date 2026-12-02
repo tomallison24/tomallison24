@@ -1,6 +1,5 @@
 // Your helper's name on the page. Once you've picked your helper (home/ipsy.js, aos.helper {who, name}), the
-// words say its name where they said Ipsy: "Or just tell Biscuit…", or with no name, what it is ("Ask the
-// fox"; Mia is Mia); in Tron, Ares (Tron: Ares's rider); in Pearl, Lumen (a beam of light); in Material, aOS (its monogram). Not inside translate="no" (what the family wrote,
+// words say its name where they said Ipsy: aOS, in every look ("Or just tell aOS…"). Not inside translate="no" (what the family wrote,
 // the chat itself) or data-ipsy="as-is" (the release log: what each version said then). Every page loads it
 // in <head>, before its words:
 //   <script src="../home/names.js"></script>
@@ -12,19 +11,9 @@
   if (window.aosNames) return;
   const root = document.documentElement;
   const HELPER = 'aos.helper', IPSY = /\bIpsy\b/g, HAS = /\bIpsy\b/;
-  // (the robot, the octopus and the otter are retired: whoever picked one has Nova now, as in home/ipsy.js)
-  const KINDS = { fox: 'the fox', owl: 'the owl', hedgehog: 'the hedgehog', nova: 'Nova', robot: 'Nova', octopus: 'Nova', otter: 'Nova' };
-  const nameNow = () => {   // '' while it's Ipsy (not picked, or a name that is Ipsy)
-    const look = root.getAttribute('data-look');
-    if (look === 'grid') return 'Ares';
-    if (look === 'material') return 'aOS';   // Material's helper, the aOS monogram (a, O and S as one mark)
-    if (look === 'layers' || look === 'neon') return 'Lumen';   // Pearl's helper, a beam of light (Pearl's id is 'layers')
-    try {
-      const h = JSON.parse(localStorage.getItem(HELPER)) || {}, n = String(h.name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-      if (n) return /\bipsy\b/i.test(n) ? '' : n;
-      return h.who === 'mia' ? 'Mia' : KINDS[h.who] || '';
-    } catch { return ''; }
-  };
+  // The helper is called aOS in every look (the owner's ask), whichever drawing it wears: Tron's rider, Pearl's light, the
+  // character picked in Vintage and Sea glass, Material's a and spark.
+  const nameNow = () => 'aOS';
   let NAME = nameNow();
   const asIs = el => !!(el && el.closest && el.closest('[data-ipsy="as-is"]'));
   const named = (s, el) => (NAME && HAS.test(s) && !asIs(el) ? s.replace(IPSY, (m, at) => (/^the /.test(NAME) && /(^\s*["“‘(]?|[.!?…]\s+)$/.test(s.slice(0, at)) ? 'T' + NAME.slice(1) : NAME)) : s);   // "The fox is reading…"

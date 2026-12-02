@@ -1,8 +1,8 @@
 // Your helper's name on the page (home/names.js), and aOS in English only, as a person uses it at iPhone size:
 //   - English: no Language in Appearance, no Russian left anywhere; a phone that had Russian picked
 //     (aos.lang = 'ru', from before) opens in English;
-//   - your helper's name where the words say Ipsy ("Or just tell Mia…"), a new name at once, with none what
-//     it is ("the fox"; Mia is Mia), in Tron Ares, in Pearl Lumen, in Material aOS (its monogram); the release log and translate="no" as they were.
+//   - the helper is called aOS where the words say Ipsy ("Or just tell aOS…"), in every look and whatever helper or name
+//     was picked; the release log and translate="no" as they were.
 //
 //   node aOS/scripts/names-test.mjs [repo root]
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import http from 'http'; import fs from 'fs'; import path from 'path';
@@ -48,7 +48,8 @@ const CYR = /[Ѐ-ӿ]/;
   report('English only: a phone that had Russian picked opens aOS and its apps in English, with no Language to pick', pr); await ctx.close();
 }
 
-// 2. your helper's name where the words say Ipsy; a new name at once; the release log and translate="no" as they were; Ares in Tron, Lumen in Pearl
+// 2. the helper is called aOS where the words say Ipsy, in every look, whatever was picked or named; the release log and
+// translate="no" as they were
 {
   const { ctx, p, errs } = await phone({ 'aos.helper': '{"who":"fox","name":"Mia"}' }); const pr = [...errs];
   await p.goto(BASE + '/meals/'); await p.waitForSelector('#askIn'); await p.waitForTimeout(300);
@@ -63,32 +64,22 @@ const CYR = /[Ѐ-ӿ]/;
     function $q(s) { return document.querySelector(s); }
   });
   let r = await look();
-  if (!r.text.includes('Or just tell Mia…')) pr.push('no "Or just tell Mia…" on the page');
+  if (!r.text.includes('Or just tell aOS…')) pr.push('with a fox named Mia picked, the helper is not called aOS');
+  if (/\bMia\b/.test(r.text)) pr.push('the name given before is on the page');
   const left = (r.text.match(/[^\n]*Ipsy[^\n]*/g) || []).filter(l => !/Ipsy is yours now|Ipsy, plan dinner/.test(l));
   if (left.length) pr.push('still says Ipsy: ' + left.slice(0, 4).join(' | '));
   if (r.k1 !== 'Ipsy is yours now') pr.push('the release log took the name: ' + r.k1);
   if (r.k2 !== 'Ipsy, plan dinner') pr.push('translate="no" took the name: ' + r.k2);
+  if (r.k3 !== 'aOS is reading…') pr.push('to begin a line: ' + r.k3);
   await p.evaluate(() => AllisonOS.ipsy.setHelper('fox', 'Biscuit'));
   r = await look();
-  if (!r.text.includes('Or just tell Biscuit…')) pr.push('renamed: no "Or just tell Biscuit…" on the page');
-  if (/\bMia\b/.test(r.text)) pr.push('the old name is still on the page');
-  await p.evaluate(() => AllisonOS.ipsy.setHelper('fox', ''));
-  r = await look();
-  if (!r.text.includes('Or just tell the fox…')) pr.push('with no name, it does not go by what it is');
-  if (r.k3 !== 'The fox is reading…') pr.push('with no name, to begin a line: ' + r.k3);
-  await p.evaluate(() => AllisonOS.ipsy.setHelper('mia', ''));
-  r = await look();
-  if (!r.text.includes('Or just tell Mia…')) pr.push('Mia with no name is not Mia');
-  await p.evaluate(() => document.documentElement.setAttribute('data-look', 'grid')); await p.waitForTimeout(100);
-  r = await look();
-  if (!r.text.includes('Or just tell Ares…')) pr.push('in Tron, the helper is not Ares');
-  await p.evaluate(() => document.documentElement.setAttribute('data-look', 'layers')); await p.waitForTimeout(100);
-  r = await look();
-  if (!r.text.includes('Or just tell Lumen…')) pr.push('in Pearl, the helper is not Lumen');
-  await p.evaluate(() => document.documentElement.setAttribute('data-look', 'material')); await p.waitForTimeout(100);
-  r = await look();
-  if (!r.text.includes('Or just tell aOS…')) pr.push('in Material, the helper is not aOS, the monogram');
-  report('your helper\'s name where the words say Ipsy, a new name at once, Ares in Tron, Lumen in Pearl, aOS in Material, the release log and translate="no" as they were', pr); await ctx.close();
+  if (!r.text.includes('Or just tell aOS…') || /Biscuit/.test(r.text)) pr.push('renamed, it is still aOS');
+  for (const [lk, name] of [['grid', 'Tron'], ['layers', 'Pearl'], ['material', 'Material'], ['vintage', 'Vintage']]) {
+    await p.evaluate(l => document.documentElement.setAttribute('data-look', l), lk); await p.waitForTimeout(100);
+    r = await look();
+    if (!r.text.includes('Or just tell aOS…') || /\b(Ares|Lumen)\b/.test(r.text)) pr.push('in ' + name + ', the helper is not called aOS');
+  }
+  report('the helper is called aOS where the words say Ipsy, in every look, whatever was picked or named; the release log and translate="no" as they were', pr); await ctx.close();
 }
 
 await b.close(); server.close();
