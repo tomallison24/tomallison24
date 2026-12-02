@@ -612,6 +612,9 @@
     f.addEventListener('load', () => {
       // back on the blank page it started on (the phone's back swipe, a step inside the frame): the app again
       if (started && !f.moving && blank(f)) return point(f, `../${id}/`);
+      let to = null, at = '';
+      try { const l = f.contentWindow.location, seg = l.pathname.split('/').filter(Boolean)[0] || ''; const app = seg === 'aOS' ? null : seg; if (app && app !== id && known(app)) { to = app; at = l.search + l.hash; } } catch {}
+      if (to) { try { f.contentWindow.history.back(); } catch { point(f, `../${id}/`); } return show(to, at, id); }
       pushInsets(); if (current === id) tint();
     });
     box.append(f); frames[id] = box; $('stage').append(box);
@@ -698,10 +701,21 @@
     win.style.transform = ''; $('appshade').style.opacity = '';
     if (far) show(null);
   }
-  function show(id, at = '') {
+  // An app opened from another (School's "Open in Mail"): "‹ aOS" says "‹ School" and goes back to it. Opened any other
+  // way (Home, the menu, the phone's back), it goes back to Home as ever.
+  const cameFrom = {};
+  function paintBack() {
+    const src = current && cameFrom[current] && frames[cameFrom[current]] ? cameFrom[current] : null;
+    const label = src ? name(src) : 'aOS', b = $('appback'); if (!b) return;
+    if (b.lastChild && b.lastChild.nodeType === 3) b.lastChild.textContent = label; else b.append(label);
+    b.setAttribute('aria-label', src ? 'Back to ' + label + ' (hold for your open apps)' : 'Back to aOS (hold for your open apps)');
+  }
+  function show(id, at = '', src = null) {
     settle();
     closeMenu();
     id = known(id) ? id : null;
+    if (id) { if (src && known(src) && src !== id) cameFrom[id] = src; else delete cameFrom[id]; }
+    else for (const k of Object.keys(cameFrom)) delete cameFrom[k];
     at = /^[#?][\w=&%.:-]*$/.test(at || '') ? at : '';
     const prev = current, wasOpen = !!(id && frames[id]);
     if (id && !frames[id]) load(id, at);
@@ -718,6 +732,7 @@
     if (prev && prev !== current && restartLater.delete(prev)) whenFree(prev, () => restart(prev));   // a look that came while it was on screen
     body.classList.toggle('in-app', !!current);
     $('appwin').setAttribute('aria-hidden', String(!current));
+    paintBack();
     // Pearl: the app powers on from its icon, and off as you go back to aOS (pearl-open.js; nothing in other looks)
     if (current && current !== prev && window.aosPearlOpen) aosPearlOpen(openFrom, $('appwin'));
     else if (!current && prev && window.aosPearlClose && !body.classList.contains('snap')) aosPearlClose($('appwin'));
@@ -855,7 +870,7 @@
   const back = $('appback');
   back.addEventListener('pointerdown', () => { held = false; clearTimeout(holdT); holdT = setTimeout(() => { held = true; openMenu(); }, 450); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => back.addEventListener(t, () => clearTimeout(holdT)));
-  back.addEventListener('click', () => { if (held) { held = false; return; } show(null); });
+  back.addEventListener('click', () => { if (held) { held = false; return; } const src = current && cameFrom[current]; if (src && frames[src]) { delete cameFrom[current]; show(src); } else show(null); });
   back.addEventListener('contextmenu', e => e.preventDefault());
   function openMenu() {
     if (navigator.vibrate) navigator.vibrate(10);

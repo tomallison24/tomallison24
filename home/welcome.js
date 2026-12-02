@@ -101,6 +101,7 @@
         'School: a post that only mentions a break is no longer a day off. The Angel Tree post ("As winter break approaches… apply by November 20th") had made Nov 20 a no-school day; now only a post that says no school, no classes or that the school is closed counts, and posts already on your phone are put right',
         'School: the day school is back is a school day. A no-school post that also said when classes resume ("Happy Thanksgiving… see you Monday, November 30") made that day a day off too, and listed it in Coming up as No school',
         'aOS Home\'s app icons are 15% bigger',
+        'Moving between apps: School\'s Open in Mail (and every link from one app to another) opens the other app in its own window, with ‹ School in the corner to go straight back, where you were',
         'School is stricter about what is for your child\'s grade: a testing schedule whose grades are in a table, the state tests only grades 3–8 take (NC Check-Ins, end-of-grade), middle school\'s MS, and grades named anywhere in a post now count, so a kindergartner no longer sees them. A teacher\'s subject groups (ELA Kindergarten, Visual Arts Kindergarten) count as her class or grade. An update email no longer carries the whole Tiger Times quoted under it. School reads the last year again once to put it right',
         'School: posts from the network of schools (board meetings, surveys and fundraising for every campus) have their own section, From the district, below Everything else, and their dates stay out of Coming up',
         'Material\'s app icons are in Google\'s colours: each app keeps its colour family (blue, red, yellow, green or purple) as a tonal tile, deep at night; Clock\'s is a plain clock face',
@@ -1493,6 +1494,18 @@
   // Opened inside aOS's all-in-one test (labs/home: the apps framed in one window, on this
   // same site), an app counts as on the Home Screen, but isn't reported as added on its own.
   const inHome = (() => { try { return window.top !== window && !!window.top.aosHome; } catch { return false; } })();
+  // Inside aOS, a link to another app (School's "Open in Mail", a Calendar entry's "Open in Drinks") opens that app in its
+  // own window, from this one: aOS's "‹ aOS" then says "‹ School" and comes back here, where the app is as it was.
+  // (Followed in place, the other app took this app's window, with no way back but to close aOS.)
+  if (inHome && APP) document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    if (u.origin !== location.origin) return;
+    const to = u.pathname.split('/').filter(Boolean)[0] || '';
+    if (!APPS.includes(to) || to === APP) return;
+    try { const tab = window.top.aosHomeTab; if (!tab || !tab.show) return; e.preventDefault(); tab.show(to, u.search + u.hash, APP); } catch {}
+  });
   const standalone = () => inHome || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   // In there the app fills aOS's window, under aOS's own controls (the status bar, "‹ aOS"): aOS
   // says how much of the top and bottom they cover (AllisonOS.inset(top, bottom), or

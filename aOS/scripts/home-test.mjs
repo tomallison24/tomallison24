@@ -756,6 +756,47 @@ for (const signedIn of [false, true]) {
   await ctx.close();
 }
 
+
+// ---- An app opening another (School's "Open in Mail"): the other app in its own window, "‹ School" back to it ----
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  await ctx.route(/^https?:\/\/(?!localhost)/, r => r.fulfill({ status: 503, body: '' }));
+  await ctx.route('**/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }));
+  await ctx.addInitScript(apps => { if (window.top !== window) return; const s = { aos: '999' }; for (const a of apps) s[a] = '999';
+    localStorage.setItem('aos.seen', JSON.stringify(s)); localStorage.setItem('aos.signin.asked', '1'); }, APPS);
+  const pg = await ctx.newPage(), errs = [];
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.goto(BASE + '/aOS/'); await pg.waitForFunction(() => window.aosHomeTab);
+  const label = () => pg.evaluate(() => document.getElementById('appback').textContent.trim());
+  const shown = () => pg.evaluate(() => { const f = [...document.querySelectorAll('.frame')].find(x => !x.hidden); return f ? f.dataset.id : null; });
+  await pg.evaluate(() => aosHomeTab.show('school'));
+  await pg.waitForFunction(() => { try { return document.querySelector('.frame[data-id="school"] iframe').contentWindow.location.pathname.startsWith('/school/'); } catch { return false; } });
+  await pg.waitForTimeout(800);
+  const school = pg.frames().find(f => f.url().includes('/school/'));
+  await school.evaluate(() => { window.__still = 1; const a = document.createElement('a'); a.href = '../mail/?thread=t1'; a.id = 'toMail'; a.textContent = 'Open in Mail'; document.body.append(a); a.click(); });
+  await pg.waitForTimeout(1500);
+  check(await shown() === 'mail' && await label() === 'School', `a link from School opens Mail in its own window, with "‹ School" (${await shown()}, ${await label()})`);
+  check(await school.evaluate(() => window.__still).catch(() => 0) === 1, 'School stays as it was behind it (not reloaded)');
+  await pg.click('#appback'); await pg.waitForTimeout(800);
+  check(await shown() === 'school' && await label() === 'aOS', '"‹ School" goes back to School, which then says "‹ aOS"');
+  await pg.click('#appback'); await pg.waitForTimeout(800);
+  check(!(await pg.evaluate(() => document.body.classList.contains('in-app'))), 'and that goes back to Home');
+  // an app that goes to another app's page by itself: caught as it loads
+  await pg.evaluate(() => aosHomeTab.show('calendar'));
+  await pg.waitForFunction(() => { try { return document.querySelector('.frame[data-id="calendar"] iframe').contentWindow.location.pathname.startsWith('/calendar/'); } catch { return false; } });
+  await pg.frames().find(f => f.url().includes('/calendar/')).evaluate(() => { location.href = '../drinks/?date=2026-12-01'; });
+  await pg.waitForFunction(() => { const f = [...document.querySelectorAll('.frame')].find(x => !x.hidden); return f && f.dataset.id === 'drinks'; }, null, { timeout: 8000 }).catch(() => {});
+  check(await shown() === 'drinks' && await label() === 'Calendar', `followed in place, Drinks opens in its own window too, "‹ Calendar" (${await shown()}, ${await label()})`);
+  await pg.click('#appback'); await pg.waitForTimeout(1200);
+  check(await shown() === 'calendar' && await pg.evaluate(() => document.querySelector('.frame[data-id="calendar"] iframe').contentWindow.location.pathname) === '/calendar/', 'and back is Calendar, on its own page');
+  // opened from Home, an app goes back to Home
+  await pg.click('#appback'); await pg.waitForTimeout(600);
+  await pg.evaluate(() => aosHomeTab.show('mail')); await pg.waitForTimeout(600);
+  check(await label() === 'aOS', 'opened from Home, Mail says "‹ aOS"');
+  check(!errs.length, 'an app opening another: no script errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
+
 await b.close();
 server.close();
 console.log(fails ? `\n${fails} failed` : '\nall passed');
