@@ -74,6 +74,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   let items = [];   // from IndexedDB, at the start (loadItems)
   let seen = new Set(ls.json(K.seen, []));
+  // When the reader (sort.js) reads emails differently, the last year is read again once, on the next check: each email's
+  // posts are replaced by what it says now, and what was marked done or moved stays (by post). Reader 2: an update's
+  // quoted newsletter is left out, and a post's grades are read from all of it.
+  const READER = '2';
+  if (ls.get(KEY + '-reader', '') !== READER) { if (seen.size) { seen = new Set(); ls.set(K.seen, '[]'); ls.del(K.lastScan); ls.del(K.bare); } ls.set(KEY + '-reader', READER); }
   let done = ls.json(K.done, {}), moved = ls.json(K.moved, {}), opened = ls.json(K.opened, {});
   let prefs = ls.json(K.prefs, {});
   const st = { scanning: false, item: null, list: null, q: '' };
@@ -243,6 +248,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
     // 5. everything else
     h += sec('Everything else', group([row({ icon: 'post', title: 'More from school', sub: plural(s.rest.length, 'post') + ', newest first.', act: 'list:rest', chev: true })]), i++);
+    // 5b. from the network of schools (board meetings, surveys, fundraising for every campus), apart from her own school's
+    if (s.district.length) h += sec('From the district', group([row({ icon: 'post', title: 'From ' + (s.district[0].school || 'the district'), sub: plural(s.district.length, 'post') + ', newest first.', act: 'list:district', chev: true })]), i++);
 
     // 6. the school's other sites, report cards and payments
     const siteRows = P.sites(items).map(l => row({ icon: 'link', title: l.name, sub: l.sub, href: l.u }));
@@ -315,16 +322,16 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function openList(kind) {
     st.list = kind;
     const s = last || P.sections(items, { now: new Date(), me: me(), done, moved });
-    const title = { year: 'Coming up', class: 'From the class', rest: 'Everything else', paid: 'Payments', needs: 'Needs you' }[kind];
+    const title = { year: 'Coming up', class: 'From the class', rest: 'Everything else', district: 'From the district', paid: 'Payments', needs: 'Needs you' }[kind];
     $('listLbl').textContent = title;
     let rows = [];
     const q = st.q.trim().toLowerCase();
     const hit = x => !q || (x.title + ' ' + (x.body || '') + ' ' + (x.author || '')).toLowerCase().includes(q);
     if (kind === 'year') rows = s.year.map(e => row({ when: whenCell(e.d, e.end), title: e.title, sub: [timeWord(e.time), e.from ? 'From ' + e.from : ''].filter(Boolean).join(' · '), open: e.id, focus: { t: e.title, d: e.d }, tag: e.kind === 'noschool' ? 'No school' : '', tagCls: 'off' }));
-    if (kind === 'class' || kind === 'rest') rows = (kind === 'class' ? s.cls : s.rest).filter(hit).slice(0, 300).map(x => row({ icon: KIND_ICON[x.kind] || 'post', title: x.title, sub: [x.author, posted(x.at)].filter(Boolean).join(' · '), open: x.id, chev: true }));
+    if (kind === 'class' || kind === 'rest' || kind === 'district') rows = (kind === 'class' ? s.cls : kind === 'district' ? s.district : s.rest).filter(hit).slice(0, 300).map(x => row({ icon: KIND_ICON[x.kind] || 'post', title: x.title, sub: [x.author, posted(x.at)].filter(Boolean).join(' · '), open: x.id, chev: true }));
     if (kind === 'paid') rows = s.paid.map(x => row({ icon: 'pay', title: x.title, sub: [x.amount ? '$' + x.amount : '', posted(x.at)].filter(Boolean).join(' · '), open: x.id, chev: true }));
     if (kind === 'needs') rows = s.needs.map(x => row({ icon: 'post', title: x.title, sub: x.due ? 'Due ' + day(x.due) : posted(x.at), open: x.id, chev: true }));
-    const search = kind === 'rest' || kind === 'class' ? '<label class="search">' + ICON.search + '<span class="vh">Search</span><input id="listQ" type="search" placeholder="Search" value="' + esc(st.q) + '" autocomplete="off"></label>' : '';
+    const search = kind === 'rest' || kind === 'class' || kind === 'district' ? '<label class="search">' + ICON.search + '<span class="vh">Search</span><input id="listQ" type="search" placeholder="Search" value="' + esc(st.q) + '" autocomplete="off"></label>' : '';
     $('listBody').innerHTML = search + (rows.length ? group(rows) : '<div class="empty">' + (q ? 'Nothing matches.' : 'Nothing here yet.') + '</div>');
     if ($('listSheet').hidden) openSheet('listSheet');
   }

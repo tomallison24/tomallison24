@@ -134,7 +134,14 @@
     for (const m of t.matchAll(/\bK\s*[–-]\s*(\d{1,2})\b/g)) range(0, +m[1]);
     for (const m of t.matchAll(/\bK\s*(?:\/|&|and)\s*(\d{1,2})(?:st|nd|rd|th)?\b/g)) { g.add(0); g.add(+m[1]); }
     if (/\bkinder(?:gart(?:en|ner|ener))?s?\b/i.test(t) || /\b[Gg]rades?\s+K\b|\bK\s+(?:students|families|parents|class(?:es|rooms?)?|teachers|friends|kids|scholars)\b/.test(t)) g.add(0);
-    if (/\bmiddle[- ]school(?:ers?)?\b/i.test(t)) range(6, 8);
+    if (/\bmiddle[- ]school(?:ers?)?\b/i.test(t) || /\bMS\b(?!\.)/.test(t)) range(6, 8);   // "TMSA MS Boys Soccer Cup" (not "Ms. Greene")
+    // the state's tests that only grades 3 to 8 take (NC DPI): NC Check-Ins, end-of-grade tests, the beginning-of-grade-3 test
+    // (not where MAP Growth is named with them: every grade takes MAP, kindergarten too)
+    if (/\bNC\s*Check[- ]?ins?\b|\bEOGs?\b|\bend[- ]of[- ]grade\b/i.test(t) && !/\bMAP\b/.test(t)) range(3, 8);
+    if (/\bBOG\s*3\b|\bbeginning[- ]of[- ]grade[- ]3\b/i.test(t)) g.add(3);
+    // a table with a Grades column: "Date | Subject | Grades", then "3–7" and "5" on lines of their own
+    const col = /^\s*grades?\s*$/im.exec(t);
+    if (col) for (const m of t.slice(col.index).matchAll(/^\s*(K|\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?\s*$/gm)) { const a = m[1] === 'K' ? 0 : +m[1]; m[2] ? range(a, +m[2]) : g.add(a); }
     for (const m of t.matchAll(/\bgrades?\s*(\d{1,2})(?:\s*(?:[–-]|to)\s*(\d{1,2}))?/gi)) m[2] ? range(+m[1], +m[2]) : g.add(+m[1]);
     for (const m of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\s*(?:[–-]|to)\s*(\d{1,2})(?:st|nd|rd|th)\b/gi)) range(+m[1], +m[2]);
     for (const m of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\b(?!\s*(?:of|day|annual|place|percentile))/gi)) {
@@ -162,6 +169,7 @@
     return ds.filter(d => !theirs.has(d.d) || ours.has(d.d));
   }
   const isGradeGroup = name => /^(kindergarten|\d{1,2}(st|nd|rd|th) grade|grade \d{1,2})$/i.test(String(name).trim());
+  const gradesOfGroup = name => isGradeGroup(name) ? [gradeOfGroup(name)] : /\bkindergarten\b|\bgrade\s*\d/i.test(name) ? [...gradesIn(name)] : [];
   const gradeOfGroup = name => { const s = String(name).trim(); if (/^kindergarten$/i.test(s)) return 0; const m = /(\d{1,2})/.exec(s); return m ? +m[1] : null; };
 
   // ---------------------------------------------------------------------
@@ -275,7 +283,20 @@
       return [item(base, { kind: 'message', title: first.split('\n')[0].slice(0, 90) || 'A message', author: r[1], body: msg, url: linkIn(text, /View or Reply in App:\s*(https:\/\/\S+)/i) })];
     }
     if ((r = /^\s*(.+?) sent an update (?:in ([^\n]+?) )?about:?\s*([^\n]+)\n/i.exec(text))) {
-      return [item(base, { title: r[3], author: r[1], groups: r[2] ? groupsOf(r[2]) : [], body: text.slice(r.index + r[0].length).replace(/\[[A-Z][a-z]+day, [^\]]+\][\s\S]*$/, '') })];
+      let body = text.slice(r.index + r[0].length).replace(/\[[A-Z][a-z]+day, [^\]]+\][\s\S]*$/, '');
+      // the original the update is about is quoted under it; where that is a newsletter, its masthead line begins it
+      // ("about TMSA Cary Tiger Times 11/08/2026" ... "Tiger Times"): the update ends there
+      const about = (/\babout:?\s*(.+)$/i.exec(subject) || [])[1] || '';
+      const core = about.replace(/\s*\d{1,2}\/\d{1,2}\/20\d\d\s*$/, '').trim().toLowerCase();
+      if (core.length >= 6) {
+        let at = 0;
+        for (const line of body.split('\n')) {
+          const l = line.trim().toLowerCase();
+          if (at > 40 && l.length >= 6 && !/^!?\[/.test(l) && (core === l || core.endsWith(' ' + l))) { body = body.slice(0, at).replace(/\n?\s*!\[[^\]]*\]\([^)]*\)\s*$/, ''); break; }
+          at += line.length + 1;
+        }
+      }
+      return [item(base, { title: r[3], author: r[1], groups: r[2] ? groupsOf(r[2]) : [], body })];
     }
     if ((r = /^\s*(.+?) (?:posted|created an event) in ([^\n]+)\n+\s*([^\n]+)\n/i.exec(text))) {
       return [item(base, { title: r[3], author: r[1], groups: groupsOf(r[2]), body: text.slice(r.index + r[0].length) })];
@@ -351,12 +372,16 @@
     const groups = x.groups || [], grade = me.grade == null || me.grade === '' ? null : +me.grade;
     if (me.homeroom && groups.includes(me.homeroom)) return 'class';
     if (groups.some(g => /club|crew|\blab\b|team/i.test(g) && !isGradeGroup(g))) return 'class';
-    const gg = groups.filter(isGradeGroup).map(gradeOfGroup);
-    const named = gradesIn(x.title + '\n' + String(x.body || '').slice(0, 400));
+    const gg = [...new Set(groups.flatMap(gradesOfGroup))];
+    // the grades a post names, anywhere in it (a post is short; a newsletter names many, so only its opening counts)
+    const named = gradesIn(x.title + '\n' + String(x.body || '').slice(0, x.kind === 'newsletter' ? 400 : 6000));
     if (gg.length === 1 && gg[0] === grade && !(named.size && !named.has(grade))) return 'class';
     if (gg.length && grade != null && !gg.includes(grade)) return 'other';
     if (grade != null && named.size && !named.has(grade)) return 'other';
     if (gg.length || (grade != null && named.has(grade))) return 'grade';
+    // from the network of schools rather than her own (ParentSquare's "TMSA Public Charter Schools", not "TMSA Cary"): board
+    // meetings, surveys and fundraising for every campus. Its own section, below the school's
+    if (x.school && me.school && x.school !== me.school) return 'district';
     return 'school';
   }
 
@@ -469,7 +494,7 @@
     // dated things: posts' own dates, and the newsletters' lists
     const dated = [];
     for (const x of mine) {
-      if (x.aud === 'record' || x.kind === 'message') continue;
+      if (x.aud === 'record' || x.aud === 'district' || x.kind === 'message') continue;   // the district's dates stay in its own section
       const back = x.kind === 'noschool' ? backDays(x) : null;   // the day school is back is not listed as a day off
       if (DATED[x.kind]) for (const d of datesFor(x, grade)) if (!back || !back.has(d.d)) dated.push({ id: x.id, d: d.d, end: d.end, time: d.time, title: x.title, kind: x.kind });
       for (const e of eventsOf(x)) if (forGrade(gradesOfEvent(e), grade)) dated.push({ id: x.id, d: e.d, end: e.end, time: e.time, title: e.what, kind: OFF_WORDS.test(e.what) ? 'noschool' : WEAR.test(e.what) ? 'wear' : 'event', from: x.title });
@@ -484,10 +509,11 @@
     const top = { d: focus.d, label: focus.label, gaps: focus.gaps, lines: onFocus, pickup: pickup(focus.d, me) };
     const byNew = (a, b) => b.at - a.at;
     const cls = mine.filter(x => x.aud === 'class').sort(byNew);
-    const rest = all.filter(x => x.aud !== 'class' && x.aud !== 'record').sort(byNew);
+    const rest = all.filter(x => x.aud !== 'class' && x.aud !== 'record' && x.aud !== 'district').sort(byNew);
+    const district = all.filter(x => x.aud === 'district').sort(byNew);
     const records = all.filter(x => x.kind === 'report').sort(byNew);
     const paid = all.filter(x => x.kind === 'paid').sort(byNew);
-    return { today, top, needs, coming, year, cls, rest, records, paid, off };
+    return { today, top, needs, coming, year, cls, rest, district, records, paid, off };
   }
 
   // What Calendar shows (its School layer): only the days off, for the child (events and what's due

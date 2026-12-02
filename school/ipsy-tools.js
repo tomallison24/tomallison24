@@ -15,7 +15,7 @@ window.SchoolIpsy = function (app) {
   const fail = msg => { throw new Error(msg); };
   const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
   const sections = now => P.sections(app.items(), { now: now || new Date(), me: app.me(), done: app.done(), moved: app.moved() });
-  const WHOSE = { class: 'her class (homeroom, grade, clubs, or a message to the parent)', grade: 'her grade and others', school: 'the whole school', other: 'another grade', record: 'a record' };
+  const WHOSE = { class: 'her class (homeroom, grade, clubs, or a message to the parent)', grade: 'her grade and others', school: 'the whole school', district: 'the network of schools (every campus), not just hers', other: 'another grade', record: 'a record' };
   const brief = x => ({ id: x.id, title: clip(x.title, 200), kind: x.kind, from: clip(x.author, 80) || null, posted: P.ymd(new Date(x.at)), whose: WHOSE[app.moved()[x.id] || P.audience(x, app.me())] || null });
   const dateOf = d => ({ date: d.d, ...(d.end ? { until: d.end } : {}), ...(d.time ? { time: d.time } : {}) });
   const need = () => { if (!app.items().length) fail('School has no posts yet: it reads the school\'s ParentSquare emails once Gmail is connected in its Settings.'); };

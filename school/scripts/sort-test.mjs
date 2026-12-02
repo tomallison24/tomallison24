@@ -372,4 +372,48 @@ test('a newsletter with a form in it is a newsletter, not an ask', () => {
   assert.ok(s.off.has('2026-09-07'), 'its days off count');
 });
 
+// What's for a kindergartner, from the school's own posts (Oct–Nov 2026): a testing schedule whose grades are in a table, the
+// state's tests only grades 3–8 take, middle school's MS, a competition for grades 1–12 said past the opening, the teacher's
+// subject groups, and an update email that quotes the whole newsletter under it.
+test('what is for a kindergartner: grades in a table, the state tests, MS, the whole post, subject groups', () => {
+  const at = Date.parse('2026-11-06T17:00:00Z');
+  const post = (title, body, groups = ['TMSA Cary']) => ({ id: title, msg: title, at, date: at, kind: 'post', title, body, groups, dates: [] });
+  const K = { grade: 0, homeroom: 'Homeroom_StdsBasedGrading-Barbour' }, G4 = { grade: 4, homeroom: '' };
+  const table = post('NC Check-Ins A – Testing Schedule (November 9–16)', 'Hello, TMSA Families!Our students will be taking the NC Check-Ins A assessments next week.\nDate\nSubject\nGrades\nMonday, November 9\nReading\n3–7\nFriday, November 13\nScience\n5\n');
+  assert.deepEqual([...S.gradesIn('Date\nSubject\nGrades\nMonday, November 9\nReading\n3–7\nFriday\nScience\n5')].sort((a, b) => a - b), [3, 4, 5, 6, 7]);
+  assert.equal(S.audience(table, K), 'other'); assert.equal(S.audience(table, G4), 'grade');
+  assert.equal(S.audience(post('NC Checkin A Results', 'Your student’s recent NC Check-Ins 2.0 results are available in the Infinite Campus Parent Portal.'), K), 'other');
+  assert.equal(S.audience(post('How to Use IXL Test Prep at Home', 'practice at home for MAP Growth, NC Check-Ins, and EOG/EOC assessments using IXL.'), K), 'school', 'MAP is for every grade');
+  assert.equal(S.audience(post('TMSA MS Boys Soccer Cup', 'Our talented student-athletes from five TMSA campuses came together.'), K), 'other');
+  assert.equal(S.audience(post('Reminder - Pink Out', 'We wear PINK to support Ms. Greene.'), K), 'school', '"Ms." is a teacher, not middle school');
+  const olympiad = post('International STEM Olympiad 2027', 'Would your child be interested in competing in an international academic competition? '.repeat(6) + '\nCompetition Categories and Eligibility:\n- Mathematics: Grades 1–12\n- Science: Grades 1–12');
+  assert.equal(S.audience(olympiad, K), 'other', 'grades said past the opening count'); assert.equal(S.audience(olympiad, G4), 'grade');
+  assert.equal(S.audience(post('Parent-Teacher Conference Sign-Ups', 'Please use the link below to sign up.', ['ELA Kindergarten-Barbour']), K), 'class');
+  assert.equal(S.audience(post('Last Day for the Art to Remember Fundraiser!', 'Your child has been working hard on artwork.', ['Visual Arts Grade 1-Otten', 'Visual Arts Kindergarten-Otten']), K), 'grade');
+  assert.equal(S.audience(post('Grade 3 art', 'Artwork.', ['Visual Arts Grade 3-Otten']), K), 'other');
+  // an update email: the update, not the newsletter quoted under it
+  const text = 'Benjamin Cobanli sent an update in TMSA Cary, TC Staff, TC Teachers about:\n🎉 Parent STEAM Event: Wednesday, November 18th! 🎉\nJoin TMSA and Kleverly Scholars for a FREE, hands-on workshop.\n📅 Wednesday, November 18th\n![](https://cdn.example/x.png)\nTiger Times\nTriangle Math and Science Academy of Cary\nNovember 8, 2026\nGreetings, families!\n## Upcoming Events\n- November 20 – Thanksgiving Parade – Grade 4\n- November 23–27 – Fall Break (No School)\n';
+  const [u] = read([{ id: 'up', threadId: 'up', date: at, subject: 'Benjamin Cobanli sent an update about TMSA Cary Tiger Times 11/08/2026', text }]);
+  assert.equal(u.title, '🎉 Parent STEAM Event: Wednesday, November 18th! 🎉');
+  assert.ok(/Kleverly/.test(u.body) && !/Tiger Times|Fall Break|Grade 4/.test(u.body), 'the quoted newsletter is left out: ' + u.body);
+  assert.deepEqual(u.dates.map(d => d.d), ['2026-11-18']);
+  assert.equal(S.audience(u, K), 'school');
+});
+
+// Posts from the network of schools (ParentSquare's "TMSA Public Charter Schools": board meetings, surveys for every campus,
+// fundraising) have their own section, below the school's, and their dates stay out of Coming up
+test('posts from the district: their own section, not Everything else or Coming up', () => {
+  const at = Date.parse('2026-11-06T17:00:00Z');
+  const p = (id, school, title, body) => ({ id, msg: id, at, date: at, kind: 'event', title, body, school, groups: [], dates: [{ d: '2026-11-19', end: '', time: '' }] });
+  const items = [p('own1', 'TMSA Cary', 'Movie Night', 'Friday'), p('own2', 'TMSA Cary', 'Book Fair', 'Week'), p('d1', 'TMSA Public Charter Schools', 'TMSA Board of Directors November Meeting', 'The board meets on November 19.')];
+  const me = Object.assign(S.child(items, { grade: '0' }), { homeroom: 'H' });
+  assert.equal(me.school, 'TMSA Cary');
+  assert.equal(S.audience(items[2], me), 'district'); assert.equal(S.audience(items[0], me), 'school');
+  const s = S.sections(items, { now: new Date(2026, 10, 16, 9), me });
+  assert.deepEqual(s.district.map(x => x.id), ['d1']);
+  assert.ok(!s.rest.some(x => x.id === 'd1'), 'not in Everything else');
+  assert.ok(!s.coming.some(e => e.id === 'd1') && s.coming.some(e => e.id === 'own1'), 'its date is not in Coming up');
+  assert.equal(S.audience(items[2], { grade: 0 }), 'school', 'with no school known, it stays the whole school\'s');
+});
+
 console.log(n + ' tests passed');
