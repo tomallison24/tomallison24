@@ -520,7 +520,7 @@ await test('Ipsy’s ideas: once a month on its own; Accept, No thanks, asked ag
   assert.equal(ideasCalls.length, 1, 'once this month, on its own');
   assert.ok(ideasCalls[0].includes('Costco') && !ideasCalls[0].includes('9876'), 'categories and merchants; no card');
   await view(p, 'month');
-  assert.match(await mainText(p), /Ipsy’s ideas for your categories\s+2/i, 'folded, with how many');
+  assert.match(await mainText(p), /aOS’s ideas for your categories\s+2/i, 'folded, with how many');
   await p.click('#main details[data-sec="ideas"] summary');
   const card = await mainText(p);
   assert.match(card, /aOS’s ideas for your categories/i); assert.match(card, /Move\s+Costco\s+to\s+Groceries/); assert.match(card, /Merge\s+Auto Maintenance\s+into\s+Car/);
