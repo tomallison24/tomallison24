@@ -379,6 +379,9 @@
     if (gg.length && grade != null && !gg.includes(grade)) return 'other';
     if (grade != null && named.size && !named.has(grade)) return 'other';
     if (gg.length || (grade != null && named.has(grade))) return 'grade';
+    // from the network of schools rather than her own (ParentSquare's "TMSA Public Charter Schools", not "TMSA Cary"): board
+    // meetings, surveys and fundraising for every campus. Its own section, below the school's
+    if (x.school && me.school && x.school !== me.school) return 'district';
     return 'school';
   }
 
@@ -491,7 +494,7 @@
     // dated things: posts' own dates, and the newsletters' lists
     const dated = [];
     for (const x of mine) {
-      if (x.aud === 'record' || x.kind === 'message') continue;
+      if (x.aud === 'record' || x.aud === 'district' || x.kind === 'message') continue;   // the district's dates stay in its own section
       const back = x.kind === 'noschool' ? backDays(x) : null;   // the day school is back is not listed as a day off
       if (DATED[x.kind]) for (const d of datesFor(x, grade)) if (!back || !back.has(d.d)) dated.push({ id: x.id, d: d.d, end: d.end, time: d.time, title: x.title, kind: x.kind });
       for (const e of eventsOf(x)) if (forGrade(gradesOfEvent(e), grade)) dated.push({ id: x.id, d: e.d, end: e.end, time: e.time, title: e.what, kind: OFF_WORDS.test(e.what) ? 'noschool' : WEAR.test(e.what) ? 'wear' : 'event', from: x.title });
@@ -506,10 +509,11 @@
     const top = { d: focus.d, label: focus.label, gaps: focus.gaps, lines: onFocus, pickup: pickup(focus.d, me) };
     const byNew = (a, b) => b.at - a.at;
     const cls = mine.filter(x => x.aud === 'class').sort(byNew);
-    const rest = all.filter(x => x.aud !== 'class' && x.aud !== 'record').sort(byNew);
+    const rest = all.filter(x => x.aud !== 'class' && x.aud !== 'record' && x.aud !== 'district').sort(byNew);
+    const district = all.filter(x => x.aud === 'district').sort(byNew);
     const records = all.filter(x => x.kind === 'report').sort(byNew);
     const paid = all.filter(x => x.kind === 'paid').sort(byNew);
-    return { today, top, needs, coming, year, cls, rest, records, paid, off };
+    return { today, top, needs, coming, year, cls, rest, district, records, paid, off };
   }
 
   // What Calendar shows (its School layer): only the days off, for the child (events and what's due

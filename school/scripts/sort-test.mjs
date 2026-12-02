@@ -400,4 +400,20 @@ test('what is for a kindergartner: grades in a table, the state tests, MS, the w
   assert.equal(S.audience(u, K), 'school');
 });
 
+// Posts from the network of schools (ParentSquare's "TMSA Public Charter Schools": board meetings, surveys for every campus,
+// fundraising) have their own section, below the school's, and their dates stay out of Coming up
+test('posts from the district: their own section, not Everything else or Coming up', () => {
+  const at = Date.parse('2026-11-06T17:00:00Z');
+  const p = (id, school, title, body) => ({ id, msg: id, at, date: at, kind: 'event', title, body, school, groups: [], dates: [{ d: '2026-11-19', end: '', time: '' }] });
+  const items = [p('own1', 'TMSA Cary', 'Movie Night', 'Friday'), p('own2', 'TMSA Cary', 'Book Fair', 'Week'), p('d1', 'TMSA Public Charter Schools', 'TMSA Board of Directors November Meeting', 'The board meets on November 19.')];
+  const me = Object.assign(S.child(items, { grade: '0' }), { homeroom: 'H' });
+  assert.equal(me.school, 'TMSA Cary');
+  assert.equal(S.audience(items[2], me), 'district'); assert.equal(S.audience(items[0], me), 'school');
+  const s = S.sections(items, { now: new Date(2026, 10, 16, 9), me });
+  assert.deepEqual(s.district.map(x => x.id), ['d1']);
+  assert.ok(!s.rest.some(x => x.id === 'd1'), 'not in Everything else');
+  assert.ok(!s.coming.some(e => e.id === 'd1') && s.coming.some(e => e.id === 'own1'), 'its date is not in Coming up');
+  assert.equal(S.audience(items[2], { grade: 0 }), 'school', 'with no school known, it stays the whole school\'s');
+});
+
 console.log(n + ' tests passed');
