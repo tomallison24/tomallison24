@@ -343,6 +343,17 @@ await test('the posts are kept when the storage every app shares is full, and co
   await ctx.close();
 });
 
+await test('when the reader changes, the last year is read again once, keeping what was marked done', async () => {
+  const { ctx, page } = await newPage('light', Object.assign(seeded(), { 'allison-school-v1-seen': JSON.stringify(['d1', 'n1', 'p1']), 'allison-school-v1-scan': String(Date.now()), 'allison-school-v1-reader': '1', 'allison-school-v1-done': JSON.stringify({ p1: 1 }) }));
+  await open(page);
+  const st = await page.evaluate(() => ({ seen: localStorage.getItem('allison-school-v1-seen'), scan: localStorage.getItem('allison-school-v1-scan'), reader: localStorage.getItem('allison-school-v1-reader'), done: localStorage.getItem('allison-school-v1-done') }));
+  assert.equal(st.seen, '[]'); assert.equal(st.scan, null, 'the next read looks back a year'); assert.equal(st.reader, '2');
+  assert.equal(st.done, JSON.stringify({ p1: 1 }), 'what was marked done stays');
+  await page.reload(); await page.waitForFunction(() => window.__school);
+  assert.equal(await page.evaluate(() => localStorage.getItem('allison-school-v1-reader')), '2', 'once');
+  await ctx.close();
+});
+
 await test('a phone that lost its posts reads them again by itself, not only after Read the last year again', async () => {
   const { ctx, page } = await newPage('light', { 'allison-school-v1-seen': JSON.stringify(['d1', 'n1', 'p1']), 'allison-school-v1-scan': String(Date.now()) });
   await open(page);

@@ -74,6 +74,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   let items = [];   // from IndexedDB, at the start (loadItems)
   let seen = new Set(ls.json(K.seen, []));
+  // When the reader (sort.js) reads emails differently, the last year is read again once, on the next check: each email's
+  // posts are replaced by what it says now, and what was marked done or moved stays (by post). Reader 2: an update's
+  // quoted newsletter is left out, and a post's grades are read from all of it.
+  const READER = '2';
+  if (ls.get(KEY + '-reader', '') !== READER) { if (seen.size) { seen = new Set(); ls.set(K.seen, '[]'); ls.del(K.lastScan); ls.del(K.bare); } ls.set(KEY + '-reader', READER); }
   let done = ls.json(K.done, {}), moved = ls.json(K.moved, {}), opened = ls.json(K.opened, {});
   let prefs = ls.json(K.prefs, {});
   const st = { scanning: false, item: null, list: null, q: '' };
