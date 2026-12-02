@@ -538,6 +538,37 @@
     return junkName(n) || /^(?:your|a|an|the)\b.{0,12}$/i.test(n) ? '' : n;
   }
 
+  // Amazon's emails (since July 2026) name only a category, never the product: "Ordered 1 item: Kitchen & Dining",
+  // "Delivered 2 items: Health Care", "Ordered: 1 Essentials item". categoryOf reads that subject; the item it
+  // gives is marked vague, so the order page says it's only the category and asks for the real name.
+  function categoryOf(subject) {
+    const s = String(subject || '').replace(/^(?:(?:fwd?|re):\s*)+/i, '').trim();
+    const V = '(?:ordered|shipped|delivered|out for delivery|arriving[^:\\d]*|now arriving|your package[^:\\d]*)';
+    let m = new RegExp('^' + V + '\\s*:?\\s*(\\d{1,3})\\s+items?\\s*:\\s*(.+)$', 'i').exec(s), n, cats;
+    if (m) { n = +m[1]; cats = m[2]; }
+    else if ((m = new RegExp('^' + V + '\\s*:\\s*(\\d{1,3})\\s+(.+?)\\s+items?$', 'i').exec(s))) { n = +m[1]; cats = m[2]; }
+    else return null;
+    cats = cats.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+    if (!n || !/[A-Za-z]{3}/.test(cats) || cats.length > 120) return null;
+    const name = n === 1 ? cats + ' item' : /,|\band more$/i.test(cats) ? n + ' items: ' + cats : n + ' ' + cats + ' items';
+    return { n, cats, name };
+  }
+  const amazonish = o => /amazon/.test(String((o && (o.storeKey || keyOf(o.store))) || '')) || /amazon\./i.test(String(o && o.source && o.source.from || ''));
+  // An item that is only Amazon's category: marked so when read, or an order read before that (its item named
+  // exactly as the category in the email's subject). What to show for it, and whether it is one.
+  function vagueItem(o, it) {
+    if (!it) return false;
+    if (it.vague) return true;
+    const c = amazonish(o) && categoryOf(o.source && o.source.subject);
+    const k = String(it.name || '').toLowerCase();
+    return !!c && (k === c.cats.toLowerCase() || k === c.name.toLowerCase());
+  }
+  function itemName(o, it) {
+    if (!it || it.vague) return it ? it.name : '';
+    const c = vagueItem(o, it) && categoryOf(o.source.subject);
+    return c ? c.name : it.name;
+  }
+
   // ---------------------------------------------------------------------
   // schema.org
   // ---------------------------------------------------------------------
@@ -646,7 +677,9 @@
     if (R.promo.test(subj) && !orderNo && !trk && !found) return { orders: [], skip: 'promotion' };
     if (!orderNo && !trk && !(store && found)) return { orders: [], skip: 'no order number, tracking number or total' };
 
-    const items = sc.items.length ? sc.items : itemsFromText(text);
+    const cat = /amazon\./i.test(sender.domain) && !sc.items.length ? categoryOf(subj) : null;
+    const items = sc.items.length ? sc.items : cat ? [] : itemsFromText(text);
+    if (cat) items.push({ name: cat.name, vague: true });
     if (!items.length) { const n = itemFromSubject(subj); if (n) items.push({ name: n }); }
     const day = localYmd(ref);
     const odm = /(?:order(?:ed)?\s*(?:date|placed)|date\s*(?:of order|ordered)|placed on|ordered on)\s*:?\s*([^\n]{3,40})/i.exec(text);
@@ -803,7 +836,11 @@
     // never let a late, lesser email undo the best carrier/tracking pair
     if (f.items && f.items.length && !locks.items) {
       cur.items = cur.items || [];
+      // Amazon's category stands in only until something names the item, and never beside a real name
+      const real = f.items.filter(it => !vagueItem(f, it));
+      if (real.length && cur.items.some(it => vagueItem(cur, it))) { cur.items = cur.items.filter(it => !vagueItem(cur, it)); changed = true; }
       for (const it of f.items) {
+        if (vagueItem(f, it) && cur.items.length) continue;
         const k = it.name.toLowerCase();
         // the same item named a little differently in two emails ("Brand Name" / "Name") is one item
         const m = cur.items.find(x => { const y = x.name.toLowerCase(); return y === k || (Math.min(y.length, k.length) >= 12 && (y.includes(k) || k.includes(y))); });
@@ -851,7 +888,7 @@
     const oneOf = list => v => list.includes(v) ? v : undefined;
     const days = v => { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const o = {}; for (const k of Object.keys(v)) if (KEYISH.test(k) && day(v[k]) !== undefined) o[k] = v[k]; return o; };
     const locks = v => { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const o = {}; for (const k of Object.keys(v)) if (KEYISH.test(k) && v[k]) o[k] = true; return o; };
-    const item = i => { if (!i || typeof i !== 'object' || typeof i.name !== 'string' || !i.name || i.name.length > 300) return null; const o = { name: i.name }; if (Number.isInteger(i.qty) && i.qty > 0 && i.qty < 1000) o.qty = i.qty; if (num(i.price) !== undefined) o.price = i.price; return o; };
+    const item = i => { if (!i || typeof i !== 'object' || typeof i.name !== 'string' || !i.name || i.name.length > 300) return null; const o = { name: i.name }; if (Number.isInteger(i.qty) && i.qty > 0 && i.qty < 1000) o.qty = i.qty; if (num(i.price) !== undefined) o.price = i.price; if (i.vague === true) o.vague = true; return o; };
     const items = v => Array.isArray(v) ? v.map(item).filter(Boolean).slice(0, 100) : undefined;
     const names = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x && x.length <= 300).slice(0, 12) : undefined;
     const shape = fields => v => {
@@ -886,7 +923,7 @@
     const out = [];
     for (const o of orders || []) {
       if (!o || typeof o.id !== 'string' || o.hide || o.private || kinds[o.kind || 'package'] === false) continue;
-      const items = Array.isArray(o.items) ? o.items : [], first = items[0] && items[0].name ? String(items[0].name).slice(0, 120) : '';
+      const items = Array.isArray(o.items) ? o.items : [], first = items[0] && items[0].name ? String(itemName(o, items[0])).slice(0, 120) : '';
       const store = String(o.store || 'Order').slice(0, 80);
       const what = first ? first + (items.length > 1 ? ' and ' + (items.length - 1) + ' more' : '') : o.orderNo ? 'Order ' + o.orderNo : KIND_WORDS[o.kind] || KIND_WORDS.package;
       const push = (kind, date) => { if (day(date)) out.push({ id: o.id + '/' + kind, date: day(date), kind, store, what }); };
@@ -902,7 +939,7 @@
 
   const api = { parseEmail, parseText, upsert, findMatch, findTotal, findOrderNo, trackingIn, trackUrl, statusOf, itemsFromText, fromSchema, htmlToText, jsonLdBlocks, microdata,
     findDates, dateIn, senderInfo, storeOf, kindOf, idFor, hash, keyOf, addDays, daysBetween, localYmd, rank, STATUS_NAMES, KINDS, carrierName, lastDay,
-    returnOf, retRank, RETURN_NAMES, saneOrder, calendarItems };
+    returnOf, retRank, RETURN_NAMES, saneOrder, calendarItems, categoryOf, vagueItem, itemName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrdersParse = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

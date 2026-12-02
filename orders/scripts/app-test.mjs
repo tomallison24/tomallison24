@@ -913,6 +913,38 @@ await step('Calendar\'s Orders layer (home/welcome.js AllisonOS.layer, built by 
   await ctx.close();
 });
 
+await step("Amazon's category-only emails: the item says it's only the category, and Add the item's name types over it", async () => {
+  const { ctx, page, errs, open } = await phone('light', { at: '/orders/?open=o-a' });
+  await page.goto(BASE + '/orders/icon.svg');
+  const amz = (id, items, subject) => SEEDED(id, 'Amazon', { items, source: { msgId: 'm-' + id, threadId: 't-' + id, subject, from: 'Amazon.com <shipment-tracking@amazon.com>', date: Date.now() } });
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [amz('o-a', [{ name: 'Kitchen & Dining item', vague: true }], 'Shipped 1 item: Kitchen & Dining'),
+    amz('o-b', [{ name: 'Travel Gear' }], 'Shipped 1 item: Travel Gear')], kinds: { package: true } }) });   // o-b: read before the change, named just as the category
+  await open();
+  const box = () => page.textContent('#opBody .oitem.vague');
+  assert.match(await box(), /Kitchen & Dining item\s*Amazon’s emails only give the category\s*Add the item’s name/);
+  const b = await page.$eval('#opName', e => { const r = e.getBoundingClientRect(); return r.height; });
+  assert.ok(b >= 44, 'a full-size tap target');
+  await page.click('#opName');
+  await page.waitForSelector('#edSheet:not([hidden]) #ef_items');
+  assert.deepEqual(await page.$eval('#ef_items', e => [document.activeElement === e, e.value, e.value.slice(e.selectionStart, e.selectionEnd)]), [true, 'Kitchen & Dining item', 'Kitchen & Dining item'], 'the category, selected to type over');
+  await page.keyboard.type('Cast Iron Skillet');
+  await page.click('#edDone');
+  let o = await page.evaluate(() => window.__orders.orders.find(x => x.id === 'o-a'));
+  assert.deepEqual([o.items, o.locks.items], [[{ name: 'Cast Iron Skillet' }], true]);
+  assert.ok(!(await page.$('#opBody .oitem.vague')), 'named now: no note');
+  // an order read before: shown the same way; Edit details left alone changes nothing and locks nothing
+  await page.goto(BASE + '/orders/?open=o-b'); await page.waitForFunction(() => window.__orders); await page.waitForTimeout(500);
+  assert.match(await box(), /Travel Gear item/);
+  assert.match((await texts(page, '#list .ocard')).join(' '), /Travel Gear item/, 'the list says it the same way');
+  await page.click('#opEdit2'); await page.waitForSelector('#edSheet:not([hidden]) #ef_items');
+  assert.equal(await page.inputValue('#ef_items'), 'Travel Gear item');
+  await page.click('#edDone');
+  o = await page.evaluate(() => window.__orders.orders.find(x => x.id === 'o-b'));
+  assert.deepEqual([o.items, !!o.locks.items], [[{ name: 'Travel Gear' }], false]);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 await step('Remind me in Notes: a return’s drop-off reminder in the family’s Notes, the day before (or today), once an order, through Notes’ Sheet; signed out or no Sheet, a plain word why', async () => {
   const by = ymd(day(5)), eve = ymd(day(4)), today = ymd(day(0));
   const { ctx, page, errs, open } = await phone('light');

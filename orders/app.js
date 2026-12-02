@@ -277,14 +277,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function whatOf(o) {
     const it = o.items || [];
     if (!it.length) return o.orderNo ? 'Order ' + o.orderNo : '';
-    const first = it[0].name + (it[0].qty > 1 ? ' ×' + it[0].qty : '');
+    const first = P.itemName(o, it[0]) + (it[0].qty > 1 ? ' ×' + it[0].qty : '');
     return it.length > 1 ? first + ' and ' + (it.length - 1) + ' more' : first;
   }
   // The same, with the item's name kept as written in Russian.
   function whatHtml(o) {
     const it = o.items || [];
     if (!it.length) return esc(whatOf(o));
-    return raw(it[0].name) + esc((it[0].qty > 1 ? ' ×' + it[0].qty : '') + (it.length > 1 ? ' and ' + (it.length - 1) + ' more' : ''));
+    return raw(P.itemName(o, it[0])) + esc((it[0].qty > 1 ? ' ×' + it[0].qty : '') + (it.length > 1 ? ' and ' + (it.length - 1) + ' more' : ''));
   }
   // The line under the store: where it is, and when to expect it.
   function stateOf(o) {
@@ -678,7 +678,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       h += '</div>';
     }
     if ((o.items || []).length || o.total != null) {
-      h += '<div class="obox">' + (o.items || []).map(it => '<div class="oitem"><span>' + raw(it.name) + (it.qty > 1 ? '<small>Qty ' + it.qty + '</small>' : '') + '</span>' + (it.price ? '<b>' + esc(money(it.price, o.cur)) + '</b>' : '') + '</div>').join('');
+      h += '<div class="obox">' + (o.items || []).map(it => {
+        // Amazon's emails name only a category: say so, and offer to put the real name in
+        if (P.vagueItem(o, it)) return '<div class="oitem vague"><span>' + raw(P.itemName(o, it)) + '<small>Amazon’s emails only give the category</small>'
+          + '<button class="copy namebtn" type="button" id="opName">' + I.edit + 'Add the item’s name</button></span></div>';
+        return '<div class="oitem"><span>' + raw(it.name) + (it.qty > 1 ? '<small>Qty ' + it.qty + '</small>' : '') + '</span>' + (it.price ? '<b>' + esc(money(it.price, o.cur)) + '</b>' : '') + '</div>';
+      }).join('');
       if (o.total != null) h += '<dl class="okv"><div class="total"><dt>Total</dt><dd>' + esc(money(o.total, o.cur)) + '</dd></div></dl>';
       h += '</div>';
     }
@@ -760,6 +765,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       return;
     }
     if (e.target.closest('#opEdit2')) return openEdit(o.id);
+    if (e.target.closest('#opName')) return openEdit(o.id, 'items');
     if (e.target.closest('#opRetNotes')) return remindReturn(o);
     const retTo = e.target.closest('#opRetStart') ? 'started' : e.target.closest('#opRetSent') ? 'sent' : e.target.closest('#opRetPaid') ? 'refunded' : '';
     if (retTo) {
@@ -1039,16 +1045,29 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const itemsText = it => (it || []).map(i => (i.qty > 1 ? i.qty + ' x ' : '') + i.name).join('\n');
   function parseItems(text, old) {
     const prev = new Map((old || []).map(i => [i.name.toLowerCase(), i]));
+    // a line left as Amazon's category stays marked as only the category
+    const keep = (name, p) => p && p.vague && p.name.toLowerCase() === name.toLowerCase() ? { vague: true } : {};
     return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
       const m = /^(\d{1,3})\s*[x×]\s*(.+)$/i.exec(l), name = (m ? m[2] : l).trim(), q = m ? +m[1] : 1, p = prev.get(name.toLowerCase());
-      return { name, ...(q > 1 ? { qty: q } : {}), ...(p && p.price ? { price: p.price } : {}) };
+      return { name, ...(q > 1 ? { qty: q } : {}), ...(p && p.price ? { price: p.price } : {}), ...keep(name, p) };
     });
   }
-  function openEdit(id) {
+  function openEdit(id, focus) {
     const o = id ? orders.find(x => x.id === id) : null;
     st.isNew = !o;
     st.edit = o ? JSON.parse(JSON.stringify(o)) : { id: '', store: '', items: [], status: 'ordered', kind: 'package', steps: { ordered: todayStr() }, orderDate: todayStr(), notes: '', locks: {} };
+    // Amazon's category, as it's shown, and marked, so it can be typed over
+    if (o) st.edit.items = (st.edit.items || []).map(it => P.vagueItem(o, it) ? { ...it, name: P.itemName(o, it), vague: true } : it);
     renderEdit(); openSheet('edSheet');
+    // "Add the item's name": straight to the items, Amazon's category selected to type over
+    const ta = focus === 'items' && $('ef_items');
+    if (ta) {
+      const it = st.edit.items || [], i = it.findIndex(x => x.vague), lines = itemsText(it).split('\n');
+      const start = i < 0 ? 0 : lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0);
+      ta.focus({ preventScroll: true });
+      if (i >= 0) ta.setSelectionRange(start, start + lines[i].length);
+      ta.scrollIntoView({ block: 'center' });
+    }
   }
   function renderEdit() {
     const o = st.edit;
@@ -1079,7 +1098,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const o = st.edit, old = st.isNew ? null : orders.find(x => x.id === o.id) || {};
     $('edBody').querySelectorAll('[data-k]').forEach(inp => {
       const k = inp.dataset.k; let v = inp.value.trim();
-      if (k === 'items') { o.items = parseItems(inp.value, (old && old.items) || o.items); return; }
+      if (k === 'items') { o.items = parseItems(inp.value, o.items || (old && old.items)); return; }
       if (k === 'total') { const n = parseFloat(v.replace(/[^0-9.]/g, '')); o.total = isNaN(n) ? null : n; return; }
       o[k] = v;
     });
@@ -1106,6 +1125,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       const i = orders.findIndex(x => x.id === o.id);
       if (i >= 0) {
         const cur = orders[i], locks = { ...(cur.locks || {}) };
+        // Amazon's category left as it was shown is not a change of yours
+        if (itemsText((cur.items || []).map(it => ({ ...it, name: P.itemName(cur, it) }))) === itemsText(o.items)) o.items = cur.items;
         ['store', 'items', 'total', 'orderNo', 'orderDate', 'eta', 'carrier', 'tracking', 'status', 'kind', 'pickupBy'].forEach(k => {
           if (JSON.stringify(cur[k] == null ? '' : cur[k]) !== JSON.stringify(o[k] == null ? '' : o[k])) locks[k] = true;
         });

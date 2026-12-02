@@ -335,10 +335,46 @@ Take care, Whole Foods Market
   const am = one({ from: 'Amazon.com <auto-confirm@amazon.com>', subject: 'Ordered 1 item: Supplements',
     text: 'Your Orders\nSam, your Supplements are confirmed!\nView or edit order\nOrdered\nShipped\nOut for delivery\nDelivered\nArriving tomorrow 7 AM – 10 AM\nSam - RALEIGH, NC\nOrder #\n113-0000002-0000002\nGrand Total:\n64.23 USD\n' }).f;
   assert.equal(am.store, 'Amazon'); assert.equal(am.status, 'ordered'); assert.equal(am.kind, 'package');
-  assert.equal(am.total, 64.23); assert.equal(am.eta, '2026-10-13'); assert.deepEqual(am.items.map(i => i.name), ['Supplements']);
+  assert.equal(am.total, 64.23); assert.equal(am.eta, '2026-10-13'); assert.deepEqual(am.items, [{ name: 'Supplements item', vague: true }]);
   // a Whole Foods order and an Amazon order are two orders, even from the same address
   const both = fold([], [{ from: 'order-update@amazon.com', subject: 'Your Whole Foods Market order has been received', text: wfText }, { from: 'Amazon.com <auto-confirm@amazon.com>', subject: 'Ordered 1 item: Supplements', text: 'Order #\n113-0000002-0000002\nGrand Total:\n64.23 USD\n' }]);
   assert.deepEqual(both.map(o => o.store).sort(), ['Amazon', 'Whole Foods Market']);
+});
+
+test("Amazon's category-only emails: the category, marked, until something names the item", () => {
+  // Amazon's subjects since July 2026, the one-line form included
+  assert.deepEqual(P.categoryOf('Ordered 1 item: Kitchen & Dining'), { n: 1, cats: 'Kitchen & Dining', name: 'Kitchen & Dining item' });
+  assert.equal(P.categoryOf('Delivered 2 items: Health Care').name, '2 Health Care items');
+  assert.equal(P.categoryOf('Out for delivery 1 item: Travel Gear').name, 'Travel Gear item');
+  assert.equal(P.categoryOf("Ordered 6 items: Children's Books, Seasonal Décor, and more").name, "6 items: Children's Books, Seasonal Décor, and more");
+  assert.equal(P.categoryOf('Ordered: 1 Essentials item').name, 'Essentials item');
+  assert.equal(P.categoryOf('Fwd: Shipped 1 item: Headphones').name, 'Headphones item');
+  for (const s of ['Ordered: “Stainless Steel Water Bottle, 32 oz...”', 'Your Whole Foods Market order has been received', 'Order 1234 shipped', '']) assert.equal(P.categoryOf(s), null, s);
+  // the order, shipped and delivered emails: one order, the category once, marked
+  const text = n => 'Your Orders\nSam, thanks for your order!\nArriving Monday\n1 Kitchen & Dining item\nOrder #\n113-0000003-0000003\nGrand Total:\n$42.86\n';
+  const list = fold([], [
+    { from: 'Amazon.com <auto-confirm@amazon.com>', subject: 'Ordered 1 item: Kitchen & Dining', text: text(), date: at(10, 10) },
+    { from: 'Amazon.com <shipment-tracking@amazon.com>', subject: 'Shipped 1 item: Kitchen & Dining', text: text(), date: at(10, 11) },
+    { from: 'Amazon.com <order-update@amazon.com>', subject: 'Delivered 1 item: Kitchen & Dining', text: text(), date: at(10, 12) }]);
+  assert.equal(list.length, 1); assert.deepEqual(list[0].items, [{ name: 'Kitchen & Dining item', vague: true }]);
+  assert.equal(P.vagueItem(list[0], list[0].items[0]), true); assert.equal(P.itemName(list[0], list[0].items[0]), 'Kitchen & Dining item');
+  // an email that does name the item puts it in place of the category; the category never comes back beside it
+  const named = list.map(o => ({ ...o, items: o.items.slice() }));
+  const f = { ...one({ from: 'Amazon.com <shipment-tracking@amazon.com>', subject: 'Shipped: “Cast Iron Skillet, 12 inch”', text: 'Order # 113-0000003-0000003\nTracking ID: TBA000000000001' }).f };
+  P.upsert(named, f); assert.deepEqual(named[0].items.map(i => i.name), ['Cast Iron Skillet, 12 inch']);
+  fold(named, [{ from: 'Amazon.com <order-update@amazon.com>', subject: 'Delivered 1 item: Kitchen & Dining', text: text(), date: at(10, 13) }]);
+  assert.deepEqual(named[0].items.map(i => i.name), ['Cast Iron Skillet, 12 inch']);
+  // an order read before: its item named just as the category, from the subject
+  const old = { id: 'o', store: 'Amazon', storeKey: 'amazon', status: 'delivered', items: [{ name: 'Kitchen & Dining' }], source: { subject: 'Delivered 1 item: Kitchen & Dining' } };
+  assert.equal(P.vagueItem(old, old.items[0]), true); assert.equal(P.itemName(old, old.items[0]), 'Kitchen & Dining item');
+  // a name typed in is not the category; nor is another store's item, whatever its subject says
+  assert.equal(P.vagueItem({ ...old, items: [{ name: 'Skillet' }] }, { name: 'Skillet' }), false);
+  assert.equal(P.vagueItem({ ...old, store: 'Shop', storeKey: 'shop', source: { subject: 'Ordered 1 item: Mugs', from: 'Shop <hi@shop.example>' } }, { name: 'Mugs' }), false);
+  // the mark survives being kept (saneOrder), and only as true
+  assert.deepEqual(P.saneOrder({ ...list[0] }).items, [{ name: 'Kitchen & Dining item', vague: true }]);
+  assert.deepEqual(P.saneOrder({ ...list[0], items: [{ name: 'X thing', vague: 'yes' }] }).items, [{ name: 'X thing' }]);
+  // Calendar says the category the same way
+  assert.equal(P.calendarItems([{ ...old, status: 'shipped', eta: '2026-10-20' }])[0].what, 'Kitchen & Dining item');
 });
 
 test('cancellation, and the order that stays gone once deleted', () => {
