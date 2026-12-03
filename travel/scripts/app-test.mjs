@@ -535,6 +535,25 @@ const noSheetUI = page => page.evaluate(() => ['stSheet', 'stSheetSub', 'syncShe
   && ![...document.querySelectorAll('#setSheet .label')].some(l => /^(Sync|The family’s Google Sheet)$/.test(l.textContent.trim())));
 const sentLast = id => { const c = sheetCalls.filter(c => c.action === 'sync').at(-1); return c && (c.bookings || []).find(b => b.id === id); };
 
+await step('one parking pass kept twice (with and without its lot\'s name) is one card again: the one you checked, with what only the other had; the other goes from the Sheet too', async () => {
+  const pass = (id, extra) => ({ id, type: 'other', parking: true, status: 'confirmed', conf: 'QX7PL', traveller: '', start: iso(day(12)) + 'T16:00', end: iso(day(16)) + 'T11:00',
+    source: { msgId: 'pk', threadId: 'pk', subject: 'Booking QX7PL Parking Confirmation', from: 'noreply@parkrdu.com', date: Date.now() - 864e5 }, created: 1, updated: 1, notes: '', ...extra });
+  const other = { ...pass('o-else', { title: 'Parking · Economy Lot 4', place: 'Economy Lot 4', conf: 'ZZ9YX' }) };
+  const { ctx, page, errs } = await famPhone(null, [pass('o-bare', { title: 'Parking', checked: true, notes: 'Level 3' }), pass('o-full', { title: 'Parking · ParkRDU Central', place: 'ParkRDU Central', airport: 'RDU', plate: 'XYZ9876', qr: 'CHRES1' }), other]);
+  const b = await page.evaluate(() => window.__travel.bookings.filter(x => x.parking).map(x => ({ id: x.id, title: x.title, place: x.place, airport: x.airport, plate: x.plate, qr: x.qr, notes: x.notes, checked: !!x.checked })));
+  assert.deepEqual(b.map(x => x.id), ['o-bare', 'o-else'], 'the checked one kept; another pass left alone');
+  assert.deepEqual(b[0], { id: 'o-bare', title: 'Parking', place: 'ParkRDU Central', airport: 'RDU', plate: 'XYZ9876', qr: 'CHRES1', notes: 'Level 3', checked: true }, 'filled in with what only the other had');
+  const kept = await stored(page);
+  assert.deepEqual(kept.bookings.filter(x => x.parking).map(x => x.id), ['o-bare', 'o-else'], 'kept on the phone');
+  assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('allison-travel-v1-graves') || '{}')))['bookings:o-full'], 'and gone from the Sheet');
+  // the same email read again finds that card, whatever id this reader gives it
+  const r = await page.evaluate(() => window.__travel.upsert({ type: 'other', parking: true, status: 'confirmed', conf: 'qx7pl', id: 'o-new', title: 'Parking · ParkRDU Central', place: 'ParkRDU Central', start: 'x', source: { msgId: 'pk', date: Date.now() } }));
+  assert.notEqual(r, 'new');
+  assert.equal(await page.evaluate(() => window.__travel.bookings.filter(x => x.parking && x.conf.toUpperCase() === 'QX7PL').length), 1);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 await step('the family\'s Google Sheet: signed out, Travel works on the phone, sends nothing and says nothing; no Sheet UI, link or phrase', async () => {
   const { ctx, page, errs } = await famPhone(null, [stay('h-solo', 'Austin Motel', 20, 22)]);
   await page.waitForSelector('.trip');

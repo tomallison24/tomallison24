@@ -82,7 +82,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const QUERY = '-in:chats -in:spam -in:trash -category:promotions {label:Travel ' + SUBJECTS.map(s => 'subject:' + s).join(' ') + ' ' + SENDERS.map(s => 'from:' + s).join(' ') + '}';
   // Bump QUERY_V whenever the reader (parse.js) or QUERY changes: the next scan then reads the last year again, once, and what the old
   // reader made of those emails is rebuilt (travel/scripts/reader-version-test.mjs fails if parse.js changes and this does not).
-  const QUERY_V = '9';
+  const QUERY_V = '10';
 
   const I = {
     lock: '<svg class="lk" viewBox="0 0 24 24"><rect x="4.6" y="10.4" width="14.8" height="10.4" rx="3"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.6 0v2.8"/></svg>',
@@ -122,7 +122,29 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const t = P.tidyFlight(b.airlineCode, b.flightNo, b.airline);
     if (/^[A-Z0-9]{2}$/.test(t.code) && (t.code !== b.airlineCode || t.no !== b.flightNo)) { b.airlineCode = t.code; b.flightNo = t.no; b.airline = P.AIRLINES[t.code] || b.airline || ''; }
   }
+  // One parking pass kept twice (read once with its lot's name, once without, so two ids): one card, the one you
+  // edited or checked (else the fuller one), with anything only the other had; the other goes (and from the Sheet).
+  const doubled = [];   // the ids that went: graves for the Sheet, below
+  {
+    const passes = new Map();
+    for (const b of bookings) if (b && b.parking && b.conf) { const k = String(b.conf).toUpperCase(); passes.set(k, [...(passes.get(k) || []), b]); }
+    const drop = new Set();
+    for (const list of passes.values()) {
+      if (list.length < 2) continue;
+      const score = b => (b.edited ? 8 : 0) + (b.checked ? 4 : 0) + (b.place ? 2 : 0) + (b.status !== 'cancelled' ? 1 : 0);
+      const keep = list.slice().sort((x, y) => score(y) - score(x) || ((y.source && y.source.date) || 0) - ((x.source && x.source.date) || 0))[0];
+      for (const x of list) if (x !== keep) {
+        for (const k of ['place', 'title', 'airport', 'plate', 'qr', 'start', 'end', 'notes']) if (!keep[k] && x[k]) keep[k] = x[k];
+        if (x.private) keep.private = true;
+        trips.forEach(t => { if (t.id === x.id && !trips.some(u => u.id === keep.id)) t.id = keep.id; });
+        drop.add(x); doubled.push(x.id);
+        keep.updated = Date.now();
+      }
+    }
+    if (drop.size) bookings = bookings.filter(b => !drop.has(b));
+  }
   let graves = ls.json(K.graves, {});
+  for (const id of doubled) graves['bookings:' + id] = Date.now();
   let seen = new Set(ls.json(K.seen, []));
   let live = ls.json(K.live, {});
   // Stages ticked off on the Next cards (this phone only): gone from the carousel, still on their trip
@@ -184,6 +206,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     shadow.forEach((j, k) => { if (!have.has(k)) { graves[k] = now; shadow.delete(k); } });
   }
   initShadow();
+  if (doubled.length) { ls.set(KEY, JSON.stringify({ bookings, trips })); ls.set(K.graves, JSON.stringify(graves)); }
   let storeWarned = false;
   function persist() {
     const ok = ls.set(KEY, JSON.stringify({ bookings, trips })) && ls.set(K.graves, JSON.stringify(graves));
@@ -1160,6 +1183,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (!cur && b.type === 'hotel') cur = bookings.find(x => x.type === 'hotel' && !x.fromCal && P.sameStay(x, b) && (!x.conf || !b.conf || x.conf === b.conf));
     // The same booking with and without its date (Frontier's confirmation has none; its check-in email does).
     if (!cur) cur = bookings.find(x => sameBooking(x, b));
+    // The same parking pass, whatever id an older reading gave it (with or without its lot's name): its booking reference
+    if (!cur && b.parking && b.conf) cur = bookings.find(x => x.parking && x.conf && x.conf.toUpperCase() === b.conf.toUpperCase());
     // A booking made from a calendar event: the email about the same trip takes it over (nothing is listed twice).
     if (!cur) { const hits = bookings.filter(x => x.fromCal && !x.edited && P.sameThing(x, b)); if (hits.length === 1) cur = hits[0]; }
     // A trip that ended more than 90 days ago is kept in the family's Sheet, not on this phone: an email about it, read
