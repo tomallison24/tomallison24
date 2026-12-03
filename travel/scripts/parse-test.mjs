@@ -270,6 +270,22 @@ test('ParkRDU: "15:00 PM" is 3 pm, and the pass has its plate, its airport and i
   assert.equal(b.plate, 'XYZ9876'); assert.equal(b.airport, 'RDU'); assert.equal(b.qr, 'CHRES1111111QW3RT');
   assert.equal(b.guess, false, 'in and out and the reference: nothing to check');
 });
+test('one ParkRDU pass is one booking, read from its HTML or its plain text: the lot, plate and id the same either way', () => {
+  const html = '<td>Thank you for reserving for <strong>ParkRDU Central</strong>. Your confirmation number is <strong>QX7PL</strong>.</td>'
+    + rows('Booking Reference&#58; ', 'QX7PL', 'Airport&#58; ', 'ParkRDU Central ', 'Arrival Date &#38; Time&#58; ', '01/12/27 16:00 PM',
+      'Exit Date &#38; Time&#58; ', '01/16/27 11:00 AM', 'License plate&#58; ', 'XYZ9876');
+  const text = '| Thank you for reserving for *ParkRDU Central*. Your stay is prepaid. Your confirmation number is *QX7PL*. |\n'
+    + '| Booking Reference: | QX7PL |\n| Airport: | ParkRDU Central |\n| Arrival Date & Time: | 01/12/27 16:00 PM |\n| Exit Date & Time: | 01/16/27 11:00 AM |\n| License plate: | XYZ9876 |\n';
+  const msg = { subject: 'Booking QX7PL Parking Confirmation', from: 'Raleigh-Durham International Airport Parking Administration <noreply@parkrdu.com>', date: Date.parse('2026-10-26') };
+  const a = one({ ...msg, html }).b, b = one({ ...msg, text }).b, c = one({ ...msg, html, text }).b;
+  for (const x of [a, b, c]) {
+    assert.deepEqual([x.place, x.title, x.plate, x.airport, x.conf, x.start, x.end], ['ParkRDU Central', 'Parking · ParkRDU Central', 'XYZ9876', 'RDU', 'QX7PL', '2027-01-12T16:00', '2027-01-16T11:00']);
+  }
+  assert.equal(a.id, b.id); assert.equal(a.id, c.id);
+  // the id is the booking reference, whatever else a reading finds (or misses)
+  assert.equal(P.idFor({ ...a, title: 'Parking', place: '' }), a.id);
+  assert.notEqual(P.idFor({ ...a, conf: 'OTHER' }), a.id, 'another reference is another pass');
+});
 test('a QR code is only taken from a QR or barcode image, never a link or a logo', () => {
   const base = rows('Thank you for reserving for <strong>ParkRDU Central</strong>. Your confirmation number is <strong>QW3RT</strong>.', 'Arrival Date &#38; Time&#58; ', '11/02/26 06:00 AM');
   const qr = img => one({ html: img + base, subject: 'Booking QW3RT Parking Confirmation', from: 'noreply@parkrdu.com', date: Date.parse('2026-10-26') }).b.qr;

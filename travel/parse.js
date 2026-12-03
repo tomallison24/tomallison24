@@ -240,6 +240,8 @@
     if (b.type === 'flight') return 'f|' + (b.airlineCode || b.airline || '').toUpperCase() + (b.flightNo || '') + '|' + String(b.dep || '').slice(0, 10) + '|' + (b.from || '');
     if (b.type === 'hotel') return 'h|' + (b.conf || (String(b.name || '').toLowerCase() + '|' + (b.checkIn || '')));
     if (b.type === 'car') return 'c|' + (b.conf || (String(b.company || '').toLowerCase() + '|' + String(b.pickup || '').slice(0, 10)));
+    // a parking pass is its booking reference: the same pass read with or without its lot's name is one pass
+    if (b.parking && b.conf) return 'p|' + String(b.conf).toUpperCase();
     return 'o|' + (b.conf || '') + '|' + (b.title || '') + '|' + (b.start || '');
   }
   const idFor = b => b.type[0] + '-' + hash(bookingKey(b));
@@ -574,9 +576,10 @@
     const a = dateAfter(text, /(?:arrival|entry|drop[- ]?off|check[- ]?in|start)(?:\s+date)?(?:\s*(?:&|and)\s*time)?\s*[:\-]?/i, ref, 80);
     const e = dateAfter(text, /(?:exit|departure|pick[- ]?up|check[- ]?out|end|return)(?:\s+date)?(?:\s*(?:&|and)\s*time)?\s*[:\-]?/i, ref, 80);
     if (!a) return [];
-    const lot = (/(?:reserving for|reserved|lot|facility|airport)\s*[:\-]?\s*(?:<[^>]*>)?\s*([A-Z][\w&' .-]{2,40}?)(?:\s*[.\n]|$)/.exec(text) || [])[1] || '';
+    // the lot's name, bold or in a table cell in the plain text too ("reserving for *ParkRDU Central*", "| Airport: | ParkRDU Central |")
+    const lot = (/(?:reserving for|reserved|lot|facility|airport)\s*[:\-]?\s*(?:<[^>]*>)?[\s|*]*([A-Z][\w&' .-]{2,40}?)[\s*|]*(?:[.\n]|$)/.exec(text) || [])[1] || '';
     const conf = findConf(text) || ((/booking\s+([A-Z0-9]{5,8})\b/i.exec(subject) || [])[1] || '');
-    const plate = ((/licen[cs]e\s*plate\s*(?:number)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9 -]{1,9}[A-Z0-9])\b/i.exec(text) || [])[1] || '').toUpperCase();
+    const plate = ((/licen[cs]e\s*plate\s*(?:number)?\s*[:\-]?[\s|*]*([A-Z0-9][A-Z0-9 -]{1,9}[A-Z0-9])\b/i.exec(text) || [])[1] || '').toUpperCase();
     // the airport: a code in the lot's name ("ParkRDU Central") or the subject
     const airport = ((lot + ' ' + subject).match(/[A-Z]{3}/g) || []).find(c => AIRPORTS[c]) || '';
     return [{
