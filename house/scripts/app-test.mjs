@@ -596,6 +596,23 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['gla
   });
   await ctx.close();
 }
+{ // Air purifiers: in Heat, the heat target is on the card beside the speed, no need to open it
+  const { ctx, page, errors } = await phone('dark');
+  await test('Air purifiers: a Dyson in Heat has Heat to on its card (and + raises it); one not in Heat has none', async () => {
+    await page.click('#vtop [data-view="climate"]'); await page.waitForTimeout(400);
+    // the sample: Olivia's is heating to 72, Sofia's is on fan (cool), M&D's is off
+    const heat = id => `[data-dv="dyson:${id}"]:not(.sheet) [data-r="heat"]`;
+    assert.ok(await page.isVisible(heat('olivia')), "Olivia's shows its heat target");
+    assert.match(await page.textContent(heat('olivia')), /Heat to\s*72°/);
+    assert.ok(await page.isVisible(`[data-dv="dyson:olivia"]:not(.sheet) [data-r="tgt"] [data-a="spd"]`), 'and keeps its speed');
+    for (const k of ['sofia', 'md']) assert.ok(!(await page.isVisible(heat(k))), k + ' is not in Heat');
+    await page.click(`${heat('olivia')} [data-a="hstep"][data-v="1"]`); await page.waitForTimeout(200);
+    assert.match(await page.textContent(heat('olivia')), /73°/);
+    assert.equal(await page.locator('.sheet[data-dv^="dyson:"]').count(), 0, 'the card did not open');
+    assert.deepEqual(errors, []);
+  });
+  await ctx.close();
+}
 { // never side to side: something a real device draws wider than the phone (a long name in a row that doesn't shrink) can't make the page slide sideways
   const { ctx, page, errors } = await phone('light');
   await test('a device drawn wider than the phone: the page still never scrolls sideways', async () => {
