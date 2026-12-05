@@ -341,7 +341,8 @@ dashboard's comments record a quirk, the app keeps it:
   Mode Off / Cool / Heat and the heat target, Auto / Manual, Airflow (Focus /
   Diffuse on the girls' units, Front / Back on M&D), Swing, Night, Sensing, air
   sensitivity, air quality (the worst sensor's band), filter (reset takes two
-  taps), running and heating today.
+  taps), running and heating today. On the card: power and speed, and in Heat
+  the heat target under them (Signal's HEAT TO on the card face, `templates/dyson.yaml`).
 - **Lights** (LP1 "Halo", `lights.yaml`): each light a faint pane (the same
   card as every AllisonOS app) with one warm amber glowing behind it
   (255,196,128, the same for every light); rooms as drawers - closed when
