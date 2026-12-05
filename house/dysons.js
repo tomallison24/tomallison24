@@ -104,6 +104,10 @@ family({
     if (r.worst >= 1 && !r.offline) fx.motes = 4 + r.worst * 3;
     return skyHTML(y.skies[r.mood] || y.skies.off, a, { ...fx, seed: 41 }, top);
   },
+  heatStep(r, bare) {
+    const C = r.C, lo = Number.isFinite(C.min_temp) ? C.min_temp : 34, hi = Number.isFinite(C.max_temp) ? C.max_temp : 98;
+    return stepHTML('Heat to', r.tgt == null ? '--' : Math.round(r.tgt) + '°', r.tgt == null ? 0 : (r.tgt - lo) / (hi - lo) * 100, { bare, a: 'hstep', cls: 'tgt-gap', dis: r.offline, atMin: r.tgt <= lo, atMax: r.tgt >= hi });
+  },
   speedStep(y, r, bare) {
     return stepHTML('Speed', !r.on ? 'Off' : r.fauto ? 'Auto' : r.spd + (r.auto ? ' · Auto' : ''), r.spd * 10, { bare, a: 'spd', dis: r.offline, atMin: !r.fauto && r.spd <= 1, atMax: r.spd >= 10 });
   },
@@ -111,7 +115,8 @@ family({
   mount(el) {
     el.innerHTML = DYSONS.map(y => cardHTML('dyson:' + y.id, `
       <div class="dg-top"><div data-r="hero"></div><div class="dg-info" data-r="info"></div></div>
-      <div class="dg-ctl"><div data-r="pwr"></div><i class="hair"></i><div class="dg-tgt" data-r="tgt"></div></div>`)).join('');
+      <div class="dg-ctl"><div data-r="pwr"></div><i class="hair"></i><div class="dg-tgt" data-r="tgt"></div></div>
+      <div class="dg-tgt tgt-gap" data-r="heat" style="display:none"></div>`)).join('');
   },
   render() {
     let n = 0, heat = 0;
@@ -125,6 +130,10 @@ family({
       put(R('pwr'), pwrBtn(r.on, a, (r.on ? 'Turn off' : 'Turn on') + ' ' + y.name, { dis: r.offline, wait: tWaiting(r.d, 'power') }));
       put(R('tgt'), this.speedStep(y, r, true));
       R('tgt').classList.toggle('auto', r.fauto);
+      // In Heat, the target sits on the card under the speed, as on the heaters: no need to open the card for it.
+      const heatOn = r.hv === 'heat' && !r.offline;
+      R('heat').style.display = heatOn ? '' : 'none';
+      put(R('heat'), heatOn ? this.heatStep(r, true) : '');
       card.classList.toggle('offline', r.offline);
       shadow(card, a);
     }
@@ -134,7 +143,6 @@ family({
     const y = DYSONS.find(x => x.id === id), r = this.read(y), a = this.acc(y, r), tint = r.mood === 'off' ? PAL.on : a;
     const words = { heating: 'Heat · Active', warm: 'Heat · Holding', fan: r.boost ? 'Air Boost' : this.fanWord(r), off: 'Off', offline: 'Offline' };
     const C = r.C, modes = ['off', 'cool', 'heat'].filter(m => !Array.isArray(C.hvac_modes) || C.hvac_modes.includes(m));
-    const lo = Number.isFinite(C.min_temp) ? C.min_temp : 34, hi = Number.isFinite(C.max_temp) ? C.max_temp : 98;
     const aqTiles = r.bands.map(([k, v, b]) => [`<span class="aqk">${b >= 0 ? `<i style="background:rgb(${AQ_RGB[b]})"></i>` : ''}${k}</span>`, isNaN(v) ? '—' : nf(v, v % 1 ? 1 : 0)]);
     const fl = num(y.filter), armedReset = isArmed('dyreset' + id);
     return {
@@ -144,7 +152,7 @@ family({
         ['spd', lbl('Speed') + segHTML('rail', Array.from({ length: 10 }, (_, i) => [i + 1, i + 1]), r.on && !r.fauto ? r.spd : null, { cls: 'rail' + (r.fauto ? ' auto' : ''), dis: r.offline, wait: tWaiting(r.d, 'pct') })],
         ['power', grp(swRow('power', 'Power', 'power', r.on, tint, { dis: r.offline, wait: tWaiting(r.d, 'power') }), true)],
         r.hv != null ? ['mode', lbl('Mode') + segHTML('hvac', modes.map(m => [m, { off: 'Off', cool: 'Cool', heat: 'Heat' }[m]]), r.hv, { dis: r.offline, wait: tWaiting(r.d, 'hvac') })] : null,
-        r.hv === 'heat' ? ['heat', stepHTML('Heat to', r.tgt == null ? '--' : Math.round(r.tgt) + '°', r.tgt == null ? 0 : (r.tgt - lo) / (hi - lo) * 100, { a: 'hstep', cls: 'tgt-gap', dis: r.offline, atMin: r.tgt <= lo, atMax: r.tgt >= hi })] : null,
+        r.hv === 'heat' ? ['heat', this.heatStep(r)] : null,
         ['preset', lbl('Control') + segHTML('preset', [['Auto', 'Auto'], ['Normal', 'Manual']], r.auto ? 'Auto' : 'Normal', { dis: r.offline || !r.on, wait: tWaiting(r.d, 'preset') })],
         ['flow', lbl('Airflow') + (y.flow === 'dir'
           ? segHTML('flow', [['forward', 'Front'], ['reverse', 'Back']], r.flow, { dis: r.offline || !r.on, wait: tWaiting(r.d, 'flow') })
