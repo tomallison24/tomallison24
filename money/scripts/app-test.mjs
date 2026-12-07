@@ -643,6 +643,64 @@ await test('Ipsy finds a charge Monarch missed in Gmail: only on the reader\'s p
   assert.match(r.words, /adds one only when you say Yes/);
   await p.evaluate(() => { const s = document.getElementById('txSheet'); if (!s.hidden) s.querySelector('[data-close]').click(); });
 });
+await test('Ipsy puts transactions on the card they went on: one of the family’s cards, Yes first for several, a new card only when told, with Undo', async () => {
+  const r = await p.evaluate(async () => {
+    const M = window.__money, today = new Date().toLocaleDateString('en-CA'), C = window.MoneyCalc;
+    let yes = false; const asked = [];
+    const I = window.MoneyIpsy({ calc: C, view: () => M.st.T || M.view(), raw: () => M.D.tx, base: M.base, setCards: M.setCards, settings: () => M.D.settings, today: () => today, reader: () => 'Pat', alerts: () => [], screen: () => 'This month' });
+    const ctx = { confirm: async t => { asked.push(t); return yes; } };
+    const err = p => p.then(() => 'ok', e => e.message);
+    const out = {};
+    const all = (await I.tools.transactions({ from: '2000-01-01', to: today })).content.transactions;
+    const cards = C.cardList(M.base()), rocket = cards.find(c => /rocket/i.test(c.name)), other = cards.find(c => c !== rocket);
+    const two = all.filter(x => x.direction === 'out' && !/rocket/i.test(x.card)).slice(0, 2);
+    out.ids = two.every(x => typeof x.id === 'string' && x.id);
+    out.unknown = await err(I.tools.set_card({ transaction_ids: [two[0].id], card: 'Platinum Unicorn' }, ctx));
+    out.noIds = await err(I.tools.set_card({ transaction_ids: ['nope'], card: 'Rocket' }, ctx));
+    // one: changed at once, with Undo
+    const one = await I.tools.set_card({ transaction_ids: [two[0].id], card: 'rocket' }, ctx);
+    const seen = () => M.view().find(x => x.id === two[0].id);
+    out.one = [one.content.changed, asked.length, seen().account, seen().last4, !!(seen().ed && 'account' in seen().ed), one.change.text];
+    out.list = (await I.tools.transactions({ from: '2000-01-01', to: today, card: 'rocket' })).content.transactions.find(x => x.id === two[0].id);
+    out.shared = !!M.D.setDirty && !!M.D.settings.edits[two[0].id];
+    await one.change.undo();
+    out.undone = [seen().account === (M.D.tx.find(t => t.id === two[0].id).account), !(seen().ed && 'account' in seen().ed)];
+    // several: Yes first; No changes nothing
+    const no = await I.tools.set_card({ transaction_ids: two.map(x => x.id), card: rocket.last4 || 'Rocket' }, ctx);
+    out.no = [no.content.changed, asked.slice(), two.every(x => !/rocket/i.test(M.view().find(y => y.id === x.id).account))];
+    yes = true;
+    const both = await I.tools.set_card({ transaction_ids: two.map(x => x.id), card: 'Rocket' }, ctx);
+    out.both = [both.content.changed, two.every(x => /rocket/i.test(M.view().find(y => y.id === x.id).account))];
+    out.again = (await I.tools.set_card({ transaction_ids: two.map(x => x.id), card: 'Rocket' }, ctx)).content;
+    await both.change.undo();
+    out.bothUndone = two.every(x => !/rocket/i.test(M.view().find(y => y.id === x.id).account));
+    // a card Money hasn't seen: only with new_card, and Yes
+    asked.length = 0;
+    const fresh = await I.tools.set_card({ transaction_ids: [two[1].id], card: 'Citi Double Cash', last4: '5150', new_card: true }, ctx);
+    out.fresh = [fresh.content.changed, fresh.content.new_card, asked.length, M.view().find(y => y.id === two[1].id).account, M.view().find(y => y.id === two[1].id).last4];
+    await fresh.change.undo();
+    // the ones Monarch didn't say the card of
+    out.notKnown = (await I.tools.transactions({ from: '2000-01-01', to: today, card: 'not known' })).content.transactions.every(x => !x.card.includes('···') || x.card.includes('probably'));
+    out.label = I.label('set_card', { card: 'Rocket' });
+    out.other = !!other;
+    return out;
+  });
+  assert.ok(r.ids, 'transactions give each one’s id');
+  assert.match(r.unknown, /Money has no card called “Platinum Unicorn”\. Its cards: .*Rocket/);
+  assert.match(r.noIds, /None of those are in Money/);
+  assert.equal(r.one[0], 1); assert.equal(r.one[1], 0, 'one transaction: no question first');
+  assert.match(r.one[2], /Rocket/); assert.ok(r.one[4], 'Monarch’s card stays underneath'); assert.match(r.one[5], / now on Rocket/);
+  assert.ok(r.list && /Rocket/.test(r.list.card) && r.list.monarch_card, 'its card in the list, and Monarch’s');
+  assert.ok(r.shared, 'in the family’s shared settings');
+  assert.deepEqual(r.undone, [true, true], 'Undo puts Monarch’s card back');
+  assert.equal(r.no[0], 0); assert.match(r.no[1][0], /^Put 2 transactions \(.+\) on Rocket.+\? Everyone who sees Money sees it/); assert.ok(r.no[2], 'No changes nothing');
+  assert.deepEqual(r.both, [2, true]);
+  assert.equal(r.again.changed, 0); assert.match(r.again.note, /already/);
+  assert.ok(r.bothUndone);
+  assert.deepEqual(r.fresh, [1, true, 1, 'Citi Double Cash', '5150']);
+  assert.ok(r.notKnown);
+  assert.equal(r.label, 'Changing the card to Rocket');
+});
 await test('kept in IndexedDB, five years of it: moved from localStorage, read back after a reload', async () => {
   const saved = () => new Promise((res, rej) => { const r = indexedDB.open('allison-money'); r.onerror = () => rej(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result && q.result.tx.length); }; });
   const n = await p.evaluate(() => window.__money.D.tx.length);
