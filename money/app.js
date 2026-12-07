@@ -612,6 +612,21 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (!$('txSheet').hidden && st.txId === id) openTx(id, !!st.list);
     });
   }
+  // Ipsy's set_card (ipsy-tools.js): the card on several transactions at once, as one change, a fix
+  // each as editTx makes it. Returns the Undo, which puts back each one's fix as it was.
+  function setCards(list) {
+    const prev = new Map(), ed = settings().edits || {};
+    const rows = list.map(c => ({ c, raw: D.tx.find(t => t.id === c.id) })).filter(r => r.raw);
+    if (!rows.length) return null;
+    for (const { raw } of rows) prev.set(raw.id, ed[raw.id] || null);
+    changeSettings(s => { let e = s.edits || {}; const at = Date.now(); for (const { c, raw } of rows) e = C.setEdit(e, raw, { acct: c.acct, l4: c.l4 || null }, at); s.edits = e; });
+    const reopen = () => { if (!$('txSheet').hidden && st.txId && prev.has(st.txId)) openTx(st.txId, !!st.list); };
+    reopen();
+    return () => {
+      changeSettings(s => { const o = Object.assign({}, s.edits), at = Date.now(); for (const [id, was] of prev) { delete o[id]; o[id] = Object.assign({}, was || {}, { at }); } s.edits = o; });
+      reopen();
+    };
+  }
   function onEdit(t) {
     const x = byId(st.txId); if (!x) return;
     if (t.id === 'edMerch') {
@@ -1524,6 +1539,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         calc: C, view: () => st.T || view(), raw: () => D.tx, settings, today, reader: () => D.reader,
         // a charge Monarch missed, from this phone's Gmail (the reader's only), added once the person says Yes
         isReader: () => !!(st.server && st.server.reader), gmail, bodies, header, getToken, renew: renewKept, kept: () => !!keepG(), AuthError, htmlText: P.htmlText, addTx: addFound, removeTx: removeFound,
+        // the card on transactions, when the person asks (set_card): a fix each, as the transaction's sheet makes it
+        base, setCards,
         alerts: () => C.openAlerts(D.alerts, D.tx, settings().dismissed, today()),
         screen: () => (VIEWS.find(v => v.id === st.view) || { name: st.view }).name + (st.view !== 'repeats' ? ', ' + monthName(st.ym) : '')
           + (!$('txSheet').hidden && st.txId && !st.list ? ', a transaction open (' + ((byId(st.txId) || {}).merchant || '') + ')' : !$('txSheet').hidden && st.list ? ', a list open (' + st.list.title + ')' : ''),
@@ -1532,5 +1549,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (money/scripts/app-test.mjs) only.
-  window.__money = { st, D, view, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound };
+  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound };
 })();
