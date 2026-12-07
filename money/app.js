@@ -109,7 +109,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const dayName = s => noon(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const short = s => noon(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : plural(Math.round(m / 1440), 'day') + ' ago'; };
-  const EVERY = { weekly: 'Weekly', 'every 2 weeks': 'Every 2 weeks', monthly: 'Monthly', 'every 3 months': 'Every 3 months', yearly: 'Yearly' };
+  const EVERY = { weekly: 'Weekly', 'every 2 weeks': 'Every 2 weeks', monthly: 'Monthly', 'every 3 months': 'Every 3 months', 'every 6 months': 'Every 6 months', yearly: 'Yearly' };
   const KIND = { online: 'Online shopping', grocery: 'Groceries and wholesale clubs', base: 'Everything else' };
 
   // ---------------------------------------------------------------------
@@ -514,22 +514,51 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const rateText = r => r.online > r.base || r.grocery > r.base
     ? [r.online > r.base ? r.online + '% online' : '', r.grocery > r.base ? r.grocery + '% groceries' : '', r.base + '% else'].filter(Boolean).join(', ')
     : r.base + '% on everything';
+  // Recurring: the rules' finds, cleaned by Claude (calc.js, recurring; askRecurring), with their numbers
+  // worked out here. Stopped ones under Stopped?, hidden ones under Hidden (each with Show).
+  const RKIND = { subscription: 'Subscription', bill: 'Bill', utility: 'Utility', insurance: 'Insurance', loan: 'Loan', membership: 'Membership', childcare: 'Childcare', other: '' };
   function repeatsHtml() {
-    const all = C.recurring(base(), today()), s = settings(), hid = all.filter(r => C.isHidden(r, s));
+    const s = settings(), all = C.recurring(base(), today(), s), hid = all.filter(r => C.isHidden(r, s));
     const rec = all.filter(r => !C.isHidden(r, s)), on = rec.filter(r => r.active), off = rec.filter(r => !r.active);
-    const year = on.reduce((a, r) => a + r.yearly, 0);
+    const year = on.reduce((a, r) => a + r.yearly, 0), looked = s.rai && s.rai.at;
     const row = r => '<button class="row' + (r.active ? '' : ' off') + '" type="button" data-merchant="' + esc(r.merchant) + '"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small>'
-      + '<span>' + esc(EVERY[r.every]) + '</span> · <span>last</span> ' + esc(short(r.last)) + '</small></span><span class="rv">' + (r.varies ? '~' : '') + esc(usdR(r.amt)) + '<small>' + esc(usdR(r.yearly)) + ' <span>a year</span></small></span></button>';
-    const known = new Set(all.map(r => C.norm(r.merchant)));
-    const hints = D.hints.filter(h => !known.has(C.norm(h.name)));
-    return (on.length ? '<div class="sum" role="group" aria-label="Recurring"><span class="big"><b>' + esc(usdR(year)) + '</b><span>a year</span></span><span class="line">' + esc(plural(on.length, 'recurring charge')) + '<span>, from what Monarch emailed</span></span></div>'
-      + '<div class="rgroup">' + on.map(row).join('') + '</div>' : '<div class="empty"><strong>Nothing recurring found yet</strong>A charge shows here once the same amount has come from the same place at a steady rhythm three times.</div>')
+      + (RKIND[r.kind] ? '<span>' + esc(RKIND[r.kind]) + '</span> · ' : '') + '<span>' + esc(EVERY[r.every]) + '</span> · <span>last</span> ' + esc(short(r.last)) + '</small></span><span class="rv">' + (r.varies ? '~' : '') + esc(usdR(r.amt)) + '<small>' + esc(usdR(r.yearly)) + ' <span>a year</span></small></span></button>';
+    const again = claudeOn() ? '<button class="linkbtn" type="button" data-act="recur">' + (st.recurBusy ? 'Checking…' : looked ? 'Check again' : 'Check with your helper') + '</button>' : '';
+    const empty = '<div class="empty"><strong>Nothing recurring found yet</strong>A subscription or bill shows here once it has charged on a steady rhythm three times' + (looked ? '' : ', or once your helper has checked your transactions') + '.</div>';
+    const how = looked ? 'Found in your transactions and checked by your helper ' + agoText(looked) + ' (it takes out habits, like groceries, and adds bills whose amount moves); the amounts are your own charges.'
+      : 'Found in your transactions by their rhythm and amount' + (claudeOn() ? '; your helper hasn’t checked them yet.' : '. Turn on Claude for Money (Settings, AI helper) and your helper checks them.');
+    return (on.length ? '<div class="sum" role="group" aria-label="Recurring"><span class="big"><b>' + esc(usdR(year)) + '</b><span>a year</span></span><span class="line">' + esc(plural(on.length, 'recurring charge')) + '<span>, from your transactions</span></span></div>'
+      + '<div class="rgroup">' + on.map(row).join('') + '</div>' : empty)
       + (off.length ? '<p class="sechead"><span>Stopped?</span></p><div class="rgroup">' + off.map(row).join('') + '</div>' : '')
       // hidden by the family (the helper's hide_recurring): each with Show; one that charges again comes back by itself
       + (hid.length ? '<p class="sechead"><span>Hidden</span></p><div class="rgroup">' + hid.map(r => '<div class="row off"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small><span>last</span> ' + esc(short(r.last)) + '</small></span>'
         + '<button class="chip quiet" type="button" data-unhide="' + esc(r.merchant) + '">Show</button></div>').join('') + '</div>' : '')
-      + (hints.length ? '<p class="sechead"><span>Monarch found these too</span></p><div class="rgroup">' + hints.map(h => '<div class="row"><span class="em" aria-hidden="true">' + I.repeat + '</span><span class="rt"><b>' + no(h.name) + '</b><small>' + no(h.freq) + '</small></span></div>').join('') + '</div>' : '')
-      + '<p class="note">Until Monarch has emailed every charge for a few months, only the bigger bills can show here.' + (hid.length ? ' A hidden one shows again if it charges again.' : '') + '</p>';
+      + '<p class="note">' + esc(how) + (hid.length ? ' A hidden one shows again if it charges again.' : '') + ' ' + again + '</p>';
+  }
+  const agoText = at => { const d = Math.round((Date.now() - at) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
+  // Claude cleans what the rules found (POST recurring): once a week on its own (or when the rules find a new
+  // one, a day after the last look at least; calc.js, recurStale), and on Check again. Shared with the family (settings.rai).
+  async function askRecurring({ loud } = {}) {
+    if (st.recurBusy) return;
+    if (!claudeOn()) { if (loud) toast(CLAUDE_OFF); return; }
+    if (!signedIn() || !st.server || !st.server.can) { if (loud) toast('Sign in, and have Money shared with you, to ask your helper.'); return; }
+    const input = C.recurInput(base(), today());
+    st.recurBusy = true; if (loud) busyPill('Checking your transactions'); render();
+    try {
+      const r = input.merchants.length ? await api('recurring', input, loud) : { recurring: [] }, list = r.recurring || [];
+      const keep = new Set(list.map(x => C.norm(x.merchant)));
+      changeSettings(s => { s.rai = { at: Date.now(), list: list.map(x => ({ m: C.norm(x.merchant), n: x.merchant, every: x.every, kind: x.kind, why: x.why })),
+        no: input.merchants.filter(m => m.rule && !keep.has(C.norm(m.name))).map(m => C.norm(m.name)), seen: input.merchants.map(m => C.norm(m.name)) }; });
+      if (loud) { pillDone('Checked'); }
+    } catch (err) {
+      if (loud) { busyPill(null); toast(err.message === 'no-ai' ? 'Your helper isn’t set up in aOS yet (its key).' : err.message === 'ai-budget' ? AllisonOS.budgetSay(err.until) : err.message === 'limit' ? 'That’s all the checks for today. Try again tomorrow.' : 'Your helper couldn’t check just now. Try again later.', null, 5000); }
+    } finally {
+      st.recurBusy = false; render();
+    }
+  }
+  function weeklyRecurring() {
+    if (st.recurTried || !claudeOn() || !signedIn() || !st.server || !st.server.can || !D.tx.length || !C.recurStale(base(), today(), settings(), Date.now())) return;
+    st.recurTried = true; askRecurring();
   }
 
   // The view pill at the bottom (as in Home and Drinks).
@@ -555,10 +584,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (act === 'prev' || act === 'next') { st.ym = C.ymAdd(st.ym, act === 'prev' ? -1 : 1); if (st.ym > curYm()) st.ym = curYm(); render(); animateIn(main); return; }
       if (act === 'connect') { signIn(); return; }
       if (act === 'read') { scan({ loud: true }); return; }
+      if (act === 'recur') { askRecurring({ loud: true }); return; }
       if (act === 'checked') { openList('Ipsy’s check', st.T.filter(x => C.ymOf(x.date) === st.ym && x.check && (x.check.s === 'fixed' || x.check.s === 'flag'))); return; }
     }
     const uh = e.target.closest('[data-unhide]');
-    if (uh) { const n = C.norm(uh.dataset.unhide), r = C.recurring(base(), today()).find(x => C.norm(x.merchant) === n); const undo = r && hideRecurring([r], false); if (undo) toast(r.merchant + ' is back in Recurring.', undo); return; }
+    if (uh) { const n = C.norm(uh.dataset.unhide), r = C.recurring(base(), today(), settings()).find(x => C.norm(x.merchant) === n); const undo = r && hideRecurring([r], false); if (undo) toast(r.merchant + ' is back in Recurring.', undo); return; }
     const fx = e.target.closest('[data-fixed]');
     if (fx) { const id = fx.dataset.fixed; changeSettings(s => { if (!s.dismissed.includes(id)) s.dismissed.push(id); }); toast('Marked fixed.', () => changeSettings(s => { s.dismissed = s.dismissed.filter(x => x !== id); })); return; }
     const io = e.target.closest('[data-idea-ok]'); if (io) { takeIdea(io.dataset.ideaOk, true); return; }
@@ -1291,7 +1321,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
           D.settings = r.settings ? C.mergeSettings(D.settings, r.settings) : D.settings; D.setDirty = false;
         }
         persist();
-        setTimeout(monthlyIdeas, 0);
+        setTimeout(monthlyIdeas, 0); setTimeout(weeklyRecurring, 0);
       } catch (err) {
         if (loud && err.status !== 401) toast('Couldn’t reach aOS just now. Money is safe on this phone.', null, 5000);
       } finally {
@@ -1627,5 +1657,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (money/scripts/app-test.mjs) only.
-  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring };
+  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring, askRecurring };
 })();

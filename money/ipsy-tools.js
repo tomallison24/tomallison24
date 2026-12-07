@@ -92,8 +92,10 @@ window.MoneyIpsy = function (app) {
         ...(groups.length > MAX_GROUPS ? { more_groups_not_shown: groups.length - MAX_GROUPS } : {}) } };
     },
     async recurring() {
-      const list = C.recurring(app.view(), app.today()), s = app.settings(), hid = r => C.isHidden(r, s);
-      return { content: { recurring: list.map(r => ({ merchant: r.merchant, category: r.cat, every: r.every, usual_amount: r.amt, amount_varies: r.varies, a_year: r.yearly, times_seen: r.n, last: r.last, active: r.active, ...(hid(r) ? { hidden: true } : {}) })),
+      const s = app.settings(), list = C.recurring(app.view(), app.today(), s), hid = r => C.isHidden(r, s);
+      const looked = s && s.rai && s.rai.at;
+      return { content: { checked_by_claude: looked ? new Date(looked).toISOString().slice(0, 10) : 'not yet (found by rhythm and amount only: may include a habit, may miss a bill whose amount moves)',
+        recurring: list.map(r => ({ merchant: r.merchant, ...(r.kind ? { kind: r.kind } : {}), ...(r.why ? { why: r.why } : {}), category: r.cat, every: r.every, usual_amount: r.amt, amount_varies: r.varies, a_year: r.yearly, times_seen: r.n, last: r.last, active: r.active, ...(hid(r) ? { hidden: true } : {}) })),
         a_year_while_active: r2(list.filter(r => r.active && !hid(r)).reduce((a, r) => a + r.yearly, 0)),
         ...(list.some(hid) ? { hidden_note: 'hidden: the family hid it from Recurring (a subscription they stopped); it isn’t in the yearly total, and comes back by itself if it charges again.' } : {}) } };
     },
@@ -198,7 +200,7 @@ window.MoneyIpsy = function (app) {
     const want = [...new Set((Array.isArray(q.merchants) ? q.merchants : [q.merchants]).map(m => clip(m, 120)).filter(Boolean))];
     if (!want.length) fail('Say which: the merchants as recurring names them.');
     if (want.length > MAX_HIDE) fail('At most ' + MAX_HIDE + ' at a time.');
-    const show = !!q.show_again, list = C.recurring(app.view(), app.today()), s = app.settings(), names = () => list.map(r => r.merchant).join('; ') || 'nothing yet';
+    const show = !!q.show_again, s = app.settings(), list = C.recurring(app.view(), app.today(), s), names = () => list.map(r => r.merchant).join('; ') || 'nothing yet';
     const found = [], unknown = [];
     for (const w of want) {
       const k = C.norm(w); let hits = list.filter(r => C.norm(r.merchant) === k);

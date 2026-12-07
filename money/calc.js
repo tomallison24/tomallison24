@@ -293,34 +293,103 @@
   }
 
   // ---------------------------------------------------------------------
-  // What repeats: the same merchant at a steady rhythm (weekly, every two
-  // weeks, monthly, every three months, yearly) at about the same amount.
+  // What repeats: rules find it, Claude makes sure the list is clean.
+  //   The rules (ruleFinds): the same merchant on a steady rhythm (weekly to yearly), three days or more,
+  //   and either about the same amount each time (a subscription) or in a bill's category (a utility, insurance,
+  //   rent, a loan, childcare: amounts that move). So Amazon most months, at a different amount each
+  //   time, isn't one. They work with no AI at all.
+  //   Claude (POST recurring, functions/money/api) gets the rules' finds and every other merchant charged on
+  //   two days or more in the last 25 months, and says which really recur (rai, in the family's shared
+  //   settings: { at, list: [{ m: norm(merchant), n, every, kind, why }], no: [the rules' finds it said
+  //   aren't], seen: [every merchant it was shown] }): a find it said no to goes; one it added (a utility
+  //   whose amount moves, a yearly charge) comes in; its rhythm and kind win. A find it hasn't seen yet
+  //   shows (checked: false) until it next looks.
+  //   The numbers (the usual amount, a year of it, the last charge, still going) always come from the
+  //   transactions, here: a new charge counts at once, and nothing Claude says is a number.
   // ---------------------------------------------------------------------
-  const RHYTHMS = [['weekly', 7, 1.5, 52], ['every 2 weeks', 14, 2.5, 26], ['monthly', 30.4, 4, 12], ['every 3 months', 91, 10, 4], ['yearly', 365, 20, 1]];
-  function recurring(txs, today) {
+  const RHYTHMS = [['weekly', 7, 1.5, 52], ['every 2 weeks', 14, 2.5, 26], ['monthly', 30.4, 4, 12], ['every 3 months', 91, 10, 4], ['every 6 months', 182, 15, 2], ['yearly', 365, 20, 1]];
+  const RECUR_KINDS = ['subscription', 'bill', 'utility', 'insurance', 'loan', 'membership', 'childcare', 'other'];
+  const RECUR_DAYS = 760, RECUR_MERCHANTS = 200, RECUR_CHARGES = 24;
+  const BILL_CATS = /util|electric|gas & electric|water|internet|cable|phone|mobile|insurance|rent|mortgage|loan|child ?care|daycare|tuition|school|hoa|tax/i;
+  // one a day at most (a bill paid in two goes on the same day counts once)
+  function byDayOf(list) {
+    const days = [], amts = [], dates = [];
+    for (const x of [...list].sort((a, b) => a.at - b.at)) {
+      const d = dayNo(x.date);
+      if (days.length && days[days.length - 1] === d) { amts[amts.length - 1] = r2(amts[amts.length - 1] + x.amt); continue; }
+      days.push(d); amts.push(x.amt); dates.push(x.date);
+    }
+    return { days, amts, dates };
+  }
+  function spendByMerchant(txs, today) {
     const t = dayNo(today), g = new Map();
-    for (const x of txs) if (x.dir === 'out' && t - dayNo(x.date) <= 400) { const k = norm(x.merchant); (g.get(k) || g.set(k, []).get(k)).push(x); }
-    const out = [];
-    g.forEach(list => {
-      if (list.length < 3) return;
-      list.sort((a, b) => a.at - b.at);
-      // one a day at most (a bill paid in two goes on the same day counts once)
-      const days = [], amts = [];
-      for (const x of list) { const d = dayNo(x.date); if (days.length && days[days.length - 1] === d) { amts[amts.length - 1] += x.amt; continue; } days.push(d); amts.push(x.amt); }
+    for (const x of txs) if (x.dir === 'out' && t - dayNo(x.date) <= RECUR_DAYS) { const k = norm(x.merchant); if (k) (g.get(k) || g.set(k, []).get(k)).push(x); }
+    return g;
+  }
+  // a merchant's line in Recurring, its numbers from its own charges
+  function recurLine(list, rh, t, extra) {
+    const { days, amts } = byDayOf(list), recent = amts.slice(-6), amt = median(recent);
+    const last = list.reduce((a, x) => x.at > a.at ? x : a), since = t - days[days.length - 1];
+    return Object.assign({ merchant: last.merchant, cat: last.cat, emoji: last.emoji, every: rh[0], kind: '', why: '', amt: r2(amt),
+      varies: Math.max(...recent) - Math.min(...recent) > Math.max(2, amt * 0.1), yearly: r2(amt * rh[3]), n: days.length,
+      last: last.date, active: since <= rh[1] * 1.8 + rh[2] }, extra);
+  }
+  // The rules' finds: Map norm(merchant) -> its rhythm
+  function ruleFinds(g) {
+    const out = new Map();
+    g.forEach((list, k) => {
+      const { days, amts } = byDayOf(list);
       if (days.length < 3) return;
       const gaps = days.slice(1).map((d, i) => d - days[i]), gap = median(gaps);
       const rh = RHYTHMS.find(([, len, tol]) => Math.abs(gap - len) <= tol);
       if (!rh) return;
-      const steady = gaps.filter(x => Math.abs(x - rh[1]) <= rh[2] * 1.6).length / gaps.length;
-      if (steady < 0.8) return;   // Amazon most months and once more in one isn't a bill
-      const amt = median(amts.slice(-6)), last = list[list.length - 1];
-      const spread = Math.max(...amts.slice(-6)) - Math.min(...amts.slice(-6));
-      const since = t - days[days.length - 1];
-      out.push({ merchant: last.merchant, cat: last.cat, emoji: last.emoji, every: rh[0], amt: r2(amt), varies: spread > Math.max(2, amt * 0.1), yearly: r2(amt * rh[3]), n: days.length,
-        last: last.date, active: since <= rh[1] * 1.8 + rh[2] });
+      if (gaps.filter(x => Math.abs(x - rh[1]) <= rh[2] * 1.6).length / gaps.length < 0.8) return;   // once more in one month isn't a bill
+      const recent = amts.slice(-6), mid = median(recent), cat = list[list.length - 1].cat || '';
+      const same = recent.filter(a => Math.abs(a - mid) <= Math.max(1, mid * 0.05)).length / recent.length;
+      if (same < 0.75 && !BILL_CATS.test(cat)) return;   // a different amount each time, and not a bill: a habit
+      out.set(k, rh);
+    });
+    return out;
+  }
+  // What the phone sends Claude: { today, merchants: [{ name, cat, rule (the rules found it), charges: [[date, amount], ...] }] },
+  // the rules' finds first, then the merchants charged most often.
+  function recurInput(txs, today) {
+    const g = spendByMerchant(txs, today), finds = ruleFinds(g), out = [];
+    g.forEach((list, k) => {
+      const b = byDayOf(list); if (b.days.length < 2) return;
+      const last = list.reduce((a, x) => x.at > a.at ? x : a);
+      out.push({ name: last.merchant, cat: last.cat || '', rule: finds.has(k), charges: b.dates.map((d, i) => [d, b.amts[i]]).slice(-RECUR_CHARGES), n: b.days.length });
+    });
+    out.sort((a, b) => b.rule - a.rule || b.n - a.n || a.name.localeCompare(b.name));
+    return { today, merchants: out.slice(0, RECUR_MERCHANTS).map(({ n, ...m }) => m) };
+  }
+  // The list Recurring shows: the rules' finds, cleaned by Claude when it has looked (checked: true).
+  function recurring(txs, today, settings) {
+    const t = dayNo(today), g = spendByMerchant(txs, today), finds = ruleFinds(g), rai = settings && settings.rai;
+    const ai = new Map(rai && Array.isArray(rai.list) ? rai.list.map(i => [i.m, i]) : []), no = new Set((rai && rai.no) || []), out = [];
+    finds.forEach((rh, k) => {
+      if (no.has(k)) return;
+      const it = ai.get(k), r = it && RHYTHMS.find(x => x[0] === it.every);
+      out.push(recurLine(g.get(k), r || rh, t, it ? { kind: RECUR_KINDS.includes(it.kind) ? it.kind : 'other', why: it.why || '', checked: true } : { checked: false }));
+    });
+    ai.forEach((it, k) => {
+      const r = RHYTHMS.find(x => x[0] === it.every);
+      if (finds.has(k) || !g.has(k) || !r) return;
+      out.push(recurLine(g.get(k), r, t, { kind: RECUR_KINDS.includes(it.kind) ? it.kind : 'other', why: it.why || '', checked: true }));
     });
     return out.sort((a, b) => b.active - a.active || b.yearly - a.yearly);
   }
+  // Ask Claude again: never looked, a week since, or (a day after the last look at least) a new find of the
+  // rules' it hasn't seen. Not every merchant charged twice: that's most weeks, and the weekly look has them.
+  function recurStale(txs, today, settings, now) {
+    const rai = settings && settings.rai;
+    if (!rai || !rai.at) return true;
+    if (now - rai.at > 7 * 864e5) return true;
+    if (now - rai.at < 864e5) return false;   // a day at least between looks
+    const seen = new Set(rai.seen || []);
+    return recurInput(txs, today).merchants.some(m => m.rule && !seen.has(norm(m.name)));
+  }
+
   // What repeats that the family hid (a subscription they stopped: the helper's hide_recurring, Recurring's Show):
   // rhide { [norm(merchant)]: { h: 1 hidden | 0 shown again, last: its last charge when hidden, n: its name, at } }.
   // A hidden one comes back by itself once it charges again (a charge after last): a subscription that
@@ -421,7 +490,7 @@
     for (const e of missed(txs, settings, ymAdd(ym, -2), ym).slice(0, 1)) out.push({ kind: 'card', from: e.from, to: e.to, kindOf: e.kind, rate: e.rate, fromRate: e.fromRate, more: e.more, spent: e.spent, n: e.n });
     const m = month(txs, ym), top = m.merchants[0];
     if (top && top.n >= 2 && top.total >= Math.max(150, m.spent * 0.15)) out.push({ kind: 'merchant', merchant: top.name, total: top.total, n: top.n });
-    const rec = recurring(txs, today).filter(r => r.active && !isHidden(r, settings));
+    const rec = recurring(txs, today, settings).filter(r => r.active && !isHidden(r, settings));
     if (rec.length) out.push({ kind: 'recurring', total: r2(sum(rec, r => r.yearly)), n: rec.length });
     const weight = t => t.kind === 'spike' ? t.diff : t.kind === 'card' ? t.more * 4 : t.kind === 'merchant' ? t.total / 4 : 1;
     return out.sort((a, b) => weight(b) - weight(a));
@@ -599,6 +668,7 @@
       for (const [id, v] of Object.entries(b.edits || {})) if (!o[id] || (v && v.at || 0) >= (o[id].at || 0)) o[id] = v;
       base.edits = Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-EDITS_MAX));
     }
+    if (a.rai || b.rai) base.rai = !a.rai ? b.rai : !b.rai ? a.rai : (b.rai.at || 0) >= (a.rai.at || 0) ? b.rai : a.rai;
     if (a.rhide || b.rhide) {
       const o = Object.assign({}, a.rhide || {});
       for (const [k, v] of Object.entries(b.rhide || {})) if (!o[k] || (v && v.at || 0) >= (o[k].at || 0)) o[k] = v;
@@ -648,6 +718,6 @@
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
-    recurring, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
+    recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);
