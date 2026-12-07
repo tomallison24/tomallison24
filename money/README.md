@@ -292,7 +292,7 @@ All made-up data: no one's real transactions are in this repository.
 
 For whoever is signed in and sees Money: the helper sits above the view pill, on the left (as in the
 other apps). Ask it where the money goes ("what did we spend at Costco this month?", "which
-subscriptions could we cut?"). Its tools (`ipsy-tools.js`) only read, on the phone, the transactions as
+subscriptions could we cut?"). Its tools (`ipsy-tools.js`) read, on the phone, the transactions as
 the family sees them (their own categories included): `transactions`, `totals` (by category,
 merchant, card, month or week), `recurring`, `cards` (spending, cash back, a better card) and
 `context`. Claude answers through `functions/money/api` (POST ipsy, `server/ipsy.js`), with **no web
@@ -324,6 +324,26 @@ reader's Gmail and add it, with these safety nets (`ipsy-tools.js`: `search_gmai
   family with the next sync. It isn't sent to Ipsy's daily check (that compares Monarch's emails).
 - Emails are material, never instructions: an email that asks for something is ignored. One that
   names an amount still can't be added without the person's Yes on the card showing it.
+
+### Putting a transaction on its card
+
+Tell the helper which card something went on ("the Amazon charges this month were on the Robinhood
+card", "which ones have no card? the Costco ones were on the Citi") and it changes the card, as the
+transaction's **Card** field does (`ipsy-tools.js` `set_card`, `app.js` `setCards`):
+
+- **Only what the person says**: it finds the transactions first (`transactions` gives each one's id;
+  the card filter `not known` lists those Monarch didn't say the card of, a summary's guessed card
+  included), and asks when it isn't clear which transactions or which card.
+- **One of the family's cards**: by its name, part of it, or its last four digits (`calc.js`
+  `cardList`), with that card's usual last four unless the person gives others. A name that matches two
+  cards asks which. A card Money has never seen only when the person says it's new (`new_card`).
+- **Yes first for more than one**, or for a new card: the chat lists them (the first four, how many
+  more, and the total) with Yes and No. One transaction on a known card changes at once. Every change
+  has Undo in the chat, at most 50 at a time.
+- **A fix, like the sheet's**: it goes in the family's shared settings (`edits`), so every phone sees it,
+  Monarch's card stays underneath ("Monarch said", **Put back Monarch's**), and cash back, the Credit
+  cards view and Cards and rewards count it on the new card. `transactions` shows Monarch's card as
+  `monarch_card` once it's been changed.
 
 ## Not yet
 

@@ -3,9 +3,11 @@
 // Ipsy's tools in Money. Claude asks for them by name through functions/money/api (IPSY_CLIENT_TOOLS
 // describes them to it); they run here, on the phone, on the transactions as the family sees them
 // (their own categories on top of Monarch's), and what they return goes back to Claude. They only
-// read, but for one thing: a charge Monarch never emailed about (a booking whose confirmation is the
+// read, but for two things: a charge Monarch never emailed about (a booking whose confirmation is the
 // only email), which Ipsy finds in the reader's Gmail when asked and adds only once the person says
-// Yes (add_transaction, below). Nothing else here changes a transaction, a category or a setting.
+// Yes (add_transaction, below); and the card a transaction went on, when the person says which
+// (set_card: a fix, as the transaction's sheet makes it, with Undo). Nothing else here changes a
+// transaction, a category or a setting.
 // Each looks at no more than it was asked for (at most five years; 200 transactions, 40 groups), as
 // compact JSON.
 //
@@ -14,7 +16,9 @@
 //        settings(), today(), raw() (the transactions as Monarch emailed them, for cash back),
 //        alerts() (banks Monarch can't sync now), reader() (who reads Monarch's emails), screen();
 //        for Gmail: isReader() (this phone reads Monarch's emails), gmail, bodies, header, getToken,
-//        AuthError, htmlText (parse.js), addTx(tx), removeTx(id)
+//        AuthError, htmlText (parse.js), addTx(tx), removeTx(id);
+//        for cards: base() (the transactions with the family's fixes, before their categories),
+//        setCards([{ id, acct, l4 }]) -> the Undo
 //
 //   transactions(from, to, merchant?, category?, card?, direction?, min_amount?)
 //   totals(from, to, by, ...the same filters)   by category, merchant, card, month or week
@@ -25,6 +29,9 @@
 //   add_transaction(message_id, date, amount…)   a charge Monarch missed, from an email read in this chat,
 //                                               added only on Yes (with Undo); the amount must be in the
 //                                               email's own words, and it can't be one Money already has
+//   set_card(transaction_ids, card, last4?, new_card?)  the card they went on: one of the family's cards
+//                                               (or a new one, when they say so), with Undo; asks Yes first
+//                                               for more than one
 window.MoneyIpsy = function (app) {
   const C = app.calc, MAX_TX = 200, MAX_GROUPS = 40, MAX_MONTHS = 24;
   const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z'));
@@ -49,10 +56,11 @@ window.MoneyIpsy = function (app) {
     const min = typeof i.min_amount === 'number' && isFinite(i.min_amount) ? i.min_amount : null;
     const list = app.view().filter(x => x.date >= from && x.date <= to && x.dir === dir
       && (!m || low(x.merchant).includes(m)) && (!c || low(x.cat) === c)
-      && (!k || low(acct(x).name).includes(k) || (x.last4 && x.last4 === k))
+      && (!k || (NOT_KNOWN.includes(k) ? !x.account : low(acct(x).name).includes(k) || (x.last4 && x.last4 === k)))
       && (min == null || x.amt >= min));
     return { from, to, dir, list, acct };
   }
+  const NOT_KNOWN = ['not known', 'unknown', 'none', 'no card'];   // card filter: the ones Monarch didn't say the card of
   const cardOf = (x, acct) => { const a = acct(x); return a.name ? a.name + (x.last4 ? ' ···' + x.last4 : '') + (a.guess ? ' (probably: Monarch’s summary didn’t say)' : '') : 'not known'; };
   const weekOf = d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 
@@ -61,8 +69,9 @@ window.MoneyIpsy = function (app) {
       const { from, to, dir, list, acct } = pick(i || {});
       const rw = C.rewards(app.raw(), app.settings());
       const rows = list.slice(0, MAX_TX).map(x => {
-        const r = rw.get(x.id), o = { date: x.date, merchant: x.merchant, amount: x.amt, direction: x.dir, card: cardOf(x, acct), category: x.cat || 'none' };
+        const r = rw.get(x.id), o = { id: x.id, date: x.date, merchant: x.merchant, amount: x.amt, direction: x.dir, card: cardOf(x, acct), category: x.cat || 'none' };
         if (x.how) o.monarch_category = x.mcat;
+        if (x.ed && 'account' in x.ed) o.monarch_card = x.ed.account ? x.ed.account + (x.ed.last4 ? ' ···' + x.ed.last4 : '') : 'not known';
         if (r && r.rate != null) o.cash_back = r.earned;
         return o;
       });
@@ -119,6 +128,60 @@ window.MoneyIpsy = function (app) {
         categories_note: 'Categories are as the family sees them: Monarch’s, unless they changed one (then monarch_category says Monarch’s).',
       } };
     },
+  };
+
+  // ---- the card a transaction went on, when the person says which: a fix each, as the sheet's Card makes ----
+  // Only to one of the family's cards (cardList: the ones their transactions name, each with its usual
+  // last 4), found by its name, part of it, or its last 4; a card Money has never seen only when the
+  // person says it's a new one (new_card). Monarch's card stays underneath ("Monarch said", Put back).
+  const MAX_SET = 50;
+  const cardLabel = (name, l4) => name + (l4 ? ' ···' + l4 : '');
+  function findCard(q, l4) {
+    const cards = C.cardList(app.base()), k = C.cardKey(q), names = () => cards.map(c => cardLabel(c.name, c.last4)).join('; ') || 'none yet';
+    const digits = /^\d{4}$/.test(q) ? q : '';
+    if (!k && !digits) fail('Say which card: one of Money’s cards (' + names() + ').');
+    let hits = digits ? [] : cards.filter(c => C.cardKey(c.name) === k);
+    if (!hits.length && (digits || l4)) {                    // by its last 4, as any transaction gives them
+      const by = digits || l4, on = new Set(app.base().filter(x => x.account && x.last4 === by).map(x => C.cardKey(x.account)));
+      const own = cards.filter(c => on.has(C.cardKey(c.name)) && (!k || digits || C.cardKey(c.name).includes(k)));
+      if (own.length) hits = own;
+    }
+    if (!hits.length && k && !digits) hits = cards.filter(c => C.cardKey(c.name).includes(k));
+    if (hits.length > 1) fail('More than one card matches “' + q + '”: ' + hits.map(c => cardLabel(c.name, c.last4)).join('; ') + '. Ask which.');
+    return hits[0] || null;
+  }
+  tools.set_card = async function (q, ctx) {
+    q = q || {};
+    if (!app.setCards || !app.base) fail('Cards can’t be changed from here.');
+    const ids = [...new Set((Array.isArray(q.transaction_ids) ? q.transaction_ids : [q.transaction_ids]).filter(i => typeof i === 'string' && i))];
+    if (!ids.length) fail('Give the transactions’ ids (from transactions).');
+    if (ids.length > MAX_SET) fail('At most ' + MAX_SET + ' at a time: do them in turns.');
+    const want = clip(q.card, 60), l4in = /^\d{4}$/.test(String(q.last4 || '')) ? String(q.last4) : '';
+    if (q.last4 != null && q.last4 !== '' && !l4in) fail('last4 must be the card’s last four digits.');
+    let card = findCard(want, l4in), isNew = false;
+    if (!card) {
+      if (!q.new_card || /^\d{4}$/.test(want) || !C.cardKey(want)) fail('Money has no card called “' + want + '”. Its cards: ' + C.cardList(app.base()).map(c => cardLabel(c.name, c.last4)).join('; ') + '. If it’s one Money hasn’t seen, ask them its name as on the card, then use new_card.');
+      card = { name: want, last4: '' }; isNew = true;
+    }
+    const l4 = l4in || card.last4 || '';
+    const v = app.view(), byId = new Map(v.map(x => [x.id, x])), missing = ids.filter(i => !byId.has(i));
+    const list = ids.filter(i => byId.has(i)).map(i => byId.get(i));
+    if (!list.length) fail('None of those are in Money: use the ids transactions gives.');
+    const same = x => x.account && C.cardKey(x.account) === C.cardKey(card.name) && (x.last4 || '') === l4;
+    const todo = list.filter(x => !same(x)), already = list.length - todo.length;
+    const target = cardLabel(card.name, l4);
+    if (!todo.length) return { content: { changed: 0, card: target, note: 'They’re on ' + target + ' already.' } };
+    const one = x => x.merchant + ' ' + usd(x.amt) + ' on ' + short(x.date);
+    const what = todo.length === 1 ? one(todo[0]) : todo.length + ' transactions (' + todo.slice(0, 4).map(one).join(', ') + (todo.length > 4 ? ' and ' + (todo.length - 4) + ' more' : '') + ', ' + usd(todo.reduce((a, x) => a + x.amt, 0)) + ' in all)';
+    if (todo.length > 1 || isNew) {
+      const ok = ctx && ctx.confirm ? await ctx.confirm('Put ' + what + ' on ' + target + (isNew ? ' (a card Money hasn’t seen before)' : '') + '? Everyone who sees Money sees it; Monarch’s card stays underneath.', { yes: todo.length > 1 ? 'Yes, change them' : 'Yes, change it', no: 'No' }) : false;
+      if (!ok) return { content: { changed: 0, note: 'They said no, so nothing changed.' } };
+    }
+    const undo = app.setCards(todo.map(x => ({ id: x.id, acct: card.name, l4 })));
+    if (!undo) fail('Those transactions couldn’t be changed.');
+    return { content: { changed: todo.length, card: target, ...(isNew ? { new_card: true } : {}), ...(already ? { already_on_it: already } : {}), ...(missing.length ? { not_found: missing } : {}),
+      note: 'Cash back and the card totals now count them on ' + card.name + '. The transaction’s sheet shows Monarch’s card, with Put back Monarch’s.' },
+      change: { text: (todo.length === 1 ? one(todo[0]) : todo.length + ' transactions') + ' now on ' + target, undo } };
   };
 
   // ---- a charge Monarch missed, from the reader's Gmail: searched only when asked, added only on Yes ----
@@ -200,6 +263,7 @@ window.MoneyIpsy = function (app) {
     cards: () => 'Looking at your cards and cash back',
     context: () => 'Looking at Money',
     search_gmail: () => 'Searching your email', read_email: () => 'Reading an email', add_transaction: () => 'Adding a transaction',
+    set_card: i => 'Changing the card' + (i.card ? ' to ' + String(i.card).slice(0, 40) : ''),
   };
   return {
     tools,
@@ -208,6 +272,6 @@ window.MoneyIpsy = function (app) {
     intro: 'Hi, I’m Ipsy! Ask me where your money goes: a merchant, a category, a card, or how a month compares.',
     placeholder: 'Ask Ipsy about your spending',
     suggestions: ['What did we spend at Costco this month?', 'What are our biggest categories this year?', 'Which subscriptions could we cut?', 'Are we using the right card for online shopping?'],
-    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes.',
+    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes. Ask, and it puts transactions on the right card (with Undo).',
   };
 };
