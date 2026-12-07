@@ -60,9 +60,9 @@ What parse.js reads (the templates as of October 2026):
 - **The HTML is read, not the plain text.** Monarch's plain-text part leaves the merchant and the
   card out of an alert ("from , which was spent from and has…"), so parse.js reads the HTML as text,
   and the plain text only when there is no HTML.
-- **A summary's card is guessed** from where that merchant's own alerts nearly always went (80% or
-  more of them), and shown with a "?". A summary that repeats an alert is dropped (the alert says
-  the card); two alerts with the same Monarch id are one.
+- **A summary's card** comes from Bank of America's alert for it, else is guessed (below, "Which card
+  a summary's charge was on"). A summary that repeats an alert is dropped (the alert says the card);
+  two alerts with the same Monarch id are one.
 - **The date** is the day the email came, on the phone's clock: close to the transaction's, since
   Monarch emails as it syncs.
 - **What Monarch didn't email isn't here.** Before you lower the alerts, only the big ones were
@@ -72,6 +72,40 @@ What parse.js reads (the templates as of October 2026):
   alert and Deposit alert) so Money sees every transaction.
 - Monarch counts transfers (card payments, money between your own accounts) as neither expense nor
   income, and doesn't alert on them, which is what a spending view wants.
+
+## Which card a summary's charge was on
+
+Monarch's summaries ("You have 5 new updates") don't say the card, and most of Monarch's emails are
+summaries. The family puts nearly everything on one card, Robinhood's, and Bank of America emails
+each charge on its cards. So:
+
+1. **Bank of America's alerts.** The reader's phone also reads Bank of America's card alerts
+   (`parse.js`, `parseBank`: from `@…bankofamerica.com` only, a lookalike domain isn't the bank;
+   statements, payments and declines aren't charges). Each charge with no card (or on a Bank of
+   America account) is matched with one alert (`calc.js`, `matchBank`, one alert to one charge, best
+   first): the same amount within a day before and six after (Monarch's comes when it posts), best
+   with the same name; **a tip** (up to 35% + $2 more, same name, or any name in a category where
+   people tip, within three days: the alert is for the amount before the tip); **a hold** (gas, a
+   hotel, a $1 pre-authorisation, same name) that settled at another amount. The match is kept on the
+   transaction (`bk`: the card's last 4, the bank's name for it, its amount and day) and goes to the
+   family with it; the alerts themselves (the last 120 days) stay on the reader's phone.
+2. **The merchant's usual card** (80% of its own alerts went on one account): the mortgage from
+   checking. Not a Bank of America card once its alerts started (`bankFrom`, shared): no alert means
+   it wasn't on that card.
+3. **The default card** (Settings > Cards > Default card): Automatic is the Robinhood card Monarch's
+   alerts name; pick another, or None to leave it unknown.
+
+The card is shown with a "?" unless Bank of America's alert says it, and the transaction says
+where it came from under its Card field. Settings > Cards says how many alerts came, and counts any
+email from Bank of America that looked like a card alert but couldn't be read.
+
+**Bank of America's template is a guess** until the first real one is read (none was at hand when
+this was written): parse.js takes the amount, merchant, last 4 and date from labelled lines
+("Amount:", "Where:", "Date:") or a sentence ("A purchase of $12.00 was made at …"). If Settings
+says alerts couldn't be read, check one against `parseBank` and add it to `parse-test.mjs`.
+
+To turn them on: Bank of America > Profile & Settings > Alert settings > each card > Credit card
+charge over $0.01, by email (and the same for a debit card, if you want those).
 
 ## Card rewards
 
@@ -238,7 +272,7 @@ needs to, and asks for a tap if Google can't answer quietly.
 - `index.html`: the page (the Sea glass styles, then the Vintage block; Layers and Tron are
   generated from it by `node aOS/scripts/make-looks.mjs`).
 - `app.js`: drawing, Gmail, the family's copy, Settings.
-- `parse.js`: Monarch's emails → transactions, alerts and recurring merchants.
+- `parse.js`: Monarch's emails → transactions, alerts and recurring merchants; Bank of America's card alerts.
 - `calc.js`: the sums: folding in, cards and rewards, what repeats, a month against the usual, tips,
   which alerts are still open, five years kept, your own categories (`recat`, `mergeSettings`, `ideasInput`).
 - `functions/money/api/[[route]].js`: the family's copy; `_middleware.js` locks it to signed-in family.
@@ -246,7 +280,7 @@ needs to, and asks for a tap if Google can't answer quietly.
 ## Tests
 
 ```
-node money/scripts/parse-test.mjs    # Monarch's emails (made-up ones in its templates)
+node money/scripts/parse-test.mjs    # Monarch's emails (made-up ones in its templates), and Bank of America's
 node money/scripts/calc-test.mjs     # the sums
 node money/scripts/api-test.mjs      # the server: who may send, see, share and delete; Ipsy's check; categories and ideas
 node money/scripts/app-test.mjs      # the page at iPhone size: every view, a transaction, Settings, Ipsy's check, categories and ideas, the designs

@@ -100,6 +100,10 @@ await test('a month sent again replaces it; an emptied month is deleted', async 
   assert.equal(db.m.has('money:tx:2026-09'), false);
   const s = await call('state', { token: pat });
   assert.equal(s.body.meta.hints.length, 1, 'alerts and hints left out of a push stay as they were');
+  await call('push', { token: pat, body: { months: {}, bankFrom: '2026-10-01' } });
+  assert.equal((await call('state', { token: alex })).body.meta.bankFrom, '2026-10-01', 'the day Bank of America’s alerts started, for everyone');
+  await call('push', { token: pat, body: { months: {}, bankFrom: 'whenever' } });
+  assert.equal((await call('state', { token: pat })).body.meta.bankFrom, '');
 });
 await test('five years kept: a push lets go of older months, and never takes one in', async () => {
   assert.equal(keepFrom(Date.parse('2026-10-25T12:00:00Z')), '2021-11'); assert.equal(keepFrom(Date.parse('2027-01-31T12:00:00Z')), '2022-02');
@@ -178,7 +182,10 @@ await test('Ipsy’s check: the reader only, Sonnet 5.5, and a correction kept o
   // a transaction keeps what the check said, and only that
   assert.deepEqual(cleanTx(Object.assign(tx('c', '2026-10-06', 1), { check: { s: 'fixed', at: 2, issues: [{ field: 'amount', was: 5, now: '6' }, { field: 'nope' }], extra: 1 } })).check,
     { s: 'fixed', at: 2, issues: [{ field: 'amount', was: '5', now: '6' }] });
-  assert.equal(cleanTx(Object.assign(tx('d', '2026-10-06', 1), { check: { s: 'whatever' } })).check, undefined);
+  assert.equal(cleanTx(Object.assign(tx('d', '2026-10-06', 1), { check: { s: 'whatever' } })).check, undefined);  // and the Bank of America alert it was matched with
+  assert.deepEqual(cleanTx(Object.assign(tx('e', '2026-10-06', 1), { bk: { l4: '4321', mer: 'CORNER DINER', amt: 42.504, date: '2026-10-05', card: 'credit', extra: 1 } })).bk,
+    { l4: '4321', mer: 'CORNER DINER', amt: 42.5, date: '2026-10-05', card: 'credit' });
+  assert.equal(cleanTx(Object.assign(tx('f', '2026-10-06', 1), { bk: { amt: 5, date: 'soon' } })).bk, undefined);
 });
 await test('your own categories: two phones’ changes both stay, the newer of each; an older base still merges them', async () => {
   const cur = (await call('state', { token: pat })).body.meta.settings;
@@ -259,6 +266,8 @@ await test('bad input', async () => {
   assert.equal(cleanTx({ id: 'x', date: '2026-10-01', amt: -1, at: 1, dir: 'out', merchant: 'A' }), null);
   assert.equal(cleanTx({ id: 'x', date: '2026-10-01', amt: 1, at: 1, dir: 'sideways', merchant: 'A' }), null);
   assert.equal(cleanSettings(null), null);
+  assert.equal(cleanSettings({ at: 1, cardDefault: ' Robinhood Gold Card ' }).cardDefault, 'Robinhood Gold Card');
+  assert.equal(cleanSettings({ at: 1, cardDefault: 5 }).cardDefault, undefined);
   const ce = cleanSettings({ at: 5, edits: { t1: { merch: ' Joe’s ', amt: 12.345, date: '2026-10-02', acct: ' Apple Card ', l4: '12', at: 3 }, t2: { amt: -1, date: 'soon', at: 4 }, t3: { amt: 9 }, t4: 'x' } }).edits;
   assert.deepEqual(ce, { t1: { at: 3, merch: 'Joe’s', amt: 12.35, date: '2026-10-02', acct: 'Apple Card' }, t2: { at: 4 } }, 'fixes: only what makes sense, with their time');
   assert.equal(cleanTx({ id: 'e:bk1:105210', date: '2026-10-01', amt: 1052.1, at: 1, dir: 'out', merchant: 'Frontier Airlines', src: 'email' }).src, 'email', 'a charge found in an email stays one');
