@@ -113,6 +113,14 @@ test('Bank of America: a charge alert with labels', () => {
     html: '<p>Your credit card ending in 4321 was charged.</p><p>Amount: $42.50</p><p>Date: 10/05/2026</p><p>Where: CORNER DINER</p><p>View your account.</p>' });
   assert.deepEqual(r, { kind: 'bank', charge: { id: 'b1', at: AT, date: '2026-10-05', amt: 42.5, dir: 'out', merchant: 'CORNER DINER', last4: '4321', card: 'credit' } });
 });
+test('Bank of America: its own layout, each label on its line and the value under it (as its statement emails are)', () => {
+  const r = P.parse({ id: 'b8', at: AT, from: BOFA, subject: 'Credit card transaction exceeds alert limit you set',
+    html: '<p>Credit card transaction</p><p>Amount</p><p>$18.40</p><p>Account</p><p>Customized Cash Rewards Visa Signature - 4321</p><p>Date</p><p>October 5, 2026</p><p>Where</p><p>BEAN THERE CAFE</p>' });
+  assert.deepEqual(r, { kind: 'bank', charge: { id: 'b8', at: AT, date: '2026-10-05', amt: 18.4, dir: 'out', merchant: 'BEAN THERE CAFE', last4: '4321', card: 'credit' } });
+  // its statement email, in that layout, is still not a charge
+  assert.equal(P.parse({ id: 'b9', at: AT, from: BOFA, subject: 'Your credit card statement is available',
+    html: '<p>Your credit card statement is available</p><p>New statement balance</p><p>$1,000.00</p><p>Account</p><p>Customized Cash Rewards Visa Signature - 4321</p><p>Date</p><p>November 22, 2026</p>' }), null);
+});
 test('Bank of America: a sentence, a debit card, a refund', () => {
   let r = P.parse({ id: 'b2', at: AT, from: 'onlinebanking@ealerts.bankofamerica.com', subject: 'Debit card purchase',
     text: 'A purchase of $12.00 was made at FUEL STOP 22 on October 4, 2026 with your debit card ending in 0001.' });

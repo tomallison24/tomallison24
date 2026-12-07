@@ -181,7 +181,9 @@
     const mo = m ? MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) : -1;
     return mo >= 0 && +m[2] >= 1 && +m[2] <= 31 ? m[3] + '-' + pad(mo + 1) + '-' + pad(+m[2]) : '';
   }
-  const label = (text, names) => { const m = new RegExp('(?:^|\\n)\\s*(?:' + names + ')\\s*:\\s*([^\\n]+)', 'i').exec(text); return m ? squeeze(m[1]) : ''; };
+  // "Amount: $12.00" on one line, or (Bank of America's own layout, seen on its statement emails, December 2026)
+  // the label alone on its line and the value on the next: "Account\nCustomized Cash Rewards Visa Signature - 1234"
+  const label = (text, names) => { const m = new RegExp('(?:^|\\n)[ \\t]*(?:' + names + ')[ \\t]*(?::[ \\t]*([^\\n]+)|\\n[ \\t]*([^\\n]+))', 'i').exec(text); return m ? squeeze(m[1] || m[2]) : ''; };
   const NOT_A_CHARGE = /\bdeclin|payment (?:was )?(?:posted|received|scheduled|due|is due)|statement|balance (?:is|exceeds|reached)|available credit|due date|is on the way|password|sign[- ]in|security (?:code|alert)|profile|autopay/i;
   function parseBank(msg) {
     if (!BANK_FROM.test(msg.from || '')) return null;
@@ -194,7 +196,7 @@
     const odd = { kind: 'bankodd', id: msg.id, at, subject };
     const amtText = label(text, '(?:transaction |charge |purchase |credit |refund )?amount') || (/(?:of|for) (\$\s?[\d,]+\.\d{2})/i.exec(flat) || [])[1] || (/\$\s?[\d,]+\.\d{2}/.exec(flat) || [])[0] || '';
     const amt = money((/\$?\s?[\d,]+(?:\.\d{1,2})?/.exec(amtText) || [''])[0]);
-    const last4 = (/ending in:?\s*(?:\*|x|\.)*\s*(\d{4})\b/i.exec(flat) || /(?:\*{2,}|x{2,}|\.{3})\s?(\d{4})\b/i.exec(flat) || [])[1] || '';
+    const last4 = (/ending in:?\s*(?:\*|x|\.)*\s*(\d{4})\b/i.exec(flat) || /(?:\*{2,}|x{2,}|\.{3})\s?(\d{4})\b/i.exec(flat) || /\s[-–]\s*(\d{4})$/.exec(label(text, 'account|card')) || [])[1] || '';
     let merchant = label(text, 'where|merchant(?: name)?|location|description|transaction description|purchased at|at');
     if (!merchant) merchant = squeeze((/(?:\$\s?[\d,]+\.\d{2}|charge|purchase|transaction) (?:was made )?at ([A-Z0-9][^\n]{1,60}?)(?: on \d| on [A-Z][a-z]+ \d|\.\s|\.$| with your| using|$)/.exec(flat) || [])[1] || '');
     merchant = merchant.replace(/\s+(?:on|date)\s*:.*$/i, '').slice(0, 120);
