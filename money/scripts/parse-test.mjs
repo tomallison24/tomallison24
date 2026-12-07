@@ -106,4 +106,34 @@ test('the helpers', () => {
   assert.equal(P.htmlText('<style>x{}</style><p>a</p><p>b  c</p>'), 'a\nb c');
   assert.ok(P.QUERY.includes('from:monarch.com'));
 });
+// Bank of America's card alerts (a made-up email: the real template is checked on the first one that comes).
+const BOFA = 'Bank of America <onlinebanking@ealerts.bankofamerica.com>';
+test('Bank of America: a charge alert with labels', () => {
+  const r = P.parse({ id: 'b1', at: AT, from: BOFA, subject: 'Credit card transaction exceeds alert limit you set',
+    html: '<p>Your credit card ending in 4321 was charged.</p><p>Amount: $42.50</p><p>Date: 10/05/2026</p><p>Where: CORNER DINER</p><p>View your account.</p>' });
+  assert.deepEqual(r, { kind: 'bank', charge: { id: 'b1', at: AT, date: '2026-10-05', amt: 42.5, dir: 'out', merchant: 'CORNER DINER', last4: '4321', card: 'credit' } });
+});
+test('Bank of America: its own layout, each label on its line and the value under it (as its statement emails are)', () => {
+  const r = P.parse({ id: 'b8', at: AT, from: BOFA, subject: 'Credit card transaction exceeds alert limit you set',
+    html: '<p>Credit card transaction</p><p>Amount</p><p>$18.40</p><p>Account</p><p>Customized Cash Rewards Visa Signature - 4321</p><p>Date</p><p>October 5, 2026</p><p>Where</p><p>BEAN THERE CAFE</p>' });
+  assert.deepEqual(r, { kind: 'bank', charge: { id: 'b8', at: AT, date: '2026-10-05', amt: 18.4, dir: 'out', merchant: 'BEAN THERE CAFE', last4: '4321', card: 'credit' } });
+  // its statement email, in that layout, is still not a charge
+  assert.equal(P.parse({ id: 'b9', at: AT, from: BOFA, subject: 'Your credit card statement is available',
+    html: '<p>Your credit card statement is available</p><p>New statement balance</p><p>$1,000.00</p><p>Account</p><p>Customized Cash Rewards Visa Signature - 4321</p><p>Date</p><p>November 22, 2026</p>' }), null);
+});
+test('Bank of America: a sentence, a debit card, a refund', () => {
+  let r = P.parse({ id: 'b2', at: AT, from: 'onlinebanking@ealerts.bankofamerica.com', subject: 'Debit card purchase',
+    text: 'A purchase of $12.00 was made at FUEL STOP 22 on October 4, 2026 with your debit card ending in 0001.' });
+  assert.equal(r.kind, 'bank'); assert.deepEqual([r.charge.amt, r.charge.merchant, r.charge.date, r.charge.card, r.charge.last4], [12, 'FUEL STOP 22', '2026-10-04', 'debit', '0001']);
+  r = P.parse({ id: 'b3', at: AT, from: BOFA, subject: 'Credit card refund', text: 'A refund of $19.99 at BIG BOX was posted to your credit card ending in 4321.' });
+  assert.equal(r.charge.dir, 'in'); assert.equal(r.charge.date, '2026-10-06', 'no date in it: the day it came');
+});
+test('Bank of America: statements and payments aren’t charges; a lookalike address isn’t the bank; an alert it can’t read is counted', () => {
+  assert.equal(P.parse({ id: 'b4', at: AT, from: BOFA, subject: 'Your credit card statement is ready', text: 'Your credit card statement balance is $500.00.' }), null);
+  assert.equal(P.parse({ id: 'b5', at: AT, from: BOFA, subject: 'Credit card payment received', text: 'Your credit card payment of $500.00 was posted.' }), null);
+  assert.equal(P.parse({ id: 'b6', at: AT, from: 'alerts@bankofamerica.com.example.net', subject: 'Credit card transaction', text: 'A charge of $5.00 at A on your credit card.' }), null);
+  assert.deepEqual(P.parse({ id: 'b7', at: AT, from: BOFA, subject: 'Credit card transaction', text: 'There was a transaction on your credit card. Sign in to see it.' }), { kind: 'bankodd', id: 'b7', at: AT, subject: 'Credit card transaction' });
+  assert.deepEqual([P.dateOf('12/05/26'), P.dateOf('Dec 5, 2026'), P.dateOf('13/40/2026'), P.dateOf('soon')], ['2026-12-05', '2026-12-05', '', '']);
+  assert.ok(P.QUERY.includes('from:ealerts.bankofamerica.com'));
+});
 console.log(n + ' parse tests passed');

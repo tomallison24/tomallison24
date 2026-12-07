@@ -73,7 +73,107 @@
       const all = [...m.values()].reduce((a, b) => a + b, 0), top = [...m].sort((a, b) => b[1] - a[1])[0];
       if (top && top[1] / all >= 0.8) guess.set(k, top[0]);
     });
-    return x => x.account ? { name: x.account, guess: false } : guess.has(norm(x.merchant)) ? { name: guess.get(norm(x.merchant)), guess: true } : { name: '', guess: false };
+    // a card picked for it (pickCards, below): Bank of America's own alert is proof; the rest are guesses
+    return x => x.account ? { name: x.account, guess: false } : x.pick ? { name: x.pick.name, guess: x.pick.via !== 'bank', via: x.pick.via }
+      : guess.has(norm(x.merchant)) ? { name: guess.get(norm(x.merchant)), guess: true, via: 'usual' } : { name: '', guess: false };
+  }
+
+  // ---------------------------------------------------------------------
+  // Which card a summary's charge went on (Monarch's summaries never say). The family puts nearly
+  // everything on one card (the default: Robinhood's, unless Settings says another), and Bank of
+  // America emails each charge on its cards (parse.js, parseBank). So, on the reader's phone,
+  // each charge is matched with Bank of America's alert for it (matchBank), and the match is kept on
+  // the transaction (bk), which goes to the family with it; then, on every phone (pickCards):
+  //   1. the card Monarch named, or the one the family fixed by hand (edited), as it is;
+  //   2. matched to a Bank of America alert: that Bank of America card;
+  //   3. a merchant whose own alerts nearly always went on one account (80%, as accounts): that
+  //      one (the mortgage from checking) - unless it's a Bank of America card and its alerts were
+  //      on by then: with no alert, it wasn't Bank of America;
+  //   4. else the default card.
+  // A restaurant's or a cafe's charge settles at more than Bank of America alerted (the tip), a gas
+  // pump's or a hotel's at another amount than its hold, and the merchant's name is the bank's own
+  // ("TST* COTTON EXCH" for The Cotton Exchange): so a match is the same amount, or the same
+  // merchant with a tip's worth more (or a hold's other amount), or, where tips are, a tip's worth
+  // more within three days. Each alert matches one charge, the best pairs first.
+  // ---------------------------------------------------------------------
+  const STOP = new Set(['the', 'and', 'inc', 'llc', 'ltd', 'corp', 'company', 'store', 'stores', 'shop', 'restaurant', 'cafe', 'bar', 'grill', 'kitchen', 'tst', 'pos', 'paypal', 'www', 'com', 'usa', 'pending', 'purchase']);
+  const words = s => norm(s).split(' ').filter(w => w.length >= 3 && !STOP.has(w) && !/^\d+$/.test(w));
+  // Monarch's name for a merchant and the bank's: a word in common (or one the start of the other: EXCH, Exchange), else one name in the other
+  function sameName(a, b) {
+    const A = words(a), B = words(b);
+    if (A.some(w => B.some(v => w === v || (w.length >= 4 && v.length >= 4 && (w.startsWith(v) || v.startsWith(w)))))) return true;
+    const x = norm(a).replace(/ /g, ''), y = norm(b).replace(/ /g, '');
+    return x.length >= 4 && y.length >= 4 && (x.includes(y) || y.includes(x));
+  }
+  const TIPPED = /restaurant|bar|coffee|cafe|food|dining|drink|takeout|delivery|fast food|gas|fuel|charging|parking|taxi|ride|travel|hotel|lodging|personal care|hair|salon|spa|beauty|entertainment/i;
+  const HOLD = /gas|fuel|charging|hotel|lodging|car rental|rental car|parking|travel/i;
+  // How well a charge (x, Monarch's) and an alert (c, the bank's) go together: 0 when they don't.
+  function pairScore(x, c) {
+    if (x.dir !== c.dir) return 0;
+    const dd = dayNo(x.date) - dayNo(c.date);   // Monarch's comes when the charge posts: a day or a few after the alert
+    if (dd < -1 || dd > 6) return 0;
+    const name = sameName(x.merchant, c.merchant), diff = x.amt - c.amt, near = Math.abs(dd);
+    if (Math.abs(diff) < 0.005) return name ? 100 - near : dd <= 4 ? 90 - near : 0;
+    if (x.dir !== 'out') return 0;
+    const tip = diff > 0 && x.amt <= c.amt * 1.35 + 2;   // a tip, or a fee added after the card was swiped
+    if (name && tip) return 80 - near;
+    if (name && ((x.amt >= c.amt * 0.25 && x.amt <= c.amt * 4 + 5) || HOLD.test(x.cat || ''))) return 60 - near;   // a hold that settled at another amount
+    if (tip && dd <= 3 && TIPPED.test(x.cat || '')) return 40 - near;   // renamed, with a tip: only where people tip
+    return 0;
+  }
+  // The reader's phone: each transaction from a day an alert could be for, matched with the best alert
+  // left (or none). Map id -> { l4, mer, amt, date, card } | null. Charges on an account Monarch named
+  // take part (Bank of America's own use up their alert), save those on another card, which can't be
+  // Bank of America's. bankCards: the names of the family's Bank of America cards.
+  function matchBank(txs, bank, bankCards = []) {
+    const out = new Map(), alerts = (bank || []).filter(c => c && c.date && isFinite(c.amt));
+    if (!alerts.length) return out;
+    const from = alerts.reduce((a, c) => Math.min(a, dayNo(c.date)), Infinity) - 1, to = alerts.reduce((a, c) => Math.max(a, dayNo(c.date)), -Infinity) + 6;
+    const theirs = new Set(bankCards.map(cardKey)), own = x => !x.account || theirs.has(cardKey(x.account)) || isBofa(x.account);
+    const pool = txs.filter(x => { const d = dayNo(x.date); return d >= from && d <= to && own(x); });
+    const pairs = [];
+    for (const x of pool) { out.set(x.id, null); for (const c of alerts) { const sc = pairScore(x, c); if (sc > 0) pairs.push([sc, x, c]); } }
+    pairs.sort((a, b) => b[0] - a[0] || Math.abs(dayNo(a[1].date) - dayNo(a[2].date)) - Math.abs(dayNo(b[1].date) - dayNo(b[2].date)));
+    const usedA = new Set();
+    for (const [, x, c] of pairs) {
+      if (out.get(x.id) || usedA.has(c.id)) continue;
+      usedA.add(c.id);
+      out.set(x.id, { l4: c.last4 || '', mer: String(c.merchant || '').slice(0, 120), amt: c.amt, date: c.date, card: c.card === 'debit' ? 'debit' : 'credit' });
+    }
+    return out;
+  }
+  const isBofa = name => /bank of america|\bbofa\b|customized cash|bankamericard/i.test(name || '');
+  // The card the family's charges go on when nothing says otherwise: Settings' (cardDefault: a name, or
+  // 'off' for none), else the Robinhood card Monarch's alerts name. { name, last4 } or null.
+  function defaultCard(txs, settings) {
+    const set = settings && settings.cardDefault, cards = cardList(txs);
+    if (set === 'off') return null;
+    if (set) return cards.find(c => cardKey(c.name) === cardKey(set)) || { name: set, last4: '' };
+    return cards.find(c => /robinhood/i.test(c.name) && isCard(c.name)) || null;
+  }
+  // Every phone: a card picked for each charge Monarch didn't name one for (pick: { name, last4, via:
+  // 'bank' | 'usual' | 'default' }), in the order above. bankFrom: the day Bank of America's alerts
+  // started ('' before then: no alert proves nothing).
+  function pickCards(txs, settings, bankFrom) {
+    if (!txs.some(x => !x.account)) return txs;
+    const cards = cardList(txs), dflt = defaultCard(txs, settings), usual = accounts(txs);
+    const bofaCard = bk => {
+      const k = bk.l4 && cards.find(c => c.last4 === bk.l4);
+      if (k) return k;
+      const b = cards.find(c => isBofa(c.name) && (bk.card === 'debit' ? !isCard(c.name) : isCard(c.name)));
+      return b || { name: bk.card === 'debit' ? 'Bank of America checking' : 'Bank of America card', last4: bk.l4 || '' };
+    };
+    return txs.map(x => {
+      if (x.account) return x;
+      let pick = null;
+      if (x.bk) { const c = bofaCard(x.bk); pick = { name: c.name, last4: x.bk.l4 || c.last4, via: 'bank' }; }
+      else if (x.dir === 'out') {
+        const u = usual(x), checked = bankFrom && x.date >= bankFrom;
+        if (u.name && !(checked && isBofa(u.name) && isCard(u.name))) { const c = cards.find(k => cardKey(k.name) === cardKey(u.name)); pick = { name: u.name, last4: (c && c.last4) || '', via: 'usual' }; }
+        else if (dflt) pick = { name: dflt.name, last4: dflt.last4, via: 'default' };
+      }
+      return pick ? Object.assign({}, x, { pick }) : x;
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -530,6 +630,6 @@
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
-    recurring, minFor, month, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
+    recurring, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);

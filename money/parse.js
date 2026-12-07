@@ -91,9 +91,11 @@
   //     min: the alert's threshold, from one alert's own words (null when it doesn't say)
   //   { kind: 'alert', alert: { id, at, date, inst, what } }
   //   { kind: 'recurring', merchants: [{ name, freq }] }
-  // msg: { id, at (ms), subject, html, text }
+  //   { kind: 'bank', charge } and { kind: 'bankodd' }: Bank of America's card alerts (parseBank, below)
+  // msg: { id, at (ms), subject, html, text, from }
   function parse(msg) {
     if (!msg || !msg.id) return null;
+    if (BANK_FROM.test(msg.from || '')) return parseBank(msg);
     const subject = squeeze(decode(msg.subject || '')), at = +msg.at || 0, date = dayOf(at);
     const text = msg.html ? htmlText(msg.html) : decode(msg.text || '').replace(/[ \t]+/g, ' ');
     const flat = squeeze(text);
@@ -159,10 +161,56 @@
     return null;
   }
 
-  // The Gmail search for Monarch's emails (both its addresses: monarchmoney.com was the old one).
-  const QUERY = '{from:monarch.com from:monarchmoney.com} -in:chats -in:spam -in:trash';
+  // ---------------------------------------------------------------------
+  // Bank of America's card alerts ("Credit card charge over $0.01", by email): not transactions of
+  // their own (Monarch's are), but proof a charge went on a Bank of America card, so a Monarch
+  // summary's charge (which names no card) can be told apart from one on the Robinhood card
+  // (calc.js, matchBank). Only from Bank of America's own alerts address. Read loosely, by its
+  // labels ("Amount:", "Where:", "ending in 1234"), since the wording isn't pinned down: one that
+  // looks like a card alert but can't be read comes back as { kind: 'bankodd' }, so Settings can
+  // say so and the reading can be fixed.
+  //   { kind: 'bank', charge: { id, at, date, amt, dir, merchant, last4, card: 'credit' | 'debit' } }
+  // ---------------------------------------------------------------------
+  const BANK_FROM = /@(?:[a-z0-9-]+\.)*bankofamerica\.com\s*(?:>|$)/i;   // the address's own domain, not one that only starts with it
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // "12/05/2026", "12/05/26", "December 5, 2026", "Dec 05, 2026" -> 'YYYY-MM-DD' (or '' when it isn't a date)
+  function dateOf(s) {
+    let m = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s || '');
+    if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31 ? y + '-' + pad(+m[1]) + '-' + pad(+m[2]) : ''; }
+    m = /([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})/.exec(s || '');
+    const mo = m ? MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) : -1;
+    return mo >= 0 && +m[2] >= 1 && +m[2] <= 31 ? m[3] + '-' + pad(mo + 1) + '-' + pad(+m[2]) : '';
+  }
+  // "Amount: $12.00" on one line, or (Bank of America's own layout, seen on its statement emails, December 2026)
+  // the label alone on its line and the value on the next: "Account\nCustomized Cash Rewards Visa Signature - 1234"
+  const label = (text, names) => { const m = new RegExp('(?:^|\\n)[ \\t]*(?:' + names + ')[ \\t]*(?::[ \\t]*([^\\n]+)|\\n[ \\t]*([^\\n]+))', 'i').exec(text); return m ? squeeze(m[1] || m[2]) : ''; };
+  const NOT_A_CHARGE = /\bdeclin|payment (?:was )?(?:posted|received|scheduled|due|is due)|statement|balance (?:is|exceeds|reached)|available credit|due date|is on the way|password|sign[- ]in|security (?:code|alert)|profile|autopay/i;
+  function parseBank(msg) {
+    if (!BANK_FROM.test(msg.from || '')) return null;
+    const subject = squeeze(decode(msg.subject || '')), at = +msg.at || 0;
+    const text = msg.html ? htmlText(msg.html) : decode(msg.text || '').replace(/[ \t]+/g, ' ');
+    const flat = squeeze(text), both = subject + ' ' + flat;
+    // a card alert: about a charge, a purchase or a transaction on a card
+    if (!/\b(credit|debit) card\b/i.test(both) || !/\b(charge|purchase|transaction|refund|return|credit (?:was )?(?:posted|applied|issued))/i.test(both)) return null;
+    if (NOT_A_CHARGE.test(subject) || (NOT_A_CHARGE.test(flat) && !/\b(charge|purchase|transaction)\b/i.test(subject))) return null;
+    const odd = { kind: 'bankodd', id: msg.id, at, subject };
+    const amtText = label(text, '(?:transaction |charge |purchase |credit |refund )?amount') || (/(?:of|for) (\$\s?[\d,]+\.\d{2})/i.exec(flat) || [])[1] || (/\$\s?[\d,]+\.\d{2}/.exec(flat) || [])[0] || '';
+    const amt = money((/\$?\s?[\d,]+(?:\.\d{1,2})?/.exec(amtText) || [''])[0]);
+    const last4 = (/ending in:?\s*(?:\*|x|\.)*\s*(\d{4})\b/i.exec(flat) || /(?:\*{2,}|x{2,}|\.{3})\s?(\d{4})\b/i.exec(flat) || /\s[-–]\s*(\d{4})$/.exec(label(text, 'account|card')) || [])[1] || '';
+    let merchant = label(text, 'where|merchant(?: name)?|location|description|transaction description|purchased at|at');
+    if (!merchant) merchant = squeeze((/(?:\$\s?[\d,]+\.\d{2}|charge|purchase|transaction) (?:was made )?at ([A-Z0-9][^\n]{1,60}?)(?: on \d| on [A-Z][a-z]+ \d|\.\s|\.$| with your| using|$)/.exec(flat) || [])[1] || '');
+    merchant = merchant.replace(/\s+(?:on|date)\s*:.*$/i, '').slice(0, 120);
+    if (!isFinite(amt) || amt <= 0 || !merchant) return odd;
+    const date = dateOf(label(text, '(?:transaction |purchase |charge )?date')) || dateOf(flat.replace(/.*?\bon (?=[A-Z][a-z]+ \d|\d{1,2}\/)/, '')) || dayOf(at);
+    const dir = /\b(refund|return(?:ed)?|merchant credit|credit (?:was )?(?:posted|applied|issued)|credit to your)\b/i.test(both) ? 'in' : 'out';
+    return { kind: 'bank', charge: { id: msg.id, at, date, amt, dir, merchant, last4, card: /\bdebit card\b/i.test(both) ? 'debit' : 'credit' } };
+  }
 
-  const api = { parse, htmlText, decode, category, account, dayOf, QUERY };
+  // The Gmail search for Monarch's emails (both its addresses: monarchmoney.com was the old one), and
+  // Bank of America's alerts.
+  const QUERY = '{from:monarch.com from:monarchmoney.com from:ealerts.bankofamerica.com} -in:chats -in:spam -in:trash';
+
+  const api = { parse, parseBank, dateOf, htmlText, decode, category, account, dayOf, QUERY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MoneyParse = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

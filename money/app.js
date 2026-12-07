@@ -117,7 +117,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // copy of that month was last taken }, dirty: [months read here, not sent yet], setDirty, seen: [Gmail
   // ids read], lastScan, readAt }
   // ---------------------------------------------------------------------
-  const D = { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, reader: '', checkDay: '', lastCheck: null };
+  const D = { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, reader: '', checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null };
+  // bank: Bank of America's card alerts the reader read (parse.js, parseBank), the last BANK_DAYS days, kept on the
+  // reader's phone only: what they matched goes to the family on the transaction (bk); bankFrom: the day the first
+  // came (before it, no alert proves nothing; shared, in aOS's copy); bankOdd: one that couldn't be read { n, at, subject }.
+  const BANK_DAYS = 120;
   // Kept in IndexedDB (allison-money, store kv, key 'data'): five years of transactions is a few MB,
   // and localStorage's 5 MB or so is shared by every aOS app. A phone that kept Money in localStorage
   // (KEY, before) has it moved over once; with no IndexedDB (an old private window) it stays there.
@@ -156,6 +160,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     D.seen = Array.isArray(d.seen) ? d.seen : [];
     D.lastScan = +d.lastScan || 0; D.readAt = +d.readAt || 0; D.reader = d.reader || '';
     D.checkDay = d.checkDay || ''; D.lastCheck = d.lastCheck && typeof d.lastCheck === 'object' ? d.lastCheck : null;
+    D.bank = Array.isArray(d.bank) ? d.bank.filter(c => c && c.id && /^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) : [];
+    D.bankFrom = /^\d{4}-\d{2}-\d{2}$/.test(d.bankFrom || '') ? d.bankFrom : ''; D.bankOdd = d.bankOdd && typeof d.bankOdd === 'object' ? d.bankOdd : null;
     D.reads = +d.reads || 1;
     if (D.reads < READS) { D.seen = []; D.lastScan = 0; D.reads = READS; }   // read every email again, once (merge keeps what's there)
   }
@@ -176,7 +182,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const settings = () => D.settings || { cards: {}, dismissed: [], at: 0 };
   // Every transaction as the family sees it: Monarch's category, or the one they gave it (calc.js, recat).
   // Under that, the amount, date and card the family fixed by hand (calc.js, edited); D.tx keeps what was read.
-  const base = () => C.edited(D.tx, settings());
+  // Then a card for each charge Monarch's summary didn't name one for: Bank of America's alert, the merchant's usual, or the default (calc.js, pickCards).
+  const base = () => C.pickCards(C.edited(D.tx, settings()), settings(), D.bankFrom);
   const view = () => (st.T = C.recat(base(), settings()));
   const byId = id => (st.T || view()).find(t => t.id === id);
   function changeSettings(fn) {
@@ -571,7 +578,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     $('txLbl').innerHTML = no(x.merchant);
     $('txBody').innerHTML = (back ? '<button class="chip quiet" type="button" data-back style="align-self:flex-start">' + I.chevL + 'Back</button>' : '')
       + '<p class="bigamt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? '+' : '') + esc(usd2(x.amt)) + '</p><p class="sub">' + esc(dayName(x.date)) + '</p>'
-      + editHtml(x, a)
+      + editHtml(x, a) + cardHow(x, a)
       + '<dl class="rgroup kv"><dt>Category</dt><dd>' + esc(x.emoji) + ' ' + no(x.cat || '—') + (x.how ? '<br><small><span>Monarch said:</span> ' + no(x.mcat || '—') + '</small>' : '')
       + ' <button class="chip quiet" type="button" data-recat="' + esc(x.id) + '" style="margin-top:6px">Change</button></dd>'
       + (x.dir === 'out' ? '<dt>Cash back</dt><dd>' + (r && r.rate != null ? esc(usd2(r.earned)) + ' (' + r.rate + '%' + (r.capped ? ', <span>over the bonus limit</span>' : '') + ')' : 'Not set for this card') + '</dd>' : '')
@@ -586,10 +593,19 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if ($('txSheet').hidden) openSheet('txSheet');
   }
   // The amount, date and card, each changed in place (calc.js, edited): saved as you leave it, with Undo.
+  // Where a card Monarch's email didn't name came from (calc.js, pickCards), under the Card field.
+  function cardHow(x, a) {
+    if (x.account || !a.name) return '';
+    const bk = x.bk, more = bk && x.amt - bk.amt;
+    const why = a.via === 'bank' ? 'Bank of America emailed ' + usd2(bk.amt) + ' at ' + bk.mer + ' on ' + dayName(bk.date) + (more > 0.004 ? (x.amt <= bk.amt * 1.35 + 2 ? ', and ' + usd2(more) + ' more came after (a tip or a fee).' : ', a hold that settled for more.') : more < -0.004 ? ', a hold that settled for less.' : '.')
+      : a.via === 'default' ? 'Monarch’s summary didn’t say the card' + (D.bankFrom && x.date >= D.bankFrom ? ' and Bank of America sent no alert for it' : '') + ', so it’s on your default card (Settings, Cards).'
+      : 'Monarch’s summary didn’t say the card: it’s where this merchant’s charges usually go.';
+    return '<p class="note">' + esc(why) + '</p>';
+  }
   function editHtml(x, a) {
     const cards = st.cards = C.cardList(base()), cur = x.account ? cards.findIndex(c => C.cardKey(c.name) === C.cardKey(x.account)) : -1, ed = x.ed || {};
     const card = c => c.name + (c.last4 ? ' ···' + c.last4 : '');
-    const opts = (cur < 0 ? '<option value="" selected>' + esc(x.account ? card({ name: x.account, last4: x.last4 }) : a.name ? 'Probably ' + a.name : 'Not known') + '</option>' : '')
+    const opts = (cur < 0 ? '<option value="" selected>' + esc(x.account ? card({ name: x.account, last4: x.last4 }) : a.name ? (a.via === 'bank' ? card({ name: a.name, last4: x.pick && x.pick.last4 }) : 'Probably ' + a.name) : 'Not known') + '</option>' : '')
       + cards.map((c, i) => '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + esc(i === cur ? card({ name: c.name, last4: x.last4 }) : card(c)) + '</option>').join('')
       + '<option value="other">Another card…</option>';
     const said = [ed.merchant != null ? 'Merchant ' + no(ed.merchant) : '', ed.amt != null ? 'Amount ' + no(usd2(ed.amt)) : '', ed.date ? 'Date ' + esc(dayName(ed.date)) : '', ed.account != null ? (x.dir === 'in' ? 'Into ' : 'Card ') + no(ed.account ? card({ name: ed.account, last4: ed.last4 }) : 'not known') : ''].filter(Boolean);
@@ -1075,6 +1091,35 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   const header = (m, name) => (((m.payload && m.payload.headers) || []).find(h => h.name.toLowerCase() === name) || {}).value || '';
 
+  // A Bank of America alert read: kept (once), and its day the first if none came before it.
+  function addBank(c) {
+    if (D.bank.some(x => x.id === c.id)) return;
+    D.bank.push(c);
+    if (!D.bankFrom || c.date < D.bankFrom) D.bankFrom = c.date;
+  }
+  // The reader's phone: each charge matched with Bank of America's alert for it again (calc.js, matchBank),
+  // what changed kept on the transaction (bk); the months that changed, to send. Alerts older than
+  // BANK_DAYS go; a charge near the oldest one left keeps the match it had (its alert may be gone).
+  function matchBank() {
+    const from = new Date(Date.now() - BANK_DAYS * 864e5).toISOString().slice(0, 10);
+    D.bank = D.bank.filter(c => c.date >= from).sort((a, b) => a.at - b.at).slice(-1500);
+    const changed = new Set(); if (!D.bank.length) return changed;
+    const oldest = D.bank.reduce((a, c) => c.date < a ? c.date : a, D.bank[0].date);
+    const after = oldest <= D.bankFrom ? '' : new Date(Date.parse(oldest + 'T12:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+    const l4 = new Set(D.bank.map(c => c.last4).filter(Boolean));
+    const theirs = C.cardList(D.tx).filter(c => (c.last4 && l4.has(c.last4)) || C.isBofa(c.name)).map(c => c.name);
+    const m = C.matchBank(D.tx, D.bank, theirs);
+    D.tx = D.tx.map(x => {
+      if (!m.has(x.id) || x.date < after) return x;
+      const bk = m.get(x.id);
+      if (JSON.stringify(bk || null) === JSON.stringify(x.bk || null)) return x;
+      changed.add(C.ymOf(x.date));
+      const y = Object.assign({}, x); if (bk) y.bk = bk; else delete y.bk;
+      return y;
+    });
+    return changed;
+  }
+
   // Read what's new from Monarch (the first time, the last five years), fold it in, and send it on.
   async function scan({ loud, again } = {}) {
     await ready;
@@ -1116,6 +1161,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         for (const x of res.list) if (!before.has(x.id)) months.add(C.ymOf(x.date));
         for (const [id, x] of before) if (!after.has(id)) months.add(C.ymOf(x.date));
         D.tx = res.list;
+        for (const ym of matchBank()) months.add(ym);
         D.dirty = [...new Set([...D.dirty, ...months])];
         D.alerts = D.alerts.sort((a, b) => a.at - b.at).slice(-50);
         D.seen = [...seen].slice(-6000);
@@ -1128,10 +1174,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
           catch (err) { if (err instanceof AuthError) throw err; failed++; return; }
           seen.add(id);
           let r = null;
-          try { const b = bodies(m.payload); r = P.parse({ id, at: +m.internalDate || Date.now(), subject: header(m, 'subject'), html: b.html, text: b.text }); } catch {}   // one Money can't make sense of: passed over
+          try { const b = bodies(m.payload); r = P.parse({ id, at: +m.internalDate || Date.now(), subject: header(m, 'subject'), from: header(m, 'from'), html: b.html, text: b.text }); } catch {}   // one Money can't make sense of: passed over
           if (r && r.kind === 'tx') items.push(...r.items);
           else if (r && r.kind === 'alert' && !D.alerts.some(a => a.id === r.alert.id)) { D.alerts.push(r.alert); alerts++; }
-          else if (r && r.kind === 'recurring') for (const h of r.merchants) if (!D.hints.some(x => C.norm(x.name) === C.norm(h.name))) D.hints.push(h);
+          else if (r && r.kind === 'recurring') { for (const h of r.merchants) if (!D.hints.some(x => C.norm(x.name) === C.norm(h.name))) D.hints.push(h); }
+          else if (r && r.kind === 'bank') addBank(r.charge);
+          else if (r && r.kind === 'bankodd') D.bankOdd = { n: ((D.bankOdd && D.bankOdd.n) || 0) + 1, at: r.at, subject: String(r.subject || '').slice(0, 120) };
           if ((k + 1) % 40 === 0) fold();
         });
       } finally { fold(); }
@@ -1197,7 +1245,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
           }
           // a month gone from the family's copy (the reader deleted it): gone here too, for everyone but the reader
           if (!s.reader) for (const ym of Object.keys(D.mAt)) if (!(s.meta.months || {})[ym]) { D.tx = D.tx.filter(x => C.ymOf(x.date) !== ym); delete D.mAt[ym]; }
-          if (!s.reader) { D.alerts = s.meta.alerts || []; D.hints = s.meta.hints || []; D.readAt = s.meta.readAt || 0; }
+          if (!s.reader) { D.alerts = s.meta.alerts || []; D.hints = s.meta.hints || []; D.readAt = s.meta.readAt || 0; D.bankFrom = s.meta.bankFrom || ''; }
           if (s.meta.settings) {
             // the newer copy, with every category change and idea from both (calc.js, mergeSettings); anything newer here is still sent
             const both = C.mergeSettings(D.settings, s.meta.settings);
@@ -1207,14 +1255,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         } else if (!s.can && !s.open) {
           // not shared with this person (or no longer): nothing of the family's stays here
           // (the reader always may see it, so this is never the reader's own reading)
-          D.tx = []; D.alerts = []; D.hints = []; D.mAt = {}; D.dirty = [];
+          D.tx = []; D.alerts = []; D.hints = []; D.mAt = {}; D.dirty = []; D.bankFrom = '';
         }
         // the reader (or the first phone with something to send) sends what it read, six months at a time
         if ((s.reader || s.open) && hasGmail() && D.dirty.length && D.tx.length) {
           while (D.dirty.length) {
             const batch = D.dirty.slice(0, 6), months = {};
             for (const ym of batch) months[ym] = C.newest(D.tx.filter(x => C.ymOf(x.date) === ym));   // at most the 1,500 aOS keeps a month, else 413 and the months after it never go
-            const r = await api('push', { months, alerts: D.alerts, hints: D.hints, readAt: D.readAt });
+            const r = await api('push', { months, alerts: D.alerts, hints: D.hints, readAt: D.readAt, bankFrom: D.bankFrom });
             for (const ym of batch) D.mAt[ym] = (r.months || {})[ym] || r.at;
             D.dirty = D.dirty.filter(x => !batch.includes(x));
             persist();
@@ -1266,6 +1314,16 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         : S.info({ title: 'Nobody else is in the family yet.' }), F({ value: (s.with || []).length ? 'You and ' + plural(s.with.length, 'other') : 'Just you', hint: 'Only you, and those you turn on, see Money: not even the family’s owner otherwise.' }));
     }
     if (sees) {
+      // the default card, and (on the reader's phone) Bank of America's alerts
+      const known = C.cardList(D.tx).filter(c => C.isCard(c.name)), set = settings().cardDefault || '', auto = C.defaultCard(D.tx, { cardDefault: '' });
+      const opts = [['', 'Automatic' + (auto ? ': ' + auto.name : ': none')], ...known.map(c => [c.name, c.name + (c.last4 ? ' ···' + c.last4 : '')]), ['off', 'None: leave it unknown']];
+      if (set && set !== 'off' && !known.some(c => C.cardKey(c.name) === C.cardKey(set))) opts.splice(1, 0, [set, set]);
+      const n = D.bank.length, odd = D.bankOdd;
+      html += S.section('Cards', [
+        S.select({ id: 'cardDefault', title: 'Default card', sub: 'For a charge in Monarch’s summary, which doesn’t say the card, when Bank of America sent no alert for it.', value: set, options: opts }),
+        reader ? S.info({ id: 'bankState', title: 'Bank of America alerts', sub: n ? plural(n, 'alert') + ' in the last ' + BANK_DAYS + ' days, the first on ' + dayName(D.bankFrom) + (odd ? '. ' + plural(odd.n, 'email') + ' from Bank of America couldn’t be read (the last: “' + odd.subject + '”).' : '.')
+          : odd ? plural(odd.n, 'email') + ' from Bank of America couldn’t be read (the last: “' + odd.subject + '”).' : 'None yet. In Bank of America, Alert settings, each card: Credit card charge over $0.01, by email.' }) : '',
+      ], F({ value: set === 'off' ? 'No default' : (set || (auto && auto.name) || 'No default'), hint: 'A charge with a Bank of America alert goes on that card; one without, on the default. A tip that came after the alert still matches.' }));
       const all = base(), colour = cardColours(), acct2 = C.accounts(all);
       const cards = [...new Set(all.filter(x => x.dir === 'out').map(x => acct2(x).name).filter(n => n && C.isCard(n)))];
       if (cards.length) {
@@ -1360,7 +1418,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (!AllisonOS.settings.armed(w, 'Tap again to delete everything')) return;
       if (st.server && st.server.reader) { try { await api('forget', {}, true); } catch { toast('Couldn’t reach aOS, so nothing was deleted. Try again when you’re online.', null, 6000); return; } }
       const n = D.tx.length;
-      Object.assign(D, { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, checkDay: '', lastCheck: null });
+      Object.assign(D, { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null });
       persist(); if (signedIn()) await sync(); render(); renderSettings();
       toast('Deleted ' + plural(n, 'transaction') + '.');
     }
@@ -1378,6 +1436,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       });
       return;
     }
+    if (t.id === 'cardDefault') { const v = t.value; changeSettings(s => { if (v) s.cardDefault = v; else delete s.cardDefault; }); return; }
     if (t.id === 'onlineList') changeSettings(s => { s.online = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 60); });
   });
   function exportCSV() {

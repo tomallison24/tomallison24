@@ -108,17 +108,17 @@ const MAIL = {
   m5: { subject: '💲 New expense from Joe’s Garage in Monarch', html: alertHtml('We noticed an expense of $88.20 from Joe&#39;s Garage, which was spent from Rocket Credit Card **9876 (...9876) and has been categorized as 🚗 Auto Maintenance.'), at: RECENT - 3600e3 },
 };
 const gmailCalls = [], gmailAuth = [];   // Money's own token is fake-token; Mail's, inside aOS, mail-token
-async function gmail(route) {
+async function gmail(route, box = MAIL, gone = ['m6']) {
   const u = new URL(route.request().url());
   gmailCalls.push(u.pathname + u.search); gmailAuth.push(route.request().headers().authorization);
   if (!/^Bearer (fake-token|mail-token)$/.test(route.request().headers().authorization)) return route.fulfill({ status: 401, body: '{}' });
   if (u.pathname.endsWith('/profile')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ emailAddress: 'pat@example.com' }) });
   // m6: listed, but gone by the time it's fetched (404): the rest are read all the same
-  if (u.pathname.endsWith('/messages')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [...Object.keys(MAIL), 'm6'].map(id => ({ id })) }) });
-  const id = u.pathname.split('/').pop(), m = MAIL[id];
+  if (u.pathname.endsWith('/messages')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ messages: [...Object.keys(box), ...gone].map(id => ({ id })) }) });
+  const id = u.pathname.split('/').pop(), m = box[id];
   if (!m) return route.fulfill({ status: 404, body: '{}' });
   const parts = []; if (m.text) parts.push({ mimeType: 'text/plain', body: { data: b64(m.text) } }); if (m.html) parts.push({ mimeType: 'text/html', body: { data: b64(m.html) } });
-  return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id, internalDate: String(m.at), payload: { mimeType: 'multipart/alternative', headers: [{ name: 'Subject', value: m.subject }], parts } }) });
+  return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id, internalDate: String(m.at), payload: { mimeType: 'multipart/alternative', headers: [{ name: 'Subject', value: m.subject }, ...(m.from ? [{ name: 'From', value: m.from }] : [])], parts } }) });
 }
 
 // ---- Anthropic's API, as the route sees it (Node's fetch): what Ipsy's check answers ----
@@ -180,7 +180,7 @@ let shot = 0;
 // Settings' sections are dropdowns (home/settings.js, fold): opened, to read and tap what's in them
 const unfold = pg => pg.evaluate(() => document.querySelectorAll('#setBody details.st-fold:not([open]) > summary').forEach(x => x.click()));
 const snap = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, pad(++shot) + '-' + name + '.png'), fullPage: true }); };
-async function phone({ sess, data, token, look = 'vintage', scheme = 'light', ls = {} } = {}) {
+async function phone({ sess, data, token, look = 'vintage', scheme = 'light', ls = {}, mail } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: TZ, colorScheme: scheme, serviceWorkers: 'block' });
   await ctx.addInitScript(([sess, data, token, look, ls]) => {
     if (sessionStorage.getItem('seeded')) return;
@@ -193,7 +193,7 @@ async function phone({ sess, data, token, look = 'vintage', scheme = 'light', ls
     if (token) { localStorage.setItem('money.token', JSON.stringify({ t: 'fake-token', exp: Date.now() + 3600e3, scope: 'https://www.googleapis.com/auth/gmail.readonly' })); localStorage.setItem('money.token.ever', '1'); }
     for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v);
   }, [sess || null, data || null, token || false, look, ls]);
-  await ctx.route(/^https:\/\/gmail\.googleapis\.com\//, gmail);
+  await ctx.route(/^https:\/\/gmail\.googleapis\.com\//, r => mail ? gmail(r, mail, []) : gmail(r));
   await ctx.route('**/money/api/**', api);
   await ctx.route('**/aOS/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }));
   await ctx.route(/^https?:\/\/(?!localhost)(?!gmail\.googleapis\.com)/, r => r.fulfill({ status: 503, body: '' }));
@@ -459,7 +459,7 @@ await test('a card’s rate in Settings changes what it earned', async () => {
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, pad(++shot) + '-settings-folded.png') });
   await unfold(p);
   const s = await p.locator('#setBody').innerText();
-  assert.match(s, /You read Monarch’s emails for the family/); assert.match(s, /Gmail\n.*, read-only\./); assert.match(s, /Card rewards/i);
+  assert.match(s, /You read Monarch’s emails for the family/); assert.match(s, /Default card/); assert.match(s, /Credit card charge over \$0\.01/, 'how to turn on Bank of America’s alerts'); assert.match(s, /Gmail\n.*, read-only\./); assert.match(s, /Card rewards/i);
   await snap(p, 'settings');
   const base = p.locator('#setBody input[data-rule="base"][data-key="rocket credit card"]');
   assert.equal(await base.inputValue(), '3');
@@ -828,6 +828,33 @@ await test('when Money learns to read something new, it reads every email again,
   assert.ok(gmailCalls.slice(before).some(c => /q=newer_than%3A5y/.test(c)), 'from the start: ' + gmailCalls.slice(before)[0]);
   assert.equal(await G.p.evaluate(() => window.__money.D.reads), 2);
   assert.ok(await G.p.evaluate(() => window.__money.D.tx.some(x => x.merchant === 'Book Nook')), 'what it had passed over comes in');
+  await G.ctx.close();
+});
+await test('Bank of America’s alerts: a tipped charge in Monarch’s summary goes on the card the bank emailed; one with no alert, on the Robinhood card', async () => {
+  const day = ymd(new Date(RECENT)), [y, mo, d] = day.split('-');
+  const box = {
+    b1: { from: 'Bank of America <onlinebanking@ealerts.bankofamerica.com>', subject: 'Credit card transaction exceeds alert limit you set', at: RECENT - 3600e3,
+      html: `<p>Your credit card ending in 1111 was charged.</p><p>Amount: $20.00</p><p>Date: ${mo}/${d}/${y}</p><p>Where: SQ *CORNER DINER</p>` },
+    b2: { from: 'onlinebanking@ealerts.bankofamerica.com', subject: 'Your credit card statement is ready', at: RECENT - 3600e3, text: 'Your credit card statement balance is $500.00.' },
+    s1: { subject: '✨ You have 2 new updates in Monarch', at: RECENT, html: '<html><body><p class="activity-body"><a>A new expense of $24.00 from Corner Diner has been categorized as 🍽 Restaurants.</a></p><p class="activity-body"><a>A new expense of $30.00 from Pet Place has been categorized as 🐾 Pets.</a></p></body></html>' },
+  };
+  const old = [T(on(-1, 4), 9, 'Garden Center', { account: CUSTOM, last4: '1111' }), T(on(-1, 5), 12, 'Book Nook', { account: 'Robinhood Gold Card', last4: '5555' })];
+  const G = await phone({ token: true, mail: box, data: JSON.stringify({ tx: old, seen: [], lastScan: Date.now() - 6 * 3600e3, reads: 2 }) });
+  await G.p.waitForFunction(() => window.__money && window.__money.D.seen.length >= 3 && !window.__money.st.reading, null, { timeout: 15000 });
+  const D = await G.p.evaluate(() => window.__money.D);
+  assert.equal(D.bank.length, 1, 'the statement isn’t a charge'); assert.equal(D.bankFrom, day);
+  const diner = D.tx.find(x => x.merchant === 'Corner Diner');
+  assert.deepEqual(diner.bk, { l4: '1111', mer: 'SQ *CORNER DINER', amt: 20, date: day, card: 'credit' }, '$20 at the table, $24 with the tip');
+  const picks = await G.p.evaluate(() => Object.fromEntries(window.__money.view().filter(x => x.pick).map(x => [x.merchant, x.pick.name + ' ' + x.pick.via])));
+  assert.equal(picks['Corner Diner'], CUSTOM + ' bank'); assert.equal(picks['Pet Place'], 'Robinhood Gold Card default');
+  await G.p.click('#setBtn'); await G.p.waitForSelector('#setSheet:not([hidden])'); await unfold(G.p);
+  const opt = await G.p.locator('#setBody select#cardDefault option[value=""]').innerText();
+  assert.match(opt, /Automatic: Robinhood Gold Card/);
+  await G.p.selectOption('#setBody select#cardDefault', 'off');
+  await G.p.click('#setSheet [data-close].iconbtn');
+  assert.equal(await G.p.evaluate(() => window.__money.view().find(x => x.merchant === 'Pet Place').pick), undefined, 'no default: left unknown');
+  assert.equal(await G.p.evaluate(() => window.__money.view().find(x => x.merchant === 'Corner Diner').pick.via), 'bank', 'the bank’s alert still counts');
+  assert.deepEqual(G.errs, []);
   await G.ctx.close();
 });
 await test('back from Google’s sign-in inside aOS: the token is kept before the page goes back into aOS', async () => {

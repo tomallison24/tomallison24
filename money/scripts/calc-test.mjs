@@ -55,7 +55,7 @@ test('accounts: a summary’s spend takes the card its merchant’s alerts nearl
   const list = [T('2026-09-01', 391.5, 'Little Learners', ROCKET), T('2026-09-08', 391.5, 'Little Learners', ROCKET), T('2026-09-15', 391.5, 'Little Learners', { src: 'summary' }),
     T('2026-09-02', 40, 'Corner Shop', ROCKET), T('2026-09-03', 40, 'Corner Shop', CUSTOM), T('2026-09-04', 40, 'Corner Shop', { src: 'summary' })];
   const acct = C.accounts(list);
-  assert.deepEqual(acct(list[2]), { name: 'Rocket Credit Card', guess: true });
+  assert.deepEqual(acct(list[2]), { name: 'Rocket Credit Card', guess: true, via: 'usual' });
   assert.deepEqual(acct(list[0]), { name: 'Rocket Credit Card', guess: false });
   assert.deepEqual(acct(list[5]), { name: '', guess: false }, 'two cards half and half: no guess');
   assert.ok(C.isCard('Rocket Credit Card')); assert.ok(!C.isCard('Shared Checking'));
@@ -311,6 +311,50 @@ test('your own fixes: amount, date and card on top of what Monarch said; put bac
   assert.equal(Object.keys(many).length, C.EDITS_MAX);
   // the cards you have, each with its usual last 4
   assert.deepEqual(C.cardList([a, b, T('2026-10-02', 5, 'Y', { account: 'Shared Checking', last4: '0001' })]), [{ name: 'Rocket Credit Card', last4: '9876' }, { name: 'Shared Checking', last4: '0001' }]);
+});
+
+// Bank of America's alerts against Monarch's charges, and the card a charge goes on when Monarch didn't say.
+const RH = { account: 'Robinhood Gold Card', last4: '5555' };
+const A = (date, amt, merchant, extra = {}) => Object.assign({ id: 'a' + (++k), date, amt, dir: 'out', merchant, last4: '1111', card: 'credit' }, extra);
+test('bank alerts: an exact one, a tip at a restaurant, a gas hold, a renamed cafe with a tip; each alert used once', () => {
+  const exact = T('2026-10-07', 25, 'Book Nook', { src: 'summary' }), alE = A('2026-10-06', 25, 'BOOK NOOK #12');
+  const diner = T('2026-10-08', 51.6, 'Corner Diner', { src: 'summary', cat: 'Restaurants & Bars' }), alD = A('2026-10-06', 42, 'CORNER DINER');
+  const gas = T('2026-10-07', 48.2, 'Fuel Stop', { src: 'summary', cat: 'Gas' }), alG = A('2026-10-06', 1, 'FUEL STOP 22');
+  const cafe = T('2026-10-07', 6.5, 'Bean There', { src: 'summary', cat: 'Coffee Shops' }), alC = A('2026-10-06', 5.25, 'SQ *BT COFFEE');
+  const other = T('2026-10-07', 25, 'Book Nook', { src: 'summary' });   // the same price twice: one alert, one match
+  const rh = T('2026-10-07', 42, 'Corner Diner', RH);                    // on another card: never Bank of America's
+  const m = C.matchBank([exact, diner, gas, cafe, other, rh], [alE, alD, alG, alC], []);
+  assert.equal(m.get(exact.id).amt, 25); assert.equal(m.get(diner.id).amt, 42); assert.equal(m.get(gas.id).amt, 1); assert.equal(m.get(cafe.id).amt, 5.25);
+  assert.equal(m.get(other.id), null, 'no alert left for it'); assert.equal(m.has(rh.id), false);
+  assert.equal(C.matchBank([exact], [], []).size, 0, 'no alerts, nothing checked');
+});
+test('bank alerts: what isn’t a match', () => {
+  const x = T('2026-10-07', 30, 'Corner Diner', { cat: 'Restaurants & Bars' });
+  assert.equal(C.pairScore(x, A('2026-09-28', 30, 'CORNER DINER')), 0, 'too long before');
+  assert.equal(C.pairScore(x, A('2026-10-07', 30, 'CORNER DINER', { dir: 'in' })), 0, 'a refund isn’t a charge');
+  assert.equal(C.pairScore(T('2026-10-07', 60, 'Book Nook'), A('2026-10-06', 42, 'GARDEN CENTER')), 0, 'another name and amount, not where people tip');
+  assert.equal(C.pairScore(T('2026-10-07', 90, 'Corner Diner', { cat: 'Restaurants & Bars' }), A('2026-10-06', 42, 'SQ *XYZ')), 0, 'more than a tip, under another name');
+  assert.ok(C.pairScore(x, A('2026-10-06', 30, 'CORNER DINER')) > C.pairScore(x, A('2026-10-06', 30, 'ELSEWHERE')), 'the same name wins a tie on the amount');
+  assert.ok(C.sameName('EXCH 123 Main', 'Exchange Market') && C.sameName('TST* Corner Diner', 'Corner Diner') && !C.sameName('Book Nook', 'Fuel Stop'));
+});
+test('the card picked: the bank’s alert, else the usual card, else the default (Robinhood), or none', () => {
+  const bofa = { account: 'Customized Cash Rewards Visa Signature', last4: '1111' };
+  const hist = [T('2026-09-01', 9, 'Garden Center', bofa), T('2026-09-02', 9, 'Garden Center', bofa), T('2026-09-03', 9, 'Pet Place', RH), T('2026-09-04', 9, 'Pet Place', RH)];
+  const matched = T('2026-10-07', 5, 'Bean There', { bk: { l4: '1111', mer: 'BT COFFEE', amt: 4, date: '2026-10-06', card: 'credit' } });
+  const gardenOld = T('2026-09-20', 9, 'Garden Center'), gardenNew = T('2026-10-07', 9, 'Garden Center'), pet = T('2026-10-07', 9, 'Pet Place'), fresh = T('2026-10-07', 9, 'New Place');
+  const all = [...hist, matched, gardenOld, gardenNew, pet, fresh], by = (l, id) => l.find(x => x.id === id).pick;
+  let l = C.pickCards(all, {}, '2026-10-01');
+  assert.deepEqual(by(l, matched.id), { name: bofa.account, last4: '1111', via: 'bank' });
+  assert.equal(by(l, gardenOld.id).via, 'usual', 'before the alerts started, the usual card');
+  assert.deepEqual(by(l, gardenNew.id), { name: RH.account, last4: '5555', via: 'default' }, 'Bank of America sent no alert: not its card');
+  assert.equal(by(l, pet.id).via, 'usual'); assert.equal(by(l, fresh.id).name, RH.account);
+  assert.equal(C.accounts(l)(by(l, fresh.id) && l.find(x => x.id === fresh.id)).guess, true, 'a default is still a guess');
+  l = C.pickCards(all, { cardDefault: 'off' }, '2026-10-01');
+  assert.equal(by(l, fresh.id), undefined, 'no default: left unknown');
+  l = C.pickCards(all, { cardDefault: bofa.account }, '');
+  assert.equal(by(l, fresh.id).name, bofa.account);
+  assert.equal(C.defaultCard([T('2026-09-01', 1, 'A', { account: 'Shared Checking', last4: '0001' })], {}), null, 'no Robinhood card yet');
+  assert.ok(C.isBofa('Bank of America Checking') && !C.isBofa('Robinhood Gold Card'));
 });
 
 console.log(n + ' calc tests passed');

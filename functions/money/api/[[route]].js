@@ -9,7 +9,7 @@
 //                                           with: [ids] (the reader only), meta (if you may see it) }
 //                                           No reader yet: { reader: false, can: false, open: true }
 //   GET  months?from=YYYY-MM&to=YYYY-MM -> { months: { 'YYYY-MM': [transactions] } } at most 25 months
-//   POST push   { months: { 'YYYY-MM': [transactions] }, alerts, hints, readAt }
+//   POST push   { months: { 'YYYY-MM': [transactions] }, alerts, hints, readAt, bankFrom }
 //                                       (the reader, or the first to send while there is none, who
 //                                        becomes the reader) each month sent replaces that month
 //   POST settings { settings }          (anyone who may see it) card rewards, the online stores, the
@@ -42,7 +42,7 @@
 //
 // Kept in the accounts' Workers KV (server/auth.js lists the keys):
 //   money:share        { by: the reader's id, with: [ids], at }
-//   money:meta         { at, months: { 'YYYY-MM': at }, alerts, hints, settings, readAt }
+//   money:meta         { at, months: { 'YYYY-MM': at }, alerts, hints, settings, readAt, bankFrom }
 //   money:tx:YYYY-MM   { at, items: [transactions] }
 // Free plan: a push writes only the months the phone says changed, plus the meta; a request gets
 // 10 ms of CPU, so a month keeps at most its newest 1,500 transactions and a push is at most 6 months.
@@ -149,7 +149,15 @@ export function cleanTx(x) {
   if (!id || !ISO.test(date) || amt == null || amt < 0 || amt > 1e8 || at == null || (x.dir !== 'in' && x.dir !== 'out')) return null;
   const merchant = str(x.merchant, 120).trim(); if (!merchant) return null;
   return { id, at, date, amt: Math.round(amt * 100) / 100, dir: x.dir, merchant, account: str(x.account, 120), last4: /^\d{0,5}$/.test(x.last4 || '') ? x.last4 || '' : '',
-    cat: str(x.cat, 60), emoji: str(x.emoji, 16), mid: /^\d{0,30}$/.test(x.mid || '') ? x.mid || '' : '', src: x.src === 'summary' || x.src === 'email' ? x.src : 'alert', min: num(x.min), ...(cleanCheck(x.check) ? { check: cleanCheck(x.check) } : {}) };
+    cat: str(x.cat, 60), emoji: str(x.emoji, 16), mid: /^\d{0,30}$/.test(x.mid || '') ? x.mid || '' : '', src: x.src === 'summary' || x.src === 'email' ? x.src : 'alert', min: num(x.min), ...(cleanCheck(x.check) ? { check: cleanCheck(x.check) } : {}), ...(cleanBk(x.bk) ? { bk: cleanBk(x.bk) } : {}) };
+}
+// The Bank of America alert a charge was matched with (money/calc.js, matchBank): its card's last 4, the bank's
+// name for the merchant, the amount and day it alerted, and the kind of card.
+export function cleanBk(b) {
+  if (!b || typeof b !== 'object') return null;
+  const amt = num(b.amt), date = str(b.date, 10);
+  if (amt == null || amt < 0 || !ISO.test(date)) return null;
+  return { l4: /^\d{0,5}$/.test(b.l4 || '') ? b.l4 || '' : '', mer: str(b.mer, 120), amt: Math.round(amt * 100) / 100, date, card: b.card === 'debit' ? 'debit' : 'credit' };
 }
 // What Ipsy's daily check said (POST check, below): ok, fixed (with what it changed), flag (it couldn't tell), or kept (you undid its fix).
 const CHECKED = ['ok', 'fixed', 'flag', 'kept'];
@@ -177,6 +185,7 @@ export function cleanSettings(s) {
   const dismissed = Array.isArray(s.dismissed) ? s.dismissed.map(x => str(x, 80)).filter(Boolean).slice(-100) : [];
   const out = { cards, dismissed, at: num(s.at) || Date.now() };
   if (online) out.online = online;
+  if (typeof s.cardDefault === 'string' && s.cardDefault.trim()) out.cardDefault = str(s.cardDefault.trim(), 120);   // the default card (or 'off')
   const recat = cleanRecat(s.recat), ideas = cleanIdeas(s.ideas), edits = cleanEdits(s.edits);
   if (recat) out.recat = recat;
   if (edits) out.edits = edits;
@@ -327,6 +336,7 @@ export async function onRequest({ request, params, env }) {
       if (Array.isArray(b.alerts)) meta.alerts = b.alerts.map(cleanAlert).filter(Boolean).slice(-50);
       if (Array.isArray(b.hints)) meta.hints = b.hints.map(cleanHint).filter(Boolean).slice(-60);
       if (num(b.readAt)) meta.readAt = b.readAt;
+      if (typeof b.bankFrom === 'string') meta.bankFrom = ISO.test(b.bankFrom) ? b.bankFrom : '';   // the day Bank of America's alerts started
       meta.at = now;
       await putJSON(db, 'money:meta', meta);
       return reply({ ok: true, at: now, months: meta.months });
