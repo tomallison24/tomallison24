@@ -357,4 +357,26 @@ test('the card picked: the bank’s alert, else the usual card, else the default
   assert.ok(C.isBofa('Bank of America Checking') && !C.isBofa('Robinhood Gold Card'));
 });
 
+test('what repeats, hidden: a stopped subscription out of Recurring and its total until it charges again; two phones’ changes merge', () => {
+  const gym = [1, 2, 3].map(m => T('2026-0' + m + '-12', 25, 'Old Gym', { cat: 'Fitness' })), bill = [8, 9, 10].map(m => T('2026-' + String(m).padStart(2, '0') + '-03', 60, 'Phone Co', { cat: 'Phone' }));
+  const rec = C.recurring([...gym, ...bill], '2026-10-20'), g = rec.find(r => r.merchant === 'Old Gym'), ph = rec.find(r => r.merchant === 'Phone Co');
+  assert.equal(g.active, false); assert.equal(ph.active, true);
+  let s = { rhide: C.setHide({}, g, true, 5) };
+  assert.ok(C.isHidden(g, s)); assert.ok(!C.isHidden(ph, s));
+  assert.deepEqual(s.rhide['old gym'], { h: 1, last: '2026-03-12', n: 'Old Gym', at: 5 });
+  // charged again after it was hidden: back by itself
+  const again = C.recurring([...gym, T('2026-04-12', 25, 'Old Gym')], '2026-04-20').find(r => r.merchant === 'Old Gym');
+  assert.ok(!C.isHidden(again, s), 'a new charge brings it back');
+  assert.ok(!C.isHidden(g, { rhide: C.setHide(s.rhide, g, false, 6) }), 'shown again');
+  // the This month tip counts what repeats without the hidden ones
+  const tipOf = st => C.tips([...bill, ...[7, 8, 9].map(m => T('2026-' + String(m).padStart(2, '0') + '-05', 15, 'Stream Box'))], '2026-10', '2026-10-20', st).find(t => t.kind === 'recurring');
+  const sb = C.recurring([7, 8, 9].map(m => T('2026-0' + m + '-05', 15, 'Stream Box')), '2026-09-20').find(r => r.merchant === 'Stream Box');
+  assert.equal(tipOf({}).n, 2); assert.equal(tipOf({ rhide: C.setHide({}, sb, true, 1) }).n, 1);
+  // two phones: the newer of each
+  const m = C.mergeSettings({ at: 1, rhide: { 'old gym': { h: 1, last: '2026-03-12', n: 'Old Gym', at: 9 } } }, { at: 2, rhide: { 'old gym': { h: 0, last: '2026-03-12', n: 'Old Gym', at: 4 }, 'phone co': { h: 1, last: '2026-10-03', n: 'Phone Co', at: 5 } } });
+  assert.deepEqual([m.rhide['old gym'].h, m.rhide['phone co'].h], [1, 1]);
+  let many = {}; for (let i = 0; i < C.RHIDE_MAX + 5; i++) many = C.setHide(many, { merchant: 'M' + i, last: '2026-01-01' }, true, i);
+  assert.equal(Object.keys(many).length, C.RHIDE_MAX);
+});
+
 console.log(n + ' calc tests passed');

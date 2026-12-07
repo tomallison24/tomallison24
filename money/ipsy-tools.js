@@ -6,7 +6,8 @@
 // read, but for two things: a charge Monarch never emailed about (a booking whose confirmation is the
 // only email), which Ipsy finds in the reader's Gmail when asked and adds only once the person says
 // Yes (add_transaction, below); and the card a transaction went on, when the person says which
-// (set_card: a fix, as the transaction's sheet makes it, with Undo). Nothing else here changes a
+// (set_card: a fix, as the transaction's sheet makes it, with Undo); and what Recurring shows (hide_recurring:
+// a subscription they stopped, hidden, with Undo). Nothing else here changes a
 // transaction, a category or a setting.
 // Each looks at no more than it was asked for (at most five years; 200 transactions, 40 groups), as
 // compact JSON.
@@ -18,7 +19,7 @@
 //        for Gmail: isReader() (this phone reads Monarch's emails), gmail, bodies, header, getToken,
 //        AuthError, htmlText (parse.js), addTx(tx), removeTx(id);
 //        for cards: base() (the transactions with the family's fixes, before their categories),
-//        setCards([{ id, acct, l4 }]) -> the Undo
+//        setCards([{ id, acct, l4 }]) -> the Undo; hideRecurring([recurring], on) -> the Undo
 //
 //   transactions(from, to, merchant?, category?, card?, direction?, min_amount?)
 //   totals(from, to, by, ...the same filters)   by category, merchant, card, month or week
@@ -29,6 +30,8 @@
 //   add_transaction(message_id, date, amount…)   a charge Monarch missed, from an email read in this chat,
 //                                               added only on Yes (with Undo); the amount must be in the
 //                                               email's own words, and it can't be one Money already has
+//   hide_recurring(merchants, show_again?)      a stopped subscription out of Recurring (or back), with Undo;
+//                                               asks Yes first for more than one, or one still active
 //   set_card(transaction_ids, card, last4?, new_card?)  the card they went on: one of the family's cards
 //                                               (or a new one, when they say so), with Undo; asks Yes first
 //                                               for more than one
@@ -89,9 +92,10 @@ window.MoneyIpsy = function (app) {
         ...(groups.length > MAX_GROUPS ? { more_groups_not_shown: groups.length - MAX_GROUPS } : {}) } };
     },
     async recurring() {
-      const list = C.recurring(app.view(), app.today());
-      return { content: { recurring: list.map(r => ({ merchant: r.merchant, category: r.cat, every: r.every, usual_amount: r.amt, amount_varies: r.varies, a_year: r.yearly, times_seen: r.n, last: r.last, active: r.active })),
-        a_year_while_active: r2(list.filter(r => r.active).reduce((a, r) => a + r.yearly, 0)) } };
+      const list = C.recurring(app.view(), app.today()), s = app.settings(), hid = r => C.isHidden(r, s);
+      return { content: { recurring: list.map(r => ({ merchant: r.merchant, category: r.cat, every: r.every, usual_amount: r.amt, amount_varies: r.varies, a_year: r.yearly, times_seen: r.n, last: r.last, active: r.active, ...(hid(r) ? { hidden: true } : {}) })),
+        a_year_while_active: r2(list.filter(r => r.active && !hid(r)).reduce((a, r) => a + r.yearly, 0)),
+        ...(list.some(hid) ? { hidden_note: 'hidden: the family hid it from Recurring (a subscription they stopped); it isn’t in the yearly total, and comes back by itself if it charges again.' } : {}) } };
     },
     async cards(i) {
       i = i || {};
@@ -184,6 +188,40 @@ window.MoneyIpsy = function (app) {
       change: { text: (todo.length === 1 ? one(todo[0]) : todo.length + ' transactions') + ' now on ' + target, undo } };
   };
 
+  // ---- what Recurring shows, when the person asks: a stopped subscription hidden, or a hidden one shown again ----
+  // By the names recurring gives (exactly, else the one name that contains it). Hiding one that still looks
+  // active, or more than one, asks Yes first; showing again doesn't. One that charges again comes back by itself.
+  const MAX_HIDE = 20;
+  tools.hide_recurring = async function (q, ctx) {
+    q = q || {};
+    if (!app.hideRecurring) fail('Recurring can’t be changed from here.');
+    const want = [...new Set((Array.isArray(q.merchants) ? q.merchants : [q.merchants]).map(m => clip(m, 120)).filter(Boolean))];
+    if (!want.length) fail('Say which: the merchants as recurring names them.');
+    if (want.length > MAX_HIDE) fail('At most ' + MAX_HIDE + ' at a time.');
+    const show = !!q.show_again, list = C.recurring(app.view(), app.today()), s = app.settings(), names = () => list.map(r => r.merchant).join('; ') || 'nothing yet';
+    const found = [], unknown = [];
+    for (const w of want) {
+      const k = C.norm(w); let hits = list.filter(r => C.norm(r.merchant) === k);
+      if (!hits.length) hits = list.filter(r => C.norm(r.merchant).includes(k));
+      if (hits.length > 1) fail('More than one matches “' + w + '”: ' + hits.map(r => r.merchant).join('; ') + '. Ask which.');
+      if (hits.length) { if (!found.includes(hits[0])) found.push(hits[0]); } else unknown.push(w);
+    }
+    if (!found.length) fail('None of those are in Recurring. What it has: ' + names() + '.');
+    const todo = found.filter(r => C.isHidden(r, s) === show), already = found.length - todo.length;
+    if (!todo.length) return { content: { changed: 0, note: show ? 'They’re showing already.' : 'They’re hidden already.' } };
+    const nm = todo.map(r => r.merchant), what = nm.length === 1 ? nm[0] : nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1];
+    const live = show ? [] : todo.filter(r => r.active);
+    if (!show && (todo.length > 1 || live.length)) {
+      const ok = ctx && ctx.confirm ? await ctx.confirm('Hide ' + what + ' from Recurring?' + (live.length ? ' ' + live.map(r => r.merchant + ' charged ' + short(r.last)).join(', ') + ', so ' + (live.length > 1 ? 'they still look' : 'it still looks') + ' active.' : '') + ' Everyone who sees Money sees it; one that charges again comes back.', { yes: todo.length > 1 ? 'Yes, hide them' : 'Yes, hide it', no: 'No' }) : false;
+      if (!ok) return { content: { changed: 0, note: 'They said no, so nothing changed.' } };
+    }
+    const undo = app.hideRecurring(todo, !show);
+    if (!undo) fail('Recurring couldn’t be changed.');
+    return { content: { changed: todo.length, [show ? 'shown_again' : 'hidden']: nm, ...(already ? { already: already } : {}), ...(unknown.length ? { not_in_recurring: unknown } : {}),
+      note: show ? 'They’re back in Recurring and its yearly total.' : 'They’re out of Recurring and its yearly total. Recurring lists them under Hidden, with Show; one that charges again comes back by itself.' },
+      change: { text: (show ? 'Showing ' : 'Hid ') + what + (show ? ' in Recurring again' : ' from Recurring'), undo } };
+  };
+
   // ---- a charge Monarch missed, from the reader's Gmail: searched only when asked, added only on Yes ----
   const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
   const read = new Map();                   // emails read in this chat: id -> { text, subject, date } (what an addition may come from)
@@ -260,6 +298,7 @@ window.MoneyIpsy = function (app) {
     transactions: i => 'Looking at your transactions' + (i.merchant ? ' at ' + i.merchant : i.category ? ' in ' + i.category : '') + (isDay(i.from) && isDay(i.to) ? ', ' + short(i.from < i.to ? i.from : i.to) + ' – ' + short(i.from < i.to ? i.to : i.from) : ''),
     totals: i => 'Adding up by ' + (i.by || 'category'),
     recurring: () => 'Looking at what repeats',
+    hide_recurring: i => (i.show_again ? 'Showing ' : 'Hiding ') + (Array.isArray(i.merchants) && i.merchants.length === 1 ? String(i.merchants[0]).slice(0, 40) : 'subscriptions') + (i.show_again ? ' again' : ''),
     cards: () => 'Looking at your cards and cash back',
     context: () => 'Looking at Money',
     search_gmail: () => 'Searching your email', read_email: () => 'Reading an email', add_transaction: () => 'Adding a transaction',
@@ -272,6 +311,6 @@ window.MoneyIpsy = function (app) {
     intro: 'Hi, I’m Ipsy! Ask me where your money goes: a merchant, a category, a card, or how a month compares.',
     placeholder: 'Ask Ipsy about your spending',
     suggestions: ['What did we spend at Costco this month?', 'What are our biggest categories this year?', 'Which subscriptions could we cut?', 'Are we using the right card for online shopping?'],
-    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes. Ask, and it puts transactions on the right card (with Undo).',
+    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes. Ask, and it puts transactions on the right card, or hides a subscription you stopped from Recurring (with Undo).',
   };
 };

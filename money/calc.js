@@ -321,6 +321,19 @@
     });
     return out.sort((a, b) => b.active - a.active || b.yearly - a.yearly);
   }
+  // What repeats that the family hid (a subscription they stopped: the helper's hide_recurring, Recurring's Show):
+  // rhide { [norm(merchant)]: { h: 1 hidden | 0 shown again, last: its last charge when hidden, n: its name, at } }.
+  // A hidden one comes back by itself once it charges again (a charge after last): a subscription that
+  // started again, or was never stopped, isn't kept out of sight.
+  const RHIDE_MAX = 200;
+  function isHidden(r, settings) {
+    const h = settings && settings.rhide && settings.rhide[norm(r.merchant)];
+    return !!(h && h.h && r.last <= (h.last || ''));
+  }
+  function setHide(rhide, r, on, at) {
+    const o = Object.assign({}, rhide || {}, { [norm(r.merchant)]: { h: on ? 1 : 0, last: r.last, n: String(r.merchant).slice(0, 120), at } });
+    return Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-RHIDE_MAX));
+  }
 
   // ---------------------------------------------------------------------
   // A month: what went out and came in, by category, merchant and card; how
@@ -408,7 +421,7 @@
     for (const e of missed(txs, settings, ymAdd(ym, -2), ym).slice(0, 1)) out.push({ kind: 'card', from: e.from, to: e.to, kindOf: e.kind, rate: e.rate, fromRate: e.fromRate, more: e.more, spent: e.spent, n: e.n });
     const m = month(txs, ym), top = m.merchants[0];
     if (top && top.n >= 2 && top.total >= Math.max(150, m.spent * 0.15)) out.push({ kind: 'merchant', merchant: top.name, total: top.total, n: top.n });
-    const rec = recurring(txs, today).filter(r => r.active);
+    const rec = recurring(txs, today).filter(r => r.active && !isHidden(r, settings));
     if (rec.length) out.push({ kind: 'recurring', total: r2(sum(rec, r => r.yearly)), n: rec.length });
     const weight = t => t.kind === 'spike' ? t.diff : t.kind === 'card' ? t.more * 4 : t.kind === 'merchant' ? t.total / 4 : 1;
     return out.sort((a, b) => weight(b) - weight(a));
@@ -586,6 +599,11 @@
       for (const [id, v] of Object.entries(b.edits || {})) if (!o[id] || (v && v.at || 0) >= (o[id].at || 0)) o[id] = v;
       base.edits = Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-EDITS_MAX));
     }
+    if (a.rhide || b.rhide) {
+      const o = Object.assign({}, a.rhide || {});
+      for (const [k, v] of Object.entries(b.rhide || {})) if (!o[k] || (v && v.at || 0) >= (o[k].at || 0)) o[k] = v;
+      base.rhide = Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-RHIDE_MAX));
+    }
     const ia = a.ideas, ib = b.ideas;
     if (ia || ib) {
       const newer = !ia ? ib : !ib ? ia : (ib.at || 0) >= (ia.at || 0) ? ib : ia;
@@ -630,6 +648,6 @@
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
-    recurring, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
+    recurring, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);
