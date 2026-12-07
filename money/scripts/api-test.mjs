@@ -10,7 +10,7 @@
 // said no to); and Ipsy's chat (POST ipsy: whoever sees Money, its tools, no web search).
 //   node money/scripts/api-test.mjs
 import assert from 'assert/strict';
-import { onRequest, cleanTx, cleanSettings, keepResults, keepIdeas, keepFrom, CHECK_MODEL, CHECK_DAILY, IDEAS_DAILY, IPSY_CLIENT_TOOLS } from '../../functions/money/api/[[route]].js';
+import { onRequest, cleanTx, cleanSettings, keepResults, keepIdeas, keepFrom, keepRecurring, CHECK_MODEL, CHECK_DAILY, IDEAS_DAILY, RECUR_DAILY, IPSY_CLIENT_TOOLS } from '../../functions/money/api/[[route]].js';
 import { onRequest as accounts } from '../../functions/aOS/api/[[route]].js';
 import { issue, putJSON } from '../../server/auth.js';
 // The month's AI budget used up: Anthropic's answer to every request until the 1st (server/ipsy.js, budgetUntil).
@@ -203,6 +203,43 @@ await test('your own categories: two phones’ changes both stay, the newer of e
   assert.deepEqual(r.body.settings.ideas, { at: 2600, ym: '2026-10', list: [{ id: 'merge:a>b', kind: 'merge', from: 'A', to: 'B', merchant: '', why: 'Small' }], no: ['move:x>y'] });
   assert.equal((await call('state', { token: alex })).body.meta.settings.recat.m['big box'].c, 'Household');
 });
+await test('what repeats, picked by Claude: anyone who sees Money, only merchants that were sent, a few a day', async () => {
+  const input = { today: '2026-10-24', merchants: [
+    { name: 'Stream Box', cat: 'Entertainment', charges: [['2026-08-05', 15.49], ['2026-09-05', 15.49], ['2026-10-05', 15.49]] },
+    { name: 'City Power', cat: 'Utilities', charges: [['2026-08-12', 88.1], ['2026-09-12', 120.4], ['2026-10-12', 97]] },
+    { name: 'Corner Grocer', cat: 'Groceries', rule: true, charges: [['2026-10-01', 80], ['2026-10-08', 95], ['2026-10-15', 70]] },
+    { name: 'Just Once', cat: 'Shopping', charges: [['2026-10-01', 5]] }] };
+  const answer = { recurring: [
+    { merchant: 'stream box', every: 'monthly', kind: 'subscription', why: 'Streaming, $15.49 each month' },
+    { merchant: 'City Power', every: 'monthly', kind: 'utility', why: 'Electric bill' },
+    { merchant: 'Stream Box', every: 'monthly', kind: 'subscription', why: 'twice' },
+    { merchant: 'Made Up Co', every: 'monthly', kind: 'bill', why: 'not sent' },
+    { merchant: 'Corner Grocer', every: 'fortnightly', kind: 'bill', why: 'not a rhythm Money knows' }] };
+  const sent = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(answer) }] }), { status: 200 }); };
+  try {
+    const AI = { ACCOUNTS: db, ANTHROPIC_API_KEY: 'test-key' };
+    assert.equal((await call('recurring', { token: alex, body: input })).body.error, 'no-ai');
+    assert.equal((await call('recurring', { token: sam, body: input, e: AI })).status, 403, 'not shared with Sam');
+    const r = await call('recurring', { token: alex, body: input, e: AI });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.recurring, [
+      { merchant: 'Stream Box', every: 'monthly', kind: 'subscription', why: 'Streaming, $15.49 each month' },
+      { merchant: 'City Power', every: 'monthly', kind: 'utility', why: 'Electric bill' }],
+      'named as sent, once each; one not sent and one with no rhythm Money knows are thrown away');
+    const words = sent[0].messages[0].content;
+    assert.ok(words.includes('City Power') && words.includes('120.4') && !words.includes('Just Once'), 'merchants charged twice or more, with their charges');
+    assert.ok(words.includes('"name":"Corner Grocer","category":"Groceries","rule":true'), 'and which the rules found');
+    assert.match(JSON.stringify(sent[0].system), /Not recurring: a habit/); assert.match(JSON.stringify(sent[0].system), /A rules\\u2019 find you leave out|A rules' find you leave out/);
+    assert.deepEqual((await call('recurring', { token: alex, body: { merchants: [] }, e: AI })).body, { recurring: [] }, 'nothing to look at: no call');
+    for (let i = 2; i <= RECUR_DAILY; i++) await call('recurring', { token: alex, body: input, e: AI });
+    assert.equal((await call('recurring', { token: alex, body: input, e: AI })).status, 429, 'a few a day at most');
+    assert.deepEqual(keepRecurring(null, input), []);
+  } finally { globalThis.fetch = realFetch; }
+  // what Claude picked, in the family's settings: only well-formed entries
+  const c = cleanSettings({ at: 1, rai: { at: 5, list: [{ m: 'stream box', n: 'Stream Box', every: 'monthly', kind: 'subscription', why: 'x', extra: 1 }, { m: 'x', every: 'sometimes' }, { m: 'y', n: 'Y', every: 'yearly', kind: 'nope' }], no: ['corner grocer'], seen: ['stream box', 7] } }).rai;
+  assert.deepEqual(c, { at: 5, list: [{ m: 'stream box', n: 'Stream Box', every: 'monthly', kind: 'subscription', why: 'x' }, { m: 'y', n: 'Y', every: 'yearly', kind: 'other', why: '' }], no: ['corner grocer'], seen: ['stream box'] });
+});
 await test('Ipsy’s ideas: anyone who sees Money, only about what was sent, never one said no to', async () => {
   const input = { categories: [
     { name: 'Shopping', charges: 30, spent: 2400, merchants: [{ name: 'Amazon', charges: 20, spent: 1700 }, { name: 'Target', charges: 10, spent: 700 }] },
@@ -380,7 +417,7 @@ await test('removing someone it was shared with takes them off the list; removin
   // the reader leaves (here the owner removes a member who became the reader: make Sam the reader first)
   await putJSON(db, 'money:share', { by: 'KID1', with: [], at: 1 });
   await removeAs(pat, 'KID1');
-  assert.deepEqual([...db.m.keys()].filter(k => k.startsWith('money:') && !k.startsWith('money:check:') && !k.startsWith('money:ideas:') && !k.startsWith('money:ipsy:')), []);
+  assert.deepEqual([...db.m.keys()].filter(k => k.startsWith('money:') && !k.startsWith('money:check:') && !k.startsWith('money:ideas:') && !k.startsWith('money:recur:') && !k.startsWith('money:ipsy:')), []);
 });
 await test('forget: the reader deletes everything; nobody else can', async () => {
   const pat2 = await issue(db, 'OWNER1');
@@ -390,6 +427,6 @@ await test('forget: the reader deletes everything; nobody else can', async () =>
   const jo = await issue(db, 'SPOUSE2');
   assert.equal((await call('forget', { token: jo, body: {} })).status, 403);
   assert.equal((await call('forget', { token: pat2, body: {} })).body.ok, true);
-  assert.deepEqual([...db.m.keys()].filter(k => k.startsWith('money:') && !k.startsWith('money:check:') && !k.startsWith('money:ideas:') && !k.startsWith('money:ipsy:')), []);
+  assert.deepEqual([...db.m.keys()].filter(k => k.startsWith('money:') && !k.startsWith('money:check:') && !k.startsWith('money:ideas:') && !k.startsWith('money:recur:') && !k.startsWith('money:ipsy:')), []);
 });
 console.log(n + ' api tests passed');

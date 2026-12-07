@@ -123,7 +123,7 @@ async function gmail(route, box = MAIL, gone = ['m6']) {
 }
 
 // ---- Anthropic's API, as the route sees it (Node's fetch): what Ipsy's check answers ----
-const aiCalls = [], ideasCalls = [];
+const aiCalls = [], ideasCalls = [], recurCalls = [];
 const IDEAS = { ideas: [{ kind: 'move', from: '', merchant: 'Costco', to: 'Groceries', why: 'Costco is mostly groceries: $120 a month.' }, { kind: 'merge', from: 'Auto Maintenance', merchant: '', to: 'Car', why: 'One category for the car.' }] };
 // ---- Monarch's own connector, as the route sees it (server/monarch.js): a stand-in, read-only ----
 const monarchCalls = [], monarchOpt = { rejectWeb: false };
@@ -151,6 +151,13 @@ globalThis.fetch = async (url, opts) => {
   if (/^https:\/\/(api\.monarch\.com|auth\.monarch\.test)\//.test(String(url))) return monarchFetch(url, opts);
   if (!String(url).startsWith('https://api.anthropic.com/')) throw new Error('unexpected fetch ' + url);
   const body = JSON.parse(opts.body), words = body.messages[0].content;
+  // what recurs: Claude keeps the bills and drops the habits the rules let in (Amazon, Costco, the diner)
+  if (/really recur/.test(JSON.stringify(body.system))) {
+    recurCalls.push(words);
+    const keep = { 'Little Learners': ['weekly', 'childcare', 'Childcare, $391.50 a week'], 'Mortgage Co': ['monthly', 'loan', 'Mortgage'], 'Old Gym': ['monthly', 'membership', 'Gym, $25 a month'] };
+    const recurring = Object.entries(keep).filter(([m]) => words.includes('"' + m + '"')).map(([merchant, [every, kind, why]]) => ({ merchant, every, kind, why }));
+    return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ recurring }) }] }), { status: 200 });
+  }
   if (/spending categories/.test(body.system)) { ideasCalls.push(words); return new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(IDEAS) }] }), { status: 200 }); }
   aiCalls.push(words);
   const results = [...words.matchAll(/<item id="([^"]+)">/g)].map(m => m[1]).map(id => id === 'm5' ? { id, ok: false, note: '', issues: [{ field: 'merchant', value: 'Joe\'s Garage', quote: 'from Joe\'s Garage,' }] }
@@ -469,11 +476,23 @@ await test('a card’s rate in Settings changes what it earned', async () => {
   assert.match(await mainText(p), /2% on everything/);
   assert.equal(await p.evaluate(() => window.__money.D.tx.length), before);
 });
-await test('Recurring: what repeats, a year of it, and what Monarch named', async () => {
+await test('Recurring: the rules’ finds, cleaned by your helper on its own (the habits out), a year of it; shared; Check again', async () => {
+  await p.waitForFunction(() => window.__money.D.settings && window.__money.D.settings.rai, null, { timeout: 15000 });
+  assert.equal(recurCalls.length, 1, 'asked once, on its own');
+  assert.match(recurCalls[0], /"name":"Amazon","category":"Shopping","rule":true/, 'the rules let Amazon in (the same amount three months of four)');
   await view(p, 'repeats');
   const t = await mainText(p);
-  assert.match(t, /a year/); assert.match(t, /Little Learners/); assert.match(t, /Weekly/); assert.match(t, /Mortgage Co/); assert.match(t, /Monthly/);
-  assert.match(t, /Monarch found these too/i); assert.match(t, /Stream Box/);
+  assert.match(t, /a year/); assert.match(t, /Little Learners/); assert.match(t, /Childcare · Weekly/); assert.match(t, /Mortgage Co/); assert.match(t, /Loan · Monthly/);
+  assert.doesNotMatch(t, /Amazon|Costco|Corner Diner/, 'the habits are out');
+  assert.doesNotMatch(t, /Monarch found these too/i, 'nothing from Monarch’s own recurring emails');
+  assert.match(t, /checked by your helper today/);
+  const rai = await p.evaluate(() => window.__money.D.settings.rai);
+  assert.deepEqual(rai.no.sort(), ['amazon', 'corner diner', 'costco']);
+  await p.waitForFunction(() => !window.__money.D.setDirty, null, { timeout: 15000 });
+  assert.ok(JSON.parse(kv.get('money:meta')).settings.rai.list.length === 3, 'shared with the family');
+  await p.click('#main [data-act="recur"]');
+  await p.waitForFunction(n => window.__money.D.settings.rai.at > n, rai.at, { timeout: 15000 });
+  assert.equal(recurCalls.length, 2, 'Check again asks again');
   await snap(p, 'repeats');
 });
 const asSeen = () => p.evaluate(() => window.__money.st.T.map(x => ({ id: x.id, merchant: x.merchant, cat: x.cat, mcat: x.mcat, how: x.how })));

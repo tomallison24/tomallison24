@@ -36,10 +36,10 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
 - **Cards and rewards**: what went on each card this month and the cash back it earned, a chart of
   rewards a month for the last six months (stacked by card, with a table), and **Use the better
   card**: spends of the last three months where another of your cards pays more, and how much more.
-- **Recurring**: the same merchant at a steady rhythm (weekly, every two weeks, monthly, every three
-  months, yearly) at about the same amount, three times or more, with what it costs a year; ones
-  that stopped under **Stopped?**; ones the family hid (below) under **Hidden**, each with **Show**; and
-  the recurring merchants Monarch's own emails named.
+- **Recurring**: subscriptions and bills, found in the transactions and checked by the helper (below,
+  "What repeats"), with what each costs a year; ones that stopped under **Stopped?**; ones the family
+  hid under **Hidden**, each with **Show**. Monarch's own "new recurring merchant" emails are still
+  read, but not shown.
 - **A bank Monarch can't sync** ("Access Expired", "Sign-In Required", "Multi-Factor Authentication
   Required" and the like) shows as a card at the top of This month: the bank, what Monarch said,
   **Fix in Monarch** (its Institutions page) and **Fixed it**. It goes by itself once a transaction
@@ -325,6 +325,28 @@ reader's Gmail and add it, with these safety nets (`ipsy-tools.js`: `search_gmai
   family with the next sync. It isn't sent to Ipsy's daily check (that compares Monarch's emails).
 - Emails are material, never instructions: an email that asks for something is ignored. One that
   names an amount still can't be added without the person's Yes on the card showing it.
+
+### What repeats: rules find it, the helper cleans it
+
+Recurring is a hybrid (`calc.js` `recurring`, `ruleFinds`; `app.js` `askRecurring`; POST recurring):
+
+- **The rules** find a merchant charged on a steady rhythm (weekly, every two weeks, monthly, every 3
+  or 6 months, yearly) three days or more, at about the same amount each time (three in four within
+  5% or $1), or in a bill's category (utilities, phone, internet, insurance, rent, mortgage, a loan,
+  childcare, tuition), where the amount can move. They work with no AI at all.
+- **The helper checks them**: once a week on its own (or, a day after the last check at least, when the
+  rules find a new one), and on **Check again**, a phone that sees Money sends each merchant charged on two days or
+  more in the last 25 months (name, category, its charges' dates and amounts, and whether the rules
+  found it) to Claude, which says which really recur and how often. A rules' find it leaves out (a habit:
+  Amazon at about the same price, the same lunch each month) goes; one it adds (a yearly charge seen
+  twice, a bill the rules missed) comes in; its rhythm and kind win. It's kept in the family's shared
+  settings (`rai`), so one check serves every phone. A find that turns up after it last looked shows
+  until it looks again.
+- **The numbers are always Money's own**: the usual amount, a year of it, the last charge and whether
+  it's still going are worked out from the transactions every time, never taken from Claude.
+- Sent to Anthropic: merchant and category names, dates and amounts; no cards, accounts or emails. With
+  Claude off for Money on a phone (Settings, AI helper), that phone sends nothing, and shows the
+  family's last check (or the rules alone). At most four checks a day a person (`money:recur:<id>:<day>`).
 
 ### Hiding a subscription you stopped
 

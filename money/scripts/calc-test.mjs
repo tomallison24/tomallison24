@@ -125,16 +125,50 @@ test('missed rewards: online shopping on the 3% card would earn 6% on Customized
   assert.equal(C.missed(list, RULES, '2026-10', '2026-10')[0].spent, 400, 'only the months asked');
 });
 
-test('recurring: weekly, monthly; a one-off isn’t; one that stopped is inactive', () => {
+// What Claude picked as recurring (settings.rai): [name, every, kind]
+const RAI = (...items) => ({ rai: { at: 1, list: items.map(([n, every, kind]) => ({ m: C.norm(n), n, every, kind: kind || 'bill', why: '' })) } });
+test('recurring, the rules: a steady rhythm at the same amount, or a bill whose amount moves; not a habit; one that stopped is inactive', () => {
   const list = [];
   for (const d of ['2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29', '2026-10-06', '2026-10-13', '2026-10-20']) list.push(T(d, 391.5, 'Little Learners', ROCKET));
   for (const d of ['2026-06-03', '2026-07-03', '2026-08-04', '2026-09-03', '2026-10-03']) list.push(T(d, 1000, 'Mortgage Co', { cat: 'Mortgage', emoji: '🏠' }));
   for (const d of ['2026-03-10', '2026-04-10', '2026-05-11']) list.push(T(d, 15, 'Old Stream'));
   list.push(T('2026-10-01', 600, 'Sofa Store'), T('2026-10-09', 30, 'Sofa Store'), T('2026-10-21', 12, 'Sofa Store'));
-  const r = C.recurring(list, '2026-10-24');
-  assert.deepEqual(r.map(x => [x.merchant, x.every, x.amt, x.yearly, x.active]), [
-    ['Little Learners', 'weekly', 391.5, 20358, true], ['Mortgage Co', 'monthly', 1000, 12000, true], ['Old Stream', 'monthly', 15, 180, false]]);
-  assert.equal(r[1].emoji, '🏠');
+  [['2026-07-12', 88.1], ['2026-08-12', 120.4], ['2026-09-12', 97], ['2026-10-12', 101.3]].forEach(([d, a]) => list.push(T(d, a, 'City Power', { cat: 'Gas & Electric' })));   // a bill: the amount moves
+  [['2026-07-05', 41.2], ['2026-08-05', 260.7], ['2026-09-06', 18.99], ['2026-10-05', 133]].forEach(([d, a]) => list.push(T(d, a, 'Amazon')));   // a habit: monthly, but a different amount each time
+  const r = C.recurring(list, '2026-10-24', {});
+  assert.deepEqual(r.map(x => [x.merchant, x.every, x.amt, x.yearly, x.active, x.checked]), [
+    ['Little Learners', 'weekly', 391.5, 20358, true, false], ['Mortgage Co', 'monthly', 1000, 12000, true, false], ['City Power', 'monthly', 99.15, 1189.8, true, false], ['Old Stream', 'monthly', 15, 180, false, false]]);
+  assert.equal(r[1].emoji, '🏠'); assert.equal(r[2].varies, true);
+});
+test('recurring, cleaned by Claude: a habit it says no to goes, a bill it adds comes in, its rhythm and kind win; a new find shows until it looks again', () => {
+  const list = [];
+  for (const d of ['2026-06-07', '2026-07-07', '2026-08-07', '2026-09-07', '2026-10-07']) list.push(T(d, 24.5, 'Corner Diner', { cat: 'Restaurants' }));   // same amount each month, but a habit
+  for (const d of ['2026-06-03', '2026-07-03', '2026-08-04', '2026-09-03', '2026-10-03']) list.push(T(d, 1000, 'Mortgage Co', { cat: 'Mortgage' }));
+  list.push(T('2025-03-02', 139, 'Annual Box'), T('2026-03-02', 139, 'Annual Box'));   // yearly: only twice, the rules can't see it
+  for (const d of ['2026-08-15', '2026-09-15', '2026-10-15']) list.push(T(d, 9.99, 'New Stream'));
+  const rai = { rai: { at: 1, list: [{ m: 'mortgage co', n: 'Mortgage Co', every: 'monthly', kind: 'loan', why: 'Mortgage' }, { m: 'annual box', n: 'Annual Box', every: 'yearly', kind: 'subscription', why: 'Yearly box' }, { m: 'made up', n: 'Made Up', every: 'monthly', kind: 'bill' }],
+    no: ['corner diner'], seen: ['corner diner', 'mortgage co', 'annual box'] } };
+  assert.ok(C.recurring(list, '2026-10-24', {}).some(x => x.merchant === 'Corner Diner'), 'the rules alone let it in');
+  const r = C.recurring(list, '2026-10-24', rai);
+  assert.deepEqual(r.map(x => [x.merchant, x.every, x.kind, x.yearly, x.active, x.checked]), [
+    ['Mortgage Co', 'monthly', 'loan', 12000, true, true], ['Annual Box', 'yearly', 'subscription', 139, true, true], ['New Stream', 'monthly', '', 119.88, true, false]],
+    'Corner Diner out, Annual Box in, New Stream (found since) shown unchecked, Made Up (no charges) left out');
+});
+test('recurring: what goes to Claude, and when to ask again', () => {
+  const list = [T('2026-09-03', 1000, 'Mortgage Co', { cat: 'Mortgage' }), T('2026-10-03', 1000, 'Mortgage Co', { cat: 'Mortgage' }), T('2026-10-03', 5, 'Mortgage Co', { cat: 'Mortgage' }),
+    T('2026-10-01', 600, 'Sofa Store'), T('2024-01-01', 9, 'Ancient Co'), T('2023-01-01', 9, 'Ancient Co'), T('2026-10-02', 50, 'Payroll', { dir: 'in' }), T('2026-10-09', 50, 'Payroll', { dir: 'in' })];
+  const inp = C.recurInput(list, '2026-10-24');
+  assert.deepEqual(inp, { today: '2026-10-24', merchants: [{ name: 'Mortgage Co', cat: 'Mortgage', rule: false, charges: [['2026-09-03', 1000], ['2026-10-03', 1005]] }] },
+    'two days or more, the last 25 months, money out only; one day’s charges as one');
+  const now = Date.parse('2026-10-24T12:00:00Z');
+  assert.equal(C.recurStale(list, '2026-10-24', {}, now), true, 'never looked');
+  assert.equal(C.recurStale(list, '2026-10-24', { rai: { at: now - 8 * 864e5, list: [], seen: ['mortgage co'] } }, now), true, 'a week since');
+  assert.equal(C.recurStale(list, '2026-10-24', { rai: { at: now - 2 * 864e5, list: [], seen: ['mortgage co'] } }, now), false);
+  const twice = [...list, T('2026-10-20', 7, 'Bean Bar'), T('2026-10-22', 7, 'Bean Bar')];
+  assert.equal(C.recurStale(twice, '2026-10-24', { rai: { at: now - 2 * 864e5, list: [], seen: ['mortgage co'] } }, now), false, 'a merchant charged twice waits for the weekly look');
+  const more = [...list, T('2026-08-20', 7, 'New Box'), T('2026-09-20', 7, 'New Box'), T('2026-10-20', 7, 'New Box')];
+  assert.equal(C.recurStale(more, '2026-10-24', { rai: { at: now - 2 * 864e5, list: [], seen: ['mortgage co'] } }, now), true, 'a new find of the rules');
+  assert.equal(C.recurStale(more, '2026-10-24', { rai: { at: now - 3600e3, list: [], seen: ['mortgage co'] } }, now), false, 'but not within a day');
 });
 
 test('a month: spent, income, by category and merchant; the pace once a week has gone', () => {
@@ -171,7 +205,7 @@ test('tips: a spike, a better card, where the most went, what repeats', () => {
   const list = [T('2026-07-05', 300, 'Amazon', Object.assign({ min: 200 }, CUSTOM)), T('2026-08-05', 300, 'Amazon', Object.assign({ min: 200 }, CUSTOM)), T('2026-09-05', 300, 'Amazon', Object.assign({ min: 200 }, CUSTOM)),
     T('2026-10-05', 500, 'Amazon', Object.assign({ min: 200 }, ROCKET)), T('2026-10-12', 400, 'Amazon', Object.assign({ min: 200 }, ROCKET))];
   for (const d of ['2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29', '2026-10-06', '2026-10-13', '2026-10-20']) list.push(T(d, 391.5, 'Little Learners', Object.assign({ cat: 'Child Care', min: 200 }, ROCKET)));
-  const t = C.tips(list, '2026-10', '2026-10-24', RULES);
+  const t = C.tips(list, '2026-10', '2026-10-24', Object.assign({}, RULES, RAI(['Little Learners', 'weekly', 'childcare'])));
   const kinds = t.map(x => x.kind);
   assert.ok(kinds.includes('spike') && kinds.includes('card') && kinds.includes('merchant') && kinds.includes('recurring'), kinds.join());
   assert.deepEqual(t.find(x => x.kind === 'spike'), { kind: 'spike', cat: 'Shopping', emoji: '🛍', now: 900, avg: 300, diff: 600, likeForLike: false, min: 200 });
@@ -359,19 +393,20 @@ test('the card picked: the bank’s alert, else the usual card, else the default
 
 test('what repeats, hidden: a stopped subscription out of Recurring and its total until it charges again; two phones’ changes merge', () => {
   const gym = [1, 2, 3].map(m => T('2026-0' + m + '-12', 25, 'Old Gym', { cat: 'Fitness' })), bill = [8, 9, 10].map(m => T('2026-' + String(m).padStart(2, '0') + '-03', 60, 'Phone Co', { cat: 'Phone' }));
-  const rec = C.recurring([...gym, ...bill], '2026-10-20'), g = rec.find(r => r.merchant === 'Old Gym'), ph = rec.find(r => r.merchant === 'Phone Co');
+  const P = RAI(['Old Gym', 'monthly', 'membership'], ['Phone Co', 'monthly', 'bill'], ['Stream Box', 'monthly', 'subscription']);
+  const rec = C.recurring([...gym, ...bill], '2026-10-20', P), g = rec.find(r => r.merchant === 'Old Gym'), ph = rec.find(r => r.merchant === 'Phone Co');
   assert.equal(g.active, false); assert.equal(ph.active, true);
-  let s = { rhide: C.setHide({}, g, true, 5) };
+  let s = Object.assign({}, P, { rhide: C.setHide({}, g, true, 5) });
   assert.ok(C.isHidden(g, s)); assert.ok(!C.isHidden(ph, s));
   assert.deepEqual(s.rhide['old gym'], { h: 1, last: '2026-03-12', n: 'Old Gym', at: 5 });
   // charged again after it was hidden: back by itself
-  const again = C.recurring([...gym, T('2026-04-12', 25, 'Old Gym')], '2026-04-20').find(r => r.merchant === 'Old Gym');
+  const again = C.recurring([...gym, T('2026-04-12', 25, 'Old Gym')], '2026-04-20', P).find(r => r.merchant === 'Old Gym');
   assert.ok(!C.isHidden(again, s), 'a new charge brings it back');
-  assert.ok(!C.isHidden(g, { rhide: C.setHide(s.rhide, g, false, 6) }), 'shown again');
+  assert.ok(!C.isHidden(g, Object.assign({}, P, { rhide: C.setHide(s.rhide, g, false, 6) })), 'shown again');
   // the This month tip counts what repeats without the hidden ones
   const tipOf = st => C.tips([...bill, ...[7, 8, 9].map(m => T('2026-' + String(m).padStart(2, '0') + '-05', 15, 'Stream Box'))], '2026-10', '2026-10-20', st).find(t => t.kind === 'recurring');
-  const sb = C.recurring([7, 8, 9].map(m => T('2026-0' + m + '-05', 15, 'Stream Box')), '2026-09-20').find(r => r.merchant === 'Stream Box');
-  assert.equal(tipOf({}).n, 2); assert.equal(tipOf({ rhide: C.setHide({}, sb, true, 1) }).n, 1);
+  const sb = C.recurring([7, 8, 9].map(m => T('2026-0' + m + '-05', 15, 'Stream Box')), '2026-09-20', P).find(r => r.merchant === 'Stream Box');
+  assert.equal(tipOf(P).n, 2); assert.equal(tipOf(Object.assign({}, P, { rhide: C.setHide({}, sb, true, 1) })).n, 1);
   // two phones: the newer of each
   const m = C.mergeSettings({ at: 1, rhide: { 'old gym': { h: 1, last: '2026-03-12', n: 'Old Gym', at: 9 } } }, { at: 2, rhide: { 'old gym': { h: 0, last: '2026-03-12', n: 'Old Gym', at: 4 }, 'phone co': { h: 1, last: '2026-10-03', n: 'Phone Co', at: 5 } } });
   assert.deepEqual([m.rhide['old gym'].h, m.rhide['phone co'].h], [1, 1]);
