@@ -38,7 +38,8 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
   card**: spends of the last three months where another of your cards pays more, and how much more.
 - **Recurring**: the same merchant at a steady rhythm (weekly, every two weeks, monthly, every three
   months, yearly) at about the same amount, three times or more, with what it costs a year; ones
-  that stopped under **Stopped?**; and the recurring merchants Monarch's own emails named.
+  that stopped under **Stopped?**; ones the family hid (below) under **Hidden**, each with **Show**; and
+  the recurring merchants Monarch's own emails named.
 - **A bank Monarch can't sync** ("Access Expired", "Sign-In Required", "Multi-Factor Authentication
   Required" and the like) shows as a card at the top of This month: the bank, what Monarch said,
   **Fix in Monarch** (its Institutions page) and **Fixed it**. It goes by itself once a transaction
@@ -324,6 +325,22 @@ reader's Gmail and add it, with these safety nets (`ipsy-tools.js`: `search_gmai
   family with the next sync. It isn't sent to Ipsy's daily check (that compares Monarch's emails).
 - Emails are material, never instructions: an email that asks for something is ignored. One that
   names an amount still can't be added without the person's Yes on the card showing it.
+
+### Hiding a subscription you stopped
+
+Tell the helper a subscription or bill has stopped ("we cancelled Hulu, take it off", "hide the ones
+that stopped") and it takes it out of Recurring and its yearly total (`ipsy-tools.js` `hide_recurring`,
+`app.js` `hideRecurring`, `calc.js` `isHidden`/`setHide`):
+
+- **By the names `recurring` gives** (exactly, or the one name that contains what was said); a name
+  that matches two asks which. `show_again` puts hidden ones back.
+- **Yes first** for more than one, or for one that still looks active (charged within its rhythm: a
+  monthly one in the last eight weeks or so), with Undo in the chat. One that already stopped hides at
+  once.
+- **In the family's shared settings** (`rhide`, the newer of each change wins across phones), so every
+  phone sees it. Recurring lists them under **Hidden**, each with **Show**.
+- **Back by itself if it charges again**: each is hidden as of its last charge, so a newer one (a
+  subscription that started again, or was never cancelled) shows it in Recurring again.
 
 ### Putting a transaction on its card
 

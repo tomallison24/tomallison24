@@ -90,6 +90,7 @@ for (const n of [-3, -2, -1, 0]) {
   SEED.push(T(on(n, 6), 120, 'Costco', { account: CUSTOM, last4: '1111' }));
   SEED.push(T(on(n, 7), 24.5, 'Corner Diner', { account: CUSTOM, last4: '1111', cat: 'Restaurants', emoji: '🍽' }));
 }
+for (const n of [-6, -5, -4]) SEED.push(T(on(n, 12), 25, 'Old Gym', { cat: 'Fitness', emoji: '🏋' }));   // a subscription that stopped
 SEED.push(T(on(-62, 10), 5, 'Long Ago Shop'));   // over five years ago: let go of
 SEED.push(Object.assign(T(new Date(RECENT_SEED), 88.2, 'Joes Garag', { cat: 'Auto Maintenance', emoji: '🚗' }), { id: 'm5' }));
 SEED.sort((a, b) => b.at - a.at);
@@ -213,7 +214,7 @@ const mainText = p => p.locator('#main').innerText();
 
 // The reader's phone: signed in, Gmail connected, three months already read, and the made-up Rocket card's
 // 3% set in Settings (the rates Money starts with are Robinhood's and Customized Cash's).
-const A = await phone({ sess: PAT, token: true, data: JSON.stringify({ tx: SEED, alerts: [], hints: [{ name: 'Stream Box', freq: 'Monthly' }], settings: { cards: { 'rocket credit card': { base: 3, online: 0, grocery: 0, cap: 0 } }, dismissed: [], at: 1 }, setDirty: true, mAt: {}, dirty: [ym(-3), ym(-2), ym(-1), ym(0)], seen: ['m5'], lastScan: Date.now() - 2 * 3600e3, readAt: 0, reads: 2 }) });
+const A = await phone({ sess: PAT, token: true, data: JSON.stringify({ tx: SEED, alerts: [], hints: [{ name: 'Stream Box', freq: 'Monthly' }], settings: { cards: { 'rocket credit card': { base: 3, online: 0, grocery: 0, cap: 0 } }, dismissed: [], at: 1 }, setDirty: true, mAt: {}, dirty: [ym(-6), ym(-5), ym(-4), ym(-3), ym(-2), ym(-1), ym(0)], seen: ['m5'], lastScan: Date.now() - 2 * 3600e3, readAt: 0, reads: 2 }) });
 const { p } = A;
 
 await test('reads Monarch’s emails: the alert, the summary’s new one (not its repeat), the can’t-sync email; the newsletter is nothing; one that can’t be fetched stops nothing', async () => {
@@ -700,6 +701,49 @@ await test('Ipsy puts transactions on the card they went on: one of the family�
   assert.deepEqual(r.fresh, [1, true, 1, 'Citi Double Cash', '5150']);
   assert.ok(r.notKnown);
   assert.equal(r.label, 'Changing the card to Rocket');
+});
+await test('Ipsy hides a stopped subscription from Recurring: at once for one that stopped, Yes first for one still charging, Show and Undo bring it back', async () => {
+  const r = await p.evaluate(async () => {
+    const M = window.__money, today = new Date().toLocaleDateString('en-CA'), C = window.MoneyCalc;
+    let yes = false; const asked = [];
+    const I = window.MoneyIpsy({ calc: C, view: () => M.st.T || M.view(), raw: () => M.D.tx, base: M.base, setCards: M.setCards, hideRecurring: M.hideRecurring, settings: () => M.D.settings, today: () => today, reader: () => 'Pat', alerts: () => [], screen: () => 'Recurring' });
+    const ctx = { confirm: async t => { asked.push(t); return yes; } };
+    const err = q => q.then(() => 'ok', e => e.message), rec = async () => (await I.tools.recurring()).content;
+    const out = {};
+    out.before = (await rec()).recurring.find(x => x.merchant === 'Old Gym');
+    out.unknown = await err(I.tools.hide_recurring({ merchants: ['Platinum Unicorn'] }, ctx));
+    const one = await I.tools.hide_recurring({ merchants: ['old gym'] }, ctx);
+    const after = await rec();
+    out.one = [one.content.changed, asked.length, one.change.text, after.recurring.find(x => x.merchant === 'Old Gym').hidden, !!after.hidden_note, !!M.D.setDirty && !!M.D.settings.rhide['old gym']];
+    M.setView('repeats'); out.shown = document.getElementById('main').innerText;
+    await one.change.undo();
+    out.undone = !(await rec()).recurring.find(x => x.merchant === 'Old Gym').hidden;
+    // one still charging: Yes first; No changes nothing
+    const live = await I.tools.hide_recurring({ merchants: ['Little Learners'] }, ctx);
+    out.live = [live.content.changed, asked.slice()];
+    // the Show button in Recurring
+    await I.tools.hide_recurring({ merchants: ['Old Gym'] }, ctx);
+    M.setView('repeats');
+    document.querySelector('#main [data-unhide="Old Gym"]').click();
+    out.show = [!(await rec()).recurring.find(x => x.merchant === 'Old Gym').hidden, document.getElementById('toastMsg').textContent, !document.querySelector('#main [data-unhide]')];
+    // and show_again from the helper
+    await I.tools.hide_recurring({ merchants: ['Old Gym'] }, ctx);
+    const back = await I.tools.hide_recurring({ merchants: ['Old Gym'], show_again: true }, ctx);
+    out.back = [back.content.changed, !(await rec()).recurring.find(x => x.merchant === 'Old Gym').hidden];
+    out.label = I.label('hide_recurring', { merchants: ['Old Gym'] });
+    return out;
+  });
+  assert.equal(r.before.active, false, 'Old Gym stopped');
+  assert.match(r.unknown, /None of those are in Recurring\. What it has: .*Old Gym/);
+  assert.deepEqual(r.one.slice(0, 2), [1, 0], 'one that stopped: hidden, no question first');
+  assert.match(r.one[2], /Hid Old Gym from Recurring/); assert.equal(r.one[3], true); assert.ok(r.one[4]); assert.ok(r.one[5], 'in the family’s shared settings');
+  assert.match(r.shown, /HIDDEN\n[\s\S]*Old Gym[\s\S]*Show/i); assert.doesNotMatch(r.shown.split(/HIDDEN/i)[0], /Old Gym/, 'not under Stopped? any more');
+  assert.match(r.shown, /shows again if it charges again/);
+  assert.ok(r.undone, 'Undo shows it again');
+  assert.equal(r.live[0], 0); assert.match(r.live[1][0], /^Hide Little Learners from Recurring\? Little Learners charged .+, so it still looks active/);
+  assert.deepEqual(r.show, [true, 'Old Gym is back in Recurring.', true]);
+  assert.deepEqual(r.back, [1, true]);
+  assert.equal(r.label, 'Hiding Old Gym');
 });
 await test('kept in IndexedDB, five years of it: moved from localStorage, read back after a reload', async () => {
   const saved = () => new Promise((res, rej) => { const r = indexedDB.open('allison-money'); r.onerror = () => rej(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result && q.result.tx.length); }; });

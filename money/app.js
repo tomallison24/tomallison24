@@ -515,17 +515,21 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     ? [r.online > r.base ? r.online + '% online' : '', r.grocery > r.base ? r.grocery + '% groceries' : '', r.base + '% else'].filter(Boolean).join(', ')
     : r.base + '% on everything';
   function repeatsHtml() {
-    const rec = C.recurring(base(), today()), on = rec.filter(r => r.active), off = rec.filter(r => !r.active);
+    const all = C.recurring(base(), today()), s = settings(), hid = all.filter(r => C.isHidden(r, s));
+    const rec = all.filter(r => !C.isHidden(r, s)), on = rec.filter(r => r.active), off = rec.filter(r => !r.active);
     const year = on.reduce((a, r) => a + r.yearly, 0);
     const row = r => '<button class="row' + (r.active ? '' : ' off') + '" type="button" data-merchant="' + esc(r.merchant) + '"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small>'
       + '<span>' + esc(EVERY[r.every]) + '</span> · <span>last</span> ' + esc(short(r.last)) + '</small></span><span class="rv">' + (r.varies ? '~' : '') + esc(usdR(r.amt)) + '<small>' + esc(usdR(r.yearly)) + ' <span>a year</span></small></span></button>';
-    const known = new Set(rec.map(r => C.norm(r.merchant)));
+    const known = new Set(all.map(r => C.norm(r.merchant)));
     const hints = D.hints.filter(h => !known.has(C.norm(h.name)));
     return (on.length ? '<div class="sum" role="group" aria-label="Recurring"><span class="big"><b>' + esc(usdR(year)) + '</b><span>a year</span></span><span class="line">' + esc(plural(on.length, 'recurring charge')) + '<span>, from what Monarch emailed</span></span></div>'
       + '<div class="rgroup">' + on.map(row).join('') + '</div>' : '<div class="empty"><strong>Nothing recurring found yet</strong>A charge shows here once the same amount has come from the same place at a steady rhythm three times.</div>')
       + (off.length ? '<p class="sechead"><span>Stopped?</span></p><div class="rgroup">' + off.map(row).join('') + '</div>' : '')
+      // hidden by the family (the helper's hide_recurring): each with Show; one that charges again comes back by itself
+      + (hid.length ? '<p class="sechead"><span>Hidden</span></p><div class="rgroup">' + hid.map(r => '<div class="row off"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small><span>last</span> ' + esc(short(r.last)) + '</small></span>'
+        + '<button class="chip quiet" type="button" data-unhide="' + esc(r.merchant) + '">Show</button></div>').join('') + '</div>' : '')
       + (hints.length ? '<p class="sechead"><span>Monarch found these too</span></p><div class="rgroup">' + hints.map(h => '<div class="row"><span class="em" aria-hidden="true">' + I.repeat + '</span><span class="rt"><b>' + no(h.name) + '</b><small>' + no(h.freq) + '</small></span></div>').join('') + '</div>' : '')
-      + '<p class="note">Until Monarch has emailed every charge for a few months, only the bigger bills can show here.</p>';
+      + '<p class="note">Until Monarch has emailed every charge for a few months, only the bigger bills can show here.' + (hid.length ? ' A hidden one shows again if it charges again.' : '') + '</p>';
   }
 
   // The view pill at the bottom (as in Home and Drinks).
@@ -553,6 +557,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (act === 'read') { scan({ loud: true }); return; }
       if (act === 'checked') { openList('Ipsy’s check', st.T.filter(x => C.ymOf(x.date) === st.ym && x.check && (x.check.s === 'fixed' || x.check.s === 'flag'))); return; }
     }
+    const uh = e.target.closest('[data-unhide]');
+    if (uh) { const n = C.norm(uh.dataset.unhide), r = C.recurring(base(), today()).find(x => C.norm(x.merchant) === n); const undo = r && hideRecurring([r], false); if (undo) toast(r.merchant + ' is back in Recurring.', undo); return; }
     const fx = e.target.closest('[data-fixed]');
     if (fx) { const id = fx.dataset.fixed; changeSettings(s => { if (!s.dismissed.includes(id)) s.dismissed.push(id); }); toast('Marked fixed.', () => changeSettings(s => { s.dismissed = s.dismissed.filter(x => x !== id); })); return; }
     const io = e.target.closest('[data-idea-ok]'); if (io) { takeIdea(io.dataset.ideaOk, true); return; }
@@ -630,6 +636,17 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   // Ipsy's set_card (ipsy-tools.js): the card on several transactions at once, as one change, a fix
   // each as editTx makes it. Returns the Undo, which puts back each one's fix as it was.
+  // What repeats, hidden or shown again (calc.js, setHide): in the family's shared settings. -> the Undo
+  function hideRecurring(list, on) {
+    if (!list.length) return null;
+    const prev = list.map(r => [C.norm(r.merchant), ((settings().rhide || {})[C.norm(r.merchant)]) || null]);
+    changeSettings(s => { const at = Date.now(); for (const r of list) s.rhide = C.setHide(s.rhide, r, on, at); });
+    return () => changeSettings(s => {
+      const o = Object.assign({}, s.rhide), at = Date.now();
+      for (const [k, was] of prev) o[k] = Object.assign({}, was || { h: on ? 0 : 1, last: list.find(r => C.norm(r.merchant) === k).last, n: list.find(r => C.norm(r.merchant) === k).merchant }, { at });
+      s.rhide = o;
+    });
+  }
   function setCards(list) {
     const prev = new Map(), ed = settings().edits || {};
     const rows = list.map(c => ({ c, raw: D.tx.find(t => t.id === c.id) })).filter(r => r.raw);
@@ -1600,6 +1617,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         isReader: () => !!(st.server && st.server.reader), gmail, bodies, header, getToken, renew: renewKept, kept: () => !!keepG(), AuthError, htmlText: P.htmlText, addTx: addFound, removeTx: removeFound,
         // the card on transactions, when the person asks (set_card): a fix each, as the transaction's sheet makes it
         base, setCards,
+        // what Recurring shows, when the person asks (hide_recurring): stopped subscriptions hidden, or shown again
+        hideRecurring,
         alerts: () => C.openAlerts(D.alerts, D.tx, settings().dismissed, today()),
         screen: () => (VIEWS.find(v => v.id === st.view) || { name: st.view }).name + (st.view !== 'repeats' ? ', ' + monthName(st.ym) : '')
           + (!$('txSheet').hidden && st.txId && !st.list ? ', a transaction open (' + ((byId(st.txId) || {}).merchant || '') + ')' : !$('txSheet').hidden && st.list ? ', a list open (' + st.list.title + ')' : ''),
@@ -1608,5 +1627,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (money/scripts/app-test.mjs) only.
-  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound };
+  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring };
 })();
