@@ -353,7 +353,14 @@
     }
     if (sender) {
       const re2 = /\bflight\s*(?:number|no\.?|#)?\s*:?\s*(\d{1,4})\b/gi;
-      while ((m = re2.exec(text))) if (!hits.some(h => Math.abs(h.i - m.index) < 20)) hits.push({ i: m.index, end: m.index + m[0].length, code: sender, no: m[1] });
+      // not which leg it is ("Flight 1 . Tue Dec 15", "Flight 2 of 2": Alaska's, whose real numbers, AS 474, come on the next
+      // line): read as AS 1 and AS 2, they were two flights too many
+      const legHead = /^\s*(?:of\s+\d|[.·•|:\u2013-]\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b)/i;
+      while ((m = re2.exec(text))) {
+        const at = m.index, end = at + m[0].length;
+        if (hits.some(h => Math.abs(h.i - at) < 20) || legHead.test(text.slice(end, end + 30))) continue;
+        hits.push({ i: at, end, code: sender, no: m[1] });
+      }
     }
     hits.sort((a, b) => a.i - b.i);
     // The first mention of a flight is the itinerary; later ones (a

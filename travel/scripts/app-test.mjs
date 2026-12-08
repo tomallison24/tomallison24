@@ -572,6 +572,21 @@ await step('a parking pass an older reader kept unmarked (an other titled Parkin
   await ctx.close();
 });
 
+await step('a flight an older reader made from which leg it was (Alaska\'s "Flight 1 . Tue Dec 15" read as AS 1, its route filled in by the AI) goes; the real AS 474 and AS 434 stay', async () => {
+  const src = { msgId: 'as1', threadId: 'as1', subject: 'Alaska Airlines confirmation', from: 'Alaska Airlines <ConfirmationMail@alaskaair.com>', date: Date.now() - 864e5 };
+  const fl = (id, no, a, b, d, extra = {}) => ({ id, type: 'flight', status: 'confirmed', conf: 'QWZXRT', airline: 'Alaska', airlineCode: 'AS', flightNo: no, from: a, to: b,
+    dep: iso(day(d)) + 'T10:00', arr: iso(day(d)) + 'T13:00', source: src, created: 1, updated: 1, notes: '', ...extra });
+  const list = [fl('f-474', '474', 'RDU', 'SAN', 12), fl('f-434', '434', 'SAN', 'RDU', 16), fl('f-leg1', '1', 'RDU', 'SAN', 12, { filled: true }), fl('f-leg2', '2', 'SAN', 'RDU', 16, { filled: true }),
+    fl('f-other', '7', 'RDU', 'SAN', 20, { source: { ...src, msgId: 'as2' } }), fl('f-mine', '2', 'RDU', 'SAN', 22, { edited: true })];
+  const { ctx, page, errs } = await famPhone(null, list);
+  assert.deepEqual(await page.evaluate(() => window.__travel.bookings.filter(x => x.type === 'flight').map(x => x.id).sort()), ['f-434', 'f-474', 'f-mine', 'f-other'],
+    'the leg numbers go; a one-digit flight with no real ones from its email, or one you edited, stays');
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem('allison-travel-v1-graves') || '{}'));
+  assert.ok(g['bookings:f-leg1'] && g['bookings:f-leg2'], 'and from the Sheet too');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 await step('the family\'s Google Sheet: signed out, Travel works on the phone, sends nothing and says nothing; no Sheet UI, link or phrase', async () => {
   const { ctx, page, errs } = await famPhone(null, [stay('h-solo', 'Austin Motel', 20, 22)]);
   await page.waitForSelector('.trip');

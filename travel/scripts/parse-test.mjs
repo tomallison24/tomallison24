@@ -164,6 +164,18 @@ test('dates in many shapes', () => {
 // Blocks of HTML table cells with Windows line endings, as the airlines send them.
 const rows = (...cells) => '<table>\r\n' + cells.map(c => '<tr>\r\n  <td>\r\n    ' + c + '\r\n  </td>\r\n</tr>\r\n\r\n\r\n').join('') + '</table>';
 
+test('Alaska: "Flight 1 . Tue Dec 15" says which leg, not the flight number (AS 474 does)', () => {
+  const leg = (n, day, no, a, b, dep, arr) => ['Flight ' + n + ' . ' + day, 'Alaska Airlines', 'AS ' + no + ' . Boeing 737-900 (Winglets) Passenger',
+    a, b, 'Somewhere', 'Elsewhere', dep, arr, day, day, 'Traveler(s):', 'Pat Example', '18C . Class: G COACH', 'Next flight'].join('\n\n');
+  const text = 'Confirmation code\n\nQWZXRT\n\n' + leg(1, 'Tue Dec 15', 474, 'RDU', 'SAN', '5:10 PM', '8:01 PM') + '\n\n'
+    + leg(2, 'Sat Dec 19', 434, 'SAN', 'RDU', '10:03 AM', '5:44 PM');
+  const { list } = one({ text, subject: 'Alaska Airlines confirmation', from: 'Alaska Airlines <ConfirmationMail@alaskaair.com>', date: Date.parse('2026-10-01') }, 'flight');
+  assert.deepEqual(list.map(b => [b.airlineCode + ' ' + b.flightNo, b.from, b.to, b.dep]), [
+    ['AS 474', 'RDU', 'SAN', '2026-12-15T17:10'],
+    ['AS 434', 'SAN', 'RDU', '2026-12-19T10:03'],
+  ]);
+});
+
 test('JetBlue: airports before "Flight 1184", times after, and a traveller section that repeats the numbers', () => {
   const html = '<html><body>' + rows('Your JetBlue confirmation code is ZXQWER',
     'RDU', 'BOS', 'Flight 1184', 'Wed, Jun 3', '2:59 PM', 'Terminal: 2', '-', 'Wed, Jun 3', '4:59 PM',
