@@ -1033,7 +1033,9 @@
   const openSettings = (id, sel) => {
     if (!known(id)) return;
     show(id);
-    let n = 0; const tap = () => { try { const b = frames[id].firstChild.contentDocument.querySelector(sel); if (b && frames[id].firstChild.contentWindow.AllisonOS) return b.click(); } catch {} if (n++ < 120) setTimeout(tap, 250); };   // up to 30 seconds for the app to start
+    // once its page has run its scripts (not still 'loading': the button is drawn before the app's script wires it, and a tap
+    // in between went nowhere, so Settings never opened when that script was slow to come)
+    let n = 0; const tap = () => { try { const w = frames[id].firstChild.contentWindow, d = w.document, b = d.querySelector(sel); if (b && w.AllisonOS && d.readyState !== 'loading') return b.click(); } catch {} if (n++ < 120) setTimeout(tap, 250); };   // up to 30 seconds for the app to start
     setTimeout(tap, 300);
   };
   window.aosHomeTab = { glitches: () => get('aos.glitch', []), layout: v => v === undefined ? layout : setLayout(v), everyLook, around, openSettings, show, open: () => open.slice(), favorites, findApps, insets, carried: () => { for (const k in asked) delete asked[k]; } };   // for the tests (aOS/scripts/home-test.mjs)
