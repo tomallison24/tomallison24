@@ -352,6 +352,12 @@ Motion it stops, and nothing is lost.**
   `@media (prefers-reduced-motion: reduce)` rule that stills it, and glass has
   a `prefers-reduced-transparency` fallback. The sky holds still, Ipsy holds a
   pose, Tron's light trail stops.
+- **Nothing moves where nobody sees it:** a loop that runs by itself stops while
+  its page is hidden, while aOS Home is under an open app (`body.in-app`) and
+  while its app's frame is put away; the helper also rests after 20 s with no
+  touch (`html.ipsy-paused`, `home/ipsy.js`), waking at a touch or a job. A new
+  animation that never ends follows the same signals. Each one that didn't ran on
+  under the app in use and made every app slower.
 - **Enforced:** CI: `motion` (the page has a Reduce Motion rule). That it
   covers everything: Review.
 

@@ -47,18 +47,18 @@
   const keep = x => { drawn.add(x); if (drawn.size > cap) { for (const y of drawn) if (!y.isConnected) drawn.delete(y); cap = Math.max(400, drawn.size * 2); } };   // not what's gone from the page
   const kept = el => !el || !!(el.closest && el.closest('[translate="no"],[contenteditable="true"],[contenteditable=""]'));
   function text(n) {
+    const s = n.data; if (!HAS.test(s)) return;   // first, as it's cheap: most text never says Ipsy
     const p = n.parentElement;
-    if (!p || SKIP.test(p.nodeName) || done.get(n) === n.data || kept(p)) return;
-    const s = n.data; if (!HAS.test(s)) return;
+    if (!p || SKIP.test(p.nodeName) || done.get(n) === s || kept(p)) return;
     const r = named(s, p);
     if (r !== s) { n.data = r; done.set(n, n.data); src.set(n, s); keep(n); changed = true; }
   }
   function attrs(el) {
-    if (kept(el)) return;
-    let mine = doneAttr.get(el);
+    let mine = doneAttr.get(el), checked = false;
     const names = el.nodeName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type) ? [...ATTRS, 'value'] : ATTRS;
     for (const a of names) {
       const v = el.getAttribute(a); if (v == null || !HAS.test(v) || (mine && mine[a] === v)) continue;
+      if (!checked) { if (kept(el)) return; checked = true; }   // only once one says Ipsy: closest() on every element was most of the cost
       const r = named(v, el);
       if (r !== v) {
         el.setAttribute(a, r); (mine || (doneAttr.set(el, mine = {}), mine))[a] = r;

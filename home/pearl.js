@@ -580,6 +580,8 @@
   function stop() {
     running = false; if (raf) cancelAnimationFrame(raf); raf = 0;
     dustC.style.display = lightC.style.display = 'none';
+    for (const c of [dustC, lightC]) c.width = c.height = 0;   // its pixels back to the phone while it's paused (aOS keeps up to four apps open, each with two screens' worth); start() sizes them again
+    W = H = 0;
   }
   const check = () => (away() ? stop() : start());
   new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['data-look', 'data-theme'] });

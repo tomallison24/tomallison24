@@ -64,6 +64,42 @@
   function redrawAll() { const h = helper(); cells.forEach(c => { if (!c.fixed && c.host.isConnected) drawChar(c, h ? h.who : c.peek); }); onHelper.forEach(fn => { try { fn(h); } catch {} }); }
   new MutationObserver(() => redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The helper holds still (html.ipsy-paused: its CSS animations paused, Nova's and the beam's loops stopped where
+  // they are) wherever nobody sees it move: the page hidden, aOS Home under an open app, an app's frame put away in
+  // aOS, or nobody touching the phone for REST_MS while it's idle. A touch, a key or a scroll wakes it at once, as
+  // does any job (a mood other than idle). Each of these ran on every frame before, under the app you were using too.
+  const REST_MS = 20e3, isAOS = /\/aOS\//.test(location.pathname);
+  let touchedAt = Date.now(), resting = false;
+  const covered = () => {
+    try {
+      const b = document.body;
+      if (isAOS && b && b.classList.contains('in-app') && !b.classList.contains('dragging')) return true;   // aOS/home-tab.js show()
+      return !!(window.frameElement && window.frameElement.closest('[hidden]'));   // put away in aOS (reveal())
+    } catch { return false; }
+  };
+  const ipsyAway = () => document.documentElement.classList.contains('ipsy-paused');
+  function syncIpsyVisibility() {
+    const away = document.visibilityState !== 'visible' || resting || covered();
+    if (away === ipsyAway()) return;
+    document.documentElement.classList.toggle('ipsy-paused', away);
+    if (!away) { novaKick(); lumKick(); }
+  }
+  function ipsyWake() {
+    touchedAt = Date.now();
+    if (resting) { resting = false; syncIpsyVisibility(); }
+  }
+  for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, ipsyWake, { passive: true, capture: true });
+  addEventListener('scroll', ipsyWake, { passive: true, capture: true });
+  setInterval(() => {
+    if (!resting && Date.now() - touchedAt > REST_MS && !document.querySelector('.ipsy-host[data-mood]:not([data-mood="idle"]), [data-ipsy-stage][data-mood]:not([data-mood="idle"])')) resting = true;
+    syncIpsyVisibility();   // also: an app's frame shown or put away (nothing tells the frame)
+  }, 1500);
+  if (isAOS) {
+    const watchBody = () => new MutationObserver(syncIpsyVisibility).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (document.body) watchBody(); else addEventListener('DOMContentLoaded', watchBody, { once: true });
+  }
+  document.addEventListener('visibilitychange', syncIpsyVisibility);
+  syncIpsyVisibility();
   const BUILT_LABEL = { get_settings: 'Looking at your settings', change_setting: 'Changing a setting', open_setting: 'Opening Settings',
     log_improvement: 'Logging it in Improve', list_improvements: 'Looking at the Improve list', update_improvement: 'Updating the Improve list' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -415,8 +451,8 @@
     return '<svg class="ipsy-char" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-who="nova"><g class="h-pose"><g class="h-hop"><g class="h-bob"><g class="h-lean"><g class="h-code">'
       + '<rect width="200" height="200" fill="none" stroke="none"/></g></g></g></g></g></svg><canvas class="h-dots" aria-hidden="true"></canvas>';   // stroke none: an app's own svg{stroke:currentColor} drew it as a box
   }
-  // One loop for every Nova on the screen (requestAnimationFrame: it stops by itself when the page is hidden, and
-  // stops here when no Nova is moving). Each dot eases towards where it's going, at its own pace, and its colour
+  // One loop for every Nova on the screen, about 30 frames a second (requestAnimationFrame: it stops by itself when the
+  // page is hidden, and stops here when no Nova is moving or the helper is paused, html.ipsy-paused). Each dot eases towards where it's going, at its own pace, and its colour
   // towards the shape's (or back to its own).
   const novaHosts = document.getElementsByClassName('h-code'), novaLive = new Set();
   let novaRaf = 0, novaLast = 0;
@@ -446,11 +482,13 @@
   }
   function novaKick() { if (!novaRaf && novaLive.size) { novaLast = 0; novaRaf = requestAnimationFrame(novaFrame); } }
   function novaFrame(now) {
-    novaRaf = 0; novaSweep();
+    novaRaf = 0;
+    if (novaLast && now - novaLast < 30 && !ipsyAway()) { novaRaf = requestAnimationFrame(novaFrame); return; }   // about 30 frames a second: plenty for something this small
+    novaSweep();
     const dt = novaLast ? Math.min(0.05, (now - novaLast) / 1000) : 0.016; novaLast = now;
     let more = false;
     for (const st of novaLive) if (st.vis || st.dirty) { if (novaStep(st, now / 1000, dt)) more = true; }
-    if (more) novaRaf = requestAnimationFrame(novaFrame);
+    if (more && !ipsyAway()) novaRaf = requestAnimationFrame(novaFrame);   // paused (out of sight, resting): held where it is; novaKick() when it wakes
   }
   // where the dots are going now: a shape (by name), the cloud ('') or the whirl ('whirl')
   function novaAim(st, t) {
@@ -599,11 +637,13 @@
   function lumMote(m, any) { m.a = Math.random() * TAU; m.r = any ? 20 + Math.random() * 70 : 78 + Math.random() * 18; m.k = 0.5 + Math.random(); m.o = 0; return m; }
   function lumKick() { if (!lumRaf && lumLive.size) { lumLast = 0; lumRaf = requestAnimationFrame(lumFrame); } }
   function lumFrame(now) {
-    lumRaf = 0; lumSweep();
+    lumRaf = 0;
+    if (lumLast && now - lumLast < 30 && !ipsyAway()) { lumRaf = requestAnimationFrame(lumFrame); return; }   // about 30 frames a second
+    lumSweep();
     const dt = lumLast ? Math.min(0.05, (now - lumLast) / 1000) : 0.016; lumLast = now;
     let more = false;
     for (const st of lumLive) if (st.vis || st.first) { if (lumStep(st, now / 1000, dt)) more = true; }
-    if (more) lumRaf = requestAnimationFrame(lumFrame);
+    if (more && !ipsyAway()) lumRaf = requestAnimationFrame(lumFrame);   // paused: held where it is; lumKick() when it wakes
   }
   function lumAim(st, t) {   // the shape for now: a job's, or idle's slow round of the sky (7 s each)
     const mood = st.host.dataset.mood || 'idle';
@@ -824,12 +864,8 @@
   function setMood(c, mood) {
     mood = mood === 'work' ? 'read' : MOODS.includes(mood) ? mood : 'idle';
     c.mood = mood; c.host.dataset.mood = mood;
+    if (mood !== 'idle') ipsyWake();   // a job: it moves, whatever the phone is doing
   }
-  function syncIpsyVisibility() {
-    document.documentElement.classList.toggle('ipsy-paused', document.visibilityState !== 'visible');
-  }
-  document.addEventListener('visibilitychange', syncIpsyVisibility);
-  syncIpsyVisibility();
 
   // The picker: every helper, unnamed (their kind for screen readers), then a name. pick(who, name) when done.
   function pickerHtml(id, h) {
