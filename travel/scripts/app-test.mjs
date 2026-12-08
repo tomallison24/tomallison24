@@ -554,6 +554,24 @@ await step('one parking pass kept twice (with and without its lot\'s name) is on
   await ctx.close();
 });
 
+await step('a parking pass an older reader kept unmarked (an other titled Parking, no parking flag) and the same pass read today are one card: today\'s reading, with your tick', async () => {
+  const src = { msgId: 'pk2', threadId: 'pk2', subject: 'Booking 9KTMH Parking Confirmation', from: 'noreply@parkrdu.com', date: Date.now() - 864e5 };
+  // as the family's Sheet had them: the old one edited and checked, with the exit's time for the entry; the new one marked parking, with the QR code
+  const old = { id: 'o-old', type: 'other', status: 'confirmed', conf: '9KTMH', traveller: '', title: 'Parking · ParkRDU Central', place: 'ParkRDU Central', start: iso(day(12)) + 'T11:00', end: iso(day(16)) + 'T11:00', source: src, created: 1, updated: 1, notes: 'Level 2', checked: true, edited: true };
+  const fresh = { id: 'o-new', type: 'other', parking: true, status: 'confirmed', conf: '9KTMH', traveller: '', title: 'Parking · ParkRDU Central', place: 'ParkRDU Central', plate: 'LHT5794', airport: 'RDU', qr: 'CHRES17517919KTMH', start: iso(day(12)) + 'T16:00', end: iso(day(16)) + 'T11:00', source: src, created: 2, updated: 2, notes: '' };
+  const lunch = { id: 'o-lunch', type: 'other', status: 'confirmed', conf: '', title: 'Lunch: Columbia Restaurant', start: iso(day(12)) + 'T12:00', created: 1, updated: 1, notes: 'Park before 1pm' };
+  const { ctx, page, errs } = await famPhone(null, [old, fresh, lunch]);
+  const b = await page.evaluate(() => window.__travel.bookings.filter(x => x.conf === '9KTMH').map(x => ({ id: x.id, parking: !!x.parking, start: x.start.slice(-5), qr: x.qr, notes: x.notes, checked: !!x.checked })));
+  assert.deepEqual(b, [{ id: 'o-new', parking: true, start: '16:00', qr: 'CHRES17517919KTMH', notes: 'Level 2', checked: true }], 'one pass: today\'s reading, your note and tick from the old one');
+  assert.ok(await page.evaluate(() => window.__travel.bookings.some(x => x.id === 'o-lunch')), 'an other that only mentions parking is left alone');
+  assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem('allison-travel-v1-graves') || '{}')))['bookings:o-old'], 'the old one goes from the Sheet too');
+  // the email read again finds the pass, not a third card
+  const r = await page.evaluate(() => window.__travel.upsert({ type: 'other', parking: true, status: 'confirmed', conf: '9KTMH', id: 'o-again', title: 'Parking · ParkRDU Central', place: 'ParkRDU Central', start: 'x', source: { msgId: 'pk2', date: Date.now() } }));
+  assert.notEqual(r, 'new');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 await step('the family\'s Google Sheet: signed out, Travel works on the phone, sends nothing and says nothing; no Sheet UI, link or phrase', async () => {
   const { ctx, page, errs } = await famPhone(null, [stay('h-solo', 'Austin Motel', 20, 22)]);
   await page.waitForSelector('.trip');

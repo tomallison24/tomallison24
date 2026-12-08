@@ -122,23 +122,28 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const t = P.tidyFlight(b.airlineCode, b.flightNo, b.airline);
     if (/^[A-Z0-9]{2}$/.test(t.code) && (t.code !== b.airlineCode || t.no !== b.flightNo)) { b.airlineCode = t.code; b.flightNo = t.no; b.airline = P.AIRLINES[t.code] || b.airline || ''; }
   }
-  // One parking pass kept twice (read once with its lot's name, once without, so two ids): one card, the one you
-  // edited or checked (else the fuller one), with anything only the other had; the other goes (and from the Sheet).
+  // A parking pass, or one an older reader kept as an 'other' titled Parking (before passes were marked parking)
+  const passLike = b => !!(b && b.type === 'other' && !b.ride && b.conf && (b.parking || /^Parking\b/i.test(b.title || '')));
+  // One parking pass kept twice (read once with its lot's name, once without, so two ids; or once by a reader from before
+  // passes were marked parking: an 'other' titled Parking, which this missed, so the pass showed twice): one card. The
+  // reading marked parking wins over an older one (its times, plate and QR code are what the email says: the older reader
+  // took the exit's time for the entry), then the one you edited or checked (else the fuller one); it keeps what only the
+  // other had, and what you gave either (checked, notes, private, its trip). The other goes (and from the Sheet).
   const doubled = [];   // the ids that went: graves for the Sheet, below
   {
     const passes = new Map();
-    for (const b of bookings) if (b && b.parking && b.conf) { const k = String(b.conf).toUpperCase(); passes.set(k, [...(passes.get(k) || []), b]); }
+    for (const b of bookings) if (passLike(b)) { const k = String(b.conf).toUpperCase(); passes.set(k, [...(passes.get(k) || []), b]); }
     const drop = new Set();
     for (const list of passes.values()) {
       if (list.length < 2) continue;
-      const score = b => (b.edited ? 8 : 0) + (b.checked ? 4 : 0) + (b.place ? 2 : 0) + (b.status !== 'cancelled' ? 1 : 0);
+      const score = b => (b.parking ? 16 : 0) + (b.edited ? 8 : 0) + (b.checked ? 4 : 0) + (b.place ? 2 : 0) + (b.status !== 'cancelled' ? 1 : 0);
       const keep = list.slice().sort((x, y) => score(y) - score(x) || ((y.source && y.source.date) || 0) - ((x.source && x.source.date) || 0))[0];
       for (const x of list) if (x !== keep) {
-        for (const k of ['place', 'title', 'airport', 'plate', 'qr', 'start', 'end', 'notes']) if (!keep[k] && x[k]) keep[k] = x[k];
-        if (x.private) keep.private = true;
+        for (const k of ['place', 'title', 'airport', 'plate', 'qr', 'start', 'end', 'notes', 'tripWith']) if (!keep[k] && x[k]) keep[k] = x[k];
+        for (const k of ['private', 'checked', 'tripApart']) if (x[k]) keep[k] = x[k];
         trips.forEach(t => { if (t.id === x.id && !trips.some(u => u.id === keep.id)) t.id = keep.id; });
         drop.add(x); doubled.push(x.id);
-        keep.updated = Date.now();
+        keep.parking = true; keep.updated = Date.now();
       }
     }
     if (drop.size) bookings = bookings.filter(b => !drop.has(b));
@@ -1184,7 +1189,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     // The same booking with and without its date (Frontier's confirmation has none; its check-in email does).
     if (!cur) cur = bookings.find(x => sameBooking(x, b));
     // The same parking pass, whatever id an older reading gave it (with or without its lot's name): its booking reference
-    if (!cur && b.parking && b.conf) cur = bookings.find(x => x.parking && x.conf && x.conf.toUpperCase() === b.conf.toUpperCase());
+    if (!cur && b.parking && b.conf) cur = bookings.find(x => passLike(x) && x.conf.toUpperCase() === b.conf.toUpperCase());
     // A booking made from a calendar event: the email about the same trip takes it over (nothing is listed twice).
     if (!cur) { const hits = bookings.filter(x => x.fromCal && !x.edited && P.sameThing(x, b)); if (hits.length === 1) cur = hits[0]; }
     // A trip that ended more than 90 days ago is kept in the family's Sheet, not on this phone: an email about it, read
