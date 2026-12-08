@@ -650,6 +650,10 @@
   /* an app inside aOS: it slides in over Home and fills the screen, "‹ aOS" floating over its corner */
   #appshade { position: fixed; inset: 0; z-index: 39; background: rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: opacity .38s; }
   body.in-app #appshade { opacity: 1; }
+  /* Home under an open app holds still: its sky, the helper and the rest stop where they are until you swipe back to it
+     (body.dragging shows it moving again under your finger). Not Tron's trail on <html>: here it runs round the app too */
+  body.in-app:not(.dragging) :is(#scroller, .bar), body.in-app:not(.dragging) :is(#scroller, .bar) *,
+  body.in-app:not(.dragging) :is(#scroller, .bar) *::before, body.in-app:not(.dragging) :is(#scroller, .bar) *::after { animation-play-state: paused !important; }
   /* 12px: iOS takes the colour of a strip over 10px tall as it is; a thinner one it samples from the screen once
      and keeps (WebKit, LocalFrameView::fixedContainerEdges). Solid for the top 6px, then fading into the page */
   #barcap { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 41; display: none; pointer-events: none; background: var(--barcap, var(--bg));
