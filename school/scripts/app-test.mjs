@@ -67,13 +67,17 @@ async function newPage(scheme, extra = {}) {
   return { ctx, page };
 }
 const seeded = (more = {}) => Object.assign({ 'allison-school-v1-items': JSON.stringify(ITEMS), 'allison-school-v1-scan': String(NOW.getTime() - 5 * 6e4) }, more);
-const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }) : null;
+const shot = async (page, name) => { if (!SHOTS) return; await page.waitForTimeout(700); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); };
 let n = 0, failed = 0;
 async function test(name, fn) {
   try { await fn(); n++; console.log('ok -', name); }
   catch (e) { failed++; console.log('not ok -', name); console.log(e && e.stack || e); }
 }
 const texts = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+// the day ahead, on Today: the calendar leaf's lines (pickup, the weather) and what's on that day
+const today = page => texts(page, '#main .daycard .dl, #main .rgroup.focus .row');
+// a view, from the pill at the bottom
+const view = async (page, v) => { await page.click('#vBtn'); await page.click('#vMenu [data-v="' + v + '"]'); await page.waitForTimeout(120); };
 const open = async (page, url = '/school/') => { await page.goto(BASE + url); await page.waitForFunction(() => window.__school); await page.evaluate(() => window.__school.ready); await page.waitForTimeout(300); };
 
 await test('no posts yet: says so, and offers Connect Gmail', async () => {
@@ -85,38 +89,72 @@ await test('no posts yet: says so, and offers Connect Gmail', async () => {
   await ctx.close();
 });
 
-await test('the six sections, on a Wednesday evening', async () => {
+await test('the five views from the pill, on a Wednesday evening', async () => {
   const { ctx, page } = await newPage('light', seeded({ 'allison-school-v1-prefs': JSON.stringify({ name: 'Ava', lane: 'Lane 1' }) }));
   await open(page);
-  const heads = await texts(page, '#main .sechead');
-  assert.deepEqual(heads, ['Tomorrow · Thu, Oct 29', 'Needs you', 'Coming up', 'From the class', 'Everything else', 'Links']);
-  const top = await texts(page, '#main .rgroup.focus .row');
+  // Today: the day as a calendar leaf, what's on it, and three tiles
+  assert.equal(await page.textContent('#vName'), 'Tomorrow');
+  assert.equal((await page.textContent('#main .leaf')).replace(/\s+/g, ' ').trim(), 'Thu29Oct');
+  assert.equal((await page.textContent('#main .dinfo > b')).trim(), 'Tomorrow');
+  const top = await today(page);
   assert.ok(top.some(t => /Wear Pink on THURSDAY/.test(t)), top.join(' | '));
   assert.ok(top.some(t => /Character Dress Up/.test(t)));
   assert.ok(top.some(t => /Pickup 3:15 pm–3:40 pm, Lane 1\./.test(t)), 'pickup');
   assert.ok(!top.some(t => /Basketball/.test(t)), 'not another grade’s');
   assert.match(await page.textContent('#sub'), /Ava · Kindergarten · Lena Rivera/, 'the child, from Settings and the emails');
-  const needs = await texts(page, '#main .rgroup:nth-of-type(2) .row');
+  const tiles = await texts(page, '#main .glance .gl');
+  assert.equal(tiles.length, 3);
+  assert.match(tiles[0], /^\d+ ?need/); assert.match(tiles[1], /coming up/); assert.match(tiles[2], /new posts/);
+  await shot(page, 'today');
+  // the menu: five views, each with how much is in it
+  await page.click('#vBtn');
+  assert.equal(await page.getAttribute('#vBtn', 'aria-expanded'), 'true');
+  const menu = await texts(page, '#vMenu [data-v]');
+  assert.deepEqual(menu.map(t => t.split(/\d| to do|Nothing|The next|Everything else,/)[0].replace(/Tomorrow.*/, 'Tomorrow').trim()), ['Tomorrow', 'Needs you', 'Coming up', 'From the class', 'More']);
+  await shot(page, 'menu');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#vMenu'), false);
+  // a tile opens its view
+  await page.click('#main .gl[data-view="needs"]');
+  assert.equal(await page.textContent('#vName'), 'Needs you');
+  const needs = await texts(page, '#main .row.ask');
   assert.ok(needs.some(t => /Week 13 Newsletter/.test(t)), needs.join(' | '));
   assert.ok(needs.some(t => /Kindergarten Book Buddies.*Due Fri, Nov 6/.test(t)));
+  assert.ok(needs.some(t => /^9 ?days ?Kindergarten Book Buddies/.test(t)), 'the days left, as a badge: ' + needs.join(' | '));
   assert.ok(!needs.some(t => /November Movie Night/.test(t)), 'answered already');
-  const coming = await texts(page, '#main .rgroup:nth-of-type(3) .row');
+  await shot(page, 'needs');
+  await view(page, 'coming');
+  const cal = await page.$$eval('#main .fortnight .cd', els => els.map(e => e.className + ' ' + e.textContent));
+  assert.equal(cal.length, 14, 'two weeks');
+  assert.match(cal[0], /\bnow\b/);
+  assert.match(cal[2], /\boff\b.*30/, 'Fri Oct 30, no school: ' + cal[2]);
+  const coming = await texts(page, '#main .rgroup .row');
   assert.ok(coming.some(t => /^Fri.*Oct 30.*No school/.test(t)), coming.join(' | '));
   assert.ok(coming.some(t => /STEAM Identity Day Events/.test(t)));
   assert.ok(coming.some(t => /See the rest of the year/.test(t)));
-  const cls = await texts(page, '#main .rgroup:nth-of-type(4) .row');
+  await page.click('#main .cd[data-cday="2026-11-06"]');
+  await page.waitForTimeout(700);
+  assert.ok(await page.$eval('#main .row.flash', r => r.dataset.cd <= '2026-11-06' && r.dataset.ce >= '2026-11-06'), 'a day goes to its row');
+  await shot(page, 'coming');
+  await view(page, 'class');
+  const cls = await texts(page, '#main .rgroup .row');
   assert.ok(cls.some(t => /Week 14 Newsletter/.test(t) && /New/.test(t)), cls.join(' | '));
-  const links = await texts(page, '#main .rgroup:nth-of-type(6) .row');
+  await view(page, 'more');
+  const links = await texts(page, '#main .rgroup .row');
+  assert.ok(links.some(t => /More from school/.test(t)), links.join(' | '));
   assert.ok(links.some(t => /T1 Report Card/.test(t)), links.join(' | '));
   assert.ok(links.some(t => /Payments/.test(t)));
-  await shot(page, 'sections');
+  await shot(page, 'more');
+  // kept on the phone
+  await page.reload(); await page.waitForFunction(() => window.__school); await page.evaluate(() => window.__school.ready);
+  assert.equal(await page.textContent('#vName'), 'More');
   await ctx.close();
 });
 
 await test('Mark done takes an ask away, and Undo brings it back', async () => {
-  const { ctx, page } = await newPage('light', seeded());
+  const { ctx, page } = await newPage('light', seeded({ 'allison-school-v1-view': 'needs' }));
   await open(page);
-  const sel = '#main .rgroup:nth-of-type(2) .row';
+  const sel = '#main .row.ask';
   const before = (await texts(page, sel)).length;
   await page.click('#main [data-done]:near(:text("Week 13 Newsletter"))');
   await page.waitForTimeout(150);
@@ -145,14 +183,16 @@ await test('a post: what it says, its dates, ParentSquare and Gmail; moving it',
   await page.waitForTimeout(100);
   assert.ok((await page.evaluate(() => window.__toasts)).includes('Moved to Everything else.'));
   await page.click('#itemSheet .okbtn');
-  assert.ok(!(await texts(page, '#main .rgroup:nth-of-type(4) .row')).some(t => /Character Dress Up/.test(t)), 'gone from From the class');
+  await view(page, 'class');
+  assert.ok(!(await texts(page, '#main .rgroup .row')).some(t => /Character Dress Up/.test(t)), 'gone from From the class');
   await ctx.close();
 });
 
 await test('a date from a newsletter opens at its own part, and Show the whole email scrolls to it, marked', async () => {
   const { ctx, page } = await newPage('light', seeded());
   await open(page);
-  await page.click('#main .rgroup:nth-of-type(3) [data-open]:has-text("STEAM Identity Day Events")');
+  await view(page, 'coming');
+  await page.click('#main [data-open]:has-text("STEAM Identity Day Events")');
   await page.waitForSelector('#itemSheet:not([hidden])');
   assert.equal((await page.textContent('#itemBody .sechead')).trim(), 'About STEAM Identity Day Events');
   const about = await page.textContent('#itemBody .rgroup.about');
@@ -169,7 +209,7 @@ await test('a date from a newsletter opens at its own part, and Show the whole e
   assert.ok(box, 'scrolled to it');
   // a short post opens as it is
   await page.click('#itemSheet .okbtn');
-  await page.click('#main .rgroup:nth-of-type(3) [data-open]:has-text("Character Dress Up")');
+  await page.click('#main [data-open]:has-text("Character Dress Up")');
   assert.equal(await page.$('#itemBody .rgroup.about'), null);
   assert.match(await page.textContent('#itemBody'), /dress up as their favorite character/);
   await ctx.close();
@@ -178,6 +218,7 @@ await test('a date from a newsletter opens at its own part, and Show the whole e
 await test('Everything else: other grades are there, and search finds them', async () => {
   const { ctx, page } = await newPage('light', seeded());
   await open(page);
+  await view(page, 'more');
   await page.click('[data-act="list:rest"]');
   await page.waitForSelector('#listSheet:not([hidden])');
   assert.equal(await page.textContent('#listLbl'), 'Everything else');
@@ -186,6 +227,7 @@ await test('Everything else: other grades are there, and search finds them', asy
   const rows = await texts(page, '#listBody .row');
   assert.deepEqual(rows.map(r => /4th and 5th grade Basketball/.test(r)), [true]);
   await page.click('#listSheet .okbtn');
+  await view(page, 'coming');
   await page.click('[data-act="list:year"]');
   const year = await texts(page, '#listBody .row');
   assert.ok(year.some(t => /Fall Break/.test(t)) && year.some(t => /Winter Break/.test(t)), year.join(' | '));
@@ -203,14 +245,14 @@ await test('Settings: the standard sections, and a club changes that day’s pic
   await page.fill('#club4', 'Chess Club');
   await page.dispatchEvent('#club4', 'change');
   await page.click('#moreSheet .okbtn');
-  const top = await texts(page, '#main .rgroup.focus .row');
+  const top = await today(page);
   assert.ok(top.some(t => /Chess Club until 3:50 pm\. Pickup at 3:50 pm\./.test(t)), top.join(' | '));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('allison-school-v1-prefs')).club4), 'Chess Club');
   await page.click('#moreBtn');
   await page.click('#cCare');
   assert.ok(await page.$('#cCareTo'), 'Care ends, once care is on');
   await page.click('#moreSheet .okbtn');
-  const top2 = await texts(page, '#main .rgroup.focus .row');
+  const top2 = await today(page);
   assert.ok(top2.some(t => /Chess Club until 3:50 pm, then after-school care until 6:00 pm\. Pickup by 6:00 pm\./.test(t)), top2.join(' | '));
   await ctx.close();
 });
@@ -248,6 +290,7 @@ await test('Remind me in Notes: a reminder the day before it’s due, in the fam
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ app: 'allison-notes-sync', aos: true, todos, lists: [] }) });
   });
   await open(page);
+  await view(page, 'needs');
   await page.click('#main [data-open]:has-text("Kindergarten Book Buddies")');
   await page.click('#itemBody [data-remind]');
   await page.waitForFunction(() => (window.__toasts || []).some(t => /Notes/.test(t)));
@@ -267,6 +310,7 @@ await test('Remind me, signed out: says how, and sends nothing', async () => {
   let calls = 0;
   await ctx.route('**/sheet/api/**', route => { calls++; return route.fulfill({ status: 401, body: '{}' }); });
   await open(page);
+  await view(page, 'needs');
   await page.click('#main [data-open]:has-text("Kindergarten Book Buddies")');
   await page.click('#itemBody [data-remind]');
   await page.waitForFunction(() => (window.__toasts || []).some(t => /Sign in/.test(t)));
@@ -280,14 +324,14 @@ await test('the weather at drop-off and pickup on the top card; off in Settings'
   await ctx.route('https://api.open-meteo.com/**', route => { asked = route.request().url(); return route.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify({ hourly: { time: ['2026-10-29T07:00', '2026-10-29T15:00'], temperature_2m: [10, 20], precipitation_probability: [5, 60], weather_code: [0, 61] } }) }); });
   await open(page);
-  await page.waitForFunction(() => /Drop-off/.test(document.querySelector('#main .rgroup.focus').textContent));
+  await page.waitForFunction(() => /Drop-off/.test(document.querySelector('#main .daycard').textContent));
   assert.match(asked, /latitude=40\.000&longitude=-75\.000&hourly=temperature_2m,precipitation_probability,weather_code/);
-  const top = await texts(page, '#main .rgroup.focus .row');
+  const top = await today(page);
   assert.ok(top.includes('Drop-off 50°, clear · Pickup 68°, rain, 60%.'), top.join(' | '));
   await page.click('#moreBtn');
   await page.click('#cWx');
   await page.click('#moreSheet .okbtn');
-  assert.ok(!(await texts(page, '#main .rgroup.focus .row')).some(t => /Drop-off/.test(t)), 'off');
+  assert.ok(!(await today(page)).some(t => /Drop-off/.test(t)), 'off');
   await ctx.close();
 });
 
@@ -447,12 +491,20 @@ await test('both designs, light and dark: Vintage by default, Standard (Sea glas
     assert.equal(await G.page.$eval('.rgroup.focus', e => getComputedStyle(e).borderRadius), '22px');
     await shot(G.page, 'glass-' + scheme);
     await G.ctx.close();
+    // Pearl, made from Vintage: the pill and Coming up's calendar in light
+    const L = await newPage(scheme, seeded({ 'design.school': 'layers', 'allison-school-v1-view': 'coming' }));
+    await open(L.page);
+    assert.equal(await L.page.evaluate(() => document.documentElement.dataset.look), 'layers');
+    assert.equal(await L.page.isVisible('#vBar'), true);
+    await shot(L.page, 'pearl-' + scheme);
+    await L.ctx.close();
   }
 });
 
 await test('no script errors, nothing the policy blocks, and nothing sent to Google', async () => {
   const { ctx, page } = await newPage('light', seeded());
   await open(page);
+  await view(page, 'class');
   await page.click('#main [data-open]:has-text("Week 14 Newsletter")');
   await page.waitForTimeout(300);
   const csp = await page.evaluate(() => window.__csp || []);
