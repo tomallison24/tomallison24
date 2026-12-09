@@ -10,12 +10,15 @@ turns those emails into something to act on.
 
 One page, and a pill at the bottom to pick the view (as Home's and Drinks' views):
 
-- **This month**: what's been spent and the month against the usual (the average of the three months
-  before), with a meter under it: spent so far, the usual as a mark, and where this pace ends the
-  month (once a week has gone) as a paler run. Then **Where you could save**, **By category** and
-  Ipsy's ideas, each folded until you open it (and kept open or shut on the phone): By category shows
-  each category's share of the month as a strip while folded, and opened, each category's bar with
-  its usual marked on it. Tap a category for its transactions. The arrows step back through the months.
+- **This month**: drawn more than written. A ring of the month's categories, each in its colour, with what's been
+  spent inside it; beside it, against the usual (▼ 20% vs usual) and three bars on one scale: so far, the usual (the
+  average of the three months before) and where this pace ends the month (once a week has gone, hatched); under it,
+  the top four categories' shares. Then **Where you could save**, **By category** and Ipsy's ideas, each folded until
+  you open it (and kept open or shut on the phone): Where you could save is tiles (a category against its usual as two
+  bars, the better card as one card's rate going to the other's, a merchant's share of the month as a ring, what
+  repeats as a year of it); By category shows each category's share of the month as a strip while folded, and opened,
+  each category's bar with its usual marked on it and how far off the usual it is (▲ 153%). Tap a category for its
+  transactions. The arrows step back through the months.
   - **Trends** (tap the number): spent, the usual, at this rate and what's left over (or a usual
     week); **Week by week**, the last eight weeks against a usual week (tap one for its categories
     and its charges; weeks start on Sunday, or Monday if Calendar says so); and **Through the
@@ -24,20 +27,25 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
   - **Where you could save**: a category well over its usual (30% more and at least $75), a better
     card for a kind of spend (below), where the most went this month, and what repeats, as a year.
   - **Income** and **Left over**, once Monarch's deposit alerts arrive.
-- **Transactions**: every one for the month, by day, each with its card, category and cash back;
+- **Transactions**: the month as a column a day (the biggest marked; tap one for that day in the list), then every
+  one for the month, by day, each day's total by its name, each with its card, category and cash back;
   search finds any of them, in any month (merchant, card, category or amount). Tap one for its card,
   category, cash back, and **Open in Monarch** (and the email itself, on the phone that read it).
 - **Credit cards**: what's gone on each credit card this month (or the month the arrows step back to),
   and the total: the cards only, so spending from a bank account (the mortgage, bills paid from
   checking) is left out, as is a summary's charge whose card isn't known; the note says how much was
   left out. A card is an account whose name says so (card, Visa, Mastercard, Amex, Discover, credit,
-  rewards, signature) or one with cash back set (`calc.js`, `creditCards`). Refunds on a card are shown
-  beside it, not taken off. Tap a card for its charges.
-- **Cards and rewards**: what went on each card this month and the cash back it earned, a chart of
+  rewards, signature) or one with cash back set (`calc.js`, `creditCards`). Each card's share is a strip under the
+  total and a bar on its row; what was left out is one line, and **What counts?** opens the why. Refunds on a card are
+  shown beside it, not taken off. Tap a card for its charges.
+- **Cards and rewards**: a ring of the cash back each card earned (the total inside), the average rate and what was
+  spent; what went on each card this month, its rates as pills, and the cash back it earned, a chart of
   rewards a month for the last six months (stacked by card, with a table), and **Use the better
   card**: spends of the last three months where another of your cards pays more, and how much more.
 - **Recurring**: subscriptions and bills, found in the transactions and checked by the helper (below,
-  "What repeats"), with what each costs a year; ones that stopped under **Stopped?**; ones the family
+  "What repeats"): a year of them and a month of them, each one's share as a strip; **Due in** the month as a line
+  with each charge on its day (paler once it's gone by, today marked); then each, with what it costs a year and its
+  share as a bar; ones that stopped under **Stopped?**; ones the family
   hid under **Hidden**, each with **Show**. Monarch's own "new recurring merchant" emails are still
   read, but not shown.
 - **A bank Monarch can't sync** ("Access Expired", "Sign-In Required", "Multi-Factor Authentication

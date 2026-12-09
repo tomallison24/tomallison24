@@ -3,10 +3,10 @@
 //   repeating it and adding one, a "can't sync" email, a newsletter that isn't one), folds them
 //   in with what it had, and sends them to aOS through the real functions/money/api route (on an
 //   in-memory Workers KV with real sessions);
-// - This month: the number and its meter, where you could save and the categories (folded until
-//   opened) and a category's list; Trends (week by week, a week's categories, the month day by day);
+// - This month: the ring of categories with the total inside and the bars beside it, where you could save as
+//   tiles and the categories (folded until opened) and a category's list; Trends (week by week, a week's categories, the month day by day);
 //   the "can't sync" card and Fixed it (with Undo); the months before;
-// - Transactions: a day at a time, search across months, a transaction's sheet;
+// - Transactions: a column a day (tap one for its day), a day at a time, search across months, a transaction's sheet;
 // - Cards and rewards: spending and cash back per card, the rewards chart and its table, the better
 //   card; changing a card's rate in Settings changes what it earned;
 // - Recurring: what repeats and a year of it;
@@ -276,7 +276,8 @@ await test('Ipsy’s daily check: a misreading corrected from the email, one it 
 await test('This month: the number and its meter; where to save and the categories folded until opened, and kept open', async () => {
   await p.waitForSelector('#main .sum');
   let t = await mainText(p);
-  assert.match(t, /spent/); assert.match(t, /Usual\s+\$/); assert.ok(await p.locator('#main .sum .meter .mark').count(), 'the usual, marked on the meter');
+  assert.match(t, /spent/); assert.match(t, /Usual\s+\$/); assert.ok(await p.locator('#main .sum .bullets .bl.usual').count(), 'the usual, a bar beside what\u2019s gone');
+  assert.ok(await p.locator('#main .sum .ring circle[data-k]').count() >= 3, 'the month\u2019s categories as a ring, the total inside');
   assert.match(t, /Where you could save/i); assert.match(t, /By category/i);
   assert.doesNotMatch(t, /Online shopping/, 'folded'); assert.doesNotMatch(t, /Mortgage/, 'folded');
   assert.ok(await p.locator('#main details[data-sec="cats"] .strip i').count() >= 3, 'the categories’ shares, folded');
@@ -284,7 +285,8 @@ await test('This month: the number and its meter; where to save and the categori
   await p.click('#main details[data-sec="save"] summary');
   await p.click('#main details[data-sec="cats"] summary');
   t = await mainText(p);
-  assert.match(t, /Online shopping\s+on\s+Rocket Credit Card \(3%\)/, 'the better card for Amazon');
+  assert.match(await p.locator('#main [data-sec="save"] .tile.save').first().getAttribute('aria-label'), /^Online shopping: use Customized Cash Rewards Visa Signature \(6%\) instead of Rocket Credit Card \(3%\)/, 'the better card for Amazon');
+  assert.equal(await p.locator('#main [data-sec="save"] .tile.save .swap .cc').count(), 2, 'one card\u2019s rate going to the other\u2019s');
   assert.match(t, /Child Care/); assert.match(t, /Mortgage/);
   assert.ok(await p.locator('#main [data-cat="Child Care"] .bar u').count(), 'the usual, marked on its bar');
   await p.waitForTimeout(450);
@@ -413,6 +415,12 @@ await test('the month before', async () => {
 await test('Transactions: by day; search finds any month’s', async () => {
   await view(p, 'activity');
   assert.ok(await p.locator('#main .daylbl').count() > 0);
+  // the month as a column a day: tap one for its day in the list, with that day's total by its name
+  const day = await p.locator('#main .daychart [data-day]').last().getAttribute('data-day');
+  await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await p.click('#main .daychart [data-day="' + day + '"]');
+  await p.waitForFunction(d => { const r = document.querySelector('[data-dl="' + d + '"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }, day);
+  assert.match(await p.locator('[data-dl="' + day + '"]').innerText(), /\$\d/, 'the day\u2019s total');
   await p.fill('#q', 'mortgage');
   await p.waitForTimeout(100);
   assert.equal(await p.locator('#main [data-tx]').count(), 4, 'one a month, across the months');
@@ -427,7 +435,8 @@ await test('Credit cards: this month on each card, the mortgage from checking le
   const t = await mainText(p);
   assert.match(t, /on credit cards/);
   assert.match(t, /Rocket Credit Card/); assert.match(t, /Customized Cash Rewards Visa Signature/);
-  assert.doesNotMatch(t, /Shared Checking/); assert.match(t, /Only credit cards count/);
+  assert.doesNotMatch(t, /Shared Checking/); assert.match(await p.locator('#main details.why').textContent(), /Only credit cards count/);
+  assert.match(t, /\$1,000\s+from a bank account/, 'what\u2019s left out, in a line'); assert.ok(await p.locator('#main .sum .strip i[data-k]').count() >= 2, 'each card\u2019s share');
   const want = await p.evaluate(([a, b]) => {
     const m = new Date(), ym = m.getFullYear() + '-' + String(m.getMonth() + 1).padStart(2, '0');
     // a summary's charge counts on the card its merchant's alerts always use (Corner Diner: Customized Cash), shown with a ?
@@ -446,9 +455,9 @@ await test('Credit cards: this month on each card, the mortgage from checking le
 await test('Cards and rewards: per card, the chart and its table, the better card', async () => {
   await view(p, 'cards');
   const t = await mainText(p);
-  assert.match(t, /back\s+in/);
+  assert.match(t, /back on average/); assert.ok(await p.locator('#main .sum .ring circle[data-k]').count() >= 1, 'what each card earned, as a ring');
   assert.match(t, /Rocket Credit Card/); assert.match(t, /3% on everything/);
-  assert.match(t, /6% online, 2% groceries, 1% else/);
+  assert.match(t, /6% online\s+2% groceries\s+1% else/);
   assert.match(t, /Shared Checking/); assert.match(t, /Bank account/);
   assert.ok(await p.locator('#main svg.chart rect[data-k]').count() >= 4, 'stacked columns');
   assert.match(t, /Use the better card/i);
@@ -482,10 +491,11 @@ await test('Recurring: the rules’ finds, cleaned by your helper on its own (th
   assert.match(recurCalls[0], /"name":"Amazon","category":"Shopping","rule":true/, 'the rules let Amazon in (the same amount three months of four)');
   await view(p, 'repeats');
   const t = await mainText(p);
-  assert.match(t, /a year/); assert.match(t, /Little Learners/); assert.match(t, /Childcare · Weekly/); assert.match(t, /Mortgage Co/); assert.match(t, /Loan · Monthly/);
+  assert.match(t, /a year/); assert.match(t, /Little Learners/); assert.match(t, /Weekly · Childcare/); assert.match(t, /Mortgage Co/); assert.match(t, /Monthly · Loan/);
+  assert.ok(await p.locator('#main .due .mk').count() >= 4, 'this month\u2019s charges on their days');
   assert.doesNotMatch(t, /Amazon|Costco|Corner Diner/, 'the habits are out');
   assert.doesNotMatch(t, /Monarch found these too/i, 'nothing from Monarch’s own recurring emails');
-  assert.match(t, /checked by your helper today/);
+  assert.match(t, /Checked by your helper today/);
   const rai = await p.evaluate(() => window.__money.D.settings.rai);
   assert.deepEqual(rai.no.sort(), ['amazon', 'corner diner', 'costco']);
   await p.waitForFunction(() => !window.__money.D.setDirty, null, { timeout: 15000 });
@@ -1011,6 +1021,18 @@ await test('Vintage in dark mode draws with no errors', async () => {
   await snap(E.p, 'vintage-dark');
   assert.deepEqual(E.errs, []);
   await E.ctx.close();
+});
+
+await test('the charts in every look (Pearl, Tron, Material, Standard), light and dark: rings, strips, tiles and the month\u2019s line draw with no errors', async () => {
+  for (const [look, scheme] of [['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
+    const L = await phone({ data: JSON.stringify({ tx: SEED }), look, scheme, ls: { 'allison-money-v1-open': JSON.stringify({ save: true, cats: true }) } });
+    await L.p.waitForSelector('#main .sum .ring');
+    assert.equal(await L.p.evaluate(() => document.documentElement.dataset.look), look);
+    await snap(L.p, look + '-' + scheme + '-month');
+    for (const v of ['activity', 'credit', 'cards', 'repeats']) { await view(L.p, v); if (look === 'layers' && scheme === 'dark') await snap(L.p, look + '-' + scheme + '-' + v); }
+    assert.deepEqual(L.errs, []);
+    await L.ctx.close();
+  }
 });
 
 await A.ctx.close();

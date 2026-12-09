@@ -7,9 +7,9 @@
 //   every one), and a bank it can no longer sync. parse.js reads those emails;
 //   calc.js does the sums.
 // - One page, five views from the pill at the bottom (as Home's views):
-//   This month (spent against the usual, with a meter and Trends behind it: week by
-//   week and day by day; where you could save and by category, folded until opened),
-//   Transactions (search them all), Credit cards (what's gone on each credit card
+//   drawn more than written: This month (a ring of the categories with the total inside, bars for so far, the
+//   usual and the pace, and Trends behind it: week by week and day by day; where you could save as tiles and by
+//   category, folded until opened), Transactions (a column a day, search them all), Credit cards (what's gone on each credit card
 //   this month, bank accounts such as the mortgage left out), Cards and rewards (spending per
 //   card, rewards a month as a chart, a better card for a kind of spend) and
 //   Recurring (what repeats, and what it costs a year). A bank Monarch can't
@@ -92,6 +92,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     credit: '<svg viewBox="0 0 24 24"><rect x="2.8" y="7.6" width="16" height="11.6" rx="2.6"/><path d="M2.8 11.4h16M6.2 15.8h3.4"/><path d="M6.4 4.8h12a2.8 2.8 0 0 1 2.8 2.8v8"/></svg>',
     repeat: '<svg viewBox="0 0 24 24"><path d="M17 3.6l3 3-3 3"/><path d="M4 11.4V10a3.4 3.4 0 0 1 3.4-3.4H20"/><path d="M7 20.4l-3-3 3-3"/><path d="M20 12.6V14a3.4 3.4 0 0 1-3.4 3.4H4"/></svg>',
     trend: '<svg viewBox="0 0 24 24"><path d="M3.6 16.4l5.6-5.6 4 4 7.2-7.2"/><path d="M15.4 7.6h5v5"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" class="b"><path d="M4 12h15M13.6 6.6l5.4 5.4-5.4 5.4"/></svg>',
     store: '<svg viewBox="0 0 24 24"><path d="M4 9.4l1.4-4.8h13.2L20 9.4"/><path d="M4 9.4h16v1a2.6 2.6 0 0 1-5.2 0 2.6 2.6 0 0 1-5.2 0 2.6 2.6 0 0 1-5.6 0z"/><path d="M5.4 12.6v6.8h13.2v-6.8"/></svg>',
   };
 
@@ -262,35 +263,29 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function monthHtml() {
     const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), pace = C.pace(T, ym, today()), min = C.minFor(T, ym, 'out');
     const spent = cmp && cmp.likeForLike ? cmp.spent : m.spent;
+    const k = i => i < 6 ? String(i) : 'x', colour = cardColours();
+    // the ring: each category's share of the month, the total inside; beside it, against the usual and where this pace ends
     let delta = '';
-    if (cmp && cmp.avg > 0) {
-      const d = cmp.diff, pct = Math.round(Math.abs(d) / cmp.avg * 100);
-      delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + esc(usdR(Math.abs(d))) + ' (' + pct + '%) <span>' + (d > 0 ? 'more than usual' : 'less than usual') + '</span></span>';
-    }
-    // the meter: spent so far, the usual as a mark, and where this pace ends the month as a paler run
-    let meter = '';
-    if (cmp || pace) {
-      const scale = Math.max(spent, cmp ? cmp.avg : 0, pace || 0) * 1.04 || 1, pc = v => (Math.min(v, scale) / scale * 100).toFixed(1);
-      meter = '<span class="meter" aria-hidden="true">' + (pace > spent ? '<i class="pace" style="width:' + pc(pace) + '%"></i>' : '') + '<i class="fill' + (cmp && spent > cmp.avg ? ' over' : '') + '" style="width:' + pc(spent) + '%"></i>'
-        + (cmp ? '<i class="mark" style="left:' + pc(cmp.avg) + '%"></i>' : '') + '</span>'
-        + '<span class="mkey">' + (cmp ? '<span><i class="k-mark"></i>Usual <b>' + esc(usdR(cmp.avg)) + '</b></span>' : '') + (pace ? '<span><i class="k-pace"></i>On pace for <b>' + esc(usdR(pace)) + '</b></span>' : '') + '</span>';
-    }
-    const sum = '<button class="sum" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. Open trends') + '">'
-      + '<span class="big"><b>' + esc(usdR(spent)) + '</b><span>spent' + (cmp && cmp.likeForLike ? ' <span>(over ' + esc(usdR(cmp.min)) + ')</span>' : '') + '</span><span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>'
-      + delta + meter + '</button>';
+    if (cmp && cmp.avg > 0) { const d = cmp.diff; delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) / cmp.avg * 100) + '% <span>vs usual</span></span>'; }
+    const bars = cmp || pace ? bullets([{ label: 'So far', v: spent, cls: 'now' + (cmp && spent > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > spent && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean)) : '';
+    const catTot = m.cats.reduce((a, c) => a + c.total, 0) || 1;
+    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
+      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent' + (cmp && cmp.likeForLike ? ' over ' + esc(usdR(cmp.min)) : '') + '</small>')
+      + '<span class="hside"><span class="htop">' + delta + '<span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>' + bars + '</span></span>'
+      + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(c.total / catTot * 100) + '%' }))) : '') + '</button>';
     const tips = C.tips(T, ym, today(), settings());
     const save = tips.filter(t => t.kind === 'card').reduce((a, t) => a + t.more, 0);
     const tipsHtml = tips.length ? section('save', 'Where you could save', I.trend, '<span class="badge">' + tips.length + '</span>' + (save >= 1 ? '<span class="sv">+' + esc(usdR(save)) + ' <span>back</span></span>' : ''),
-      '<div class="rgroup">' + tips.map(t => tipHtml(t, m)).join('') + '</div>') : '';
+      '<div class="tiles">' + tips.map(t => tileHtml(t, m, colour)).join('') + '</div>') : '';
     const top = Math.max(1, ...m.cats.map(c => c.total)), avgOf = name => cmp && (cmp.cats.find(c => c.name === name) || {}).avg;
-    const k = i => i < 6 ? String(i) : 'x';
     // the summary's strip: each category's share of the month, in the same colours as its row
     const strip = '<span class="strip" aria-hidden="true">' + m.cats.map((c, i) => '<i data-k="' + k(i) + '" style="flex:' + c.total.toFixed(2) + '"></i>').join('') + '</span>';
     const cats = m.cats.length ? section('cats', 'By category', I.list, '<span class="cnt">' + esc(plural(m.out, 'charge')) + '</span>', '<div class="rgroup">' + m.cats.map((c, i) => {
-      const a = avgOf(c.name);
-      return '<button class="row" type="button" data-cat="' + esc(c.name) + '"' + (a ? ' aria-label="' + esc(c.name + ': ' + usdR(c.total) + ', usual ' + usdR(a)) + '"' : '') + '><span class="em" aria-hidden="true" data-k="' + k(i) + '">' + esc(c.emoji || '•') + '</span><span class="rt"><b>' + no(c.name) + '</b><small><span>' + esc(plural(c.n, 'charge')) + '</span>'
-        + (a ? ' · <span>usual</span> ' + esc(usdR(a)) : '') + '</small><span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (c.total / top * 100).toFixed(1) + '%"></i>' + (a ? '<u style="left:' + Math.min(100, a / top * 100).toFixed(1) + '%"></u>' : '') + '</span></span><span class="rv">' + esc(usdR(c.total)) + '</span></button>';
-    }).join('') + '</div>', strip) : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(ym)) + '.</div>';
+      const a = avgOf(c.name), d = a ? Math.round((c.total - a) / a * 100) : null;
+      return '<button class="row cat" type="button" data-cat="' + esc(c.name) + '" aria-label="' + esc(c.name + ': ' + usdR(c.total) + ', ' + plural(c.n, 'charge') + (a ? ', usual ' + usdR(a) : '')) + '"><span class="em" aria-hidden="true" data-k="' + k(i) + '">' + esc(c.emoji || '•') + '</span><span class="rt"><b>' + no(c.name) + '</b>'
+        + '<span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (c.total / top * 100).toFixed(1) + '%"></i>' + (a ? '<u style="left:' + Math.min(100, a / top * 100).toFixed(1) + '%"></u>' : '') + '</span></span><span class="rv">' + esc(usdR(c.total))
+        + (d != null && Math.abs(d) >= 5 ? '<small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%</small>' : '') + '</span></button>';
+    }).join('') + '</div>' + (cmp ? '<p class="ckey" aria-hidden="true"><u></u>The usual</p>' : ''), strip) : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(ym)) + '.</div>';
     const cover = min >= 20 ? '<p class="note">Monarch emailed only charges over ' + esc(usdR(min)) + ' in ' + esc(monthName(ym)) + ', so smaller ones aren’t here.</p>' : '';
     const fixedN = D.tx.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'fixed').length, flagN = D.tx.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'flag').length;
     const checked = fixedN || flagN ? '<button class="tip row rgroup" type="button" data-act="checked"><span class="em" aria-hidden="true">' + I.tick + '</span><span class="tt"><b>Ipsy’s check</b> '
@@ -310,15 +305,51 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + (i.why ? '<span translate="no">' + esc(i.why) + '</span>' : '')
       + '<span style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="chip" type="button" data-idea-ok="' + esc(i.id) + '">' + I.tick + 'Accept</button><button class="chip quiet" type="button" data-idea-no="' + esc(i.id) + '">No thanks</button></span></span></div>').join('') + '</div>');
   }
-  // One way to save, drawn more than written: a category against its usual as two bars, a merchant's share of the month.
-  function tipHtml(t, m) {
-    const pair = (a, b, cls) => '<span class="cmp" aria-hidden="true"><i class="' + cls + '" style="width:' + (a / Math.max(a, b, 1) * 100).toFixed(1) + '%"></i><i class="was" style="width:' + (b / Math.max(a, b, 1) * 100).toFixed(1) + '%"></i></span>';
-    if (t.kind === 'spike') return '<div class="tip" role="group" aria-label="' + esc(t.cat + ' is well over its usual: ' + usdR(t.now) + ' against ' + usdR(t.avg)) + '"><span class="em" aria-hidden="true">' + esc(t.emoji || '•') + '</span><span class="tt"><b>' + no(t.cat) + '</b> <small><span>this month</span> ' + esc(usdR(t.now)) + ' · <span>usual</span> ' + esc(usdR(t.avg)) + '</small>' + pair(t.now, t.avg, 'now') + '</span><span class="tv">+' + esc(usdR(t.diff)) + '<small>over</small></span></div>';
-    if (t.kind === 'card') return '<div class="tip"><span class="em" aria-hidden="true">' + I.card + '</span><span class="tt"><b>' + esc(KIND[t.kindOf]) + '</b> <small><span>on</span> ' + no(t.from) + ' (' + t.fromRate + '%): <span>use</span> ' + no(t.to) + ' (' + t.rate + '%) <span>instead, on the last 3 months’</span> ' + esc(usdR(t.spent)) + '</small></span><span class="tv save">+' + esc(usd2(t.more)) + '<small>back</small></span></div>';
-    if (t.kind === 'merchant') { const share = m && m.spent ? Math.round(t.total / m.spent * 100) : 0; return '<div class="tip"><span class="em" aria-hidden="true">' + I.store + '</span><span class="tt"><b>' + no(t.merchant) + '</b> <small><span>where the most went:</span> ' + esc(plural(t.n, 'charge')) + (share ? ', ' + share + '% <span>of the month</span>' : '') + '</small>' + (share ? '<span class="cmp" aria-hidden="true"><i class="now" style="width:' + share + '%"></i></span>' : '') + '</span><span class="tv">' + esc(usdR(t.total)) + '</span></div>'; }
-    if (t.kind === 'recurring') return '<button class="tip row" type="button" data-view="repeats"><span class="em" aria-hidden="true">' + I.repeat + '</span><span class="tt"><b>' + esc(plural(t.n, 'recurring charge')) + '</b> <small>Any to cut?</small></span><span class="tv">' + esc(usdR(t.total)) + '<small>a year</small></span></button>';
+  // One way to save as a tile, drawn more than written: a category against its usual as two bars, the better card as
+  // one card's rate going to another's, a merchant's share of the month as a ring, what repeats as a year of it.
+  const tile = (cls, label, icon, value, name, vis, attrs) => '<' + (attrs ? 'button type="button" ' + attrs : 'div role="group"') + ' class="tile ' + cls + '" aria-label="' + esc(label) + '"><span class="tl"><span class="em" aria-hidden="true">' + icon + '</span><span class="tv">' + value + '</span></span>'
+    + '<b class="tn">' + name + '</b><span class="tvis" aria-hidden="true">' + vis + '</span></' + (attrs ? 'button' : 'div') + '>';
+  const swap = (from, fromRate, to, rate, colour) => '<span class="swap"><span class="cc" data-k="' + colour(from) + '">' + fromRate + '%</span>' + I.arrow + '<span class="cc" data-k="' + colour(to) + '">' + rate + '%</span></span>';
+  function tileHtml(t, m, colour) {
+    if (t.kind === 'spike') {
+      const mx = Math.max(t.now, t.avg, 1), w = v => (v / mx * 100).toFixed(1);
+      return tile('over', t.cat + ' is well over its usual: ' + usdR(t.now) + ' against ' + usdR(t.avg), esc(t.emoji || '•'), '+' + esc(usdR(t.diff)), no(t.cat),
+        '<span class="vs"><span><i class="now" style="width:' + w(t.now) + '%"></i></span><small>' + esc(usdR(t.now)) + '</small><span><i class="was" style="width:' + w(t.avg) + '%"></i></span><small>usual ' + esc(usdR(t.avg)) + '</small></span>');
+    }
+    if (t.kind === 'card') return tile('save', KIND[t.kindOf] + ': use ' + t.to + ' (' + t.rate + '%) instead of ' + t.from + ' (' + t.fromRate + '%), ' + usd2(t.more) + ' more back on the last 3 months’ ' + usdR(t.spent), I.card, '+' + esc(usdR(t.more)), esc(KIND[t.kindOf]),
+      swap(t.from, t.fromRate, t.to, t.rate, colour) + '<small class="tsub">Use ' + no(t.to) + '</small>');
+    if (t.kind === 'merchant') {
+      const share = m && m.spent ? Math.round(t.total / m.spent * 100) : 0;
+      return tile('', t.merchant + ', where the most went: ' + usdR(t.total) + ', ' + plural(t.n, 'charge') + (share ? ', ' + share + '% of the month' : ''), I.store, esc(usdR(t.total)), no(t.merchant),
+        share ? '<span class="share">' + ring([{ v: share, k: 'a' }, { v: 100 - share }], '', 'sm') + '<small><b>' + share + '%</b> of the month</small></span>' : '<small class="tsub">' + esc(plural(t.n, 'charge')) + '</small>');
+    }
+    if (t.kind === 'recurring') return tile('', plural(t.n, 'recurring charge') + ', ' + usdR(t.total) + ' a year. Any to cut?', I.repeat, esc(t.total >= 10000 ? money$(Math.round(t.total)) : usdR(t.total)) + '<small>a year</small>', esc(plural(t.n, 'recurring charge')), '<small class="tsub">Any to cut?</small>', 'data-view="repeats"');
     return '';
   }
+  // ---------------------------------------------------------------------
+  // Drawn, not written: a ring of shares, a strip with its key, a few amounts on one scale
+  // ---------------------------------------------------------------------
+  // A ring of shares (categories, cards), each in its colour (data-k), a gap between; a part with no k is left as the
+  // track (a gauge). What's inside is the caller's.
+  function ring(parts, inner, cls) {
+    const R = 42, L = 2 * Math.PI * R, tot = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1, gap = parts.filter(p => p.k != null && p.v > 0).length > 1 ? 2.4 : 0;
+    let at = 0, segs = '';
+    for (const p of parts) {
+      const len = Math.max(0, p.v) / tot * L;
+      if (p.k != null && len - gap > 0.5) segs += '<circle data-k="' + p.k + '" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + (len - gap).toFixed(2) + ' ' + L.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '"/>';
+      at += len;
+    }
+    return '<span class="ring' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="' + R + '"/>' + segs + '</svg>' + (inner ? '<span class="rin">' + inner + '</span>' : '') + '</span>';
+  }
+  const stripOf = parts => '<span class="strip" aria-hidden="true">' + parts.filter(p => p.v > 0).map(p => '<i data-k="' + p.k + '" style="flex:' + p.v.toFixed(2) + '"></i>').join('') + '</span>';
+  const keys = list => '<span class="keys" aria-hidden="true">' + list.map(x => '<span><i data-k="' + x.k + '"></i>' + x.label + (x.v ? ' <b>' + x.v + '</b>' : '') + '</span>').join('') + '</span>';
+  // a few amounts against one scale, a bar each (This month's so far, the usual, where this pace ends)
+  function bullets(list) {
+    const max = Math.max(1, ...list.map(x => x.v));
+    return '<span class="bullets" aria-hidden="true">' + list.map(x => '<span class="bl ' + x.cls + '"><span>' + x.label + '</span><b>' + esc(usdR(x.v)) + '</b><span class="bb"><i style="width:' + (x.v / max * 100).toFixed(1) + '%"></i></span></span>').join('') + '</span>';
+  }
+  // a card's first words, for a key ("Customized Cash Rewards Visa Signature" is "Customized Cash")
+  const cardShort = n => String(n || '').split(/\s+/).slice(0, 2).join(' ');
   // ---------------------------------------------------------------------
   // Trends (tap This month's number): the month in four numbers, week by week against a usual week
   // (tap a week for where it went), and the month day by day against the usual month.
@@ -440,13 +471,29 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + (r && r.rate ? '<small>+' + esc(usd2(r.earned)) + ' <span>back</span></small>' : '') + '</span></button>';
   }
   function txList(list) {
-    const colour = cardColours();
+    const colour = cardColours(), out = new Map();
+    for (const x of list) if (x.dir === 'out') out.set(x.date, (out.get(x.date) || 0) + x.amt);
     let html = '', day = '';
     for (const x of list) {
-      if (x.date !== day) { day = x.date; html += '<p class="daylbl">' + esc(dayName(day)) + '</p>'; }
+      if (x.date !== day) { day = x.date; html += '<p class="daylbl" data-dl="' + esc(day) + '"><span>' + esc(dayName(day)) + '</span>' + (out.get(day) ? '<b>' + esc(usdR(out.get(day))) + '</b>' : '') + '</p>'; }
       html += txRow(x, colour);
     }
     return html;
+  }
+  // The month as a column a day (what went out), the biggest day marked: tap one for that day in the list.
+  function daysChart(list, ym) {
+    const n = C.daysIn(ym), per = Array(n).fill(0), upTo = ym === curYm() ? +today().slice(8, 10) : n;
+    for (const x of list) if (x.dir === 'out') per[+x.date.slice(8, 10) - 1] += x.amt;
+    const W = 340, H = 78, B = 16, T = 14, ih = H - B - T, slot = W / n, bw = Math.max(3, slot - 3), max = Math.max(1, ...per), big = per.indexOf(Math.max(...per));
+    let g = '<svg class="chart days" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc('Spent each day in ' + monthName(ym)) + '">';
+    per.forEach((v, i) => {
+      const x = i * slot + (slot - bw) / 2, h = v ? Math.max(3, v / max * ih) : 2;
+      if (i < upTo || v) g += '<rect class="' + (v ? 'bar' + (i === big ? ' over' : '') : 'z') + '" x="' + x.toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5"/>';
+      if ([0, 7, 14, 21].includes(i) || i === n - 1) g += '<text class="xl" x="' + (i * slot + slot / 2).toFixed(1) + '" y="' + (H - 3) + '">' + (i + 1) + '</text>';
+    });
+    if (per[big]) g += '<text class="val" x="' + Math.min(W - 20, Math.max(20, big * slot + slot / 2)).toFixed(1) + '" y="' + (T + ih - per[big] / max * ih - 4).toFixed(1) + '">' + esc(money$(Math.round(per[big]))) + '</text>';
+    per.forEach((v, i) => { if (v) { const d = ym + '-' + pad(i + 1); g += '<rect class="hit" data-day="' + d + '" tabindex="0" role="button" aria-label="' + esc(short(d) + ': ' + usdR(v)) + '" x="' + (i * slot).toFixed(1) + '" y="0" width="' + slot.toFixed(1) + '" height="' + H + '"/>'; } });
+    return '<div class="chartcard daychart">' + g + '</svg></div>';
   }
   function prep() { const all = base(); st.acct = C.accounts(all); st.rw = C.rewards(all, settings()); }
   function activityHtml() {
@@ -456,6 +503,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const total = list.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
     return '<label class="search"><span class="vh">Search</span>' + I.search + '<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search every transaction" value="' + esc(st.q) + '"></label>'
       + (q ? '' : navRow())
+      + (!q && list.length ? daysChart(list, st.ym) : '')
       + (list.length ? '<div class="rgroup">' + txList(list) + '<div class="total"><span>' + esc(plural(list.length, 'transaction')) + '</span><b>' + esc(usd2(total)) + '</b></div></div>'
         : '<div class="empty"><strong>' + (q ? 'Nothing found' : 'Nothing this month yet') + '</strong>' + (q ? 'No transaction matches that.' : 'Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.') + '</div>');
   }
@@ -478,58 +526,92 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + months.map(m => '<tr><td>' + esc(monthName(m.ym)) + '</td>' + cards.map(c => '<td class="n">' + esc(usd2(m.cards[c] || 0)) + '</td>').join('') + '<td class="n">' + esc(usd2(m.total)) + '</td></tr>').join('') + '</tbody></table></details>';
     return '<div class="chartcard"><svg class="chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Rewards a month, per card, for the last ' + months.length + ' months">' + g + '</svg>' + (cards.length ? legend : '') + table + '</div>';
   }
+  // A card's cash back as pills ("6% online", "2% groceries", "1% else"), or how it stands.
+  const ratePills = r => '<span class="pills">' + (r.online > r.base || r.grocery > r.base
+    ? [r.online > r.base ? r.online + '% online' : '', r.grocery > r.base ? r.grocery + '% groceries' : '', r.base + '% else'].filter(Boolean)
+    : [r.base + '% on everything']).map(t => '<span class="pill">' + t + '</span>').join(' ') + '</span>';
   function cardsHtml() {
     prep();
     const colour = cardColours(), s = settings(), all = base(), list = C.byCard(all, st.ym, s), months = C.rewardMonths(all, s, st.ym, 6);
-    const earned = list.reduce((a, c) => a + c.earned, 0), spent = list.reduce((a, c) => a + c.spent, 0);
+    const earned = list.reduce((a, c) => a + c.earned, 0), spent = list.reduce((a, c) => a + c.spent, 0), rate = spent ? earned / spent * 100 : 0;
     const rows = list.length ? list.map(c => {
-      const rate = !c.card ? 'From Monarch’s summaries, which don’t say' : !c.isCard ? 'Bank account' : c.rule ? rateText(c.rule) : 'Cash back not set';
-      return '<button class="row" type="button" data-card="' + esc(c.card) + '"><span class="em" aria-hidden="true"' + (c.card ? ' data-k="' + colour(c.card) + '"' : '') + '>' + (c.isCard || !c.card ? I.card : I.store) + '</span>'
-        + '<span class="rt"><b>' + (c.card ? no(c.card) : 'Card not known') + '</b><small><span>' + esc(plural(c.n, 'charge')) + '</span> · <span>' + esc(rate) + '</span></small></span>'
-        + '<span class="rv">' + esc(usdR(c.spent)) + (c.earned ? '<small>+' + esc(usd2(c.earned)) + ' <span>back</span></small>' : '') + '</span></button>';
+      const how = !c.card ? '<small>From Monarch’s summaries, which don’t say</small>' : !c.isCard ? '<small>Bank account</small>' : c.rule ? ratePills(c.rule) : '<small>Cash back not set</small>';
+      return '<button class="row" type="button" data-card="' + esc(c.card) + '" aria-label="' + esc((c.card || 'Card not known') + ': ' + usdR(c.spent) + ', ' + plural(c.n, 'charge') + (c.earned ? ', ' + usd2(c.earned) + ' back' : '')) + '"><span class="em" aria-hidden="true"' + (c.card ? ' data-k="' + colour(c.card) + '"' : '') + '>' + (c.isCard || !c.card ? I.card : I.store) + '</span>'
+        + '<span class="rt"><b>' + (c.card ? no(c.card) : 'Card not known') + '</b>' + how + '</span>'
+        + '<span class="rv">' + esc(usdR(c.spent)) + (c.earned ? '<small class="in">+' + esc(usd2(c.earned)) + '</small>' : '') + '</span></button>';
     }).join('') : '';
     const miss = C.missed(all, s, C.ymAdd(st.ym, -2), st.ym);
-    const missHtml = miss.length ? '<p class="sechead"><span>Use the better card</span><span>Last 3 months</span></p><div class="rgroup">' + miss.slice(0, 5).map(e => '<div class="tip"><span class="em" aria-hidden="true">' + I.card + '</span><span class="tt"><b>' + esc(KIND[e.kind]) + '</b> <span>on</span> ' + no(e.from) + ' (' + e.fromRate + '%) <span>would earn</span> ' + e.rate + '% <span>on</span> ' + no(e.to) + '<span>:</span> <span>' + esc(plural(e.n, 'charge')) + '</span>, ' + esc(usdR(e.spent)) + '<span>.</span></span><span class="tv save">+' + esc(usd2(e.more)) + '</span></div>').join('') + '</div>' : '';
+    const missHtml = miss.length ? '<p class="sechead"><span>Use the better card</span><span>Last 3 months</span></p><div class="tiles bare">' + miss.slice(0, 4).map(e => tile('save', KIND[e.kind] + ' on ' + e.from + ' (' + e.fromRate + '%) would earn ' + e.rate + '% on ' + e.to + ': ' + plural(e.n, 'charge') + ', ' + usdR(e.spent) + ', ' + usd2(e.more) + ' more back', I.card, '+' + esc(usdR(e.more)), esc(KIND[e.kind]),
+      swap(e.from, e.fromRate, e.to, e.rate, colour) + '<small class="tsub">Use ' + no(e.to) + '</small>')).join('') + '</div>' : '';
+    const earners = list.filter(c => c.earned > 0);
     return navRow()
-      + '<div class="sum" role="group" aria-label="Rewards"><span class="big"><b class="in">' + esc(usd2(earned)) + '</b><span>back <span>in ' + esc(monthName(st.ym)) + '</span></span></span><span class="line"><span>On</span> ' + esc(usdR(spent)) + ' <span>spent</span></span></div>'
+      + '<div class="sum hero" role="group" aria-label="' + esc(usd2(earned) + ' back in ' + monthName(st.ym) + ', on ' + usdR(spent) + ' spent: ' + rate.toFixed(1) + '% on average') + '"><span class="hrow">'
+      + ring(earners.length ? earners.map(c => ({ v: c.earned, k: colour(c.card) })) : [{ v: 1 }], '<b class="in">' + esc(usdR(earned)) + '</b><small>back</small>')
+      + '<span class="hside"><span class="stat"><b>' + rate.toFixed(1) + '%</b><small>back on average</small></span><span class="stat"><b>' + esc(usdR(spent)) + '</b><small>spent in ' + esc(monthShort(st.ym)) + '</small></span></span></span>'
+      + (earners.length ? keys(earners.map(c => ({ k: colour(c.card), label: no(cardShort(c.card)), v: esc(usdR(c.earned)) }))) : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.</div>')
       + '<p class="sechead"><span>Rewards a month</span></p>' + rewardChart(months, colour) + missHtml
-      + '<p class="note">Each card’s cash back is in Settings, Card rewards. A card with a ? was guessed from where you usually use it.</p>';
+      + '<p class="note">Set each card’s cash back in Settings, Card rewards. A card with a ? was guessed from where you usually use it.</p>';
   }
   // Credit cards: only what went on a card this month, so a mortgage or bills paid from a bank account aren't in it.
   function creditHtml() {
     prep();
-    const colour = cardColours(), c = C.creditCards(base(), st.ym, settings()), now = st.ym === curYm();
-    const rows = c.cards.map(k => '<button class="row" type="button" data-card="' + esc(k.card) + '"><span class="em" aria-hidden="true" data-k="' + colour(k.card) + '">' + I.card + '</span>'
-      + '<span class="rt"><b>' + no(k.card) + '</b><small><span>' + esc(plural(k.n, 'charge')) + (k.guessed ? ', ' + k.guessed + ' guessed' : '') + '</span>' + (k.back ? ' · ' + esc(usd2(k.back)) + ' <span>refunded</span>' : '') + '</small></span>'
-      + '<span class="rv">' + esc(usd2(k.spent)) + (c.spent ? '<small>' + Math.round(k.spent / c.spent * 100) + '%</small>' : '') + '</span></button>').join('');
-    const left = c.left.n ? ' <span>Left out:</span> ' + esc(usdR(c.left.spent)) + ' <span>in</span> ' + esc(plural(c.left.n, 'charge')) + '<span>.</span>' : '';
+    const colour = cardColours(), c = C.creditCards(base(), st.ym, settings()), now = st.ym === curYm(), on = c.cards.filter(k => k.spent > 0);
+    const rows = c.cards.map(k => '<button class="row" type="button" data-card="' + esc(k.card) + '" aria-label="' + esc(k.card + ': ' + usd2(k.spent) + ', ' + plural(k.n, 'charge') + (k.guessed ? ', ' + k.guessed + ' guessed' : '') + (k.back ? ', ' + usd2(k.back) + ' refunded' : '')) + '"><span class="em" aria-hidden="true" data-k="' + colour(k.card) + '">' + I.card + '</span>'
+      + '<span class="rt"><b>' + no(k.card) + (k.guessed ? ' <span class="badge">' + k.guessed + ' guessed</span>' : '') + '</b><span class="bar" aria-hidden="true"><i data-k="' + colour(k.card) + '" style="width:' + (c.spent ? k.spent / c.spent * 100 : 0).toFixed(1) + '%"></i></span></span>'
+      + '<span class="rv">' + esc(usd2(k.spent)) + '<small>' + (c.spent ? Math.round(k.spent / c.spent * 100) + '%' : '') + (k.back ? ' · ' + esc(usd2(k.back)) + ' <span>back</span>' : '') + '</small></span></button>').join('');
     return navRow()
       + '<div class="sum" role="group" aria-label="Spent on credit cards"><span class="big"><b>' + esc(usd2(c.spent)) + '</b><span>on credit cards <span>' + (now ? 'so far this month' : 'in ' + esc(monthName(st.ym))) + '</span></span></span>'
-      + '<span class="line">' + esc(plural(c.n, 'charge')) + ' <span>on</span> ' + esc(plural(c.cards.filter(k => k.n).length, 'card')) + (c.back ? '<span>, and</span> ' + esc(usd2(c.back)) + ' <span>refunded</span>' : '') + '</span></div>'
+      + (on.length > 1 ? stripOf(on.map(k => ({ v: k.spent, k: colour(k.card) }))) + keys(on.map(k => ({ k: colour(k.card), label: no(cardShort(k.card)), v: Math.round(k.spent / c.spent * 100) + '%' }))) : '')
+      + (c.back ? '<span class="line">' + esc(usd2(c.back)) + ' <span>refunded</span></span>' : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing on a card yet</strong>Monarch hasn’t emailed a credit card charge for ' + esc(monthName(st.ym)) + '.</div>')
-      + '<p class="note">Only credit cards count: spending from a bank account, such as the mortgage or bills paid from checking, isn’t here, and nor is a charge from Monarch’s summaries whose card isn’t known.' + left
-      + (c.cards.some(k => k.guessed) ? ' A guessed charge came in Monarch’s summary, which doesn’t say the card: it’s put on the card that merchant’s charges always go on.' : '') + '</p>';
+      + (c.left.n ? '<p class="aside">' + I.store + '<span><b>' + esc(usdR(c.left.spent)) + '</b> <span>from a bank account or an unknown card isn’t counted.</span></span></p>' : '')
+      + '<details class="why"><summary>What counts?</summary><p>Only credit cards count: spending from a bank account, such as the mortgage or bills paid from checking, isn’t here, and nor is a charge from Monarch’s summaries whose card isn’t known.'
+      + (c.cards.some(k => k.guessed) ? ' A guessed charge came in Monarch’s summary, which doesn’t say the card: it’s put on the card that merchant’s charges always go on.' : '') + '</p></details>';
   }
-  const rateText = r => r.online > r.base || r.grocery > r.base
-    ? [r.online > r.base ? r.online + '% online' : '', r.grocery > r.base ? r.grocery + '% groceries' : '', r.base + '% else'].filter(Boolean).join(', ')
-    : r.base + '% on everything';
   // Recurring: the rules' finds, cleaned by Claude (calc.js, recurring; askRecurring), with their numbers
   // worked out here. Stopped ones under Stopped?, hidden ones under Hidden (each with Show).
   const RKIND = { subscription: 'Subscription', bill: 'Bill', utility: 'Utility', insurance: 'Insurance', loan: 'Loan', membership: 'Membership', childcare: 'Childcare', other: '' };
+  // When something that repeats charges in a month: a weekly one each week, a monthly one on its day, a yearly one in its month.
+  function dueIn(r, ym) {
+    const n = C.daysIn(ym), step = { weekly: 7, 'every 2 weeks': 14 }[r.every], out = [];
+    if (step) {
+      const d = noon(r.last), first = noon(ym + '-01'), end = noon(ym + '-' + pad(n));
+      while (d > first) d.setDate(d.getDate() - step);
+      for (; d <= end; d.setDate(d.getDate() + step)) if (d >= first) out.push(ymd(d));
+      return out;
+    }
+    const every = { monthly: 1, 'every 3 months': 3, 'every 6 months': 6, yearly: 12 }[r.every];
+    const diff = (+ym.slice(0, 4) - +r.last.slice(0, 4)) * 12 + (+ym.slice(5, 7) - +r.last.slice(5, 7));
+    if (every && diff % every === 0) out.push(ym + '-' + pad(Math.min(+r.last.slice(8, 10), n)));
+    return out;
+  }
+  // This month as a line, each charge that repeats on its day (paler once it's gone by), today marked.
+  function dueHtml(on, k) {
+    const ym = curYm(), n = C.daysIn(ym), td = +today().slice(8, 10), at = d => ((d - 0.5) / n * 100).toFixed(2);
+    const marks = on.flatMap((r, i) => dueIn(r, ym).map(d => ({ d: +d.slice(8, 10), r, k: k(i) }))).sort((a, b) => a.d - b.d);
+    if (!marks.length) return '';
+    const lanes = [];   // a mark too near the one before goes up a lane
+    for (const m of marks) { let l = lanes.findIndex(last => m.d - last >= 3); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = m.d; m.lane = Math.min(l, 3); }
+    const total = marks.reduce((a, m) => a + m.r.amt, 0);
+    return '<p class="sechead"><span>Due in ' + esc(monthShort(ym)) + '</span><span>' + esc(usdR(total)) + '</span></p><div class="chartcard due" role="img" aria-label="' + esc('Due in ' + monthName(ym) + ': ' + marks.map(m => m.r.merchant + ' ' + short(ym + '-' + pad(m.d))).join(', ')) + '">'
+      + '<div class="dline" style="--lanes:' + (Math.max(...marks.map(m => m.lane)) + 1) + '"><span class="now" style="left:' + at(td) + '%"></span>'
+      + marks.map(m => '<span class="mk' + (m.d < td ? ' done' : '') + '" data-k="' + m.k + '" style="left:' + at(m.d) + '%;--lane:' + m.lane + '">' + esc(m.r.emoji || '•') + '</span>').join('') + '</div>'
+      + '<div class="ticks">' + [1, 8, 15, 22, n].map(d => '<span style="left:' + at(d) + '%">' + d + '</span>').join('') + '</div></div>';
+  }
   function repeatsHtml() {
     const s = settings(), all = C.recurring(base(), today(), s), hid = all.filter(r => C.isHidden(r, s));
-    const rec = all.filter(r => !C.isHidden(r, s)), on = rec.filter(r => r.active), off = rec.filter(r => !r.active);
-    const year = on.reduce((a, r) => a + r.yearly, 0), looked = s.rai && s.rai.at;
-    const row = r => '<button class="row' + (r.active ? '' : ' off') + '" type="button" data-merchant="' + esc(r.merchant) + '"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small>'
-      + (RKIND[r.kind] ? '<span>' + esc(RKIND[r.kind]) + '</span> · ' : '') + '<span>' + esc(EVERY[r.every]) + '</span> · <span>last</span> ' + esc(short(r.last)) + '</small></span><span class="rv">' + (r.varies ? '~' : '') + esc(usdR(r.amt)) + '<small>' + esc(usdR(r.yearly)) + ' <span>a year</span></small></span></button>';
+    const rec = all.filter(r => !C.isHidden(r, s)), on = rec.filter(r => r.active).sort((a, b) => b.yearly - a.yearly), off = rec.filter(r => !r.active);
+    const year = on.reduce((a, r) => a + r.yearly, 0), looked = s.rai && s.rai.at, k = i => i < 6 ? String(i) : 'x';
+    const row = (r, i) => '<button class="row' + (r.active ? '' : ' off') + '" type="button" data-merchant="' + esc(r.merchant) + '" aria-label="' + esc(r.merchant + ': ' + (r.varies ? 'about ' : '') + usdR(r.amt) + ', ' + EVERY[r.every] + ', ' + usdR(r.yearly) + ' a year, last ' + short(r.last)) + '"><span class="em" aria-hidden="true"' + (r.active ? ' data-k="' + k(i) + '"' : '') + '>' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small>'
+      + '<span>' + esc(EVERY[r.every]) + '</span>' + (RKIND[r.kind] ? ' · <span>' + esc(RKIND[r.kind]) + '</span>' : '') + '</small>' + (r.active ? '<span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (year ? r.yearly / year * 100 : 0).toFixed(1) + '%"></i></span>' : '') + '</span><span class="rv">' + (r.varies ? '~' : '') + esc(usdR(r.amt)) + '<small>' + esc(usdR(r.yearly)) + ' <span>a year</span></small></span></button>';
     const again = claudeOn() ? '<button class="linkbtn" type="button" data-act="recur">' + (st.recurBusy ? 'Checking…' : looked ? 'Check again' : 'Check with your helper') + '</button>' : '';
     const empty = '<div class="empty"><strong>Nothing recurring found yet</strong>A subscription or bill shows here once it has charged on a steady rhythm three times' + (looked ? '' : ', or once your helper has checked your transactions') + '.</div>';
-    const how = looked ? 'Found in your transactions and checked by your helper ' + agoText(looked) + ' (it takes out habits, like groceries, and adds bills whose amount moves); the amounts are your own charges.'
-      : 'Found in your transactions by their rhythm and amount' + (claudeOn() ? '; your helper hasn’t checked them yet.' : '. Turn on Claude for Money (Settings, AI helper) and your helper checks them.');
-    return (on.length ? '<div class="sum" role="group" aria-label="Recurring"><span class="big"><b>' + esc(usdR(year)) + '</b><span>a year</span></span><span class="line">' + esc(plural(on.length, 'recurring charge')) + '<span>, from your transactions</span></span></div>'
-      + '<div class="rgroup">' + on.map(row).join('') + '</div>' : empty)
-      + (off.length ? '<p class="sechead"><span>Stopped?</span></p><div class="rgroup">' + off.map(row).join('') + '</div>' : '')
+    const how = looked ? 'Checked by your helper ' + agoText(looked) + '.' : 'Found by their rhythm and amount' + (claudeOn() ? '; your helper hasn’t checked them yet.' : '. Turn on Claude for Money (Settings, AI helper) and your helper checks them.');
+    return (on.length ? '<div class="sum" role="group" aria-label="Recurring"><span class="big"><b>' + esc(usdR(year)) + '</b><span>a year</span></span><span class="line"><b>' + esc(usdR(year / 12)) + '</b> <span>a month, from</span> ' + esc(plural(on.length, 'recurring charge')) + '</span>'
+      + (on.length > 1 ? stripOf(on.map((r, i) => ({ v: r.yearly, k: k(i) }))) : '') + '</div>'
+      + dueHtml(on, k) + '<p class="sechead"><span>What repeats</span></p><div class="rgroup">' + on.map(row).join('') + '</div>' : empty)
+      + (off.length ? '<p class="sechead"><span>Stopped?</span></p><div class="rgroup">' + off.map(r => row(r)).join('') + '</div>' : '')
       // hidden by the family (the helper's hide_recurring): each with Show; one that charges again comes back by itself
       + (hid.length ? '<p class="sechead"><span>Hidden</span></p><div class="rgroup">' + hid.map(r => '<div class="row off"><span class="em" aria-hidden="true">' + esc(r.emoji || '•') + '</span><span class="rt"><b>' + no(r.merchant) + '</b><small><span>last</span> ' + esc(short(r.last)) + '</small></span>'
         + '<button class="chip quiet" type="button" data-unhide="' + esc(r.merchant) + '">Show</button></div>').join('') + '</div>' : '')
@@ -594,12 +676,15 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const io = e.target.closest('[data-idea-ok]'); if (io) { takeIdea(io.dataset.ideaOk, true); return; }
     const ino = e.target.closest('[data-idea-no]'); if (ino) { takeIdea(ino.dataset.ideaNo, false); return; }
     const vw = e.target.closest('[data-view]'); if (vw) { setView(vw.dataset.view); return; }
+    const dd = e.target.closest('[data-day]');
+    if (dd) { const l = main.querySelector('[data-dl="' + dd.dataset.day + '"]'); if (l) l.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
     const t = e.target.closest('[data-tx]'); if (t) { openTx(t.dataset.tx); return; }
     const c = e.target.closest('[data-cat]'); if (c) { openList(c.dataset.cat, st.T.filter(x => x.dir === 'out' && x.cat === c.dataset.cat && C.ymOf(x.date) === st.ym)); return; }
     const k = e.target.closest('[data-card]'); if (k) { prep(); const name = k.dataset.card; openList(name || 'Card not known', st.T.filter(x => x.dir === 'out' && C.ymOf(x.date) === st.ym && st.acct(x).name === name)); return; }
     const mm = e.target.closest('[data-merchant]'); if (mm) { const n = C.norm(mm.dataset.merchant); openList(mm.dataset.merchant, st.T.filter(x => C.norm(x.merchant) === n)); }
   });
   $('txBody').addEventListener('keydown', e => { if (e.target.id === 'newCat' && e.key === 'Enter') { e.preventDefault(); setCat(st.txId, e.target.value, ''); } });
+  main.addEventListener('keydown', e => { const d = e.target.closest && e.target.closest('[data-day]'); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); d.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   main.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; st.focusQ = true; render(); } });
 
   // ---------------------------------------------------------------------
