@@ -41,7 +41,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const K = {
     items: KEY + '-items', seen: KEY + '-seen', done: KEY + '-done', moved: KEY + '-moved', opened: KEY + '-opened', prefs: KEY + '-prefs', bare: KEY + '-bare', lastScan: KEY + '-scan', loc: KEY + '-loc', wx: KEY + '-wx',
     token: 'school.token', state: 'school.state', silent: 'school.silent', silentFail: 'school.silentFail', lastAuth: 'school.lastAuth', hint: 'school.hint', me: 'school.me',
-    readAs: 'school.readAs', found: 'school.found',
+    readAs: 'school.readAs', found: 'school.found', view: KEY + '-view',
   };
   // Mail's OAuth client (not a secret: see mail/app.js). School's own address must be added to it as a
   // redirect URI once - school/README.md, "Gmail".
@@ -65,6 +65,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     doc: '<svg viewBox="0 0 24 24"><path d="M7 3.6h7l4 4v12.8H7z"/><path d="M14 3.6v4h4M9.6 12.4h5M9.6 15.8h5"/></svg>',
     pay: '<svg viewBox="0 0 24 24"><rect x="3.4" y="6" width="17.2" height="12" rx="2.6"/><path d="M3.4 10h17.2M7 14.6h3"/></svg>',
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="16" rx="3.2"/><path d="M3.4 9.6h17.2M8 2.8v3.6M16 2.8v3.6"/></svg>',
+    grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6"/><path d="M15.2 15.2 20 20"/></svg>',
   };
 
@@ -173,7 +175,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const tag = o.href ? 'a' : o.open || o.act ? 'button' : 'div';
     const attrs = o.href ? ' href="' + esc(o.href) + '" target="_blank" rel="noopener"' : (tag === 'button' ? ' type="button"' : '')
       + (o.open ? ' data-open="' + esc(o.open) + '"' : '') + (o.act ? ' data-act="' + esc(o.act) + '"' : '')
-      + (o.focus ? ' data-ft="' + esc(o.focus.t) + '" data-fd="' + esc(o.focus.d || '') + '"' : '');
+      + (o.focus ? ' data-ft="' + esc(o.focus.t) + '" data-fd="' + esc(o.focus.d || '') + '"' : '') + (o.cd ? ' data-cd="' + esc(o.cd) + '" data-ce="' + esc(o.ce || o.cd) + '"' : '');
     return '<' + tag + ' class="row' + (o.cls ? ' ' + o.cls : '') + '"' + attrs + '>'
       + (o.when != null ? '<span class="when">' + o.when + '</span>' : o.icon ? '<span class="ic" aria-hidden="true">' + ICON[o.icon] + '</span>' : '')
       + '<span class="rt"><b>' + esc(o.title) + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span>'
@@ -198,6 +200,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function render() {
     const m = me(), now = new Date();
     subLine(m);
+    $('vBar').hidden = !items.length;
     if (!items.length) {
       main.innerHTML = st.scanning
         ? '<div class="empty"><strong>Reading the school’s emails</strong>This takes a minute the first time.</div>'
@@ -214,53 +217,112 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         + items.slice().sort((a, b) => b.at - a.at).slice(0, 60).map(x => row({ title: x.title, sub: x.author || '', open: x.id })).join('');
       return;
     }
-    let h = '', i = 0;
-
-    // 1. the next school day
-    const t = s.top, topRows = [];
-    for (const g of t.gaps) topRows.push(row({ icon: 'off', title: 'No school ' + span(g.d, g.end), sub: g.why, cls: 'info', tag: 'Day off', tagCls: 'off' }));
-    for (const l of t.lines) topRows.push(row({ icon: KIND_ICON[l.kind] || 'post', title: l.title, sub: [timeWord(l.time), KIND_WORD[l.kind] && l.kind !== 'post' ? KIND_WORD[l.kind] : ''].filter(Boolean).join(' · '), open: l.id, focus: { t: l.title, d: t.d }, chev: true }));
-    if (!t.lines.length) topRows.push(row({ icon: 'post', title: 'Nothing special from school', sub: 'A regular day.', cls: 'info' }));
-    topRows.push(row({ icon: 'car', title: t.pickup.text, cls: 'info' }));
-    const w = weatherLine(t.d, m);
-    if (w) topRows.push(row({ icon: 'sun', title: w, cls: 'info' }));
-    h += sec(esc(t.label) + (t.label === 'Today' || t.label === 'Tomorrow' ? ' · ' + esc(day(t.d)) : ', ' + esc(fmt(t.d, { month: 'short', day: 'numeric' }))), group(topRows, 'focus'), i++);
-
-    // 2. what needs you
-    const needRows = s.needs.slice(0, 6).map(x => '<div class="row">'
-      + '<button class="rt" type="button" data-open="' + esc(x.id) + '" style="text-align:left;color:inherit"><b>' + esc(x.title) + '</b><small>' + esc(x.due ? 'Due ' + day(x.due) : [x.author, posted(x.at)].filter(Boolean).join(' · ')) + '</small></button>'
-      + mark(x) + '</div>');
-    if (s.needs.length > 6) needRows.push(row({ title: 'See all ' + s.needs.length, act: 'list:needs', cls: 'more', chev: true }));
-    h += sec('Needs you', s.needs.length ? group(needRows) : group([row({ icon: 'tick', title: 'Nothing needs you right now', cls: 'info' })]), i++);
-
-    // 3. the next two weeks
-    const comingRows = s.coming.slice(0, 8).map(e => row({ when: whenCell(e.d, e.end), title: e.title, sub: [timeWord(e.time), e.from ? 'From ' + e.from : ''].filter(Boolean).join(' · '), open: e.id, focus: { t: e.title, d: e.d }, tag: e.kind === 'noschool' ? 'No school' : '', tagCls: 'off' }));
-    comingRows.push(row({ title: 'See the rest of the year', act: 'list:year', cls: 'more', chev: true }));
-    h += sec('Coming up', s.coming.length ? group(comingRows) : group([row({ icon: 'star', title: 'Nothing in the next two weeks', cls: 'info' }), comingRows.pop()]), i++);
-
-    // 4. from the class
-    if (s.cls.length) {
-      const fresh = x => !opened[x.id] && now - x.at < 7 * DAY;
-      const clsRows = s.cls.slice(0, 5).map(x => row({ icon: KIND_ICON[x.kind] || 'post', title: x.title, sub: [x.author, posted(x.at)].filter(Boolean).join(' · '), open: x.id, tag: fresh(x) ? 'New' : '' }));
-      if (s.cls.length > 5) clsRows.push(row({ title: 'See all from the class', act: 'list:class', cls: 'more', chev: true }));
-      h += sec('From the class', group(clsRows), i++);
-    }
-
-    // 5. everything else
-    h += sec('Everything else', group([row({ icon: 'post', title: 'More from school', sub: plural(s.rest.length, 'post') + ', newest first.', act: 'list:rest', chev: true })]), i++);
-    // 5b. from the network of schools (board meetings, surveys, fundraising for every campus), apart from her own school's
-    if (s.district.length) h += sec('From the district', group([row({ icon: 'post', title: 'From ' + (s.district[0].school || 'the district'), sub: plural(s.district.length, 'post') + ', newest first.', act: 'list:district', chev: true })]), i++);
-
-    // 6. the school's other sites, report cards and payments
-    const siteRows = P.sites(items).map(l => row({ icon: 'link', title: l.name, sub: l.sub, href: l.u }));
-    for (const r of s.records.slice(0, 3)) siteRows.push(row({ icon: 'doc', title: r.title, sub: [r.child, posted(r.at)].filter(Boolean).join(' · '), open: r.id, chev: true }));
-    if (s.paid.length) siteRows.push(row({ icon: 'pay', title: 'Payments', sub: plural(s.paid.length, 'receipt') + ' from school.', act: 'list:paid', chev: true }));
-    if (siteRows.length) h += sec('Links', group(siteRows), i++);
-
-    main.innerHTML = h;
+    main.innerHTML = VIEW_HTML[st.view](s, m, now);
+    drawBar(s, now);
     shareLayer();
     loadWeather(false);
   }
+
+
+  // ---------------------------------------------------------------------
+  // The views, from the pill at the bottom (as in Money): the day ahead at a glance, what needs you, the next
+  // two weeks, the class's posts, and the rest (everything else, the district, links, report cards, payments).
+  // ---------------------------------------------------------------------
+  const VIEWS = [
+    { id: 'today', name: 'Today', icon: 'sun' },
+    { id: 'needs', name: 'Needs you', icon: 'tick' },
+    { id: 'coming', name: 'Coming up', icon: 'cal' },
+    { id: 'class', name: 'From the class', icon: 'chat' },
+    { id: 'more', name: 'More', icon: 'grid' },
+  ];
+  st.view = VIEWS.some(v => v.id === ls.get(K.view, '')) ? ls.get(K.view, '') : 'today';
+  const fresh = (x, now) => !opened[x.id] && now - x.at < 7 * DAY;
+  const daysTo = d => P.between(P.ymd(new Date()), d);
+  // the next school day: a calendar leaf, pickup and the weather by it; a day off on the way as a band; what to wear,
+  // bring or come to; then what needs you, what's coming and what's new from the class, as three tiles
+  function todayHtml(s, m, now) {
+    const t = s.top, w = weatherLine(t.d, m), rows = [];
+    let h = '<div class="daycard" role="group" aria-label="' + esc(t.label + ', ' + day(t.d)) + '"><span class="leaf" aria-hidden="true"><small>' + esc(fmt(t.d, { weekday: 'short' })) + '</small><b>' + P.noon(t.d).getDate() + '</b><small>' + esc(fmt(t.d, { month: 'short' })) + '</small></span>'
+      + '<span class="dinfo"><b>' + esc(t.label) + '</b><span class="dl">' + ICON.car + '<span>' + esc(t.pickup.text) + '</span></span>' + (w ? '<span class="dl wx">' + ICON.sun + '<span>' + esc(w) + '</span></span>' : '') + '</span></div>';
+    for (const g of t.gaps) h += '<div class="offband">' + ICON.off + '<span><b>No school ' + esc(span(g.d, g.end)) + '</b>' + (g.why ? '<small>' + esc(g.why) + '</small>' : '') + '</span></div>';
+    for (const l of t.lines) rows.push(row({ icon: KIND_ICON[l.kind] || 'post', title: l.title, sub: timeWord(l.time), open: l.id, focus: { t: l.title, d: t.d }, chev: true }));
+    if (!t.lines.length) rows.push(row({ icon: 'post', title: 'Nothing special from school', sub: 'A regular day.', cls: 'info' }));
+    h += group(rows, 'focus');
+    const need = s.needs[0], next = s.coming.find(e => (e.end || e.d) > t.d) || s.coming[0], news = s.cls.filter(x => fresh(x, now)).length;
+    const hot = s.needs.some(x => x.due && daysTo(x.due) <= 2);
+    const gl = (v, icon, n, word, foot, cls) => '<button class="gl' + (cls ? ' ' + cls : '') + '" type="button" data-view="' + v + '" aria-label="' + esc(n + ' ' + word + '. ' + foot) + '"><span class="gi" aria-hidden="true">' + ICON[icon] + '</span><b>' + n + '</b><span class="gw">' + esc(word) + '</span><small>' + esc(foot) + '</small></button>';
+    h += '<div class="glance">'
+      + gl('needs', 'tick', s.needs.length, s.needs.length === 1 ? 'needs you' : 'need you', need ? (need.due ? 'Due ' + fmt(need.due, { weekday: 'short' }) : 'No date') : 'All done', hot ? 'hot' : '')
+      + gl('coming', 'cal', s.coming.length, 'coming up', next ? 'Next ' + fmt(next.d, { weekday: 'short' }) : 'Two weeks clear')
+      + gl('class', 'chat', news, 'new posts', s.cls[0] ? 'Last ' + posted(s.cls[0].at) : 'From the class')
+      + '</div>';
+    return h;
+  }
+  // what needs you, soonest due first: the days left as a badge (warm when it's two days or less), Mark done
+  function needsHtml(s) {
+    if (!s.needs.length) return group([row({ icon: 'tick', title: 'Nothing needs you right now', sub: 'Sign-ups, RSVPs, forms and payments show here.', cls: 'info' })]);
+    const badge = x => {
+      if (!x.due) return '<span class="due none" aria-hidden="true"><b>—</b><small>no date</small></span>';
+      const n = daysTo(x.due);
+      return '<span class="due' + (n <= 2 ? ' hot' : '') + '" aria-hidden="true"><b>' + (n < 0 ? '!' : n === 0 ? 'Today' : n) + '</b><small>' + (n < 0 ? 'past due' : n === 0 ? '' : n === 1 ? 'day' : 'days') + '</small></span>';
+    };
+    return '<h2 class="sechead"><span>' + esc(plural(s.needs.length, 'thing') + ' to do') + '</span><span>Soonest first</span></h2>'
+      + group(s.needs.map(x => '<div class="row ask">' + badge(x)
+        + '<button class="rt" type="button" data-open="' + esc(x.id) + '" style="text-align:left;color:inherit"><b>' + esc(x.title) + '</b><small>' + esc(x.due ? 'Due ' + day(x.due) : [x.author, posted(x.at)].filter(Boolean).join(' · ')) + '</small></button>'
+        + mark(x) + '</div>'));
+  }
+  // the next two weeks as a calendar (a dot for each thing on a day, a day off filled), then the list; tap a day for it
+  function comingHtml(s, m, now) {
+    const today = P.ymd(now), on = d => s.coming.filter(e => e.d <= d && (e.end || e.d) >= d);
+    let cal = '';
+    for (let i = 0; i < 14; i++) {
+      const d = P.addDays(today, i), es = on(d), dow = P.noon(d).getDay(), off = es.some(e => e.kind === 'noschool');
+      const cls = 'cd' + (off ? ' off' : '') + (dow === 0 || dow === 6 ? ' wk' : '') + (i === 0 ? ' now' : '') + (es.length ? ' has' : '');
+      const inner = '<small>' + esc(fmt(d, { weekday: 'narrow' })) + '</small><b>' + P.noon(d).getDate() + '</b><span class="dots">' + es.slice(0, 3).map(() => '<i></i>').join('') + '</span>';
+      cal += es.length ? '<button class="' + cls + '" type="button" data-cday="' + d + '" aria-label="' + esc(day(d) + ': ' + es.map(e => e.title).join(', ')) + '">' + inner + '</button>' : '<span class="' + cls + '" aria-hidden="true">' + inner + '</span>';
+    }
+    const rows = s.coming.map(e => row({ when: whenCell(e.d, e.end), title: e.title, sub: [timeWord(e.time), e.from ? 'From ' + e.from : ''].filter(Boolean).join(' · '), open: e.id, focus: { t: e.title, d: e.d }, tag: e.kind === 'noschool' ? 'No school' : '', tagCls: 'off', cd: e.d, ce: e.end }));
+    if (!rows.length) rows.push(row({ icon: 'star', title: 'Nothing in the next two weeks', cls: 'info' }));
+    rows.push(row({ title: 'See the rest of the year', act: 'list:year', cls: 'more', chev: true }));
+    return '<div class="fortnight" role="group" aria-label="The next two weeks">' + cal + '</div>' + group(rows);
+  }
+  // her class's posts, newest first, New on what you haven't opened this week
+  function classHtml(s, m, now) {
+    if (!s.cls.length) return group([row({ icon: 'chat', title: 'Nothing from the class yet', cls: 'info' })]);
+    const news = s.cls.filter(x => fresh(x, now)).length, rows = s.cls.slice(0, 20).map(x => row({ icon: KIND_ICON[x.kind] || 'post', title: x.title, sub: [x.author, posted(x.at)].filter(Boolean).join(' · '), open: x.id, tag: fresh(x, now) ? 'New' : '' }));
+    if (s.cls.length > 20) rows.push(row({ title: 'See all ' + s.cls.length + ', and search', act: 'list:class', cls: 'more', chev: true }));
+    else rows.push(row({ icon: 'search', title: 'Search the class’s posts', act: 'list:class', cls: 'more', chev: true }));
+    return '<h2 class="sechead"><span>' + (news ? esc(news + ' new this week') : 'Newest first') + '</span><span>' + esc(plural(s.cls.length, 'post')) + '</span></h2>' + group(rows);
+  }
+  // everything else, the district, and the school's other sites, report cards and payments
+  function moreHtml(s) {
+    let h = '<h2 class="sechead">Everything else</h2>' + group([row({ icon: 'post', title: 'More from school', sub: plural(s.rest.length, 'post') + ', newest first.', act: 'list:rest', chev: true })]
+      .concat(s.district.length ? [row({ icon: 'post', title: 'From ' + (s.district[0].school || 'the district'), sub: plural(s.district.length, 'post') + ', newest first.', act: 'list:district', chev: true })] : []));
+    const siteRows = P.sites(items).map(l => row({ icon: 'link', title: l.name, sub: l.sub, href: l.u }));
+    for (const r of s.records.slice(0, 3)) siteRows.push(row({ icon: 'doc', title: r.title, sub: [r.child, posted(r.at)].filter(Boolean).join(' · '), open: r.id, chev: true }));
+    if (s.paid.length) siteRows.push(row({ icon: 'pay', title: 'Payments', sub: plural(s.paid.length, 'receipt') + ' from school.', act: 'list:paid', chev: true }));
+    if (siteRows.length) h += '<h2 class="sechead">Links</h2>' + group(siteRows);
+    return h;
+  }
+  const VIEW_HTML = { today: todayHtml, needs: needsHtml, coming: comingHtml, class: classHtml, more: moreHtml };
+  function drawBar(s, now) {
+    const sub = {
+      today: s.top.label === 'Today' || s.top.label === 'Tomorrow' ? day(s.top.d) : 'The next school day',
+      needs: s.needs.length ? plural(s.needs.length, 'thing') + ' to do' : 'Nothing to do',
+      coming: s.coming.length ? s.coming.length + ' in the next two weeks' : 'The next two weeks are clear',
+      class: (n => n ? n + ' new this week' : plural(s.cls.length, 'post'))(s.cls.filter(x => fresh(x, now)).length),
+      more: 'Everything else, links and payments',
+    };
+    const name = v => v.id === 'today' ? s.top.label : v.name, v = VIEWS.find(x => x.id === st.view);
+    $('vIcon').innerHTML = ICON[v.icon]; $('vName').textContent = name(v);
+    $('vMenu').innerHTML = VIEWS.map(x => '<button type="button" role="option" data-v="' + x.id + '" aria-selected="' + (x.id === st.view) + '"><span class="ic">' + ICON[x.icon] + '</span><span class="k">' + esc(name(x)) + '<small>' + esc(sub[x.id]) + '</small></span><span class="tick">' + ICON.tick + '</span></button>').join('');
+  }
+  const closeMenu = focus => { $('vMenu').hidden = true; $('vBtn').setAttribute('aria-expanded', 'false'); if (focus) $('vBtn').focus({ preventScroll: true }); };
+  $('vBtn').onclick = () => { const open = $('vMenu').hidden; $('vMenu').hidden = !open; $('vBtn').setAttribute('aria-expanded', String(open)); };
+  $('vMenu').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); closeMenu(true); } });
+  document.addEventListener('click', e => { if (!$('vMenu').hidden && !e.target.closest('#vBar')) closeMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('vMenu').hidden) closeMenu(true); });
+  function setView(v) { st.view = v; ls.set(K.view, v); render(); animateIn(main); scrollTo(0, 0); }
 
   // ---------------------------------------------------------------------
   // A post, opened; a whole list
@@ -384,6 +446,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const d = e.target.closest('[data-done]'); if (d) { e.preventDefault(); setDone(d.dataset.done, !done[d.dataset.done]); return; }
     const mv = e.target.closest('[data-move]'); if (mv) { move(mv.dataset.move); return; }
     const rm = e.target.closest('[data-remind]'); if (rm) { remind(rm.dataset.remind); return; }
+    const vw = e.target.closest('[data-view]'); if (vw) { setView(vw.dataset.view); return; }
+    const cd = e.target.closest('[data-cday]');
+    if (cd) { const d = cd.dataset.cday, r = [...main.querySelectorAll('[data-cd]')].find(x => x.dataset.cd <= d && x.dataset.ce >= d); if (r) { r.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); } return; }
     const o = e.target.closest('[data-open]'); if (o) { openItem(o.dataset.open, o.dataset.ft ? { t: o.dataset.ft, d: o.dataset.fd } : null); return; }
     const full = e.target.closest('[data-full]'); if (full) { showWhole(); return; }
     const a = e.target.closest('[data-act]'); if (!a) return;
@@ -840,5 +905,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     P, items: () => items, me, done: () => done, moved: () => moved, setDone, weatherLine, openItem }) };
 
   // For the tests (school/scripts/app-test.mjs) only.
-  window.__school = { st, ready, items: () => items, set: list => { items = list; saveItems(); render(); }, render, openItem, openList, me, done: () => done, saving: () => saving, idb };
+  window.__school = { st, setView, ready, items: () => items, set: list => { items = list; saveItems(); render(); }, render, openItem, openList, me, done: () => done, saving: () => saving, idb };
 })();

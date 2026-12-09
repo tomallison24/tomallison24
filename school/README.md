@@ -8,24 +8,28 @@ and puts them on one page, most urgent first.
 
 ## What it shows
 
-One page, top to bottom:
+Five views, picked from the pill at the bottom (as in Money; the last one picked is kept on the phone):
 
 1. **Today** (until school is out, 3:15 pm by default), then **Tomorrow** or the next school day:
-   what to wear or bring, events, any days off on the way to it ("No school Fri, Oct 30 · Relief
-   Friday"), and pickup: the usual carpool ("Pickup 3:15 pm–3:40 pm, Lane 1") or, on a weekday with a
-   club, the club and its pickup time.
-2. **Needs you**: sign-ups, RSVPs, forms, surveys and payment requests for her, soonest due first.
-   **Mark done** (the circle, with Undo) takes one away. An RSVP you've answered (ParentSquare's
-   "You RSVP'd YES" email) leaves by itself; one with no date goes after three weeks, and one whose
-   date has passed goes too.
-3. **Coming up**: the next two weeks, from the posts' own dates ("Friday, Oct 30", "November 16–20",
-   "tomorrow") and the newsletters' date lists. **See the rest of the year** opens the rest.
+   the day as a calendar leaf with pickup beside it (the usual carpool, "Pickup 3:15 pm–3:40 pm, Lane
+   1", or on a weekday with a club, the club and its pickup time) and the weather at drop-off and
+   pickup; any days off on the way to it as a band ("No school Fri, Oct 30 · Relief Friday"); what to
+   wear or bring and events; then three tiles: how many things need you, how much is coming up and
+   how many new posts, each opening its view.
+2. **Needs you**: sign-ups, RSVPs, forms, surveys and payment requests for her, soonest due first,
+   each with the days left as a badge (orange at two days or less). **Mark done** (the circle, with
+   Undo) takes one away. An RSVP you've answered (ParentSquare's "You RSVP'd YES" email) leaves by
+   itself; one with no date goes after three weeks, and one whose date has passed goes too.
+3. **Coming up**: the next two weeks as a calendar (a dot for each thing on a day, a day off filled,
+   tap a day to go to it), then the list, from the posts' own dates ("Friday, Oct 30", "November
+   16–20", "tomorrow") and the newsletters' date lists. **See the rest of the year** opens the rest.
 4. **From the class**: her homeroom's posts, her grade's, her clubs' and messages to you, newest
    first, with **New** on what you haven't opened this week.
-5. **Everything else**: the rest (the whole school, other grades), newest first, searchable.
-6. **Links**: the school's other sites, found in its emails (Infinite Campus, the lunch menu,
-   Beanstack, Clever, the academic calendar, the carpool plan, ParentSquare), report cards and
-   progress reports (their subject and date; the document stays in ParentSquare), and **Payments**.
+5. **More**: **Everything else** (the rest: the whole school, other grades, newest first,
+   searchable), the district's posts, and **Links**: the school's other sites, found in its emails
+   (Infinite Campus, the lunch menu, Beanstack, Clever, the academic calendar, the carpool plan,
+   ParentSquare), report cards and progress reports (their subject and date; the document stays in
+   ParentSquare), and **Payments**.
 
 A post opens in a sheet: what it says, its picture, the dates found in it, **Open in ParentSquare**
 (to reply, RSVP, sign up or pay), **Open in Gmail**, **Mark done**, and **Move to From the class** /
