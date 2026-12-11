@@ -184,6 +184,29 @@ test('a month: spent, income, by category and merchant; the pace once a week has
   assert.equal(C.daysIn('2026-02'), 28); assert.equal(C.ymAdd('2026-01', -1), '2025-12');
 });
 
+test('pace: a bill counts once for each time it is due; everything else at its pace so far', () => {
+  // the mortgage on the 2nd of each month, childcare every Wednesday, and a diner and Amazon; on Fri, Dec 11
+  const list = [];
+  for (const m of ['08', '09', '10', '11', '12']) list.push(T('2026-' + m + '-02', 2000, 'Mortgage Co', { cat: 'Mortgage' }));
+  for (let x = Date.UTC(2026, 8, 2); x <= Date.UTC(2026, 11, 9); x += 7 * 864e5) list.push(T(new Date(x).toISOString().slice(0, 10), 400, 'Little Learners', { cat: 'Child Care' }));
+  list.push(T('2026-12-05', 30, 'Diner', { cat: 'Restaurants' }), T('2026-12-08', 80, 'Amazon'));
+  const r = C.recurring(list, '2026-12-11', {});
+  assert.deepEqual(r.filter(x => x.active).map(x => x.merchant + ' ' + x.every).sort(), ['Little Learners weekly', 'Mortgage Co monthly']);
+  assert.deepEqual(C.dueIn(r.find(x => x.merchant === 'Little Learners'), '2026-12'), ['2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30']);
+  assert.deepEqual(C.dueIn(r.find(x => x.merchant === 'Mortgage Co'), '2026-12'), ['2026-12-02']);
+  // the mortgage once ($2,000), childcare five Wednesdays ($2,000), and $110 in 11 days stretched to 31 ($310)
+  assert.equal(C.pace(list, '2026-12', '2026-12-11', 0, {}), 4310);
+  // not the old stretch of everything: (2000 + 800 + 110) / 11 * 31 = $8,200.91
+  assert.ok(C.pace(list, '2026-12', '2026-12-11', 0, {}) < 5000);
+  // like for like, over $200: the bills only, the diner and Amazon left out
+  assert.equal(C.pace(list, '2026-12', '2026-12-11', 200, {}), 4000);
+  // a one-off over $500 (a term's tuition) counts once, as it is, not stretched
+  assert.equal(C.pace(list.concat([T('2026-12-10', 9850, 'Maple Grove Academy', { cat: 'Education' })]), '2026-12', '2026-12-11', 0, {}), 4310 + 9850);
+  // a hidden bill (stopped) is stretched with the rest (or, over $500, counted once), not counted as due
+  const hid = { rhide: { [C.norm('Mortgage Co')]: { h: 1, last: '2026-12-02', n: 'Mortgage Co', at: 1 } } };
+  assert.equal(C.pace(list, '2026-12', '2026-12-11', 0, hid), Math.round((2000 + 2000 + 110 / 11 * 31) * 100) / 100);
+});
+
 test('compare: against the 3 months before, like for like while those only had alerts over $200', () => {
   const list = [
     T('2026-07-05', 300, 'Amazon', { min: 200 }), T('2026-08-05', 300, 'Amazon', { min: 200 }), T('2026-09-05', 300, 'Amazon', { min: 200 }), T('2026-09-06', 250, 'Mortgage Co', { cat: 'Mortgage', min: 200 }),

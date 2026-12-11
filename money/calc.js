@@ -427,10 +427,38 @@
       cats: group(out, x => x.cat || 'Uncategorized'), merchants: group(out, x => x.merchant) };
   }
   // At this rate, by the end of the month (the current month only, and only once a week has gone).
-  function pace(txs, ym, today) {
+  // At this rate: the bills that repeat (Recurring's list: the mortgage, childcare, subscriptions) counted for each time
+  // they're due this month - once for a monthly one, each week for a weekly one, never stretched out - and everything
+  // else stretched over the month at its pace so far; a one-off over $500 (a term's tuition, a sofa) counts once too, as it
+  // is. A mortgage paid on the 2nd used to make the 11th's pace three times the month. With min, only what is over it:
+  // the pace to set against a usual month counted the same way.
+  const ONE_OFF = 500;
+  function pace(txs, ym, today, min, settings) {
     if (ymOf(today) !== ym) return null;
     const d = +today.slice(8, 10); if (d < 7) return null;
-    return r2(month(txs, ym).spent / d * daysIn(ym));
+    const lo = min || 0, list = txs.filter(x => x.dir === 'out' && ymOf(x.date) === ym && x.date <= today && x.amt >= lo);
+    const bills = new Map(recurring(txs, today, settings).filter(r => r.active && !isHidden(r, settings) && r.amt >= lo).map(r => [norm(r.merchant), r]));
+    const paid = new Map(); let rest = 0, once = 0;
+    for (const x of list) { const k = norm(x.merchant); if (bills.has(k)) paid.set(k, (paid.get(k) || 0) + x.amt); else if (x.amt > ONE_OFF) once += x.amt; else rest += x.amt; }
+    let due = once;
+    bills.forEach((r, k) => { const on = dueIn(r, ym), a = paid.get(k) || 0; due += Math.max(a + r.amt * on.filter(x => x > today).length, r.amt * on.length); });
+    return r2(due + rest / d * daysIn(ym));
+  }
+  // The days in a month something that repeats charges: a weekly one each week from its last charge, a monthly
+  // one on its day, one every 3 or 6 months or yearly in the months it falls in. ['2026-12-03', ...]
+  function dueIn(r, ym) {
+    const n = daysIn(ym), step = { weekly: 7, 'every 2 weeks': 14 }[r.every], out = [];
+    if (step) {
+      const first = dayNo(ym + '-01'), end = dayNo(ym + '-' + pad(n));
+      let x = dayNo(r.last);
+      while (x > first) x -= step;
+      for (; x <= end; x += step) if (x >= first) out.push(dayStr(x));
+      return out;
+    }
+    const every = { monthly: 1, 'every 3 months': 3, 'every 6 months': 6, yearly: 12 }[r.every];
+    const diff = (+ym.slice(0, 4) - +r.last.slice(0, 4)) * 12 + (+ym.slice(5, 7) - +r.last.slice(5, 7));
+    if (every && diff % every === 0) out.push(ym + '-' + pad(Math.min(+r.last.slice(8, 10), n)));
+    return out;
   }
   // This month against the 3 before it, category by category.
   function compare(txs, ym, n = 3) {
@@ -718,6 +746,6 @@
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
-    recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
+    recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);

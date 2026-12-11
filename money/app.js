@@ -226,6 +226,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     $('readBtn').hidden = !hasGmail() || !mayRead();
     if (!D.tx.length && !D.alerts.length) { main.innerHTML = emptyHtml(); return; }
     main.innerHTML = { month: monthHtml, activity: activityHtml, credit: creditHtml, cards: cardsHtml, repeats: repeatsHtml }[st.view]();
+    fitRings(main);
     if (st.view === 'activity') { const s = $('q'); if (s && st.focusQ) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); st.focusQ = false; } }
   }
   function emptyHtml() {
@@ -261,16 +262,21 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   // This month: the one number (tap it for the trends sheet), then each section folded away until you open it.
   function monthHtml() {
-    const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), pace = C.pace(T, ym, today()), min = C.minFor(T, ym, 'out');
-    const spent = cmp && cmp.likeForLike ? cmp.spent : m.spent;
+    const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), min = C.minFor(T, ym, 'out');
+    // The number is everything spent this month: the categories, Credit cards (with what came from a bank account)
+    // and Cards and rewards all add up to it. Only the comparison - against the usual, and the bars beside it - counts
+    // like for like: when Monarch emailed only the bigger charges in an earlier month (over $200, say), both sides count
+    // only those, and the bars say so.
+    const spent = m.spent, like = cmp && cmp.likeForLike, so = like ? cmp.spent : spent, pace = C.pace(T, ym, today(), like ? cmp.min : 0, settings());
     const k = i => i < 6 ? String(i) : 'x', colour = cardColours();
     // the ring: each category's share of the month, the total inside; beside it, against the usual and where this pace ends
     let delta = '';
-    if (cmp && cmp.avg > 0) { const d = cmp.diff; delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) / cmp.avg * 100) + '% <span>vs usual</span></span>'; }
-    const bars = cmp || pace ? bullets([{ label: 'So far', v: spent, cls: 'now' + (cmp && spent > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > spent && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean)) : '';
+    if (cmp && cmp.avg > 0) { const d = cmp.diff; delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) / cmp.avg * 100) + '%<span>vs usual</span></span>'; }
+    const bars = cmp || pace ? bullets([{ label: 'So far', v: so, cls: 'now' + (cmp && so > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > so && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean))
+      + (like ? '<span class="hnote">Charges over ' + esc(usdR(cmp.min)) + ' only, as in ' + esc(cmp.months.filter(p => C.minFor(T, p, 'out') >= cmp.min).reverse().map(monthShort).join(', ') || 'earlier months') + '</span>' : '') : '';
     const catTot = m.cats.reduce((a, c) => a + c.total, 0) || 1;
-    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
-      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent' + (cmp && cmp.likeForLike ? ' over ' + esc(usdR(cmp.min)) : '') + '</small>')
+    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (like ? '. Over ' + usdR(cmp.min) + ', ' + usdR(so) + ' so far' : '') + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
+      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(ringAmt(spent)) + '</b><small>spent</small>')
       + '<span class="hside"><span class="htop">' + delta + '<span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>' + bars + '</span></span>'
       + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(c.total / catTot * 100) + '%' }))) : '') + '</button>';
     const tips = C.tips(T, ym, today(), settings());
@@ -331,6 +337,26 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   // A ring of shares (categories, cards), each in its colour (data-k), a gap between; a part with no k is left as the
   // track (a gauge). What's inside is the caller's.
+  // The words inside a ring fit its hole, in any look's type: each line's corners inside the circle, with a little
+  // room; a bigger total (five figures, "over $1,000" under it) is set smaller rather than running over the ring
+  // the amount inside a ring: whole dollars, and from $10,000 a short one ($12.5k); the exact one is in its label
+  const ringAmt = v => v >= 10000 ? '$' + (v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : usdR(v);
+  function fitRings(root) {
+    for (const r of root.querySelectorAll('.ring .rin')) {
+      r.style.removeProperty('--fit');
+      const ring = r.closest('.ring'), box = ring.getBoundingClientRect();
+      if (!box.width) continue;
+      const cx = box.left + box.width / 2, cy = box.top + box.height / 2, hole = box.width / 2 * (42 - 5.5) / 50 - 4;
+      let far = 0;
+      for (const line of r.children) {
+        const b = line.getBoundingClientRect();
+        far = Math.max(far, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))));
+      }
+      if (far > hole) r.style.setProperty('--fit', Math.max(.5, Math.floor(hole / far * 100) / 100));
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRings(main));
+  if (window.ResizeObserver) new ResizeObserver(() => fitRings(main)).observe(main);   // drawn while hidden (opening in aOS), fitted once it shows
   function ring(parts, inner, cls) {
     const R = 42, L = 2 * Math.PI * R, tot = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1, gap = parts.filter(p => p.k != null && p.v > 0).length > 1 ? 2.4 : 0;
     let at = 0, segs = '';
@@ -362,7 +388,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const ym = st.ym, T = st.T, cur = ym === curYm(), cmp = C.compare(T, ym), min = cmp ? cmp.min : C.minFor(T, ym, 'out');
     const days = C.daysIn(ym), upTo = cur ? +today().slice(8, 10) : days;
     const weeks = C.weeks(T, cur ? today() : ym + '-' + pad(days), 8, weekStart(), min);
-    return { ym, cur, cmp, min, days, upTo, weeks, m: C.month(T, ym, min), all: C.month(T, ym), pace: C.pace(T, ym, today()),
+    return { ym, cur, cmp, min, days, upTo, weeks, m: C.month(T, ym, min), all: C.month(T, ym), pace: C.pace(T, ym, today(), min, settings()), paceAll: C.pace(T, ym, today(), 0, settings()),
       usualWeek: cmp ? cmp.avg * 12 / 52 : null, run: C.byDay(T, ym, min), usual: cmp ? C.usualByDay(T, cmp.months, days, min) : null };
   }
   function openTrends() {
@@ -371,17 +397,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     renderTrends(); openSheet('trSheet');
   }
   function renderTrends() {
-    const R = tr.R = trData(), cmp = R.cmp, spent = R.m.spent;
+    // Spent is everything, as on This month; against the usual, like for like (R.m: only what's over cmp.min, when it's set)
+    const R = tr.R = trData(), cmp = R.cmp, spent = R.all.spent, so = R.m.spent;
     const kpi = (l, v, d, cls) => '<div class="kpi"><span class="kl">' + l + '</span><span class="kv">' + v + '</span><span class="kd' + (cls ? ' ' + cls : '') + '">' + (d || '&nbsp;') + '</span></div>';
-    const pct = cmp && cmp.avg > 0 ? Math.round((spent - cmp.avg) / cmp.avg * 100) : null;
+    const pct = cmp && cmp.avg > 0 ? Math.round((so - cmp.avg) / cmp.avg * 100) : null;
     const kpis = '<div class="kpis">'
       + kpi('Spent', esc(usdR(spent)), pct == null ? esc(plural(R.m.out, 'charge')) : (pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% <span>against the usual</span>', pct == null ? '' : pct > 0 ? 'bad' : 'good')
-      + kpi('Usual a month', cmp ? esc(usdR(cmp.avg)) : '—', cmp ? esc(cmp.months.slice().reverse().map(monthShort).join(', ')) : 'Not enough months yet')
-      + (R.pace ? kpi('At this rate', esc(usdR(R.pace)), '<span>by the end of the month</span>', cmp && R.pace > cmp.avg ? 'bad' : '') : kpi('Charges', String(R.m.out), esc(plural(R.m.cats.length, 'category'))))
+      + kpi('Usual a month', cmp ? esc(usdR(cmp.avg)) : '—', cmp ? (cmp.likeForLike ? 'Over ' + esc(usdR(cmp.min)) + ' <span>only</span>' : esc(cmp.months.slice().reverse().map(monthShort).join(', '))) : 'Not enough months yet')
+      + (R.paceAll ? kpi('At this rate', esc(usdR(R.paceAll)), '<span>by the end of the month</span>', cmp && R.pace > cmp.avg ? 'bad' : '') : kpi('Charges', String(R.m.out), esc(plural(R.m.cats.length, 'category'))))
       + (R.all.income > 0 ? kpi('Left over', esc(usdR(R.all.income - R.all.spent)), '<span>of</span> ' + esc(usdR(R.all.income)) + ' <span>in</span>', R.all.income < R.all.spent ? 'bad' : 'good')
         : kpi('A usual week', R.usualWeek ? esc(usdR(R.usualWeek)) : '—', R.usualWeek ? '<span>from the usual month</span>' : ''))
       + '</div>';
-    const like = cmp && cmp.likeForLike ? '<p class="anote">Counting charges over ' + esc(usdR(cmp.min)) + ' only, on both sides: Monarch emailed only those then.</p>' : '';
+    const like = cmp && cmp.likeForLike ? '<p class="anote">Spent is everything this month. Against the usual, and in the charts, only charges over ' + esc(usdR(cmp.min)) + ' count, on both sides: in ' + esc(cmp.months.filter(p => C.minFor(st.T, p, 'out') >= cmp.min).reverse().map(monthShort).join(', ') || 'an earlier month') + ' Monarch emailed only those (' + esc(usdR(so)) + ' this month so far).</p>' : '';
     $('trBody').innerHTML = kpis
       + '<p class="sechead"><span>Week by week</span><span>Tap a week</span></p><div class="chartcard" id="trWeeks">' + weeksHtml(R) + '</div>'
       + '<p class="sechead"><span>Through the month</span><span>Tap a day</span></p><div class="chartcard" id="trRun">' + runHtml(R) + '</div>' + like;
@@ -546,7 +573,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const earners = list.filter(c => c.earned > 0);
     return navRow()
       + '<div class="sum hero" role="group" aria-label="' + esc(usd2(earned) + ' back in ' + monthName(st.ym) + ', on ' + usdR(spent) + ' spent: ' + rate.toFixed(1) + '% on average') + '"><span class="hrow">'
-      + ring(earners.length ? earners.map(c => ({ v: c.earned, k: colour(c.card) })) : [{ v: 1 }], '<b class="in">' + esc(usdR(earned)) + '</b><small>back</small>')
+      + ring(earners.length ? earners.map(c => ({ v: c.earned, k: colour(c.card) })) : [{ v: 1 }], '<b class="in">' + esc(ringAmt(earned)) + '</b><small>back</small>')
       + '<span class="hside"><span class="stat"><b>' + rate.toFixed(1) + '%</b><small>back on average</small></span><span class="stat"><b>' + esc(usdR(spent)) + '</b><small>spent in ' + esc(monthShort(st.ym)) + '</small></span></span></span>'
       + (earners.length ? keys(earners.map(c => ({ k: colour(c.card), label: no(cardShort(c.card)), v: esc(usdR(c.earned)) }))) : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.</div>')
@@ -573,19 +600,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // worked out here. Stopped ones under Stopped?, hidden ones under Hidden (each with Show).
   const RKIND = { subscription: 'Subscription', bill: 'Bill', utility: 'Utility', insurance: 'Insurance', loan: 'Loan', membership: 'Membership', childcare: 'Childcare', other: '' };
   // When something that repeats charges in a month: a weekly one each week, a monthly one on its day, a yearly one in its month.
-  function dueIn(r, ym) {
-    const n = C.daysIn(ym), step = { weekly: 7, 'every 2 weeks': 14 }[r.every], out = [];
-    if (step) {
-      const d = noon(r.last), first = noon(ym + '-01'), end = noon(ym + '-' + pad(n));
-      while (d > first) d.setDate(d.getDate() - step);
-      for (; d <= end; d.setDate(d.getDate() + step)) if (d >= first) out.push(ymd(d));
-      return out;
-    }
-    const every = { monthly: 1, 'every 3 months': 3, 'every 6 months': 6, yearly: 12 }[r.every];
-    const diff = (+ym.slice(0, 4) - +r.last.slice(0, 4)) * 12 + (+ym.slice(5, 7) - +r.last.slice(5, 7));
-    if (every && diff % every === 0) out.push(ym + '-' + pad(Math.min(+r.last.slice(8, 10), n)));
-    return out;
-  }
+  const dueIn = C.dueIn;
   // This month as a line, each charge that repeats on its day (paler once it's gone by), today marked.
   function dueHtml(on, k) {
     const ym = curYm(), n = C.daysIn(ym), td = +today().slice(8, 10), at = d => ((d - 0.5) / n * 100).toFixed(2);

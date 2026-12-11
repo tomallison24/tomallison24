@@ -1023,12 +1023,78 @@ await test('Vintage in dark mode draws with no errors', async () => {
   await E.ctx.close();
 });
 
+await test('the numbers add up across the pages, when an earlier month only had the charges over $200', async () => {
+  // Monarch emailed only charges over $200 in the three months before (the mortgage, childcare), and everything over
+  // $1 this month: This month's number, the categories, Credit cards with what came from the bank, Cards and rewards
+  // and Trends all say the same total; only the comparison with the usual counts what's over $200, and says so
+  const BANK = { account: 'Joint Account', last4: '1954' }, big = { min: 200 };
+  const tx = [];
+  for (const n of [-3, -2, -1]) tx.push(T(on(n, 2), 2875.83, 'PennyMac', Object.assign({ cat: 'Mortgage', emoji: '🏠' }, BANK, big)), T(on(n, 3), 900, 'KinderCare', Object.assign({ cat: 'Child Care', emoji: '👶' }, big)));
+  tx.push(T(on(0, 2), 2875.83, 'PennyMac', Object.assign({ cat: 'Mortgage', emoji: '🏠' }, BANK)), T(on(0, 3), 900, 'KinderCare', { cat: 'Child Care', emoji: '👶' }),
+    T(on(0, 4), 45.1, 'Harris Teeter', { cat: 'Groceries', emoji: '🍏' }), T(on(0, 4), 12.5, 'Cafe M', { cat: 'Restaurants', emoji: '🍽' }), T(on(0, 5), 88, 'Amazon'),
+    T(on(0, 5), 120, 'Costco', { account: CUSTOM, last4: '1111' }), T(on(0, 5), 19.26, 'Marriott Bonvoy', { account: '', last4: '', src: 'summary', cat: 'Travel', emoji: '🏝' }));
+  const L = await phone({ data: JSON.stringify({ tx }), ls: { 'allison-money-v1-open': JSON.stringify({ cats: true }) } });
+  await L.p.waitForSelector('#main .sum .ring');
+  // This month: everything, $4,060.69; the bars count only what's over $200 ($3,775.83), and say so
+  assert.equal((await L.p.textContent('#main .sum .ring .rin b')).trim(), '$4,061');
+  const cats = await L.p.$$eval('#main .row.cat .rv', els => els.map(e => +e.firstChild.textContent.replace(/[$,]/g, '')));
+  assert.equal(Math.round(cats.reduce((a, b) => a + b, 0)), 4061, 'the categories add up to it: ' + cats.join(' + '));
+  assert.match(await L.p.textContent('#main .sum .bl.now'), /So far\$3,776/);
+  assert.match(await L.p.textContent('#main .sum .hnote'), /^Charges over \$200 only, as in /);
+  await snap(L.p, 'like-for-like');
+  // Credit cards: $1,165.60 on the cards, and $2,895 from the bank or a summary that doesn't say the card
+  await view(L.p, 'credit');
+  assert.equal((await L.p.textContent('#main .sum .big b')).trim(), '$1,165.60');
+  assert.match(await L.p.textContent('#main .aside'), /^\$2,895 from a bank account/);
+  // Cards and rewards: the month's spending, every account
+  await view(L.p, 'cards');
+  assert.match(await L.p.textContent('#main .sum .hside'), /\$4,061spent in/);
+  // Trends: Spent is everything; the usual, only what's over $200
+  await view(L.p, 'month');
+  await L.p.click('#main #sumBtn');
+  await L.p.waitForSelector('#trSheet:not([hidden])');
+  const kpis = await L.p.$$eval('#trBody .kpi', els => els.map(e => e.textContent));
+  assert.match(kpis[0], /^Spent\$4,061/);
+  assert.match(kpis[1], /^Usual a month\$3,776Over \$200 only/);
+  assert.match(await L.p.textContent('#trBody .anote'), /Spent is everything this month\. .*over \$200 .*\(\$3,776 this month so far\)/);
+  assert.deepEqual(L.errs, []);
+  await L.ctx.close();
+});
+
+// the lines inside a ring (the total, "spent", "over $1,000") that reach past its hole, by how far
+const outside = pg => pg.$$eval('.ring .rin', rs => rs.flatMap(r => {
+  const box = r.closest('.ring').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2, hole = box.width / 2 * (42 - 5.5) / 50;
+  return [...r.children].map(l => { const b = l.getBoundingClientRect(); return [l.textContent, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))) - hole]; }).filter(([, o]) => o > 0.5).map(([t, o]) => t + ' by ' + o.toFixed(1) + 'px');
+}));
+
+await test('a five-figure month: the total, "spent" and "over $1,000" sit inside the ring, smaller, in every look', async () => {
+  // a term's tuition this month: over $10,000 spent, and the usual counted only over the smallest charge Monarch sent
+  const big = SEED.concat([T(on(0, 1), 9850, 'Maple Grove Academy', { cat: 'Education', emoji: '🎓', min: 1000 })]);
+  for (const [look, scheme] of [['vintage', 'light'], ['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
+    const L = await phone({ data: JSON.stringify({ tx: big }), look, scheme });
+    await L.p.waitForSelector('#main .sum .ring .rin b');
+    await L.p.evaluate(() => document.fonts.ready);
+    const total = await L.p.textContent('#main .sum .ring .rin b');
+    assert.match(total, /^\$1\d(\.\d)?k$/, 'five figures, short: ' + total);
+    assert.match(await L.p.getAttribute('#main #sumBtn', 'aria-label'), /^\$1\d,\d{3} spent in/, 'the exact one, read out');
+    assert.deepEqual(await outside(L.p), [], look + ' ' + scheme);
+    const fit = await L.p.$eval('#main .sum .ring .rin', r => +r.style.getPropertyValue('--fit') || 1);
+    assert.ok(fit >= .6, 'still easy to read: ' + fit);
+    if (look === 'layers' && scheme === 'dark') await snap(L.p, 'big-month-' + look + '-' + scheme);
+    await view(L.p, 'cards');
+    assert.deepEqual(await outside(L.p), [], 'Cards and rewards, ' + look);
+    assert.deepEqual(L.errs, []);
+    await L.ctx.close();
+  }
+});
+
 await test('the charts in every look (Pearl, Tron, Material, Standard), light and dark: rings, strips, tiles and the month\u2019s line draw with no errors', async () => {
   for (const [look, scheme] of [['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
     const L = await phone({ data: JSON.stringify({ tx: SEED }), look, scheme, ls: { 'allison-money-v1-open': JSON.stringify({ save: true, cats: true }) } });
     await L.p.waitForSelector('#main .sum .ring');
     assert.equal(await L.p.evaluate(() => document.documentElement.dataset.look), look);
     await snap(L.p, look + '-' + scheme + '-month');
+    assert.deepEqual(await outside(L.p), [], 'the words inside the ring stay in its hole');
     for (const v of ['activity', 'credit', 'cards', 'repeats']) { await view(L.p, v); if (look === 'layers' && scheme === 'dark') await snap(L.p, look + '-' + scheme + '-' + v); }
     assert.deepEqual(L.errs, []);
     await L.ctx.close();
