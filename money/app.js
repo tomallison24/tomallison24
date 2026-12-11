@@ -262,16 +262,21 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   // This month: the one number (tap it for the trends sheet), then each section folded away until you open it.
   function monthHtml() {
-    const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), pace = C.pace(T, ym, today()), min = C.minFor(T, ym, 'out');
-    const spent = cmp && cmp.likeForLike ? cmp.spent : m.spent;
+    const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), min = C.minFor(T, ym, 'out');
+    // The number is everything spent this month: the categories, Credit cards (with what came from a bank account)
+    // and Cards and rewards all add up to it. Only the comparison - against the usual, and the bars beside it - counts
+    // like for like: when Monarch emailed only the bigger charges in an earlier month (over $200, say), both sides count
+    // only those, and the bars say so.
+    const spent = m.spent, like = cmp && cmp.likeForLike, so = like ? cmp.spent : spent, pace = C.pace(T, ym, today(), like ? cmp.min : 0);
     const k = i => i < 6 ? String(i) : 'x', colour = cardColours();
     // the ring: each category's share of the month, the total inside; beside it, against the usual and where this pace ends
     let delta = '';
     if (cmp && cmp.avg > 0) { const d = cmp.diff; delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) / cmp.avg * 100) + '% <span>vs usual</span></span>'; }
-    const bars = cmp || pace ? bullets([{ label: 'So far', v: spent, cls: 'now' + (cmp && spent > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > spent && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean)) : '';
+    const bars = cmp || pace ? bullets([{ label: 'So far', v: so, cls: 'now' + (cmp && so > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > so && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean))
+      + (like ? '<span class="hnote">Charges over ' + esc(usdR(cmp.min)) + ' only, as in ' + esc(cmp.months.filter(p => C.minFor(T, p, 'out') >= cmp.min).reverse().map(monthShort).join(', ') || 'earlier months') + '</span>' : '') : '';
     const catTot = m.cats.reduce((a, c) => a + c.total, 0) || 1;
-    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
-      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent</small>' + (cmp && cmp.likeForLike ? '<small class="r2">over ' + esc(usdR(cmp.min)) + '</small>' : ''))
+    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (like ? '. Over ' + usdR(cmp.min) + ', ' + usdR(so) + ' so far' : '') + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
+      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent</small>')
       + '<span class="hside"><span class="htop">' + delta + '<span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>' + bars + '</span></span>'
       + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(c.total / catTot * 100) + '%' }))) : '') + '</button>';
     const tips = C.tips(T, ym, today(), settings());
@@ -381,7 +386,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const ym = st.ym, T = st.T, cur = ym === curYm(), cmp = C.compare(T, ym), min = cmp ? cmp.min : C.minFor(T, ym, 'out');
     const days = C.daysIn(ym), upTo = cur ? +today().slice(8, 10) : days;
     const weeks = C.weeks(T, cur ? today() : ym + '-' + pad(days), 8, weekStart(), min);
-    return { ym, cur, cmp, min, days, upTo, weeks, m: C.month(T, ym, min), all: C.month(T, ym), pace: C.pace(T, ym, today()),
+    return { ym, cur, cmp, min, days, upTo, weeks, m: C.month(T, ym, min), all: C.month(T, ym), pace: C.pace(T, ym, today(), min), paceAll: C.pace(T, ym, today()),
       usualWeek: cmp ? cmp.avg * 12 / 52 : null, run: C.byDay(T, ym, min), usual: cmp ? C.usualByDay(T, cmp.months, days, min) : null };
   }
   function openTrends() {
@@ -390,17 +395,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     renderTrends(); openSheet('trSheet');
   }
   function renderTrends() {
-    const R = tr.R = trData(), cmp = R.cmp, spent = R.m.spent;
+    // Spent is everything, as on This month; against the usual, like for like (R.m: only what's over cmp.min, when it's set)
+    const R = tr.R = trData(), cmp = R.cmp, spent = R.all.spent, so = R.m.spent;
     const kpi = (l, v, d, cls) => '<div class="kpi"><span class="kl">' + l + '</span><span class="kv">' + v + '</span><span class="kd' + (cls ? ' ' + cls : '') + '">' + (d || '&nbsp;') + '</span></div>';
-    const pct = cmp && cmp.avg > 0 ? Math.round((spent - cmp.avg) / cmp.avg * 100) : null;
+    const pct = cmp && cmp.avg > 0 ? Math.round((so - cmp.avg) / cmp.avg * 100) : null;
     const kpis = '<div class="kpis">'
       + kpi('Spent', esc(usdR(spent)), pct == null ? esc(plural(R.m.out, 'charge')) : (pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% <span>against the usual</span>', pct == null ? '' : pct > 0 ? 'bad' : 'good')
-      + kpi('Usual a month', cmp ? esc(usdR(cmp.avg)) : '—', cmp ? esc(cmp.months.slice().reverse().map(monthShort).join(', ')) : 'Not enough months yet')
-      + (R.pace ? kpi('At this rate', esc(usdR(R.pace)), '<span>by the end of the month</span>', cmp && R.pace > cmp.avg ? 'bad' : '') : kpi('Charges', String(R.m.out), esc(plural(R.m.cats.length, 'category'))))
+      + kpi('Usual a month', cmp ? esc(usdR(cmp.avg)) : '—', cmp ? (cmp.likeForLike ? 'Over ' + esc(usdR(cmp.min)) + ' <span>only</span>' : esc(cmp.months.slice().reverse().map(monthShort).join(', '))) : 'Not enough months yet')
+      + (R.paceAll ? kpi('At this rate', esc(usdR(R.paceAll)), '<span>by the end of the month</span>', cmp && R.pace > cmp.avg ? 'bad' : '') : kpi('Charges', String(R.m.out), esc(plural(R.m.cats.length, 'category'))))
       + (R.all.income > 0 ? kpi('Left over', esc(usdR(R.all.income - R.all.spent)), '<span>of</span> ' + esc(usdR(R.all.income)) + ' <span>in</span>', R.all.income < R.all.spent ? 'bad' : 'good')
         : kpi('A usual week', R.usualWeek ? esc(usdR(R.usualWeek)) : '—', R.usualWeek ? '<span>from the usual month</span>' : ''))
       + '</div>';
-    const like = cmp && cmp.likeForLike ? '<p class="anote">Counting charges over ' + esc(usdR(cmp.min)) + ' only, on both sides: Monarch emailed only those then.</p>' : '';
+    const like = cmp && cmp.likeForLike ? '<p class="anote">Spent is everything this month. Against the usual, and in the charts, only charges over ' + esc(usdR(cmp.min)) + ' count, on both sides: in ' + esc(cmp.months.filter(p => C.minFor(st.T, p, 'out') >= cmp.min).reverse().map(monthShort).join(', ') || 'an earlier month') + ' Monarch emailed only those (' + esc(usdR(so)) + ' this month so far).</p>' : '';
     $('trBody').innerHTML = kpis
       + '<p class="sechead"><span>Week by week</span><span>Tap a week</span></p><div class="chartcard" id="trWeeks">' + weeksHtml(R) + '</div>'
       + '<p class="sechead"><span>Through the month</span><span>Tap a day</span></p><div class="chartcard" id="trRun">' + runHtml(R) + '</div>' + like;

@@ -427,10 +427,11 @@
       cats: group(out, x => x.cat || 'Uncategorized'), merchants: group(out, x => x.merchant) };
   }
   // At this rate, by the end of the month (the current month only, and only once a week has gone).
-  function pace(txs, ym, today) {
+  // With min, only what is over it: the pace to set against a usual month counted the same way (compare's min).
+  function pace(txs, ym, today, min) {
     if (ymOf(today) !== ym) return null;
     const d = +today.slice(8, 10); if (d < 7) return null;
-    return r2(month(txs, ym).spent / d * daysIn(ym));
+    return r2(month(txs, ym, min).spent / d * daysIn(ym));
   }
   // This month against the 3 before it, category by category.
   function compare(txs, ym, n = 3) {
