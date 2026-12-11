@@ -1075,7 +1075,8 @@ await test('a five-figure month: the total, "spent" and "over $1,000" sit inside
     await L.p.waitForSelector('#main .sum .ring .rin b');
     await L.p.evaluate(() => document.fonts.ready);
     const total = await L.p.textContent('#main .sum .ring .rin b');
-    assert.match(total, /^\$1\d,\d{3}$/, 'five figures: ' + total);
+    assert.match(total, /^\$1\d(\.\d)?k$/, 'five figures, short: ' + total);
+    assert.match(await L.p.getAttribute('#main #sumBtn', 'aria-label'), /^\$1\d,\d{3} spent in/, 'the exact one, read out');
     assert.deepEqual(await outside(L.p), [], look + ' ' + scheme);
     const fit = await L.p.$eval('#main .sum .ring .rin', r => +r.style.getPropertyValue('--fit') || 1);
     assert.ok(fit >= .6, 'still easy to read: ' + fit);

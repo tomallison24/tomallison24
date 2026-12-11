@@ -10,9 +10,13 @@ turns those emails into something to act on.
 
 One page, and a pill at the bottom to pick the view (as Home's and Drinks' views):
 
-- **This month**: drawn more than written. A ring of the month's categories, each in its colour, with what's been
-  spent inside it; beside it, against the usual (▼ 20% vs usual) and three bars on one scale: so far, the usual (the
-  average of the three months before) and where this pace ends the month (once a week has gone, hatched); under it,
+- **This month**: drawn more than written. A ring of the month's categories, each in its colour, with everything
+  spent inside it (from $10,000 a short amount, $12.5k; the categories, Credit cards with what came from the bank, and
+  Cards and rewards add up to it); beside it, against the usual (▼ 20% vs usual) and three bars on one scale: so far,
+  the usual (the average of the three months before) and where this pace ends the month (once a week has gone,
+  hatched: each bill that repeats counted for each time it's due, a one-off over $500 once, the rest stretched over
+  the month). When an earlier month had only Monarch's bigger charges (over $200, say), the comparison counts only
+  those on both sides, and a line under the bars says so; under it,
   the top four categories' shares. Then **Where you could save**, **By category** and Ipsy's ideas, each folded until
   you open it (and kept open or shut on the phone): Where you could save is tiles (a category against its usual as two
   bars, the better card as one card's rate going to the other's, a merchant's share of the month as a ring, what
