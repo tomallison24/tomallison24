@@ -481,10 +481,11 @@ button.row:active{background:var(--fill)}
 .ring circle{fill:none;stroke-width:11;stroke:var(--k)}
 .ring circle.trk{stroke:color-mix(in srgb,var(--text) 8%,transparent)}
 .ring.sm circle{stroke-width:15}
-.ring .rin{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.05;max-width:78%}
-.ring .rin b{font-size:21px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
+.ring .rin{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.05}
+.ring .rin b{font-size:calc(21px * var(--fit,1));font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
 .ring .rin b.in{color:var(--up)}
-.ring .rin small{font-size:12px;color:var(--muted);margin-top:3px}
+.ring .rin small{font-size:calc(12px * var(--fit,1));color:var(--muted);margin-top:calc(3px * var(--fit,1));white-space:nowrap}
+.ring .rin small.r2{margin-top:0}
 .sum.hero{gap:12px}
 .sum .hrow{display:flex;align-items:center;gap:14px;min-width:0}
 .sum .hside{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}

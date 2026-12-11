@@ -226,6 +226,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     $('readBtn').hidden = !hasGmail() || !mayRead();
     if (!D.tx.length && !D.alerts.length) { main.innerHTML = emptyHtml(); return; }
     main.innerHTML = { month: monthHtml, activity: activityHtml, credit: creditHtml, cards: cardsHtml, repeats: repeatsHtml }[st.view]();
+    fitRings(main);
     if (st.view === 'activity') { const s = $('q'); if (s && st.focusQ) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); st.focusQ = false; } }
   }
   function emptyHtml() {
@@ -270,7 +271,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const bars = cmp || pace ? bullets([{ label: 'So far', v: spent, cls: 'now' + (cmp && spent > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > spent && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean)) : '';
     const catTot = m.cats.reduce((a, c) => a + c.total, 0) || 1;
     const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
-      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent' + (cmp && cmp.likeForLike ? ' over ' + esc(usdR(cmp.min)) : '') + '</small>')
+      + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(usdR(spent)) + '</b><small>spent</small>' + (cmp && cmp.likeForLike ? '<small class="r2">over ' + esc(usdR(cmp.min)) + '</small>' : ''))
       + '<span class="hside"><span class="htop">' + delta + '<span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>' + bars + '</span></span>'
       + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(c.total / catTot * 100) + '%' }))) : '') + '</button>';
     const tips = C.tips(T, ym, today(), settings());
@@ -331,6 +332,24 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   // A ring of shares (categories, cards), each in its colour (data-k), a gap between; a part with no k is left as the
   // track (a gauge). What's inside is the caller's.
+  // The words inside a ring fit its hole, in any look's type: each line's corners inside the circle, with a little
+  // room; a bigger total (five figures, "over $1,000" under it) is set smaller rather than running over the ring
+  function fitRings(root) {
+    for (const r of root.querySelectorAll('.ring .rin')) {
+      r.style.removeProperty('--fit');
+      const ring = r.closest('.ring'), box = ring.getBoundingClientRect();
+      if (!box.width) continue;
+      const cx = box.left + box.width / 2, cy = box.top + box.height / 2, hole = box.width / 2 * (42 - 5.5) / 50 - 4;
+      let far = 0;
+      for (const line of r.children) {
+        const b = line.getBoundingClientRect();
+        far = Math.max(far, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))));
+      }
+      if (far > hole) r.style.setProperty('--fit', Math.max(.5, Math.floor(hole / far * 100) / 100));
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRings(main));
+  if (window.ResizeObserver) new ResizeObserver(() => fitRings(main)).observe(main);   // drawn while hidden (opening in aOS), fitted once it shows
   function ring(parts, inner, cls) {
     const R = 42, L = 2 * Math.PI * R, tot = parts.reduce((a, p) => a + Math.max(0, p.v), 0) || 1, gap = parts.filter(p => p.k != null && p.v > 0).length > 1 ? 2.4 : 0;
     let at = 0, segs = '';

@@ -1023,12 +1023,39 @@ await test('Vintage in dark mode draws with no errors', async () => {
   await E.ctx.close();
 });
 
+// the lines inside a ring (the total, "spent", "over $1,000") that reach past its hole, by how far
+const outside = pg => pg.$$eval('.ring .rin', rs => rs.flatMap(r => {
+  const box = r.closest('.ring').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2, hole = box.width / 2 * (42 - 5.5) / 50;
+  return [...r.children].map(l => { const b = l.getBoundingClientRect(); return [l.textContent, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))) - hole]; }).filter(([, o]) => o > 0.5).map(([t, o]) => t + ' by ' + o.toFixed(1) + 'px');
+}));
+
+await test('a five-figure month: the total, "spent" and "over $1,000" sit inside the ring, smaller, in every look', async () => {
+  // a term's tuition this month: over $10,000 spent, and the usual counted only over the smallest charge Monarch sent
+  const big = SEED.concat([T(on(0, 1), 9850, 'Maple Grove Academy', { cat: 'Education', emoji: '🎓', min: 1000 })]);
+  for (const [look, scheme] of [['vintage', 'light'], ['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
+    const L = await phone({ data: JSON.stringify({ tx: big }), look, scheme });
+    await L.p.waitForSelector('#main .sum .ring .rin b');
+    await L.p.evaluate(() => document.fonts.ready);
+    const total = await L.p.textContent('#main .sum .ring .rin b');
+    assert.match(total, /^\$1\d,\d{3}$/, 'five figures: ' + total);
+    assert.deepEqual(await outside(L.p), [], look + ' ' + scheme);
+    const fit = await L.p.$eval('#main .sum .ring .rin', r => +r.style.getPropertyValue('--fit') || 1);
+    assert.ok(fit >= .6, 'still easy to read: ' + fit);
+    if (look === 'layers' && scheme === 'dark') await snap(L.p, 'big-month-' + look + '-' + scheme);
+    await view(L.p, 'cards');
+    assert.deepEqual(await outside(L.p), [], 'Cards and rewards, ' + look);
+    assert.deepEqual(L.errs, []);
+    await L.ctx.close();
+  }
+});
+
 await test('the charts in every look (Pearl, Tron, Material, Standard), light and dark: rings, strips, tiles and the month\u2019s line draw with no errors', async () => {
   for (const [look, scheme] of [['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
     const L = await phone({ data: JSON.stringify({ tx: SEED }), look, scheme, ls: { 'allison-money-v1-open': JSON.stringify({ save: true, cats: true }) } });
     await L.p.waitForSelector('#main .sum .ring');
     assert.equal(await L.p.evaluate(() => document.documentElement.dataset.look), look);
     await snap(L.p, look + '-' + scheme + '-month');
+    assert.deepEqual(await outside(L.p), [], 'the words inside the ring stay in its hole');
     for (const v of ['activity', 'credit', 'cards', 'repeats']) { await view(L.p, v); if (look === 'layers' && scheme === 'dark') await snap(L.p, look + '-' + scheme + '-' + v); }
     assert.deepEqual(L.errs, []);
     await L.ctx.close();
