@@ -20,7 +20,8 @@ Anything in Marketing older than **30 days** (Settings: 1–30) goes to the
 Trash, where Gmail deletes it for good after 30 more days. It was 3 days
 before marketing was sorted there automatically; phones that had the old
 setting moved to 30 once. Mail with an auto-tag (Travel, Money, Health,
-Orders) is never emptied out. The sweep runs when the
+Orders) is never emptied out. (A tag's **Archive after 30 days**, on the Tags
+page, is the other half of the clean-up: it archives, never trashes.) The sweep runs when the
 app opens (the Marketing list has a **Clean up now** button to run it at once); `.github/workflows/mail.yml` can run it daily too, so it happens on
 days you never open the app — but only once its Google credentials are set up
 (Setup, step 2). Until then the daily run just logs "No Google credentials set".
@@ -416,6 +417,18 @@ Tags are ordinary Gmail labels, so they show up in Gmail too. The **Tags** page
   in the inbox or not). Switched back, new mail stays in the inbox again and what's
   in the tag stays there. Undo puts it all back. Auto-tags' rules (a kind of mail,
   not a sender) have no switch.
+- **Archive after 30 days**, a switch on every tag's card (Amazon, Monarch,
+  Orders, School…; not Marketing, which is emptied anyway): the tag's mail
+  that has been in the inbox over 30 days leaves it. Archived, never deleted:
+  only Gmail's INBOX label comes off, so it keeps its tag (picking the tag
+  still shows it) and turns up in search. Flagged mail stays. Turning it on
+  archives what's old now, with **Undo**; after that it runs with the clean-up
+  (as the app opens, at most every 6 hours, and **Clean up now** in the
+  Marketing list), at most 1,000 a run, paced like Tidy. It's kept on the
+  device, for the Gmail account it was turned on in (`mail.aged`), so it only
+  ever runs in that mailbox, never in another family member's. It isn't part
+  of the daily `.github/workflows/mail.yml` run, which can't read a phone's
+  settings.
 - **Other labels in Gmail** — your own labels that aren't used as tags. Switch
   one into the menu to filter by it.
 - **Left by other apps** — folders old mail apps made: `[Imap]/…`,
