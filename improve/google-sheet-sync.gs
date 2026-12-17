@@ -5,7 +5,8 @@
  * about the aOS apps. Each item belongs to the person who added it (its by), and
  * the whole family sees every item (aOS/SHEETS.md, family mode), so anyone can
  * report a bug. Only its own person changes or deletes an item, and the owner,
- * who works through the log (marks items done). Phones don't talk to it
+ * who works through the log (marks items done). Only the owner rejects an item
+ * (turns it down, with why), or opens a rejected one again. Phones don't talk to it
  * directly: every request comes through aOS (functions/sheet/api), signed in
  * with Face ID, which adds this script's SECRET and who's asking.
  *
@@ -19,12 +20,23 @@
  *   _items, _deleted, _people   hidden tabs the app reads back from
  *                               (one row per item, as JSON, with whose it is)
  *   Improve                     every item: open ones first, newest first, then the
- *                               done ones, last done first; with Who, Added, Kind,
- *                               App, Status, Text and Done on
+ *                               complete ones, then the rejected ones, last closed
+ *                               first; with Who, Added, Kind, App, Status, Text,
+ *                               Done on (the day it was done or rejected), Note and Id
+ *   Claude                      Claude's updates, one row each: Id, Status (Complete,
+ *                               Rejected or Open), Note (what it did, or why not), and
+ *                               Applied, which this script fills in when it has made
+ *                               the change (on the next sync, or Improve > Apply
+ *                               Claude's updates). Claude adds rows here with the
+ *                               owner's Google Sheets connector; only people who can
+ *                               edit this Sheet can, and it changes an item as the
+ *                               owner would. A row that's applied is never applied
+ *                               again, so the owner's own change in the app wins.
  * The Improve tab is rebuilt on every change, so change items in the app, not
  * there. Nothing here is dated for the phones: each keeps every item.
  *
- * VERSION 1.
+ * VERSION 1 (the Claude tab, the Rejected status, Note and Id came in Dec 2026:
+ * the same protocol, so the version stays).
  *
  * How changes merge: every item carries the time it was last changed; the
  * newest version wins. Deleted items are kept as a short record in _deleted so
@@ -37,7 +49,8 @@ const APP = 'allison-improve-sync', VERSION = 1;
 const DATA = {items: '_items'};
 const DATED = {};          // nothing dated: every phone keeps every item
 const MODE = 'family';     // the whole family sees every item (there is no Just me here)
-const GRAVES = '_deleted', PEOPLE = '_people';
+const GRAVES = '_deleted', PEOPLE = '_people', CLAUDE = 'Claude';
+const STATUS_NAMES = {open: 'Open', done: 'Complete', rejected: 'Rejected'};
 const KEEP_DELETED_DAYS = 400;
 const CHUNK = 45000;       // a Sheet cell holds up to 50,000 characters
 const KINDS = {bug: 'Bug', improvement: 'Improvement', idea: 'Idea'};
@@ -88,6 +101,7 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const db = load(ss);
     let changed = meet(db, c);
+    changed = applyClaude(ss, db) || changed;
     if (req.action === 'sync') changed = merge(db, req, c) || changed;
     if (changed || req.action === 'rebuild') { store(ss, db); views(ss, db); }
     // people: the family's first names, so a phone can say whose an item is
@@ -120,13 +134,67 @@ function meet(db, c) {
 }
 const whoName = (it, db) => db.people[ownerOf(it, db)] || '';
 
-// An "Improve" menu in the Sheet, to rebuild the Improve tab by hand.
+// An "Improve" menu in the Sheet: rebuild the Improve tab, or make Claude's updates now (not waiting for a sync).
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Improve').addItem('Rebuild Improve tab', 'rebuildTabs').addToUi();
+  SpreadsheetApp.getUi().createMenu('Improve').addItem('Rebuild Improve tab', 'rebuildTabs').addItem('Apply Claude\'s updates', 'applyClaudeNow').addToUi();
 }
 function rebuildTabs() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   views(ss, load(ss));
+}
+function applyClaudeNow() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), db = load(ss);
+    if (applyClaude(ss, db)) store(ss, db);
+    views(ss, db);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- Claude's updates (the Claude tab) ----------
+// Each row not yet applied: the item by its Id gets the Status (Complete, Rejected or Open) and the Note, stamped now,
+// so it wins over what the phones had; Applied says when, or why not. Changed only when a row was applied.
+const today_ = ss => Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'America/New_York', 'yyyy-MM-dd');
+function claudeTab(ss) {
+  let sh = ss.getSheetByName(CLAUDE);
+  if (!sh) {
+    sh = ss.insertSheet(CLAUDE);
+    sh.getRange(1, 1, 1, 4).setValues([['Id', 'Status', 'Note', 'Applied']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(3, 420);
+  }
+  return sh;
+}
+function applyClaude(ss, db) {
+  const sh = ss.getSheetByName(CLAUDE);
+  if (!sh || sh.getLastRow() < 2) return false;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues();
+  const now = Date.now(), day = today_(ss), stamp = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'America/New_York', 'yyyy-MM-dd HH:mm');
+  let changed = false;
+  vals.forEach((r, i) => {
+    const id = String(r[0] || '').trim();
+    if (!id || String(r[3] || '').trim()) return;
+    const word = String(r[1] || '').trim().toLowerCase();
+    const status = /^(complete|completed|done)$/.test(word) ? 'done' : /^(reject|rejected)$/.test(word) ? 'rejected' : word === 'open' ? 'open' : '';
+    const it = db.items.get(id);
+    let said;
+    if (!status) said = 'Not applied: Status must be Complete, Rejected or Open';
+    else if (!it) said = 'Not applied: no item with this Id';
+    else {
+      const note = String(r[2] || '').trim().slice(0, 1000);
+      it.doneOn = status === 'open' ? '' : (it.status === status && it.doneOn) || day;
+      it.status = status;
+      if (status === 'open') delete it.note; else if (note) it.note = note;
+      it.updated = Math.max(now, (Number(it.updated) || 0) + 1);   // newer than any phone's copy, so it reaches them all
+      changed = true;
+      said = stamp;
+    }
+    sh.getRange(i + 2, 4).setValue(said);
+  });
+  return changed;
 }
 
 // ---------- reading and writing the hidden data tabs ----------
@@ -204,6 +272,11 @@ function merge(db, req, c) {
       if (!cur && g && !c.owner && (g.by || db.owner) !== c.who) return;   // someone else's, deleted: not back from another phone
       item.by = cur ? ownerOf(cur, db) : (g && g.by) || c.who;
       delete item.only;                                    // nothing is Just me here
+      if (!c.owner) {                                      // only the owner rejects an item, opens a rejected one again, or writes its note
+        const was = cur ? cur.status : 'open';
+        if ((item.status === 'rejected') !== (was === 'rejected')) { item.status = was; item.doneOn = (cur && cur.doneOn) || ''; }
+        if (cur && cur.note) item.note = cur.note; else delete item.note;
+      }
       if (gone && gone >= u) return;                       // deleted after this change
       if (!cur || u > (Number(cur.updated) || 0)) { db[kind].set(item.id, item); changed = true; }
       if (gone && u > gone) { db.graves.delete(key); changed = true; }   // brought back (Undo)
@@ -221,23 +294,26 @@ function merge(db, req, c) {
 // ---------- the readable tab ----------
 
 function views(ss, db) {
-  const open = it => it.status !== 'done';
-  const list = Array.from(db.items.values()).sort((a, b) => (open(a) === open(b) ? 0 : open(a) ? -1 : 1)
-    || (open(a) ? (Number(b.at) || 0) - (Number(a.at) || 0) : String(b.doneOn || '').localeCompare(String(a.doneOn || '')) || (Number(b.at) || 0) - (Number(a.at) || 0)));
-  const header = ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on'];
+  const st = it => STATUS_NAMES[it.status] ? it.status : 'open', rank = {open: 0, done: 1, rejected: 2};
+  const list = Array.from(db.items.values()).sort((a, b) => rank[st(a)] - rank[st(b)]
+    || (st(a) === 'open' ? (Number(b.at) || 0) - (Number(a.at) || 0) : String(b.doneOn || '').localeCompare(String(a.doneOn || '')) || (Number(b.at) || 0) - (Number(a.at) || 0)));
+  const header = ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on', 'Note', 'Id'];
   const body = list.map(it => [whoName(it, db), String(it.added || ''), KINDS[it.kind] || 'Improvement', APP_NAMES[it.app] || String(it.app || 'General'),
-    open(it) ? 'Open' : 'Done', String(it.text || ''), open(it) ? '' : String(it.doneOn || '')]);
+    STATUS_NAMES[st(it)], String(it.text || ''), st(it) === 'open' ? '' : String(it.doneOn || ''), String(it.note || ''), String(it.id || '')]);
   const sh = ss.getSheetByName('Improve') || ss.insertSheet('Improve');
   sh.clearContents();
   sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold');
   if (body.length) {
     sh.getRange(2, 1, body.length, 2).setNumberFormat('@');   // the dates as written (2026-11-02), not turned into the Sheet's own
-    sh.getRange(2, 7, body.length, 1).setNumberFormat('@');
+    sh.getRange(2, 7, body.length, 3).setNumberFormat('@');
     sh.getRange(2, 1, body.length, header.length).setValues(asTextRows(body));
     sh.getRange(2, 6, body.length, 1).setWrap(true);
+    sh.getRange(2, 8, body.length, 1).setWrap(true);
   }
   sh.setFrozenRows(1);
   sh.setColumnWidth(6, 420);
+  sh.setColumnWidth(8, 280);
+  claudeTab(ss);
   ss.getSheets().forEach(s => {
     const n = s.getName();
     if ((n === 'Sheet1' || n === 'Sheet 1') && s.getLastRow() === 0) ss.deleteSheet(s);

@@ -45,7 +45,7 @@
 // code's own key: home/, not the Improve app's storage), sent with the next write that works here, and taken in by
 // the Improve app when it next opens. Never a throw: each resolves { ok, ... } or { ok: false, why }.
 //   AllisonOS.sheet.improve.add({ text, kind?, app? })   -> { ok: true, item, saved: 'sheet' | 'phone', why? }
-//   AllisonOS.sheet.improve.list({ status? })            -> { ok: true, items, from: 'sheet' | 'phone', why? }
+//   AllisonOS.sheet.improve.list({ status? })            -> { ok: true, items, from: 'sheet' | 'phone', why? }  (status: open | done | rejected | all)
 //   AllisonOS.sheet.improve.update(id, { text?, kind?, app?, done? }) -> { ok: true, item, before, saved }
 //   AllisonOS.sheet.improve.remove(id)                    an item just added, taken back (Ipsy's Undo)
 //   AllisonOS.sheet.improve.build                         the request builders (pure; improve/scripts/sheet-test.mjs)
@@ -233,8 +233,8 @@
       let items, from = 'sheet', why;
       try { items = latest([...(await improveSync([])).items, ...outbox.get()]); }
       catch (e) { items = outbox.get(); from = 'phone'; why = e.message; }
-      const st = o.status === 'done' || o.status === 'all' ? o.status : 'open';
-      items = items.filter(x => st === 'all' || (st === 'done') === (x.status === 'done')).sort((a, b) => (+b.at || 0) - (+a.at || 0));
+      const st = ['done', 'rejected', 'all'].includes(o.status) ? o.status : 'open';
+      items = items.filter(x => st === 'all' || st === (['done', 'rejected'].includes(x.status) ? x.status : 'open')).sort((a, b) => (+b.at || 0) - (+a.at || 0));
       return { ok: true, items, from, ...(why ? { why } : {}) };
     },
     async update(id, c) {

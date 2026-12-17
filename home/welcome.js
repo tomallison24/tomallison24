@@ -89,7 +89,7 @@
     { v: '2.4', date: '2026-11-14', title: 'Light in the dust', look: 'vintage',
       added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
-      notes: ['School is five views from a pill at the bottom, as in Money: Today (the day as a calendar leaf, pickup and the weather beside it, then tiles for what needs you, what\'s coming and new posts), Needs you (the days left on each as a badge), Coming up (the next two weeks as a calendar, a dot a thing, days off filled), From the class and More (everything else, links, report cards, payments)',
+      notes: ['Improve: a pill floating at the bottom switches between Entry (the box and what\'s still to do), Complete and Rejected. What\'s been done says what was done, and a rejected item says why, for the whole family to see. Claude now ticks off what it has made (or turns an item down, a security concern say) in the Sheet\'s new Claude tab; only the owner can open a rejected item again', 'School is five views from a pill at the bottom, as in Money: Today (the day as a calendar leaf, pickup and the weather beside it, then tiles for what needs you, what\'s coming and new posts), Needs you (the days left on each as a badge), Coming up (the next two weeks as a calendar, a dot a thing, days off filled), From the class and More (everything else, links, report cards, payments)',
         'Money: a five-figure month shows short inside This month\'s ring ($12.5k), and the words in a ring always fit it',
         'Money\'s On pace makes sense: each bill that repeats (the mortgage, childcare, subscriptions) counts for each time it\'s due this month and a one-off over $500 once; only everyday spending is stretched to the end of the month',
         'Money\'s numbers add up across the pages: This month and Trends show everything spent (the categories, Credit cards with what came from the bank, and Cards and rewards add up to it). Before, when an earlier month had only Monarch\'s bigger charges (over $200), the number counted only those; now only the comparison with the usual does, and it says so',
@@ -1304,8 +1304,8 @@
         },
         {
           "i": "check",
-          "t": "Open and done",
-          "d": "Everything still to do is in Open, newest first. Tap one to change it, mark it done or delete it."
+          "t": "Entry, Complete, Rejected",
+          "d": "Entry has everything still to do, newest first; Complete what's been done, and Rejected what was turned down, with why. Tap one to change it, mark it done or delete it."
         },
         {
           "i": "people",
@@ -2495,7 +2495,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
   SPOTS.improve = { stops: [
     { sel: '#addText', t: 'Jot it down', d: 'Type a bug, an improvement or an idea as it comes to you, and tap Add. One tap, and it’s in.', g: 'tap' },
     { sel: ['#addApp', '#addKind'], t: 'Which app', d: 'Pick its kind and the app it’s about, or General. Improve keeps them for the next one.', g: 'tap' },
-    { sel: '#showChips', t: 'Open and done', d: 'Everything still to do is in Open, newest first. Tap one to change it, mark it done or delete it.', g: 'tap' },
+    { sel: '#showTabs', t: 'Entry, Complete, Rejected', d: 'Entry has everything still to do, newest first; Complete what’s been done, and Rejected what was turned down, with why. Tap one to change it, mark it done or delete it.', g: 'tap' },
     { sel: '#moreBtn', t: 'Shared with the family', d: 'Signed in, the list is kept in the family\'s Google Sheet: everyone can add to it, and it can all be worked through in one go. Sign in here.', g: 'tap' },
     { sel: '#moreBtn', t: 'Your look', d: 'Vintage, mid-century modern, Standard in Sea glass, Pearl or Tron. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };

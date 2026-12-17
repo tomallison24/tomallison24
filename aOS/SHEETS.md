@@ -16,7 +16,7 @@ record:
 |---|---|---|
 | Fitness, Drinks, Podcasts, Orders | `personal` | Each person sees only their own rows |
 | Notes (and Places, on Notes' Sheet), Travel, Meals | `family` | Rows are shared by the family, except an item marked **Just me** (`only: true`), which only its own person sees |
-| Improve | `family` | Every row is shared by the family (nothing is Just me, and nothing is dated); only its own person, or the owner, changes or deletes one |
+| Improve | `family` | Every row is shared by the family (nothing is Just me, and nothing is dated); only its own person, or the owner, changes or deletes one; only the owner rejects one or opens a rejected one again; Claude ticks items off in its `Claude` tab (`improve/README.md`) |
 
 ## How a sync gets to a Sheet
 
