@@ -945,7 +945,7 @@
         {
           "i": "pin",
           "t": "Your places",
-          "d": "It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them."
+          "d": "It opens to where you are. Save up to 12 cities, then tap one in the pill at the bottom, or swipe the forecast sideways. The + adds a city."
         },
         {
           "i": "chart",
@@ -2415,7 +2415,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.weather = { ready: '#card', wait: 6000, stops: [
-    { sel: '#hero .w3-place', t: 'Your places', d: 'It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them. Tap the name to add one.', g: 'tap' },
+    { sel: ['#dock .tabs', '#hero .w3-place'], t: 'Your places', d: 'It opens to where you are. Save up to 12 cities, then tap one in the pill at the bottom, or swipe the forecast sideways. The + adds a city.', g: 'tap' },
     { sel: ['#hero .w3-in > div:nth-child(2) > div:last-child', '#hero .w3-in > div:nth-child(2)'], t: 'Know when rain starts', d: 'A chip under the temperature says when rain is due to start or stop, like "Rain at 3:45PM" (continental US).' },
     { sel: '#alerts [data-aos-demo]', t: 'Weather alerts', d: 'Active National Weather Service alerts show at the top, most severe first. Tap one to read it.', g: 'tap', pad: 4,
       demo: { into: '#alerts', html: `<div class="alert"><button type="button" tabindex="-1"><span class="dot" style="background:#FF9F0A22;color:#FF9F0A;font-weight:700">!</span>
