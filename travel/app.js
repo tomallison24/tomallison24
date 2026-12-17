@@ -115,7 +115,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // ---------------------------------------------------------------------
   const saved = ls.json(KEY, null);
   let bookings = saved && Array.isArray(saved.bookings) ? saved.bookings : [];
-  let trips = saved && Array.isArray(saved.trips) ? saved.trips : [];        // {id (first booking's id), name, updated}
+  let trips = saved && Array.isArray(saved.trips) ? saved.trips : [];        // {id (the trip's: its first booking's id, or its pin), name, updated}
   // A flight kept with its airline written out ("Frontier", the number "F9 3073"), as the edit sheet once let it be: its
   // code and number again, so its name, live status and the calendar have them right.
   for (const b of bookings) if (b && b.type === 'flight' && (b.airlineCode || b.flightNo)) {
@@ -139,7 +139,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       const score = b => (b.parking ? 16 : 0) + (b.edited ? 8 : 0) + (b.checked ? 4 : 0) + (b.place ? 2 : 0) + (b.status !== 'cancelled' ? 1 : 0);
       const keep = list.slice().sort((x, y) => score(y) - score(x) || ((y.source && y.source.date) || 0) - ((x.source && x.source.date) || 0))[0];
       for (const x of list) if (x !== keep) {
-        for (const k of ['place', 'title', 'airport', 'plate', 'qr', 'start', 'end', 'notes', 'tripWith']) if (!keep[k] && x[k]) keep[k] = x[k];
+        for (const k of ['place', 'title', 'airport', 'plate', 'qr', 'start', 'end', 'notes', 'trip', 'tripWith']) if (!keep[k] && x[k]) keep[k] = x[k];
         for (const k of ['private', 'checked', 'tripApart']) if (x[k]) keep[k] = x[k];
         trips.forEach(t => { if (t.id === x.id && !trips.some(u => u.id === keep.id)) t.id = keep.id; });
         drop.add(x); doubled.push(x.id);
@@ -377,8 +377,15 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   // Where people usually fly from: the most common first departure of a trip.
   let homeAirport = '';
+  // A booking pinned to a trip (b.trip: its trip's id, from the Trip row on a booking or Ipsy's move_booking) is in that
+  // trip whatever its dates, and pinned bookings take no part in the joining below; the rest are grouped by time as
+  // ever. So a Savannah car and stay pinned together stay apart from a Jensen Beach trip on the same days.
+  // (tripWith and tripApart, how a booking was moved before pins, still work for bookings that aren't pinned.)
   function groupTrips() {
-    const list = alive().filter(b => !b.ride).sort((a, b) => startOf(a).localeCompare(startOf(b)));
+    const dated = alive().filter(b => !b.ride).sort((a, b) => startOf(a).localeCompare(startOf(b)));
+    const pins = new Map();
+    for (const b of dated) if (b.trip) pins.set(b.trip, [...(pins.get(b.trip) || []), b]);
+    const list = dated.filter(b => !b.trip);
     const groups = [];
     let cur = null;
     for (const b of list) {
@@ -388,7 +395,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     }
     // One reservation is one trip: neighbouring groups that share a confirmation code (an Alaska booking with a flight out and a
     // flight home), or where the next one leaves from the place the last one flew to (away from home, within two weeks), join up.
-    const out = {}; list.forEach(b => { if (b.type === 'flight' && b.from) out[b.from] = (out[b.from] || 0) + 1; });
+    const out = {}; dated.forEach(b => { if (b.type === 'flight' && b.from) out[b.from] = (out[b.from] || 0) + 1; });
     const home0 = Object.entries(out).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
     const fl = g => g.items.filter(b => b.type === 'flight' && b.status !== 'cancelled');
     const joinGroups = (a, c) => {
@@ -415,10 +422,13 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         if (hit) { const o = groups.find(o => o !== g && o.items.some(x => x.id === hit.tripWith)); const [first, second] = groups.indexOf(g) < groups.indexOf(o) ? [g, o] : [o, g]; joinGroups(first, second); again = true; break; }
       }
     }
+    // The pinned trips: one each, from its first booking to its last, its id the pin's (so its name stays put)
+    for (const [pin, items] of pins) groups.push({ items, pin, start: startOf(items[0]), end: items.reduce((e, b) => endOf(b) > e ? endOf(b) : e, endOf(items[0])) });
+    groups.sort((a, b) => a.start.localeCompare(b.start));
     // An Uber or Lyft ride joins the trip it was taken on (a day either side,
     // for the ride to the airport); a ride at home isn't a trip, so it isn't shown.
     for (const r of alive().filter(b => b.ride)) {
-      const t = +dOf(startOf(r)), g = groups.find(g => t >= +dOf(g.start) - D && t <= +dOf(g.end) + D);
+      const t = +dOf(startOf(r)), g = (r.trip && groups.find(g => g.pin === r.trip)) || groups.find(g => t >= +dOf(g.start) - D && t <= +dOf(g.end) + D);
       if (g) g.items.push(r);
     }
     const origins = {};
@@ -426,7 +436,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     homeAirport = Object.entries(origins).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
     const names = new Map(trips.map(t => [t.id, t]));
     groups.forEach(g => {
-      g.id = g.items[0].id;
+      g.id = g.pin || g.items[0].id;
       g.auto = autoName(g);
       g.name = names.get(g.id)?.name || (g.ids || []).map(i => names.get(i)?.name).find(Boolean) || g.auto;
       g.live = g.items.filter(b => b.status !== 'cancelled');
@@ -697,7 +707,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (next.type === 'flight') {
       h += '<div class="route" translate="no"><div class="ap"><b>' + esc(next.from || '—') + '</b><span>' + esc(next.fromName || city(next.from)) + '</span></div><div class="line">' + I.plane + '</div>'
         + '<div class="ap r"><b>' + esc(next.to || '—') + '</b><span>' + esc(next.toName || city(next.to)) + '</span></div></div>';
-      h += '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + (fmtTime(next.dep) ? ' · ' + esc(fmtTime(next.dep)) : '') + '</div>';
+      const tm = flightTimes(next);
+      h += tm || '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + (fmtTime(next.dep) ? ' · ' + esc(fmtTime(next.dep)) : '') + '</div>';
+      if (tm) h += '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + '</div>';
       const l = liveView(next);
       const bits = [];
       const gate = (l && l.gate) || next.gate, term = (l && l.terminal) || next.terminal;
@@ -727,6 +739,23 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (pill) h += '<div class="meta">' + pill + (asOf ? '<span class="asof">' + esc(asOf) + '</span>' : '') + '</div>';
     // its tick: done with this stage, off the Next cards (beside the card, not in it: a button can't hold a button)
     return '<div class="heroslot">' + h + '</button>' + navLink(next, 'heronav') + '<button class="herodone" type="button" data-done="' + esc(next.id) + '" aria-label="Done: take ' + esc(STAGE[stageOf(next)] ? STAGE[stageOf(next)].toLowerCase() : 'this') + ' off the Next cards">' + I.tick + '</button></div>';
+  }
+  // A flight's take-off and landing on its Next card, each in its own airport's time (as the email and the live status
+  // give them): the live time when the airline or the airport has moved it, with the old one struck through as on the
+  // flight's sheet (bestTime), and the day it lands when that isn't the day it leaves. '' with no time at all.
+  function flightTimes(b) {
+    const l = (liveView(b) || {}).l || {};
+    const end = (e, wall, hhmm) => {
+      const best = bestTime(e), at = best && localHM(best.local) ? best : null, sched = e && e.scheduled;
+      const time = at ? localHM(at.local) : fmtTime(wall) || (hhmm ? fmtTime('2000-01-01T' + hhmm) : '');
+      const old = at && sched && at !== sched && localHM(sched.local) && localHM(sched.local) !== time ? localHM(sched.local) : '';
+      return { time, old, day: (at ? String(at.local) : String(wall || '')).slice(0, 10) };
+    };
+    const d = end(l.departure, b.dep, b.depTime), a = end(l.arrival, b.arr, b.arrTime);
+    if (!d.time && !a.time) return '';
+    const other = a.day && d.day && /^\d{4}-\d\d-\d\d$/.test(a.day) && a.day !== d.day ? ' ' + fmtDay(a.day, { day: undefined, month: undefined }) : '';
+    const cell = (cls, label, x) => '<div class="tm' + cls + '"><span>' + esc(label) + '</span><b>' + esc(x.time) + '</b>' + (x.old ? '<s><span class="vh">was </span>' + esc(x.old) + '</s>' : '') + '</div>';
+    return '<div class="times" translate="no">' + (d.time ? cell('', 'Takes off', d) : '<div class="tm"></div>') + (a.time ? cell(' r', 'Lands' + other, a) : '') + '</div>';
   }
   // A trip's next flight's status, for its card: "UA 123 · On time" from 36 hours before take-off, "Status from Thu 4:04 PM"
   // before that, or why there is none (flightState).
@@ -1033,6 +1062,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       // Canceled, Private and Just me: the shared switch rows (home/settings.js)
       const S = AllisonOS.settings;
       h += S.section('', [
+        tripRow(b),
         S.toggle({ id: 'bkCx', title: 'Canceled', on: b.status === 'cancelled' }),
         S.toggle({ id: 'bkPriv', title: 'Private', sub: 'Hides this booking and its email from Ipsy.', on: !!b.private }),
         // Just me is its own person's to set: someone else's booking just says whose it is
@@ -1043,6 +1073,42 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     $('bkBody').innerHTML = h;
     if (b.type === 'flight' && !st.isNew) renderLiveBox();
   }
+  // The Trip row: which trip a booking is in. Automatic (grouped with the bookings close to it in time), a trip near it
+  // (pinned there whatever its dates), or a trip of its own (pinTo). A select (DESIGN.md, rule 5): how many trips are near it varies.
+  function tripRow(b) {
+    if (!startOf(b)) return '';
+    const S = AllisonOS.settings, groups = groupTrips(), cur = groups.find(g => g.items.some(x => x.id === b.id));
+    const t0 = startT(b) - 21 * D, t1 = endT(b) + 21 * D;
+    const near = groups.filter(g => g === cur && cur.pin || g !== cur && g.endT >= t0 && g.startT <= t1);
+    const twice = n => near.filter(g => g.name === n).length > 1 || (!!cur && !cur.pin && cur.name === n);   // two called the same: their dates too
+    const options = [['auto', 'Automatic'], ...near.map(g => [g.id, g.name + (twice(g.name) ? ' · ' + fmtRange(g.start, g.end) : '')]), ['own', 'Its own trip']];
+    return S.select({ id: 'bkTrip', title: 'Trip', value: cur && cur.pin ? cur.id : 'auto', options,
+      sub: cur && cur.pin ? 'Stays in this trip, whatever its dates.' : cur ? 'In ' + cur.name + ', grouped by its dates.' : 'Grouped by its dates.' });
+  }
+  // A trip picked in the Trip row is kept at once (it isn't an edit of the booking: an email can still update it), with Undo.
+  function pickTrip(to) {
+    readFields();
+    const typed = st.booking, o = checkEdit({ op: 'pin', id: typed.id, to });
+    if (!o) return renderBooking();
+    // the trip page behind keeps showing its trip (its id may be this booking's, if it was its first)
+    const page = !$('tripPage').hidden && st.trip && tripById(st.trip), stay = page && !page.pin && page.items.find(x => x.id !== typed.id && !x.ride);
+    if (stay) st.trip = stay.id;
+    const r = applyEdits([o]);   // which draws the sheet again from the saved booking: what was typed in it goes back in (mirror)
+    const open = () => !$('bkSheet').hidden && st.booking && st.booking.id === typed.id;
+    const mirror = sheet => {
+      const cur = bookings.find(x => x.id === typed.id);
+      for (const k of ['trip', 'tripWith', 'tripApart', 'updated']) { if (cur && cur[k] !== undefined) sheet[k] = cur[k]; else delete sheet[k]; }
+      st.booking = sheet; renderBooking();
+    };
+    mirror(typed);
+    if (!r.n) return;
+    const g = tripById(typed.id);
+    toast(to === 'auto' ? 'Grouped by its dates again.' : to === 'own' ? 'Moved to a trip of its own.' : 'Moved to ' + (g ? g.name : 'that trip') + '.', () => {
+      if (!open()) return r.undo();
+      readFields(); const sheet = st.booking; r.undo(); mirror(sheet);
+    });
+  }
+  $('bkBody').addEventListener('change', e => { if (e.target.id === 'bkTrip' && st.booking) pickTrip(e.target.value); });
   function readFields() {
     const b = st.booking;
     $('bkBody').querySelectorAll('[data-k]').forEach(inp => {
@@ -2297,9 +2363,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       for (const p of o.pairs.slice(0, 20)) { const f = p && checkField(kind, clipS(p.field, 20), p.value); if (!f) return null; if (f.value) fields[f.field] = f.value; }
       return EDIT_NEEDED[kind].every(k => fields[k]) ? { op: 'add', kind, pairs: Object.entries(fields).map(([field, value]) => ({ field, value })) } : null;
     }
-    if (o.op === 'delete' || o.op === 'check' || o.op === 'detach') return b ? { op: o.op, id } : null;
+    if (o.op === 'delete' || o.op === 'check') return b ? { op: o.op, id } : null;
     if (o.op === 'status') { const v = clipS(o.value, 12); return b && (v === 'cancelled' || v === 'confirmed') ? { op: 'status', id, value: v } : null; }
-    if (o.op === 'join') { const w = clipS(o.with, 48); return b && w !== id && bookings.some(x => x.id === w) ? { op: 'join', id, with: w } : null; }
+    // a booking's trip: auto (grouped by its dates), own (a trip of its own) or a trip's id (or the id of a booking in it)
+    if (o.op === 'pin') { const to = clipS(o.to, 60), g = to !== 'auto' && to !== 'own' && tripById(to); return b && startOf(b) && (to === 'auto' || to === 'own' || g) ? { op: 'pin', id, to: g ? g.id : to } : null; }
     if (o.op === 'rename') { const name = clipS(o.name, 60); return tids.has(id) && name.length >= 2 ? { op: 'rename', id, name } : null; }
     return null;
   }
@@ -2323,17 +2390,46 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (bookings.some(x => x.id === b.id)) b.id += '-' + Date.now().toString(36);
     return b;
   }
+  // Pins (groupTrips): puts booking b in a trip whatever its dates (to: a trip's id), in a trip of its own ('own'), or back
+  // with the bookings close to it in time ('auto'). Pinning it to a trip that is grouped by dates pins all of that trip
+  // with it, as it is, so the trip stays together (and keeps its name) whatever else is near it in time. A named trip it
+  // leaves keeps its name. touch and touchName note what is about to change, for Undo. Returns whether anything changed.
+  const newPin = () => 'pin-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function pinTo(b, to, touch = () => {}, touchName = () => {}) {
+    const from = tripById(b.id), target = to === 'auto' || to === 'own' ? null : tripById(to);
+    if (to !== 'auto' && to !== 'own' && !target) return false;
+    if (to === 'auto' ? !b.trip && !b.tripWith && !b.tripApart : to === 'own' ? from && from.pin && from.items.length === 1 : from && from.pin && from.id === target.id) return false;
+    const stays = from && from.name !== from.auto && from.items.find(x => x.id !== b.id && !x.ride);
+    const was = stays ? { name: from.name, other: stays.id } : null;
+    const put = (x, pin) => { touch(x); if (pin) x.trip = pin; else delete x.trip; delete x.tripWith; delete x.tripApart; };
+    let pin = to === 'auto' ? '' : to === 'own' ? newPin() : target.pin;
+    if (target && !pin) { pin = newPin(); target.items.forEach(x => put(x, pin)); }
+    put(b, pin);
+    // A name stays with its trip: the one picked keeps the name it was picked by, and the trip it left keeps its own (its
+    // first booking, which a name given by hand was kept under, may be another one now).
+    const keepName = (g, name) => {
+      if (!g || g.name === name || trips.some(t => t.id === g.id)) return;
+      touchName(g.id); trips.push({ id: g.id, name, ...(g.items.every(x => x.only && mine(x)) ? { only: true } : {}) });
+    };
+    if (target) keepName(tripById(b.id), target.name);
+    if (was) keepName(tripById(was.other), was.name);
+    return true;
+  }
   // A change in words, for Ipsy's chat (worked out before it is made).
   function editText(o) {
-    const b = bookings.find(x => x.id === o.id), w = o.with && bookings.find(x => x.id === o.with);
+    const b = bookings.find(x => x.id === o.id);
     const nm = x => titleOf(x) + (startOf(x) ? ' (' + startOf(x).slice(0, 10) + ')' : '');
     if (o.op === 'set') return 'Changed ' + titleOf(b) + ': ' + EDIT_LABEL[o.field] + ' from ' + dayWords(b[o.field]) + ' to ' + dayWords(keepTime(o.field, o.value, b[o.field] || ''));
     if (o.op === 'add') { const t = { type: o.kind }; o.pairs.forEach(p => { t[p.field] = p.value; }); return 'Added ' + nm(t) + (t.checkOut ? ' to ' + t.checkOut : ''); }
     if (o.op === 'delete') return 'Deleted ' + nm(b);
     if (o.op === 'status') return (o.value === 'cancelled' ? 'Marked ' + nm(b) + ' as canceled' : 'Brought back ' + nm(b));
     if (o.op === 'check') return 'Marked ' + titleOf(b) + ' as checked';
-    if (o.op === 'detach') return 'Took ' + titleOf(b) + ' out of its trip, into a trip of its own';
-    if (o.op === 'join') return 'Put ' + titleOf(b) + ' in the same trip as ' + titleOf(w);
+    if (o.op === 'pin') {
+      if (o.to === 'own') return 'Took ' + titleOf(b) + ' out of its trip, into a trip of its own';
+      if (o.to === 'auto') return 'Grouped ' + titleOf(b) + ' by its dates again';
+      const g = tripById(o.to);
+      return 'Put ' + titleOf(b) + ' in the trip ' + (g ? g.name : '');
+    }
     const g = tripById(o.id);
     return 'Renamed the trip' + (g ? ' “' + g.name + '”' : '') + ' to “' + o.name + '”';
   }
@@ -2342,22 +2438,23 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function applyEdits(ops) {
     const copy = x => JSON.parse(JSON.stringify(x));
     const before = new Map(), names = new Map(), added = [], gone = [];
+    const touch = b => { if (!before.has(b.id)) before.set(b.id, copy(b)); };
+    const touchName = id => { if (!names.has(id)) { const cur = trips.find(t => t.id === id); names.set(id, cur ? copy(cur) : null); } };
     let n = 0;
     for (const o of ops) {
       const b = o.op === 'add' || o.op === 'rename' ? null : bookings.find(x => x.id === o.id);
-      if (b && !before.has(b.id)) before.set(b.id, copy(b));
+      if (b) touch(b);
       if (o.op === 'add') { const nb = newBooking(o.kind, o.pairs); bookings.push(nb); added.push(nb.id); n++; }
       else if (o.op === 'set' && b) { setField(b, o.field, o.value); n++; }
       else if (o.op === 'delete' && b) { bookings = bookings.filter(x => x !== b); gone.push(b); n++; }
       else if (o.op === 'status' && b) { b.status = o.value; b.edited = true; n++; }
       else if (o.op === 'check' && b) { b.guess = false; b.checked = true; delete b.filled; n++; }
-      else if (o.op === 'join' && b) { b.tripWith = o.with; delete b.tripApart; n++; }
-      else if (o.op === 'detach' && b) { b.tripApart = true; delete b.tripWith; n++; }
+      else if (o.op === 'pin' && b) { if (pinTo(b, o.to, touch, touchName)) n++; }
       else if (o.op === 'rename') {
         const g = tripById(o.id);
         if (g) {
           const cur = trips.find(t => t.id === g.id);
-          if (!names.has(g.id)) names.set(g.id, cur ? copy(cur) : null);
+          touchName(g.id);
           if (cur) cur.name = o.name; else trips.push({ id: g.id, name: o.name });
           n++;
         }
@@ -2807,5 +2904,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (travel/scripts/app-test.mjs) only.
-  window.__travel = { layer: LAYER, navTarget, get bookings() { return bookings; }, get trips() { return trips; }, graves: () => graves, sync, pruneFrom, loadOlder, setJustMe, checkEdit, upsert, groupTrips, ics, liveView, flightState, liveWhy, liveAsk, heroTick, live, render, arrival, scan, save, smartPass, syncCalendar, aiPass, findNumbers, checkList, undated, checkTrip, applyCheck, P, startT, endT, keepLive, calLayer };
+  window.__travel = { layer: LAYER, navTarget, get bookings() { return bookings; }, get trips() { return trips; }, graves: () => graves, sync, pruneFrom, loadOlder, setJustMe, checkEdit, applyEdits, tripById, upsert, groupTrips, ics, liveView, flightState, liveWhy, liveAsk, heroTick, live, render, arrival, scan, save, smartPass, syncCalendar, aiPass, findNumbers, checkList, undated, checkTrip, applyCheck, P, startT, endT, keepLive, calLayer };
 })();

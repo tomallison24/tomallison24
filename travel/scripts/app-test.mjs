@@ -163,6 +163,23 @@ for (const scheme of ['light', 'dark']) {
     assert.match(await page.textContent('.hero .st'), /Delayed 35 min/);
     assert.match(await page.textContent('.hero'), /Gate B32/);
   });
+  // the Next card's take-off and landing: [label, time, the old time struck through], each in its airport's time
+  const heroTimes = () => page.$$eval('.hero .times .tm', els => els.map(e => [...e.children].map(c => c.textContent.replace(/\s+/g, ' ').trim())));
+  const sp = t => t.replace(/\s+/g, ' ');
+  const landsOn = (from, to) => 'Lands' + (iso(from) !== iso(to) ? ' ' + to.toLocaleDateString('en-US', { weekday: 'short' }) : '');
+  await step(scheme + ': the Next card for a flight says when it takes off and lands, the live time with the old one struck through', async () => {
+    assert.deepEqual(await heroTimes(), [['Takes off', hm(late), 'was ' + hm(soon)], [landsOn(late, arrive), hm(arrive)]].map(c => c.map(sp)));
+    assert.equal(await page.$eval('.hero .times .tm s', e => getComputedStyle(e).textDecorationLine), 'line-through');
+    assert.doesNotMatch(await page.textContent('.hero .when'), /\d:\d\d/, 'the time is not said twice');
+    // at 375 points wide, both delayed: nothing runs off the card or into the other
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => { const t = window.__travel, l = t.live[t.bookings.find(b => b.flightNo === '1234').id].leg; l.arrival.revised = { utc: l.arrival.scheduled.utc.replace(/:(\d\d)Z$/, (m, x) => ':' + String((+x + 7) % 60).padStart(2, '0') + 'Z'), local: '2099-01-01 23:59-06:00' }; t.render(); });
+    const fit = await page.$eval('.hero', h => { const t = h.querySelector('.times'), [a, b] = [...t.children].map(c => c.getBoundingClientRect()), r = h.getBoundingClientRect();
+      return { over: t.scrollWidth > t.clientWidth, apart: a.right <= b.left, inside: b.right <= r.right - 8 && a.left >= r.left + 8 }; });
+    assert.deepEqual(fit, { over: false, apart: true, inside: true });
+    assert.equal((await heroTimes())[1].length, 3, 'the landing struck through too');
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
   await step(scheme + ': the flight\'s status on its cards, and checked again when Travel comes back on screen', async () => {
     assert.match(await page.textContent('.hero .meta .asof'), /^Checked (just now|\d+ min ago)$/, 'the Next card says when it was checked');
     await page.waitForFunction(() => /UA 1234 · Delayed 35 min/.test((document.querySelector('.trip .st.fs') || {}).textContent || ''), null, { timeout: 5000 });
@@ -196,6 +213,7 @@ for (const scheme of ['light', 'dark']) {
     quiet = true;
     await page.evaluate(() => { for (const x of Object.values(window.__travel.live)) x.at = Date.now() - 15 * 6e4; document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForFunction(() => /Delayed 49 min/.test((document.querySelector('.hero .st') || {}).textContent || ''), null, { timeout: 5000 });
+    assert.deepEqual((await heroTimes())[0], ['Takes off', hm(at(49 * 6e4)), 'was ' + hm(soon)].map(sp), 'the predicted take-off, the schedule struck through');
     quiet = false;
     await page.evaluate(() => { for (const x of Object.values(window.__travel.live)) x.at = Date.now() - 15 * 6e4; document.dispatchEvent(new Event('visibilitychange')); });
     await page.waitForFunction(() => /Delayed 35 min/.test((document.querySelector('.hero .st') || {}).textContent || ''), null, { timeout: 5000 });
@@ -359,6 +377,35 @@ for (const scheme of ['light', 'dark']) {
     const b = await page.evaluate(() => window.__travel.bookings.find(x => x.flightNo === '1234'));
     assert.equal(b.guess, false); assert.equal(b.seat, '23C'); assert.equal(b.edited, true);
   });
+  await step(scheme + ': a booking\'s Trip row: Automatic, the trips near it and Its own trip; picked, kept at once with Undo, and what was typed stays', async () => {
+    const trips = () => page.evaluate(() => window.__travel.groupTrips().map(g => g.name + ':' + g.items.length + (g.pin ? ':pinned' : '')));
+    const before = await trips();
+    await page.click('#tpBody .ev.car');
+    await page.waitForSelector('#bkSheet:not([hidden]) #bkTrip');
+    const row = await page.$eval('#bkTrip', s => ({ value: s.value, options: [...s.options].map(o => [o.value, o.textContent]), row: s.closest('.st-row').querySelector('.st-title').textContent, sub: s.closest('.st-row').querySelector('.st-sub').textContent }));
+    assert.equal(row.row, 'Trip'); assert.equal(row.value, 'auto'); assert.equal(row.sub, 'In Boston, grouped by its dates.');
+    assert.deepEqual(row.options[0], ['auto', 'Automatic']); assert.deepEqual(row.options.at(-1), ['own', 'Its own trip']);
+    await page.fill('#bf_carClass', 'Full size');   // typed, not saved yet: picking a trip keeps it in the sheet
+    await page.selectOption('#bkTrip', 'own');
+    await page.waitForFunction(() => /^Moved to a trip of its own\.$/.test(document.getElementById('toastMsg').textContent) && !document.getElementById('toast').hidden);
+    const now = await trips();
+    assert.equal(now.length, before.length + 1, now.join(' | ')); assert.ok(now.includes('Boston:4') && now.some(t => /:1:pinned$/.test(t)), now.join(' | '));
+    assert.equal(await page.inputValue('#bf_carClass'), 'Full size', 'what was typed is still there');
+    assert.equal(await page.$eval('#bkTrip', s => s.value.startsWith('pin-')), true, 'the row shows its own trip');
+    assert.equal(await page.$eval('#bkTrip', s => s.closest('.st-row').querySelector('.st-sub').textContent), 'Stays in this trip, whatever its dates.');
+    assert.equal(await page.inputValue('#tpName'), 'Boston', 'the trip page behind still shows Boston');
+    await page.click('#toastAct');   // Undo
+    assert.deepEqual(await trips(), before, 'Undo puts it back');
+    assert.equal(await page.$eval('#bkTrip', s => s.value), 'auto');
+    // pinned again, then Automatic: grouped by its dates as before
+    await page.selectOption('#bkTrip', 'own');
+    await page.selectOption('#bkTrip', 'auto');
+    assert.match(await page.textContent('#toastMsg'), /^Grouped by its dates again\.$/);
+    assert.deepEqual(await trips(), before);
+    await page.click('#bkDone');
+    const car = await page.evaluate(() => window.__travel.bookings.find(x => x.type === 'car'));
+    assert.equal(car.carClass, 'Full size'); assert.equal(car.trip, undefined);
+  });
   await step(scheme + ': the calendar file is well formed', async () => {
     const txt = await page.evaluate(() => window.__travel.ics(window.__travel.bookings));
     assert.match(txt, /^BEGIN:VCALENDAR\r\n/); assert.match(txt, /END:VCALENDAR\r\n$/);
@@ -399,6 +446,23 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(r.bare, r.wall, 'no live leg: the wall clock stays as this phone\'s');
     assert.equal(r.own, r.wall + 3600e3, 'a zone the email gave comes first');
     assert.match(await page.textContent('.hero'), /UA 1234/, 'the hero is back to the real next flight');
+    await page.click('.trip[data-trip]');
+    await page.waitForSelector('#tripPage:not([hidden]) #tpDone');
+  });
+  await step(scheme + ': a flight that lands the next day: its Next card says which day, and with no live status the times are the booking\'s', async () => {
+    await page.click('#tpDone');   // a booking ahead of the trip's first one changes the trip's id: closed first, opened again after
+    const r = await page.evaluate(() => {
+      const t = window.__travel, pad = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      const d = new Date(Date.now() + 90 * 6e4), next = new Date(d); next.setDate(d.getDate() + 1);
+      const b = { id: 'red-eye', type: 'flight', status: 'confirmed', airlineCode: 'B6', flightNo: '1', from: 'SFO', to: 'JFK', dep: ymd(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()), arr: ymd(next) + 'T06:10' };
+      t.bookings.push(b); t.render();
+      const cells = [...document.querySelectorAll('.hero .times .tm')].map(e => [...e.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()));
+      const k = document.querySelector('.hero .when').textContent;
+      t.bookings.pop(); delete t.live['red-eye']; t.render();
+      return { cells, k, takeoff: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s+/g, ' '), day: next.toLocaleDateString(undefined, { weekday: 'short' }) };
+    });
+    assert.deepEqual(r.cells, [['Takes off', r.takeoff], ['Lands ' + r.day, '6:10 AM']], JSON.stringify(r));
+    assert.match(r.k, /^B6 1 · /);
     await page.click('.trip[data-trip]');
     await page.waitForSelector('#tripPage:not([hidden]) #tpDone');
   });

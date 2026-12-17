@@ -116,6 +116,26 @@ test('credit cards: only what went on a card, the mortgage from checking left ou
   assert.equal(C.creditCard('Robinhood Gold', {}), true, 'a card with a cash back rule is a card, whatever its name');
 });
 
+test('credit cards, not counted: the charges with no card known, put on one of the family’s credit cards, count with their cash back', () => {
+  const mystery = T('2026-10-07', 12, 'Mystery Shop', { src: 'summary' }), pet = T('2026-10-09', 40, 'Pet Place', { src: 'summary' }), mort = T('2026-10-06', 1999, 'Mortgage Co', { account: 'Shared Checking', cat: 'Mortgage' });
+  const list = [T('2026-10-02', 100, 'Little Learners', ROCKET), T('2026-10-03', 40.25, 'Amazon', CUSTOM), T('2026-10-04', 300, 'Costco', TRAVEL), mort, mystery, pet,
+    T('2026-10-10', 8, 'Pet Place', { dir: 'in', src: 'summary' }), T('2026-09-07', 5, 'Old Shop', { src: 'summary' })];
+  const u = C.uncounted(list, '2026-10', RULES);
+  assert.deepEqual(u.unknown.map(x => x.id).sort(), [mystery.id, pet.id].sort(), 'this month’s spending with no card known (not a refund, not another month)');
+  assert.deepEqual(u.bank.map(x => x.id), [mort.id], 'and what came from a bank account');
+  const left = C.creditCards(list, '2026-10', RULES).left;
+  assert.equal(left.n, u.unknown.length + u.bank.length); assert.equal(left.spent, 2051);
+  // only the credit cards that count: not the checking account, and a card is one by its name or its cash back rule
+  assert.deepEqual(C.creditList(list, RULES).map(c => c.name), ['Rocket Credit Card', 'Customized Cash Rewards Visa Signature', 'Everyday Travel Visa Signature']);
+  assert.deepEqual(C.creditList([T('2026-10-01', 1, 'A', { account: 'Robinhood Gold', last4: '5555' }), mort], {}).map(c => [c.name, c.last4]), [['Robinhood Gold', '5555']]);
+  // put on Rocket (a fix, as the sheet's Card makes it): counted, with its 3%
+  const v = C.edited(list, { edits: C.setEdit({}, pet, { acct: 'Rocket Credit Card', l4: '9876' }, 1) });
+  const c = C.creditCards(v, '2026-10', RULES);
+  assert.equal(c.cards.find(k => k.card === 'Rocket Credit Card').spent, 140);
+  assert.equal(c.left.spent, 2011); assert.deepEqual(C.uncounted(v, '2026-10', RULES).unknown.map(x => x.id), [mystery.id]);
+  assert.equal(C.rewards(v, RULES).get(pet.id).earned, 1.2);
+});
+
 test('missed rewards: online shopping on the 3% card would earn 6% on Customized Cash', () => {
   const list = [T('2026-10-03', 100, 'Amazon', CUSTOM), T('2026-10-04', 400, 'Amazon', ROCKET), T('2026-09-04', 100, 'Amazon', ROCKET), T('2026-10-05', 200, 'Diner', Object.assign({ cat: 'Restaurants' }, CUSTOM))];
   const m = C.missed(list, RULES, '2026-08', '2026-10');
@@ -435,6 +455,43 @@ test('what repeats, hidden: a stopped subscription out of Recurring and its tota
   assert.deepEqual([m.rhide['old gym'].h, m.rhide['phone co'].h], [1, 1]);
   let many = {}; for (let i = 0; i < C.RHIDE_MAX + 5; i++) many = C.setHide(many, { merchant: 'M' + i, last: '2026-01-01' }, true, i);
   assert.equal(Object.keys(many).length, C.RHIDE_MAX);
+});
+
+test('a transaction hidden: out of every sum, kept as read, put back; a likely duplicate pointed out, never hidden by itself; two phones’ changes merge', () => {
+  // Monarch emailed the same Cartier charge twice, a day apart, with two Monarch ids (and so two transactions)
+  const c1 = T('2026-12-16', 3346.2, 'Cartier', Object.assign({ mid: '111' }, ROCKET)), c2 = T('2026-12-17', 3346.2, 'Cartier', Object.assign({ mid: '222' }, ROCKET));
+  const other = T('2026-12-10', 50, 'Book Nook', ROCKET), list = C.merge([], [c1, c2, other]).list;
+  assert.equal(list.length, 3, 'two alerts with different Monarch ids both stay: nothing is folded away by itself');
+  assert.equal(C.dupOf(list, c2).id, c1.id, 'the later one looks like a copy of the earlier');
+  assert.equal(C.dupOf(list, c1).id, c2.id);
+  assert.equal(C.dupOf(list, other), null);
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { date: '2026-12-20', at: at('2026-12-20') })], c1), null, 'three days apart: not a copy');
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { mid: '111' })], c1), null, 'the same Monarch id is merge’s job');
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { amt: 3346.21 })], c1), null, 'another amount');
+  assert.equal(C.unhidden(list, {}), list, 'nothing hidden: the same list');
+  let s = { txhide: C.setTxHide({}, [c2.id], true, 5) };
+  assert.deepEqual(s.txhide[c2.id], { h: 1, at: 5 });
+  const v = C.unhidden(list, s);
+  assert.deepEqual(v.map(x => x.id).sort(), [c1.id, other.id].sort());
+  assert.deepEqual(C.hiddenOnly(list, s).map(x => x.id), [c2.id]);
+  assert.ok(C.txHidden(c2, s) && !C.txHidden(c1, s));
+  assert.equal(C.month(v, '2026-12').spent, 3396.2, 'the month counts it once');
+  assert.equal(C.creditCards(v, '2026-12', RULES).spent, 3396.2, 'so does Credit cards');
+  assert.equal(C.rewards(v, RULES).has(c2.id), false, 'and no cash back on the copy');
+  assert.equal(C.dupOf(v, c1), null, 'once hidden, no copy left to point out');
+  // read again: merge brings nothing back, since the hide is by its id
+  assert.equal(C.unhidden(C.merge(list, [c2]).list, s).length, 2);
+  // put back
+  s = { txhide: C.setTxHide(s.txhide, [c2.id], false, 6) };
+  assert.equal(C.unhidden(list, s).length, 3); assert.deepEqual(s.txhide[c2.id], { h: 0, at: 6 }, 'kept, with its time, to win over an older copy');
+  // two phones: the newer of each
+  const m = C.mergeSettings({ at: 1, txhide: { [c2.id]: { h: 1, at: 9 }, a: { h: 1, at: 2 } } }, { at: 2, txhide: { [c2.id]: { h: 0, at: 4 }, a: { h: 0, at: 3 }, b: { h: 1, at: 1 } } });
+  assert.deepEqual([m.txhide[c2.id].h, m.txhide.a.h, m.txhide.b.h], [1, 0, 1]);
+  let many = {}; for (let i = 0; i < C.TXHIDE_MAX + 5; i++) many = C.setTxHide(many, ['t' + i], true, i);
+  assert.equal(Object.keys(many).length, C.TXHIDE_MAX); assert.ok(!many.t0 && many['t' + (C.TXHIDE_MAX + 4)], 'the oldest go first');
+  // kept apart from the fixes: 400 newer fixes don't bring a hidden charge back
+  let edits = {}; for (let i = 0; i < C.EDITS_MAX + 5; i++) edits = C.setEdit(edits, T('2026-10-01', 1, 'X'), { amt: 2 }, 100 + i);
+  assert.ok(C.txHidden(c2, { edits, txhide: C.setTxHide({}, [c2.id], true, 5) }));
 });
 
 console.log(n + ' calc tests passed');

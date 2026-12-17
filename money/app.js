@@ -93,6 +93,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     repeat: '<svg viewBox="0 0 24 24"><path d="M17 3.6l3 3-3 3"/><path d="M4 11.4V10a3.4 3.4 0 0 1 3.4-3.4H20"/><path d="M7 20.4l-3-3 3-3"/><path d="M20 12.6V14a3.4 3.4 0 0 1-3.4 3.4H4"/></svg>',
     trend: '<svg viewBox="0 0 24 24"><path d="M3.6 16.4l5.6-5.6 4 4 7.2-7.2"/><path d="M15.4 7.6h5v5"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" class="b"><path d="M4 12h15M13.6 6.6l5.4 5.4-5.4 5.4"/></svg>',
+    hide: '<svg viewBox="0 0 24 24"><path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.4 4.4l15.2 15.2"/></svg>',
     store: '<svg viewBox="0 0 24 24"><path d="M4 9.4l1.4-4.8h13.2L20 9.4"/><path d="M4 9.4h16v1a2.6 2.6 0 0 1-5.2 0 2.6 2.6 0 0 1-5.2 0 2.6 2.6 0 0 1-5.6 0z"/><path d="M5.4 12.6v6.8h13.2v-6.8"/></svg>',
   };
 
@@ -184,7 +185,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // Every transaction as the family sees it: Monarch's category, or the one they gave it (calc.js, recat).
   // Under that, the amount, date and card the family fixed by hand (calc.js, edited); D.tx keeps what was read.
   // Then a card for each charge Monarch's summary didn't name one for: Bank of America's alert, the merchant's usual, or the default (calc.js, pickCards).
-  const base = () => C.pickCards(C.edited(D.tx, settings()), settings(), D.bankFrom);
+  // Last, the ones the family hid (a charge Monarch emailed twice, one deleted in Monarch: calc.js, txHidden) are left out of
+  // everything: every view, total, search, Export and Ipsy's tools. Hidden transactions lists them, with Put back.
+  const picked = () => C.pickCards(C.edited(D.tx, settings()), settings(), D.bankFrom);
+  const base = () => C.unhidden(picked(), settings());
+  const hiddenView = () => C.recat(C.hiddenOnly(picked(), settings()), settings());
   const view = () => (st.T = C.recat(base(), settings()));
   const byId = id => (st.T || view()).find(t => t.id === id);
   function changeSettings(fn) {
@@ -293,7 +298,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         + (d != null && Math.abs(d) >= 5 ? '<small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%</small>' : '') + '</span></button>';
     }).join('') + '</div>' + (cmp ? '<p class="ckey" aria-hidden="true"><u></u>The usual</p>' : ''), strip) : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(ym)) + '.</div>';
     const cover = min >= 20 ? '<p class="note">Monarch emailed only charges over ' + esc(usdR(min)) + ' in ' + esc(monthName(ym)) + ', so smaller ones aren’t here.</p>' : '';
-    const fixedN = D.tx.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'fixed').length, flagN = D.tx.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'flag').length;
+    const fixedN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'fixed').length, flagN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'flag').length;
     const checked = fixedN || flagN ? '<button class="tip row rgroup" type="button" data-act="checked"><span class="em" aria-hidden="true">' + I.tick + '</span><span class="tt"><b>Ipsy’s check</b> '
       + (fixedN ? '<span>' + esc(plural(fixedN, 'correction')) + '</span>' : '') + (fixedN && flagN ? ', ' : '') + (flagN ? '<span>' + esc(flagN + ' to look at') + '</span>' : '') + '</span><span class="tv">' + I.chevR + '</span></button>' : '';
     return alertsHtml() + navRow() + sum + checked + (ym === curYm() ? ideasHtml() : '') + tipsHtml + cats + cover;
@@ -525,14 +530,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function prep() { const all = base(); st.acct = C.accounts(all); st.rw = C.rewards(all, settings()); }
   function activityHtml() {
     prep();
-    const q = st.q.trim().toLowerCase();
-    const list = q ? st.T.filter(x => [x.merchant, x.account, x.cat, x.mcat || '', String(x.amt)].some(v => String(v).toLowerCase().includes(q))) : st.T.filter(x => C.ymOf(x.date) === st.ym);
+    const q = st.q.trim().toLowerCase(), hit = x => [x.merchant, x.account, x.cat, x.mcat || '', String(x.amt)].some(v => String(v).toLowerCase().includes(q));
+    const list = q ? st.T.filter(hit) : st.T.filter(x => C.ymOf(x.date) === st.ym);
     const total = list.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
+    // the ones the family hid, this month's (or the search's): a line that opens Hidden transactions
+    const hid = hiddenView().filter(x => q ? hit(x) : C.ymOf(x.date) === st.ym);
+    const hidLine = hid.length ? '<button class="aside" type="button" data-act="hidden">' + I.hide + '<span><b>' + esc(plural(hid.length, 'hidden transaction')) + '</b> <span>' + (q ? 'also match' + (hid.length === 1 ? 'es' : '') : 'in ' + esc(monthName(st.ym))) + ', left out of the totals.</span></span>' + I.chevR + '</button>' : '';
     return '<label class="search"><span class="vh">Search</span>' + I.search + '<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search every transaction" value="' + esc(st.q) + '"></label>'
       + (q ? '' : navRow())
       + (!q && list.length ? daysChart(list, st.ym) : '')
       + (list.length ? '<div class="rgroup">' + txList(list) + '<div class="total"><span>' + esc(plural(list.length, 'transaction')) + '</span><b>' + esc(usd2(total)) + '</b></div></div>'
-        : '<div class="empty"><strong>' + (q ? 'Nothing found' : 'Nothing this month yet') + '</strong>' + (q ? 'No transaction matches that.' : 'Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.') + '</div>');
+        : '<div class="empty"><strong>' + (q ? 'Nothing found' : 'Nothing this month yet') + '</strong>' + (q ? 'No transaction matches that.' : 'Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.') + '</div>')
+      + hidLine;
   }
   // Rewards a month, per card, as stacked columns (plain SVG that follows light and dark), with a table.
   function rewardChart(months, colour) {
@@ -584,6 +593,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function creditHtml() {
     prep();
     const colour = cardColours(), c = C.creditCards(base(), st.ym, settings()), now = st.ym === curYm(), on = c.cards.filter(k => k.spent > 0);
+    const unknown = c.left.n ? C.uncounted(base(), st.ym, settings()).unknown.length : 0;
     const rows = c.cards.map(k => '<button class="row" type="button" data-card="' + esc(k.card) + '" aria-label="' + esc(k.card + ': ' + usd2(k.spent) + ', ' + plural(k.n, 'charge') + (k.guessed ? ', ' + k.guessed + ' guessed' : '') + (k.back ? ', ' + usd2(k.back) + ' refunded' : '')) + '"><span class="em" aria-hidden="true" data-k="' + colour(k.card) + '">' + I.card + '</span>'
       + '<span class="rt"><b>' + no(k.card) + (k.guessed ? ' <span class="badge">' + k.guessed + ' guessed</span>' : '') + '</b><span class="bar" aria-hidden="true"><i data-k="' + colour(k.card) + '" style="width:' + (c.spent ? k.spent / c.spent * 100 : 0).toFixed(1) + '%"></i></span></span>'
       + '<span class="rv">' + esc(usd2(k.spent)) + '<small>' + (c.spent ? Math.round(k.spent / c.spent * 100) + '%' : '') + (k.back ? ' · ' + esc(usd2(k.back)) + ' <span>back</span>' : '') + '</small></span></button>').join('');
@@ -592,7 +602,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + (on.length > 1 ? stripOf(on.map(k => ({ v: k.spent, k: colour(k.card) }))) + keys(on.map(k => ({ k: colour(k.card), label: no(cardShort(k.card)), v: Math.round(k.spent / c.spent * 100) + '%' }))) : '')
       + (c.back ? '<span class="line">' + esc(usd2(c.back)) + ' <span>refunded</span></span>' : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing on a card yet</strong>Monarch hasn’t emailed a credit card charge for ' + esc(monthName(st.ym)) + '.</div>')
-      + (c.left.n ? '<p class="aside">' + I.store + '<span><b>' + esc(usdR(c.left.spent)) + '</b> <span>from a bank account or an unknown card isn’t counted.</span></span></p>' : '')
+      // what's left out, a line that opens Not counted: each charge, and those with no card known put on a card there
+      + (c.left.n ? '<button class="aside" type="button" data-act="uncounted">' + I.store + '<span><b>' + esc(usdR(c.left.spent)) + '</b> <span>from a bank account or an unknown card isn’t counted.</span>'
+        + (unknown ? ' <span>' + esc(plural(unknown, 'charge') + ' with no card known: put ' + (unknown === 1 ? 'it' : 'them') + ' on a card.') + '</span>' : '') + '</span>' + I.chevR + '</button>' : '')
       + '<details class="why"><summary>What counts?</summary><p>Only credit cards count: spending from a bank account, such as the mortgage or bills paid from checking, isn’t here, and nor is a charge from Monarch’s summaries whose card isn’t known.'
       + (c.cards.some(k => k.guessed) ? ' A guessed charge came in Monarch’s summary, which doesn’t say the card: it’s put on the card that merchant’s charges always go on.' : '') + '</p></details>';
   }
@@ -682,6 +694,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (act === 'connect') { signIn(); return; }
       if (act === 'read') { scan({ loud: true }); return; }
       if (act === 'recur') { askRecurring({ loud: true }); return; }
+      if (act === 'hidden') { openHidden(); return; }
+      if (act === 'uncounted') { st.same = null; openUncounted(st.ym); return; }
       if (act === 'checked') { openList('Ipsy’s check', st.T.filter(x => C.ymOf(x.date) === st.ym && x.check && (x.check.s === 'fixed' || x.check.s === 'flag'))); return; }
     }
     const uh = e.target.closest('[data-unhide]');
@@ -709,12 +723,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     prep(); view();
     const x = byId(id); if (!x) return;
     if (st.txId !== id) st.acctNew = false;
-    st.txId = id;
+    st.txId = id; st.txOpen = true;
     const a = st.acct(x), r = st.rw.get(x.id), gid = x.id.split(':')[0];
     $('txLbl').innerHTML = no(x.merchant);
     $('txBody').innerHTML = (back ? '<button class="chip quiet" type="button" data-back style="align-self:flex-start">' + I.chevL + 'Back</button>' : '')
       + '<p class="bigamt' + (x.dir === 'in' ? ' in' : '') + '">' + (x.dir === 'in' ? '+' : '') + esc(usd2(x.amt)) + '</p><p class="sub">' + esc(dayName(x.date)) + '</p>'
-      + editHtml(x, a) + cardHow(x, a)
+      + dupHtml(x) + editHtml(x, a) + cardHow(x, a)
       + '<dl class="rgroup kv"><dt>Category</dt><dd>' + esc(x.emoji) + ' ' + no(x.cat || '—') + (x.how ? '<br><small><span>Monarch said:</span> ' + no(x.mcat || '—') + '</small>' : '')
       + ' <button class="chip quiet" type="button" data-recat="' + esc(x.id) + '" style="margin-top:6px">Change</button></dd>'
       + (x.dir === 'out' ? '<dt>Cash back</dt><dd>' + (r && r.rate != null ? esc(usd2(r.earned)) + ' (' + r.rate + '%' + (r.capped ? ', <span>over the bonus limit</span>' : '') + ')' : 'Not set for this card') + '</dd>' : '')
@@ -725,8 +739,17 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + '<div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
       + (x.src === 'email' ? '' : '<a class="chip" href="' + esc(x.mid ? 'https://app.monarch.com/links/transactions/' + x.mid : 'https://app.monarch.com/transactions') + '" target="_blank" rel="noopener">' + I.ext + 'Open in Monarch</a>')
       + (hasGmail() && mayRead() ? '<a class="chip quiet" href="https://mail.google.com/mail/u/0/#all/' + esc(x.src === 'email' ? x.id.split(':')[1] : gid) + '" target="_blank" rel="noopener">' + I.mail + 'The email</a>' : '')
-      + (x.src === 'email' && st.server && st.server.reader ? '<button class="chip quiet" type="button" data-unfound="' + esc(x.id) + '">Remove</button>' : '') + '</div>';
+      + (x.src === 'email' && st.server && st.server.reader ? '<button class="chip quiet" type="button" data-unfound="' + esc(x.id) + '">Remove</button>' : '')
+      + '<button class="chip quiet" type="button" data-hidetx="' + esc(x.id) + '">' + I.hide + 'Hide</button></div>';
     if ($('txSheet').hidden) openSheet('txSheet');
+  }
+  // A charge that looks like a copy of another (calc.js, dupOf: the same merchant and amount within two days, two
+  // Monarch ids): said, never hidden by itself, since two real charges like it are possible.
+  function dupHtml(x) {
+    const d = C.dupOf(st.T || view(), x);
+    if (!d) return '';
+    return '<p class="note dup">' + I.warn + '<span>Looks like a copy of the ' + esc(usd2(d.amt)) + ' at ' + no(d.merchant) + ' on ' + esc(short(d.date)) + (d.date === x.date ? ' too' : '')
+      + '. If it was charged once, hide one of them: Monarch doesn’t email when it deletes one.</span></p>';
   }
   // The amount, date and card, each changed in place (calc.js, edited): saved as you leave it, with Undo.
   // Where a card Monarch's email didn't name came from (calc.js, pickCards), under the Card field.
@@ -763,6 +786,25 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       changeSettings(s => { const o = Object.assign({}, s.edits); delete o[id]; o[id] = Object.assign({}, prev || {}, { at: Date.now() }); s.edits = o; });
       if (!$('txSheet').hidden && st.txId === id) openTx(id, !!st.list);
     });
+  }
+  // Transactions hidden, or put back (calc.js, setTxHide): in the family's shared settings, so every phone leaves them
+  // out and reading the emails again doesn't bring them back. -> the Undo, which puts each back as it was.
+  function hideTx(ids, on) {
+    ids = ids.filter(id => D.tx.some(t => t.id === id));
+    if (!ids.length) return null;
+    const was = settings().txhide || {}, prev = ids.map(id => [id, was[id] ? !!was[id].h : false]);
+    changeSettings(s => { s.txhide = C.setTxHide(s.txhide, ids, on, Date.now()); });
+    return () => { changeSettings(s => { const at = Date.now(); for (const [id, h] of prev) s.txhide = C.setTxHide(s.txhide, [id], h, at); }); redrawSheet(); };
+  }
+  // The sheet as it was, after a change made from it (or its Undo): a list, Hidden transactions or a transaction.
+  function redrawSheet() {
+    if ($('txSheet').hidden) return;
+    view();
+    const l = st.list;
+    if (l && l.hidden && !st.txOpen) openHidden();
+    else if (l && l.uncounted && !st.txOpen) openUncounted(l.uncounted);
+    else if (l && !st.txOpen) openList(l.title, l.ids.map(byId).filter(Boolean));
+    else if (st.txId && byId(st.txId)) openTx(st.txId, !!l);
   }
   // Ipsy's set_card (ipsy-tools.js): the card on several transactions at once, as one change, a fix
   // each as editTx makes it. Returns the Undo, which puts back each one's fix as it was.
@@ -959,18 +1001,98 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   function openList(title, list) {
     prep();
-    st.list = { title, ids: list.map(x => x.id) };
+    st.list = { title, ids: list.map(x => x.id) }; st.txOpen = false;
     const total = list.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
     $('txLbl').innerHTML = no(title);
     $('txBody').innerHTML = '<p class="bigamt">' + esc(usd2(total)) + '</p><p class="sub">' + esc(plural(list.length, 'transaction')) + '</p>'
       + (list.length ? '<div class="rgroup">' + txList(list) + '</div>' : '');
     if ($('txSheet').hidden) openSheet('txSheet');
   }
+  // Hidden transactions (Transactions' line under the month, Settings > Your data): every one the family hid, newest
+  // first, each with Put back. Left out of everything else, for everyone who sees Money.
+  function openHidden() {
+    prep();
+    const list = hiddenView();
+    st.list = { title: 'Hidden transactions', hidden: true, ids: [] }; st.txOpen = false;
+    $('txLbl').textContent = 'Hidden transactions';
+    $('txBody').innerHTML = list.length ? '<p class="sub">' + esc(plural(list.length, 'transaction')) + ', left out of every total, list and search, for everyone who sees Money.</p><div class="rgroup">'
+      + list.map(x => { const a = st.acct(x).name; return '<div class="row"><span class="em" aria-hidden="true">' + esc(x.emoji || '•') + '</span><span class="rt"><b>' + no(x.merchant) + '</b><small>' + esc(short(x.date)) + ' · ' + (x.dir === 'in' ? '+' : '') + esc(usd2(x.amt)) + (a ? ' · ' + no(a) : '') + '</small></span>'
+        + '<button class="chip quiet" type="button" data-unhidetx="' + esc(x.id) + '" aria-label="' + esc('Put back ' + x.merchant + ', ' + usd2(x.amt) + ', ' + short(x.date)) + '">Put back</button></div>'; }).join('') + '</div>'
+      : '<div class="empty"><strong>Nothing hidden</strong>Hide a transaction from its page: a charge Monarch emailed twice, or one deleted in Monarch.</div>';
+    if ($('txSheet').hidden) openSheet('txSheet');
+  }
+  // Credit cards' Not counted: what a month's Credit cards leaves out (calc.js, uncounted). A charge with no card known
+  // gets a card picker with only the family's credit cards that count (calc.js, creditList), so once it's put on one it
+  // counts on Credit cards, with its cash back (a fix each, as the sheet's Card makes it: setCards, with Undo). After
+  // one, the same card for the merchant's other charges with no card is a tap. Charges from a bank account are listed
+  // to open (their Card field fixes one that was a card after all).
+  function openUncounted(ym) {
+    prep();
+    const s = settings(), all = base(), u = C.uncounted(all, ym, s), cards = st.credit = C.creditList(all, s), left = [...u.unknown, ...u.bank];
+    st.list = { title: 'Not counted', uncounted: ym, ids: u.bank.map(x => x.id) }; st.txOpen = false; st.txId = null;
+    const total = left.reduce((a, x) => a + x.amt, 0), label = c => c.name + (c.last4 ? ' ···' + c.last4 : '');
+    const same = st.same && u.unknown.filter(x => C.norm(x.merchant) === st.same.m);
+    const pick = x => '<div class="row"><span class="em" aria-hidden="true">' + esc(x.emoji || '•') + '</span><span class="rt"><b>' + no(x.merchant) + '</b><small>' + esc(short(x.date) + ' · ' + usd2(x.amt)) + (x.cat ? ' · ' + no(x.cat) : '') + '</small></span>'
+      + (cards.length ? '<select class="pick" data-picktx="' + esc(x.id) + '" translate="no" aria-label="' + esc('Card for ' + x.merchant + ', ' + usd2(x.amt) + ', ' + short(x.date)) + '"><option value="" selected>Pick a card</option>'
+        + cards.map((c, i) => '<option value="' + i + '">' + esc(label(c)) + '</option>').join('') + '</select>' : '') + '</div>';
+    $('txLbl').textContent = 'Not counted';
+    $('txBody').innerHTML = '<p class="bigamt">' + esc(usd2(total)) + '</p><p class="sub">' + esc(plural(left.length, 'charge') + ' in ' + monthName(ym) + ', not on a credit card') + '</p>'
+      + (u.unknown.length ? '<p class="sechead"><span>No card known</span></p>'
+        + (same && same.length ? '<p class="note">' + esc(plural(same.length, 'more ' + st.same.name + ' charge') + ' here ' + (same.length === 1 ? 'has' : 'have') + ' no card.') + ' <button class="chip" type="button" data-samecard style="margin-top:6px">' + esc('Put ' + (same.length === 1 ? 'it' : 'them') + ' on ' + st.same.card.name + ' too') + '</button></p>' : '')
+        + '<div class="rgroup">' + u.unknown.map(pick).join('') + '</div>'
+        + '<p class="note">' + (cards.length ? 'Put each on the card it went on: it counts on Credit cards, with its cash back.' : 'Money doesn’t know any of your credit cards yet: once Monarch emails a charge on one, it’s here to pick.') + '</p>' : '')
+      + (u.bank.length ? '<p class="sechead"><span>From a bank account</span></p><div class="rgroup">' + txList(u.bank) + '</div>'
+        + '<p class="note">Spending from a bank account, such as the mortgage, isn’t on a credit card. One that was: tap it, then pick its Card.</p>' : '')
+      + (left.length ? '' : '<div class="empty"><strong>Everything counts</strong>Every charge in ' + esc(monthName(ym)) + ' is on a credit card.</div>');
+    if ($('txSheet').hidden) openSheet('txSheet');
+  }
+  // A charge (or the merchant's others) put on a card from Not counted: the Undo puts each back as it was. The merchant's
+  // other charges with no card can follow it by themselves, as a guess (calc.js, pickCards: where its charges usually go):
+  // the toast says so.
+  function pickCard(rows, card, what) {
+    const ym = st.list.uncounted, m = C.norm(rows[0].merchant), ids = new Set(rows.map(x => x.id));
+    const others = () => C.uncounted(base(), ym, settings()).unknown.filter(x => C.norm(x.merchant) === m && !ids.has(x.id)).map(x => x.id);
+    const before = others();
+    const undo = setCards(rows.map(x => ({ id: x.id, acct: card.name, l4: card.last4 || null })));
+    if (!undo) return;
+    const after = new Set(others()), went = before.filter(id => !after.has(id)).length;
+    redrawSheet();
+    toast(what + (went ? ' ' + (went === 1 ? 'Its other charge here goes' : 'Its other ' + went + ' charges here go') + ' there too, as a guess.' : ''), () => { undo(); st.same = null; redrawSheet(); });
+  }
+  $('txBody').addEventListener('change', e => {
+    const t = e.target.closest('select.pick[data-picktx]'); if (!t || !st.list || !st.list.uncounted) return;
+    const card = (st.credit || [])[+t.value], x = byId(t.dataset.picktx);
+    if (!card || t.value === '' || !x) return;
+    st.same = { m: C.norm(x.merchant), name: x.merchant, card };
+    pickCard([x], card, x.merchant + ', ' + usd2(x.amt) + ', on ' + card.name + ' now.');
+  });
   $('txBody').addEventListener('click', e => {
+    if (e.target.closest('[data-samecard]') && st.same && st.list && st.list.uncounted) {
+      const { m, name, card } = st.same, rows = C.uncounted(base(), st.list.uncounted, settings()).unknown.filter(x => C.norm(x.merchant) === m);
+      st.same = null;
+      if (rows.length) pickCard(rows, card, plural(rows.length, 'more ' + name + ' charge') + ' on ' + card.name + ' now.');
+      return;
+    }
     const u = e.target.closest('[data-undocheck]'); if (u) { undoCheck(u.dataset.undocheck); return; }
     const rf = e.target.closest('[data-unfound]');
     if (rf) { const x = D.tx.find(t => t.id === rf.dataset.unfound); if (!x) return; removeFound(x.id); closeSheet('txSheet'); toast('Removed ' + x.merchant + '.', () => addFound(x)); return; }
-    if (e.target.closest('[data-back]') && st.list) { view(); openList(st.list.title, st.list.ids.map(byId).filter(Boolean)); return; }
+    if (e.target.closest('[data-back]') && st.list) { st.txOpen = false; redrawSheet(); return; }
+    const hx = e.target.closest('[data-hidetx]');
+    if (hx) {
+      const x = byId(hx.dataset.hidetx); if (!x) return;
+      const undo = hideTx([x.id], true);
+      if (st.list) { st.txOpen = false; redrawSheet(); } else closeSheet('txSheet');
+      toast('Hid ' + x.merchant + ', ' + usd2(x.amt) + '.', undo);
+      return;
+    }
+    const ux = e.target.closest('[data-unhidetx]');
+    if (ux) {
+      const x = hiddenView().find(t => t.id === ux.dataset.unhidetx); if (!x) return;
+      const undo = hideTx([x.id], false);
+      redrawSheet();
+      toast(x.merchant + ', ' + usd2(x.amt) + ', is back.', undo);
+      return;
+    }
     const rb = e.target.closest('[data-recat]'); if (rb) { recatOpen(rb.dataset.recat); return; }
     if (e.target.closest('#edAcctGo')) { newCard(); return; }
     if (e.target.closest('[data-unedit]')) { editTx(st.txId, { merch: null, amt: null, date: null, acct: null, l4: null }, 'Back to what Monarch said.'); return; }
@@ -1513,7 +1635,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       reader ? S.action({ id: 'checkNow', icon: 'refresh', title: 'Check now', sub: lc ? 'Last checked ' + ago(lc.at) + ': ' + plural(lc.n, 'transaction') + (lc.fixed ? ', ' + plural(lc.fixed, 'correction') : '') + (lc.flagged ? ', ' + lc.flagged + ' to look at' : '') + '.' : 'Not checked yet.' }) : '',
       ideas ? S.action({ id: 'ideasNow', icon: 'list', title: 'Ask Ipsy for ideas', sub: 'Categories to merge and merchants to move; it looks once a month too, and nothing changes until you accept.' }) : '',
     ], F({ hint: reader || ideas ? 'Ipsy uses Claude Sonnet 5.5: a few cents a month for the daily check, under a cent for each look at your categories.' : '' }));
+    const hidN = D.tx.length ? hiddenView().length : 0;
     html += S.section('Your data', [
+      hidN ? S.nav({ id: 'hiddenBtn', icon: 'eye', title: 'Hidden transactions', sub: 'Left out of every total, for everyone who sees Money.', value: String(hidN) }) : '',
       D.tx.length ? S.action({ id: 'exportBtn', icon: 'upload', title: 'Export as a spreadsheet', sub: 'A CSV file.' }) : '',
       S.danger({ id: 'wipeBtn', title: 'Delete all data', sub: reader ? 'From this phone, and from aOS for everyone it’s shared with.' : 'From this phone.' }),
     ], F());
@@ -1560,6 +1684,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       return;
     }
     if (t.closest('#exportBtn')) { exportCSV(); return; }
+    if (t.closest('#hiddenBtn')) { closeSheet('setSheet'); openHidden(); return; }
     const w = t.closest('#wipeBtn');
     if (w) {
       if (!AllisonOS.settings.armed(w, 'Tap again to delete everything')) return;
@@ -1749,6 +1874,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         base, setCards,
         // what Recurring shows, when the person asks (hide_recurring): stopped subscriptions hidden, or shown again
         hideRecurring,
+        // a transaction hidden, or put back, when the person asks (hide_transaction): a charge Monarch emailed twice
+        hidden: hiddenView, hideTx,
         alerts: () => C.openAlerts(D.alerts, D.tx, settings().dismissed, today()),
         screen: () => (VIEWS.find(v => v.id === st.view) || { name: st.view }).name + (st.view !== 'repeats' ? ', ' + monthName(st.ym) : '')
           + (!$('txSheet').hidden && st.txId && !st.list ? ', a transaction open (' + ((byId(st.txId) || {}).merchant || '') + ')' : !$('txSheet').hidden && st.list ? ', a list open (' + st.list.title + ')' : ''),
@@ -1757,5 +1884,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (money/scripts/app-test.mjs) only.
-  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring, askRecurring };
+  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring, askRecurring, hideTx, hiddenView, openHidden };
 })();

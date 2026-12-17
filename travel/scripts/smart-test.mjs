@@ -539,6 +539,77 @@ const pick = (page, f) => page.evaluate(f);
     });
     assert.deepEqual(r, [2, 1, 1], JSON.stringify(r));
   });
+  await step('pins: a Savannah car and stay kept in a trip of their own beside a Jensen Beach trip on the same days, with Undo', async () => {
+    const r = await page.evaluate(() => {
+      const T = window.__travel; T.bookings.splice(0); T.trips.splice(0);
+      const d = n => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+      const fl = (id, no, from, to, n) => ({ id, type: 'flight', status: 'confirmed', conf: 'JB' + no, airlineCode: 'AA', flightNo: no, from, to, dep: d(n) + 'T08:00', arr: d(n) + 'T10:00', guess: false });
+      const ho = (id, name, city, a, b) => ({ id, type: 'hotel', status: 'confirmed', conf: id.toUpperCase(), name, city, checkIn: d(a), checkOut: d(b), guess: false });
+      T.bookings.push(fl('f-out', '10', 'RDU', 'PBI', 10), ho('h-jensen', 'Jensen Beach Resort', 'Jensen Beach', 10, 15), fl('f-home', '11', 'PBI', 'RDU', 15),
+        { id: 'c-sav', type: 'car', status: 'confirmed', conf: 'CAR1', company: 'National', city: 'Savannah', pickup: d(12) + 'T10:00', dropoff: d(16) + 'T10:00', guess: false },
+        ho('h-airbnb', 'Airbnb: River Street loft', 'Savannah', 12, 16));
+      const trips = () => T.groupTrips().map(g => g.name + ':' + g.items.map(b => b.id).sort().join(',') + (g.pin ? ':pinned' : ''));
+      const pin = (id, to) => T.applyEdits([T.checkEdit({ op: 'pin', id, to })]);
+      const out = { auto: trips() };
+      const u1 = pin('c-sav', 'own');
+      out.own = trips();
+      const sav = T.tripById('c-sav').id;
+      pin('h-airbnb', sav);
+      out.both = trips();
+      out.pinId = [T.bookings.find(b => b.id === 'c-sav').trip === sav, T.bookings.find(b => b.id === 'h-airbnb').trip === sav, sav.startsWith('pin-')];
+      // a name given to the pinned trip stays put; a flight on those days that isn't pinned goes with Jensen Beach, by time
+      T.applyEdits([T.checkEdit({ op: 'rename', id: sav, name: 'Savannah weekend' }, new Set([sav]))]);
+      T.bookings.push(fl('f-mid', '12', 'PBI', 'MIA', 13));
+      out.named = trips();
+      T.bookings.pop();
+      // Automatic again: the stay goes back with the bookings close to it in time
+      const u3 = pin('h-airbnb', 'auto');
+      out.unpinned = trips();
+      out.bad = [T.checkEdit({ op: 'pin', id: 'c-sav', to: 'nope' }), T.checkEdit({ op: 'pin', id: 'nope', to: 'own' })];
+      u3.undo();
+      out.undone = trips();
+      return out;
+    });
+    assert.deepEqual(r.auto, ['Jensen Beach:c-sav,f-home,f-out,h-airbnb,h-jensen'], 'by dates, all one trip: ' + JSON.stringify(r.auto));
+    assert.deepEqual(r.own, ['Jensen Beach:f-home,f-out,h-airbnb,h-jensen', 'Savannah:c-sav:pinned'], JSON.stringify(r.own));
+    assert.deepEqual(r.both, ['Jensen Beach:f-home,f-out,h-jensen', 'Savannah:c-sav,h-airbnb:pinned'], 'Savannah apart, Jensen Beach together: ' + JSON.stringify(r.both));
+    assert.deepEqual(r.pinId, [true, true, true]);
+    assert.deepEqual(r.named, ['Jensen Beach:f-home,f-mid,f-out,h-jensen', 'Savannah weekend:c-sav,h-airbnb:pinned'], JSON.stringify(r.named));
+    assert.deepEqual(r.unpinned, ['Jensen Beach:f-home,f-out,h-airbnb,h-jensen', 'Savannah weekend:c-sav:pinned'], JSON.stringify(r.unpinned));
+    assert.deepEqual(r.bad, [null, null]);
+    assert.deepEqual(r.undone, ['Jensen Beach:f-home,f-out,h-jensen', 'Savannah weekend:c-sav,h-airbnb:pinned'], 'Undo puts the pin back: ' + JSON.stringify(r.undone));
+  });
+  await step('pins: putting a booking in a trip grouped by dates pins that whole trip as it is, with its name; the trip it left keeps its name', async () => {
+    const r = await page.evaluate(() => {
+      const T = window.__travel; T.bookings.splice(0); T.trips.splice(0);
+      const d = n => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+      const fl = (id, no, from, to, n) => ({ id, type: 'flight', status: 'confirmed', conf: 'PN' + no, airlineCode: 'DL', flightNo: no, from, to, dep: d(n) + 'T08:00', arr: d(n) + 'T10:00', guess: false });
+      T.bookings.push(fl('a1', '1', 'RDU', 'ATL', 40), fl('a2', '2', 'ATL', 'RDU', 42), fl('b1', '3', 'RDU', 'MSP', 41), fl('b2', '4', 'MSP', 'RDU', 41), fl('z1', '5', 'RDU', 'SEA', 60), fl('z2', '6', 'SEA', 'RDU', 63));
+      const trips = () => T.groupTrips().map(g => g.name + ':' + g.items.map(b => b.id).sort().join(',') + (g.pin ? ':pinned' : ''));
+      const before = JSON.stringify(T.bookings), names0 = JSON.stringify(T.trips);
+      T.trips.push({ id: 'z1', name: 'Seattle' });
+      T.trips.push({ id: 'a1', name: 'Atlanta and Minneapolis' });
+      const out = { auto: trips() };
+      // the first flight of the trip named under its id goes to Seattle: the rest keep the name; Seattle comes with its own
+      const r1 = T.applyEdits([T.checkEdit({ op: 'pin', id: 'a1', to: 'z1' })]);
+      out.moved = trips();
+      out.pins = T.bookings.filter(b => b.trip).map(b => b.id).sort();
+      r1.undo();
+      out.undone = [JSON.stringify(T.bookings.map(({ updated, ...b }) => b)) === JSON.stringify(JSON.parse(before)), trips()];
+      // the old way bookings were moved still holds for ones not pinned: taken out (tripApart), put with another (tripWith)
+      T.bookings.find(b => b.id === 'b1').tripApart = true;
+      T.bookings.find(b => b.id === 'z2').tripWith = 'a2';
+      out.old = trips();
+      return out;
+    });
+    assert.deepEqual(r.auto, ['Atlanta and Minneapolis:a1,a2,b1,b2', 'Seattle:z1,z2'], JSON.stringify(r.auto));
+    assert.deepEqual(r.moved, ['Seattle:a1,z1,z2:pinned', 'Atlanta and Minneapolis:a2,b1,b2'], JSON.stringify(r.moved));
+    assert.deepEqual(r.pins, ['a1', 'z1', 'z2'], 'Seattle\'s own bookings are pinned with it');
+    assert.equal(r.undone[0], true, 'Undo puts every booking back as it was');
+    assert.deepEqual(r.undone[1], r.auto, 'and the trips and their names');
+    // b1 taken out stands alone and splits the trip it sat in, as it did; z2 put with a2 brings Seattle along
+    assert.deepEqual(r.old, ['Atlanta and Minneapolis:a1', 'Minneapolis:b1', 'Seattle:a2,b2,z1,z2'], 'tripApart and tripWith as before: ' + JSON.stringify(r.old));
+  });
   await ctx.close();
 }
 

@@ -41,7 +41,12 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
   left out. A card is an account whose name says so (card, Visa, Mastercard, Amex, Discover, credit,
   rewards, signature) or one with cash back set (`calc.js`, `creditCards`). Each card's share is a strip under the
   total and a bar on its row; what was left out is one line, and **What counts?** opens the why. Refunds on a card are
-  shown beside it, not taken off. Tap a card for its charges.
+  shown beside it, not taken off. Tap a card for its charges. Tap the line for **Not counted**: each charge left out,
+  those with no card known first, each with a card picker that offers only the family's credit cards that count
+  (`calc.js` `creditList`: a card by its name or its cash back), so one put on a card counts on Credit cards with its
+  cash back (a fix, as a transaction's Card makes it, with Undo). The merchant's other charges with no card follow it
+  as a guess where it's now their usual card, and otherwise are a tap (**Put them on … too**); the bank account's
+  charges open, to fix one that was a card after all.
 - **Cards and rewards**: a ring of the cash back each card earned (the total inside), the average rate and what was
   spent; what went on each card this month, its rates as pills, and the cash back it earned, a chart of
   rewards a month for the last six months (stacked by card, with a table), and **Use the better
@@ -152,6 +157,24 @@ newer of two phones' fixes wins (an entry with no fields left is one put back). 
 the usual, Trends, cards and rewards, Recurring, search, Export) reads the fixed copy; a new date moves
 it to that day and month, and a new merchant takes that merchant's own category if the family gave it one. Ipsy's daily check still compares the email with what Money read, not with
 your fix. aOS keeps the newest 400 fixes (`functions/money/api`, `cleanEdits`).
+
+## Hiding a transaction
+
+Monarch can email the same charge twice (two alerts with two Monarch ids, a day apart: Cartier's $3,346.20 on
+Dec 16 and Dec 17), and it emails nothing when a transaction is deleted in Monarch, so Money keeps it. A
+transaction's page has **Hide**, with Undo: it's left out of everything (every view and total, search, Export,
+the card totals and cash back, Ipsy's tools) for everyone who sees Money. A transaction that looks like a copy
+of another (the same merchant and amount within two days, another Monarch id: `calc.js` `dupOf`) says so on its
+page; nothing is hidden by itself, since two real charges like it are possible.
+
+- **Shared, and kept**: in the family's shared settings (`txhide: { txId: { h, at } }`, `calc.js` `setTxHide`,
+  the newer of each change wins across phones, the newest 400 kept), apart from the fixes, so a hide never falls
+  off the end of them. What was read stays on the reader's phone, and reading the emails again doesn't bring it
+  back. Anyone who sees Money may hide one, as anyone may fix one.
+- **Hidden transactions**: a line under Transactions' month (or a search) says how many are hidden there and
+  opens the list, each with **Put back**; Settings > Your data has it too.
+- **Ipsy** hides one when the person says it shouldn't count (`hide_transaction`, Yes first, naming each; a
+  duplicate's other copy is kept), and puts one back (`put_back`; `transactions` with `hidden: true` lists them).
 
 ## Monarch's own connector (a test, put away)
 

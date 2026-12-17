@@ -67,7 +67,8 @@ window.TravelIpsy = function (app) {
       conf: b.conf, status: b.status === 'cancelled' ? 'cancelled' : '', check: why(b), live: lv ? lv.text : '' });
   }
   function trip(g) {
-    return { id: g.id, name: g.name, from: g.start.slice(0, 10), to: g.end.slice(0, 10), when: g.past ? 'past' : g.startT <= Date.now() ? 'under way' : 'upcoming', bookings: g.items.map(line) };
+    return { id: g.id, name: g.name, from: g.start.slice(0, 10), to: g.end.slice(0, 10), when: g.past ? 'past' : g.startT <= Date.now() ? 'under way' : 'upcoming',
+      ...(g.pin ? { pinned: true } : {}), bookings: g.items.map(line) };
   }
   function full(b) {
     const { updated, created, source, calSig, calUid, filled, guess, shadow, ...rest } = b;
@@ -205,24 +206,24 @@ window.TravelIpsy = function (app) {
       return { content: { deleted: ids, trip: g.name, ...(g.hidden ? { note: 'Its private bookings are still there: Ipsy can’t see or delete them.' } : {}) }, change };
     },
 
+    // Pins (app.pinTo): a booking put in a trip stays there whatever its dates; one in a trip of its own stays alone;
+    // automatic lets it be grouped by its dates again.
     async move_booking(q) {
       const b = byId(q.id); if (!b) fail('No booking with id ' + q.id + '.');
       if (!app.startOf(b)) fail('This booking has no date yet, so it is in no trip. Give it its date first (update_booking).');
-      if (q.own_trip) {
-        const o = app.checkEdit({ op: 'detach', id: b.id });
-        const { change } = made([o], app.editText(o));
-        const g = tripById(b.id);
-        return { content: { booking: b.id, trip: g ? { id: g.id, name: g.name } : null }, change };
+      const at = () => { const g = tripById(b.id); return g ? { id: g.id, name: g.name } : null; };
+      if (q.own_trip || q.automatic) {
+        const o = app.checkEdit({ op: 'pin', id: b.id, to: q.own_trip ? 'own' : 'auto' });
+        const { r, change } = made([o], app.editText(o));
+        return { content: { booking: b.id, trip: at(), ...(r.n ? {} : { note: q.own_trip ? 'It is already in a trip of its own.' : 'It is already grouped by its dates.' }) }, ...(r.n ? { change } : {}) };
       }
-      const w = q.with && byId(q.with);
-      if (!w) fail('Say which trip: with is a booking id in that trip, or the trip\'s id. Or own_trip: true for a trip of its own.');
-      const to = tripById(w.id); if (!to) fail('That booking has no date, so it is in no trip.');
+      const to = q.with && tripById(q.with);
+      if (!to) fail('Say which trip: with is the trip\'s id, or a booking id in that trip. Or own_trip: true for a trip of its own, or automatic: true to group it by its dates again.');
       const from = tripById(b.id);
       if (from && from.id === to.id) return { content: { booking: b.id, trip: { id: to.id, name: to.name }, note: 'It is already in that trip.' } };
-      const o = app.checkEdit({ op: 'join', id: b.id, with: w.id }); if (!o) fail('Couldn’t move it there.');
+      const o = app.checkEdit({ op: 'pin', id: b.id, to: to.id }); if (!o) fail('Couldn’t move it there.');
       const { change } = made([o], 'Put ' + app.titleOf(b) + ' in the trip ' + to.name);
-      const g = tripById(b.id);
-      return { content: { booking: b.id, trip: g ? { id: g.id, name: g.name } : null }, change };
+      return { content: { booking: b.id, trip: at() }, change };
     },
 
     async rename_trip(q) {

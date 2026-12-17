@@ -349,10 +349,11 @@ export const IPSY_CLIENT_TOOLS = [
   T('delete_trip', 'Delete a whole trip: every booking in it. The person is asked first, in the chat, and nothing is deleted unless they say yes.', {
     trip_id: { type: 'string' },
   }, ['trip_id']),
-  T('move_booking', 'Put a booking in another trip (with: a booking id in that trip, or the trip\'s id), or take it out of its trip into a trip of its own (own_trip: true).', {
+  T('move_booking', 'Put a booking in another trip (with: the trip\'s id, or a booking id in that trip), take it out of its trip into a trip of its own (own_trip: true), or let it be grouped by its dates again (automatic: true). A booking put in a trip stays there whatever its dates (the trip shows pinned: true); putting one in a trip grouped by dates pins that whole trip as it is.', {
     id: { type: 'string' },
     with: { type: 'string' },
     own_trip: { type: 'boolean' },
+    automatic: { type: 'boolean' },
   }, ['id']),
   T('rename_trip', 'Give a trip a name (2 to 60 characters).', {
     trip_id: { type: 'string' },

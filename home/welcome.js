@@ -90,6 +90,13 @@
       added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
       notes: ['Improve: a pill floating at the bottom switches between Entry (the box and what\'s still to do), Complete and Rejected. What\'s been done says what was done, and a rejected item says why, for the whole family to see. Claude now ticks off what it has made (or turns an item down, a security concern say) in the Sheet\'s new Claude tab; only the owner can open a rejected item again', 'School is five views from a pill at the bottom, as in Money: Today (the day as a calendar leaf, pickup and the weather beside it, then tiles for what needs you, what\'s coming and new posts), Needs you (the days left on each as a badge), Coming up (the next two weeks as a calendar, a dot a thing, days off filled), From the class and More (everything else, links, report cards, payments)',
+        'Weather: a pill at the bottom lets you jump between your places with one tap, in place of the dots (swiping still works), and its + adds a new city',
+        'Money: hide a transaction. A charge Monarch sent twice, or one you deleted in Monarch, comes out of every total for the whole family, and you can put it back any time',
+        'Money: charges with no known card. Tap "isn\'t counted" on Credit cards and put each one on the right card, so it counts in the card totals and cash back',
+        'Travel: choose which trip a booking belongs to, in the booking\'s Trip row, so trips that overlap stay apart',
+        'Travel: the Next card for a flight shows when it takes off and lands, in each airport\'s time, with any new time from the airline',
+        'aOS Home: the calendar card is gone. Calendar is an app like any other, which you can pin to Favorites (in Thumb arc its icon still shows the time of what\'s next)',
+        'Mail: each tag has an Archive after 30 days switch on the Tags page. It takes that tag\'s older mail out of the inbox, keeping it in the tag and in search (flagged mail stays)',
         'Money: a five-figure month shows short inside This month\'s ring ($12.5k), and the words in a ring always fit it',
         'Money\'s On pace makes sense: each bill that repeats (the mortgage, childcare, subscriptions) counts for each time it\'s due this month and a one-off over $500 once; only everyday spending is stretched to the end of the month',
         'Money\'s numbers add up across the pages: This month and Trends show everything spent (the categories, Credit cards with what came from the bank, and Cards and rewards add up to it). Before, when an earlier month had only Monarch\'s bigger charges (over $200), the number counted only those; now only the comparison with the usual does, and it says so',
@@ -945,7 +952,7 @@
         {
           "i": "pin",
           "t": "Your places",
-          "d": "It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them."
+          "d": "It opens to where you are. Save up to 12 cities, then tap one in the pill at the bottom, or swipe the forecast sideways. The + adds a city."
         },
         {
           "i": "chart",
@@ -2415,7 +2422,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.weather = { ready: '#card', wait: 6000, stops: [
-    { sel: '#hero .w3-place', t: 'Your places', d: 'It opens to where you are. Save up to 12 cities and swipe the forecast sideways to move between them. Tap the name to add one.', g: 'tap' },
+    { sel: ['#dock .tabs', '#hero .w3-place'], t: 'Your places', d: 'It opens to where you are. Save up to 12 cities, then tap one in the pill at the bottom, or swipe the forecast sideways. The + adds a city.', g: 'tap' },
     { sel: ['#hero .w3-in > div:nth-child(2) > div:last-child', '#hero .w3-in > div:nth-child(2)'], t: 'Know when rain starts', d: 'A chip under the temperature says when rain is due to start or stop, like "Rain at 3:45PM" (continental US).' },
     { sel: '#alerts [data-aos-demo]', t: 'Weather alerts', d: 'Active National Weather Service alerts show at the top, most severe first. Tap one to read it.', g: 'tap', pad: 4,
       demo: { into: '#alerts', html: `<div class="alert"><button type="button" tabindex="-1"><span class="dot" style="background:#FF9F0A22;color:#FF9F0A;font-weight:700">!</span>

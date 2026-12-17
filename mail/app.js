@@ -35,7 +35,7 @@ const K = {
   clientId: 'mail.clientId', token: 'mail.token', state: 'mail.state',
   lastAuth: 'mail.lastAuth', days: 'mail.days', label: 'mail.label', swept: 'mail.swept',
   hint: 'mail.hint', silent: 'mail.silent', chips: 'mail.chips', swipeHint: 'mail.swipeHint', pending: 'mail.pending', unsubbed: 'mail.unsubbed', badge: 'mail.badge', notify: 'mail.notify', pushUrl: 'mail.pushUrl', pushSynced: 'mail.pushSynced', openThread: 'mail.openThread', tidy: 'mail.tidy', tidied: 'mail.tidied', tidyKeep: 'mail.tidyKeep',
-  daysMonthly: 'mail.daysMonthly', mktSort: 'mail.mktSort', mktSorted: 'mail.mktSorted',
+  daysMonthly: 'mail.daysMonthly', mktSort: 'mail.mktSort', mktSorted: 'mail.mktSorted', aged: 'mail.aged',
 };
 const SWEEP_EVERY = 6 * 3600e3;   // don't re-sweep on every open
 const PAGE = 40;                  // conversations shown per list
@@ -964,7 +964,6 @@ async function markRead(item) {
 // doesn't put Mail away or start it again until they're done (../home/welcome.js AllisonOS.updating).
 const updating = (task, on) => { try { AllisonOS.updating(task, on); } catch {} };
 const during = (task, fn) => async (...a) => { updating(task, true); try { return await fn(...a); } finally { updating(task, false); } };
-const sweep = during('sweep', sweepNow);
 async function sweepNow() {
   const label = await labelNamed(settings.label);
   let done = 0;
@@ -979,6 +978,57 @@ async function sweepNow() {
   ls.set(K.swept, String(Date.now()));
   return done;
 }
+
+// Archive after 30 days, a switch on each tag (the Tags page): the tag's mail that is older than that leaves the
+// inbox. Archived, never deleted: it keeps its tag (picking the tag still shows it) and turns up in search. Flagged
+// mail stays, as you flagged it to keep it to hand. This is not the Marketing clean-up above, which trashes and
+// never touches tagged mail: here only INBOX comes off. Kept on this device for this Gmail account
+// (mail.aged: { account: [label ids] }), so it runs only in the mailbox it was turned on in. It runs with the
+// clean-up: on opening, at most every 6 hours, and from Clean up now; paced, at most AGE_CAP a run.
+const AGE_DAYS = 30, AGE_CAP = 1000;
+const ageAccount = () => String(state.me || ls.get(K.hint, '') || '').trim().toLowerCase();
+function agedAll() { try { const o = JSON.parse(ls.get(K.aged, '{}')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } }
+function agedTags() { const a = ageAccount(), ids = a ? agedAll()[a] : null; return Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : []; }
+const ages = id => agedTags().includes(id);
+function setAges(id, on) {
+  const a = ageAccount(); if (!a) return;
+  const all = agedAll(), ids = agedTags().filter(x => x !== id);
+  if (on) ids.push(id);
+  if (ids.length) all[a] = ids; else delete all[a];
+  ls.set(K.aged, JSON.stringify(all));
+}
+// only: one tag (just switched on); byHand: you asked for it (a switch, Clean up now), so it doesn't step aside for
+// your taps. Returns the messages it took out of the inbox, for Undo.
+async function archiveAged({ only = null, byHand = !!only } = {}) {
+  const want = only ? [only] : agedTags();
+  if (!want.length) return [];
+  await refreshLabels();
+  const bid = bucketId(), out = [];
+  const call = pacer({ maxWaits: 1, yieldToUser: !byHand });
+  for (const id of want) {
+    if (out.length >= AGE_CAP || !labelsById.has(id) || id === bid) continue;   // a tag deleted since: nothing to do
+    let ids;
+    try { ids = await allIds('in:inbox older_than:' + AGE_DAYS + 'd -is:starred', { labelIds: [id], cap: AGE_CAP - out.length }); }
+    catch (e) { if (e instanceof QuotaError || e instanceof AuthError) break; continue; }
+    try {
+      for (const part of chunks(ids, 500)) {
+        await call('/messages/batchModify', { method: 'POST', body: { ids: part, removeLabelIds: ['INBOX'] } });
+        out.push(...part);
+      }
+    } catch (e) { if (e instanceof QuotaError || e instanceof AuthError) break; }
+  }
+  if (out.length) delete state.lists.inbox;   // drawn again from Gmail when it's next shown
+  return out;
+}
+// The clean-up, both parts: the Marketing bucket's old mail to the Trash, the tags' old mail out of the inbox
+async function cleanUpNow({ byHand = false } = {}) {
+  const trashed = await sweepNow();
+  let archived = [];
+  try { archived = await archiveAged({ byHand }); } catch {}
+  return { trashed, archived };
+}
+const cleanUp = during('sweep', cleanUpNow);
+const archivedWords = n => n + ' old tagged email' + (n === 1 ? '' : 's') + ' out of the inbox';
 
 // ---------------------------------------------------------------------------
 // Auto-tags: ready-made tags that Gmail itself puts on mail the moment it
@@ -2035,6 +2085,10 @@ function viewRules() {
     return '<button class="mini' + (on ? ' on' : '') + '" data-act="tag-skip" data-id="' + esc(l.id) + '" aria-pressed="' + on + '" aria-label="Keep ' + esc(l.name) + ' out of the inbox">' +
       ICON.archive.replace('width="20" height="20"', 'width="15" height="15"') + (on ? 'Out of inbox' : 'In inbox') + '</button>';
   };
+  // Archive after 30 days (archiveAged): the shared switch, on every tag but the Marketing bucket, which is emptied anyway
+  const ageRow = l => '<li data-age="' + esc(l.id) + '"><div class="rowtop"><span class="open"><span class="who"><span class="name">Archive after ' + AGE_DAYS + ' days</span></span>' +
+    '<span class="snip">Takes mail older than ' + AGE_DAYS + ' days out of the inbox, keeping it in the tag and in search.</span></span>' +
+    '<span class="gtools">' + AllisonOS.settings.sw({ on: ages(l.id), label: 'Archive ' + l.name + ' after ' + AGE_DAYS + ' days', data: { act: 'tag-age', id: l.id } }) + '</span></div></li>';
   const delBtn = (l, what) => '<button class="act warn" data-act="del-label" data-id="' + esc(l.id) + '" aria-label="Delete ' + what + ' ' + esc(l.name) + '">' + ICON.bin + '</button>';
 
   const tagCard = l => {
@@ -2043,7 +2097,7 @@ function viewRules() {
     return '<div class="card"><h2 class="gh"><span class="tchip" translate="no" style="--h:' + (isBucket ? 36 : tagHue(l.name)) + '">' + esc(l.name) + '</span>' +
       '<span class="gcount">' + meta + '</span>' +
       (isBucket ? '' : '<span class="gtools">' + skipBtn(l) + chipBtn(l) + delBtn(l, 'tag') + '</span>') + '</h2>' +
-      (rules.length ? '<ul class="list">' + rules.map((f, i) => '<li style="--i:' + i + '" data-filter="' + esc(f.id) + '"><div class="rowtop">' +
+      (rules.length || !isBucket ? '<ul class="list">' + (isBucket ? '' : ageRow(l)) + rules.map((f, i) => '<li style="--i:' + (i + 1) + '" data-filter="' + esc(f.id) + '"><div class="rowtop">' +
         '<span class="open"><span class="who"><span class="name">' + esc(presetOfFilter(f) ? 'Auto-tag: ' + presetOfFilter(f).about.toLowerCase() : f.criteria?.from || f.criteria?.query || '(no sender)') + '</span></span>' +
         '<span class="snip">' + ((f.action?.removeLabelIds || []).includes('INBOX') ? 'Skips the inbox' : 'Stays in the inbox') + '</span></span>' +
         '<button class="act warn" data-act="del-rule" aria-label="Delete rule">' + ICON.bin + '</button></div></li>').join('') + '</ul>' : '') +
@@ -4088,6 +4142,24 @@ document.addEventListener('click', async e => {
       finally { state.busy = false; }
       return;
     }
+    case 'tag-age': {
+      const id = el.dataset.id, l = labelsById.get(id), on = !ages(id);
+      if (!l || !ageAccount()) return;
+      setAges(id, on);
+      quietOnce = true; render();
+      if (!on) return toast(l.name + ' mail stays in the inbox until you archive it');
+      toast('Taking ' + l.name + ' mail older than ' + AGE_DAYS + ' days out of the inbox…');
+      try {
+        const ids = await during('sweep', archiveAged)({ only: id });
+        if (state.view === 'inbox' && !state.tag && !state.search) loadList({ force: true, quiet: true });
+        toast(ids.length ? ids.length + ' ' + l.name + ' email' + (ids.length === 1 ? '' : 's') + ' out of the inbox. ' + (ids.length === 1 ? 'It’s' : 'They’re') + ' in the tag.'
+          : 'No ' + l.name + ' mail in the inbox is that old yet', ids.length ? { label: 'Undo', action: async () => {
+            setAges(id, false); await relabel(ids, ['INBOX']); delete state.lists.inbox; quietOnce = true; render();
+            if (state.view === 'inbox' && !state.tag && !state.search) loadList({ force: true, quiet: true });
+          } } : {});
+      } catch (err) { failed(err); }
+      return;
+    }
     case 'chip-pref': {
       const id = el.dataset.id, on = chipTags().some(l => l.id === id);
       setChipPref(id, !on);
@@ -4296,8 +4368,8 @@ document.addEventListener('click', async e => {
       if (card && !reduced) { card.classList.add('flushing'); setTimeout(() => card.classList.remove('flushing'), 1100); }
       toast('Cleaning up…');
       try {
-        const n = await sweep();
-        toast(n ? n + ' moved to the Trash' : 'Nothing old enough yet');
+        const { trashed: n, archived } = await cleanUp({ byHand: true });
+        toast([n ? n + ' moved to the Trash' : '', archived.length ? archivedWords(archived.length) : ''].filter(Boolean).join(' · ') || 'Nothing old enough yet');
         delete state.lists.mkt;
         if (state.view === 'marketing') loadList({ force: true });
         $('#foot').innerHTML = footHTML();
@@ -4437,10 +4509,11 @@ function started() {
     .then(() => sleep(MKT_DELAY)).then(() => sortMarketingNow({ force: true }))
     .then(() => sleep(TIDY_DELAY)).then(() => tidyDaily()).catch(() => {});   // after opening's own calls, not on top of them
   if (Date.now() - Number(ls.get(K.swept, 0)) > SWEEP_EVERY) {
-    sweep().then(n => {
-      if (!n) return;
-      toast(n + ' old ' + settings.label + ' messages moved to the Trash');
-      delete state.lists.mkt;
+    cleanUp().then(({ trashed: n, archived }) => {
+      if (archived.length && state.view === 'inbox' && !state.tag && !state.search) loadList({ force: true, quiet: true });
+      if (!n && !archived.length) return;
+      toast([n ? n + ' old ' + settings.label + ' messages moved to the Trash' : '', archived.length ? archivedWords(archived.length) : ''].filter(Boolean).join(' · '));
+      if (n) delete state.lists.mkt;
       $('#foot').innerHTML = footHTML();
     }).catch(() => {});
   }

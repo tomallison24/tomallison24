@@ -1138,17 +1138,71 @@ function slot(id, tag, cls) {
 }
 function put(el, html) { if (parts[el.id] !== html) { el.innerHTML = html; parts[el.id] = html; } }
 
-// Page dots under the forecast: one per place, My Location first as an arrow. The
-// current one stretches into a pill; tap a dot to go there.
-function dotsBar() {
-  const ids = placeIds();
-  if (ids.length < 2) return '';
+// The places pill at the bottom: a tab per place, in the swipe's order (My Location with its arrow, the trip with its
+// plane, then your cities), the current one under the sliding thumb (../home/slide.js); tap one to go there, the same
+// way a swipe goes (pickPlace), and the + after them opens Your places with the search ready, to add a city. The tabs
+// scroll sideways inside the pill on their own, keeping the current one in view. Drawn on every render (its tabs
+// only when they changed), and hidden until there is a place on screen.
+const dock = document.getElementById('dock'), ptabs = document.getElementById('ptabs');
+let pillHtml = '', pillAt = null;
+const shortName = s => String(s || '').split(',')[0].trim();
+function pillTabs() {
   const cur = currentId();
-  return ids.map((id, i) => {
-    const on = id === cur, name = id === 'here' ? 'My Location' : id === 'trip' ? S.trip.name : S.places[+id.slice(1)].name;
-    return `<button class="dot${on ? ' on' : ''}" data-pick-place="${id}" aria-label="${esc(name)}, place ${i + 1} of ${ids.length}" aria-current="${on}">${id === 'here' ? svg('navigation-variant', 15, '') : '<i></i>'}</button>`;
+  return placeIds().map(id => {
+    const on = id === cur;
+    const name = id === 'here' ? (S.here && S.here.name) || 'My Location' : id === 'trip' ? S.trip.name : S.places[+id.slice(1)].name;
+    const label = id === 'here' ? (S.here && S.here.name && S.here.name !== 'My Location' ? 'My Location, ' + S.here.name : 'My Location') : id === 'trip' ? 'Trip, ' + name : name;
+    const glyph = id === 'here' ? svg('navigation-variant', 15, '') : id === 'trip' ? svg('airplane', 16, '') : '';
+    const keep = id === 'here' && name === 'My Location' ? '' : ' translate="no"';   // a city stays as it is
+    return `<button class="tab" type="button" role="tab" data-pick-place="${id}" aria-selected="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(label)}">${glyph}<span class="tn"${keep}>${esc(shortName(name))}</span></button>`;
   }).join('');
 }
+// Bring the current tab into view inside the pill (never the page) when the place changes, not on every repaint (a
+// forecast topped up in the background mustn't pull back a pill you were looking along), and fade the edge where
+// more tabs are hidden.
+function pillEdges() {
+  const max = ptabs.scrollWidth - ptabs.clientWidth;
+  ptabs.classList.toggle('more-l', ptabs.scrollLeft > 2);
+  ptabs.classList.toggle('more-r', ptabs.scrollLeft < max - 2);
+}
+function pillShow(jump) {
+  const on = ptabs.querySelector('[aria-selected="true"]');
+  slide(ptabs, on, 'wxpill', { jump });
+  const id = currentId(), moved = id !== pillAt;
+  pillAt = id;
+  if (on && (jump || moved)) {
+    const pad = 26, l = on.offsetLeft, r = l + on.offsetWidth, x = ptabs.scrollLeft, w = ptabs.clientWidth;
+    const to = l - pad < x ? l - pad : r + pad > x + w ? r + pad - w : null;
+    if (to != null) ptabs.scrollTo({ left: Math.max(0, to), behavior: jump || calm() ? 'auto' : 'smooth' });
+  }
+  pillEdges();
+}
+function drawPill() {
+  const show = !!S.loc;
+  if (dock.hidden === show) { dock.hidden = !show; document.body.classList.toggle('docked', show); if (show) S.pillPlaced = false; }
+  if (!show) return;
+  const html = pillTabs();
+  if (html !== pillHtml) {   // (a redraw makes a new thumb, which slides on from where the last one stood)
+    const had = ptabs.contains(document.activeElement);
+    ptabs.innerHTML = html; pillHtml = html;
+    if (had) { const on = ptabs.querySelector('[aria-selected="true"]'); if (on) on.focus({ preventScroll: true }); }   // the keyboard stays on the pill
+  }
+  pillShow(!S.pillPlaced);   // the first time it's shown the thumb is put in its place; after that it slides
+  S.pillPlaced = true;
+}
+ptabs.addEventListener('scroll', pillEdges, { passive: true });
+// Arrow keys move between places, as in any row of tabs; the one picked takes the focus.
+ptabs.addEventListener('keydown', e => {
+  const ids = placeIds(), i = ids.indexOf(currentId());
+  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : null;
+  if (n == null || n < 0 || n >= ids.length) return;
+  e.preventDefault();
+  if (n !== i) pickPlace(ids[n]);
+  const t = ptabs.querySelector(`[data-pick-place="${ids[n]}"]`); if (t) t.focus();
+});
+addEventListener('resize', () => { if (!dock.hidden) pillShow(true); });
+// the pill changes size when its font arrives or a name is longer: the thumb follows, without sliding
+if (window.ResizeObserver) new ResizeObserver(() => { if (!dock.hidden) pillShow(true); }).observe(ptabs);
 const skyEl = document.getElementById('sky');
 // Messages and the welcome screen sit on the plain dark background; while a place loads, the last sky stays.
 function renderShell(inner, keepSky) {
@@ -1168,7 +1222,8 @@ function placeSky() {
 window.addEventListener('resize', placeSky);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function render() {
+function render() { draw(); drawPill(); }
+function draw() {
   if (!S.loc) return S.locating ? renderShell(`<div class="skeleton" aria-hidden="true"><p class="locating">Finding where you are…</p></div>${S.places.length ? `<div class="row-c"><button class="pill" data-action="location">${svg('magnify', 18)}Choose a place</button></div>` : ''}`) : renderWelcome();
   if (!S.data || S.data.key !== locKey()) {
     if (S.error) return renderMsg('Couldn’t load the forecast', esc(S.error), true);
@@ -1184,11 +1239,8 @@ function render() {
   const days = slot('days', 'div', 'w3-days');
   const foot = slot('foot', 'div', 'foot');
   const alerts = slot('alerts', 'div', 'alerts');
-  const dots = slot('dots', 'nav', 'dots');
-  dots.setAttribute('aria-label', 'Places');
   if (!card.contains(days)) { card.replaceChildren(hero, hours, days); }
-  if (!app.contains(card) || app.firstElementChild !== alerts) { app.replaceChildren(alerts, card, dots, foot); }
-  put(dots, dotsBar());
+  if (!app.contains(card) || app.firstElementChild !== alerts) { app.replaceChildren(alerts, card, foot); }
 
   put(hero, pearl() ? plHero(m) : w3Hero(m));
   skyEl.hidden = false;
@@ -1303,6 +1355,13 @@ function openSheet() {
   syncUnits();
   wrap.classList.add('open');
   lockBehind(wrap);
+}
+// The pill's +: Your places opened (its dropdown too, as Settings' sections fold) and the search ready to type in,
+// while the tap still counts, so a phone brings up its keyboard.
+function addCity() {
+  const d = q.closest('details'); if (d) d.open = true;
+  q.focus({ preventScroll: true });
+  q.scrollIntoView({ block: 'nearest' });
 }
 const hourWrap = document.getElementById('hourWrap');
 const hourBody = document.getElementById('hourBody');
@@ -1512,11 +1571,13 @@ function navState(btns, atStart, atEnd) {
 let lastFocus = null;
 function lockBehind(sheetWrap) {
   lastFocus = document.activeElement;
-  app.inert = true;                                     // keys and screen readers stay inside the sheet
+  app.inert = true; dock.inert = true;                  // keys and screen readers stay inside the sheet
+  document.documentElement.classList.add('sheet-up');   // and the places pill goes while it's open (the way out floats where it was)
   const sh = sheetWrap.querySelector('.sheet'); sh.tabIndex = -1; sh.focus({ preventScroll: true });
 }
 function closeSheet() {
   wrap.classList.remove('open'); hourWrap.classList.remove('open'); dayWrap.classList.remove('open'); q.blur();
+  document.documentElement.classList.remove('sheet-up'); dock.inert = false;
   if (app.inert) { app.inert = false; if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); lastFocus = null; }
 }
 // The sliding glass thumb under the units switch (home/slide.js, loaded first).
@@ -1528,7 +1589,7 @@ function syncUnits() {
 
 // Settings > Design, the first section: Vintage, Standard, Layers or Tron, at once and just on this phone
 // (../home/design.js). The screen and any open sheet are drawn again in the design picked, and the view
-// buttons' sliding thumb measured again (Futura and the system font are different widths).
+// buttons' and the places pill's sliding thumbs measured again (Futura and the system font are different widths).
 if (window.aosDesign) aosDesign.bind(document.getElementById('designBox'));
 window.addEventListener('aos:design', () => {
   S.vswPlaced = false;                                  // the view buttons' thumb jumps to its place, rather than sliding from where it was
@@ -1536,7 +1597,7 @@ window.addEventListener('aos:design', () => {
   if (hourWrap.classList.contains('open')) fillHour();
   if (dayWrap.classList.contains('open')) fillDay();
   if (wrap.classList.contains('open')) placesList.innerHTML = placesRows();
-  requestAnimationFrame(() => { const vsw = document.getElementById('vsw'); if (vsw) slide(vsw, vsw.querySelector('[aria-pressed="true"]'), 'wxview', { jump: true }); });
+  requestAnimationFrame(() => { const vsw = document.getElementById('vsw'); if (vsw) slide(vsw, vsw.querySelector('[aria-pressed="true"]'), 'wxview', { jump: true }); if (!dock.hidden) pillShow(true); });
 });
 
 let searchTimer, searchSeq = 0;
@@ -1588,6 +1649,7 @@ document.addEventListener('click', e => {
   switch (t.dataset.action) {
     case 'refresh': refresh(true); break;
     case 'location': openSheet(); break;
+    case 'add': openSheet(); addCity(); break;
     case 'gps': closeSheet(); autoLocate(false); break;
   }
 });
@@ -1655,7 +1717,7 @@ function endDrag() {
   const fromId = currentId();
   pendingSwipe = () => {
     pendingSwipe = null;
-    if (currentId() === fromId) { S.swipeIn = true; pickPlace(next); }   // unless a dot or the sheet already went somewhere else
+    if (currentId() === fromId) { S.swipeIn = true; pickPlace(next); }   // unless the pill or the sheet already went somewhere else
     out.cancel();
   };
   out.onfinish = () => { if (pendingSwipe) pendingSwipe(); };

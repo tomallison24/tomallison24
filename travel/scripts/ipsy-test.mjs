@@ -142,6 +142,13 @@ const SCRIPT = [
         tu('add_booking', { kind: 'hotel', fields: { name: 'No dates' } })); },
     () => said('Done: I moved your flight to SAN a day later and gave you seat 12A, deleted the Hilton, and more.'),
   ]],
+  // a trip of its own, and Automatic for one that is already grouped by its dates (nothing to change)
+  [/on its own/, [
+    () => use(tu('find_trips', { when: 'all' })),
+    m => { const b = ids(R(m, 'find_trips')), by = re => b.find(x => re.test(x.what));
+      return use(tu('move_booking', { id: by(/AS 474/).id, own_trip: true }), tu('move_booking', { id: by(/AS 434/).id, automatic: true })); },
+    () => said('The flight out is a trip of its own now.'),
+  ]],
   [/delete the portland/i, [
     () => use(tu('find_trips', {})),
     m => use(tu('delete_bookings', { ids: [ids(R(m, 'find_trips')).find(x => /AS 120/.test(x.what)).id] })),
@@ -325,10 +332,12 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
     assert.equal(res[6].is_error, true); assert.match(res[6].content, /Not added\. It needs: checkIn, checkOut/);
     assert.ok(by('rename_trip'));
     const after = await T(() => { const t = window.__travel, b = id => t.bookings.find(x => x.id === id);
-      return { dep: b('f-as474').dep, seat: b('f-as474').seat, edited: b('f-as474').edited, hilton: !!b('h-hilton'), with: b('f-as120').tripWith, cx: b('f-as434').status,
+      return { dep: b('f-as474').dep, seat: b('f-as474').seat, edited: b('f-as474').edited, hilton: !!b('h-hilton'), with: [b('f-as120').trip, b('f-as900').trip, t.tripById('f-as120').pin], cx: b('f-as434').status,
         dinner: t.bookings.find(x => x.title === 'Dinner with Pat'), trips: t.groupTrips().map(g => g.name) }; });
     assert.equal(after.dep, iso(21) + 'T17:10', 'a day alone keeps the time'); assert.equal(after.seat, '12A'); assert.equal(after.edited, true, 'kept as the person\'s own');
-    assert.equal(after.hilton, false); assert.equal(after.with, 'f-as900'); assert.equal(after.cx, 'cancelled');
+    assert.equal(after.hilton, false); assert.equal(after.cx, 'cancelled');
+    assert.ok(after.with[0] && after.with[0] === after.with[1] && after.with[0] === after.with[2], 'AS 120 is pinned to the Denver trip, and the Denver flight with it: ' + JSON.stringify(after.with));
+    assert.ok(after.trips.includes('Denver'), 'the trip keeps the name it was picked by: ' + after.trips.join(', '));
     assert.deepEqual([after.dinner.type, after.dinner.place, after.dinner.start, after.dinner.edited], ['other', 'Old Town', iso(22) + 'T19:00', true]);
     assert.ok(after.trips.includes('December in San Diego'), after.trips.join(', '));
     assert.equal(after.trips.length, 3, 'Portland and Denver are one trip now: ' + after.trips.join(', '));
@@ -343,6 +352,19 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
     for (let i = 5; i >= 0; i--) await page.locator('.ipsy-change .ipsy-undo').nth(i).click();
     assert.equal(await page.$$eval('.ipsy-change.undone', e => e.length), 6);
     assert.deepEqual(await snapshot(), before, 'every change undone, exactly');
+  });
+
+  await step(tag + ': a booking taken into a trip of its own is pinned there, with Undo; Automatic on one grouped by dates changes nothing', async () => {
+    const mine = await ask('Keep the flight out on its own', 'a trip of its own now');
+    const res = mine.at(-1).at(-1).content.map(r => JSON.parse(r.content));
+    const after = await T(() => { const t = window.__travel, g = t.tripById('f-as474'); return { pin: t.bookings.find(b => b.id === 'f-as474').trip, id: g.id, n: g.items.length, home: !!t.bookings.find(b => b.id === 'f-as434').trip }; });
+    assert.ok(after.pin && after.pin === after.id && after.n === 1, 'alone in a pinned trip: ' + JSON.stringify(after));
+    assert.equal(after.home, false, 'the flight home is still grouped by its dates');
+    assert.equal(res[0].trip.id, after.id); assert.match(res[1].note, /already grouped by its dates/);
+    const ch = await texts(page, '.ipsy-change');
+    assert.equal(ch.at(-1), 'Took AS 474 · RDU → SAN out of its trip, into a trip of its ownUndo', ch.join(' | '));
+    await page.locator('.ipsy-change .ipsy-undo').last().click();
+    assert.deepEqual(await snapshot(), before, 'Undo puts it back in its trip');
   });
 
   await step(tag + ': deleting every booking of a trip asks first, and No deletes nothing', async () => {
@@ -445,10 +467,10 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
     const bad = await T(() => {
       const t = window.__travel, b = t.bookings.find(x => x.type === 'flight');
       return [t.checkEdit({ op: 'set', id: b.id, field: 'from', value: 'Raleigh' }), t.checkEdit({ op: 'set', id: b.id, field: 'checkIn', value: '2026-12-01' }),
-        t.checkEdit({ op: 'set', id: b.id, field: 'dep', value: '' }), t.checkEdit({ op: 'delete', id: 'nope' }), t.checkEdit({ op: 'join', id: b.id, with: b.id }),
+        t.checkEdit({ op: 'set', id: b.id, field: 'dep', value: '' }), t.checkEdit({ op: 'delete', id: 'nope' }), t.checkEdit({ op: 'join', id: b.id, with: b.id }), t.checkEdit({ op: 'pin', id: b.id, to: 'nope' }), t.checkEdit({ op: 'pin', id: 'f-f93073', to: 'own' }),
         t.checkEdit({ op: 'rename', id: 'nope', name: 'x y' }), t.checkEdit({ op: 'drop table' })];
     });
-    assert.deepEqual(bad, [null, null, null, null, null, null, null]);
+    assert.deepEqual(bad, [null, null, null, null, null, null, null, null, null]);
   });
 
   await step(tag + ': the chat is kept when the app opens again (without Undo), and New chat clears it', async () => {

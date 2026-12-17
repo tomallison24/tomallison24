@@ -1,7 +1,7 @@
 // Drives the Weather app in headless Chromium at iPhone size, light and dark, against made-up weather
 // (scripts/fake-weather.mjs stands in for the National Weather Service, Open-Meteo, BigDataCloud and the map
 // tiles, so no network is used): it opens to where you are, the hourly, feels like, humidity, wind and radar
-// views, the hour and day sheets, Settings (Design, then the search, add a city, units, page dots, and the Trip place from your Travel layer, signed in), the alerts, the
+// views, the hour and day sheets, Settings (Design, then the search, add a city, units, the places pill, and the Trip place from your Travel layer, signed in), the alerts, the
 // radar's forecast frames through Weather's own helper (../weather/api/hrrr), and that nothing trips the
 // page's Content Security Policy; that its storage is wx.*.
 // Pearl is checked too: Horizon, with no cards - the weather in lines of light, the next hours one line of light with
@@ -14,6 +14,9 @@
 // address (served from weather/, as the deploy does) moves that app's data on the phone over to Weather's
 // names, once. Seeds localStorage['aos.seen'] so the walkthrough stays away, and aos.sky (as every Vintage
 // test does; Weather draws its own sky, so it is not read here).
+// The places pill at the bottom (app.js drawPill): a tab per place in the swipe's order, tap or swipe to switch and
+// the thumb follows, the + opens Your places with the search ready, many places scroll inside it with the current
+// one in view, and it goes while a sheet is open.
 // Screenshots go to the folder given as the second argument (default: none).
 //
 // Needs Playwright with Chromium (npm i -g playwright):
@@ -70,8 +73,8 @@ const DISC = scheme => ({ sun: rgb(227, 167, 47), night: scheme === 'light' ? rg
 const SKY_GROUPS = ['sun', 'night', 'cloud', 'rain', 'storm', 'snow', 'fog', 'wind', 'alert'];
 // design: 'glass' or 'vintage' is put in design.weather before every load (null: whatever is kept, else Vintage);
 // seed: localStorage to start with, once (then aos.seen is the seed's own).
-const newPage = async (scheme, { weather = {}, geo = true, seed, route, design = null } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block',
+const newPage = async (scheme, { weather = {}, geo = true, seed, route, design = null, touch = false } = {}) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', hasTouch: touch,
     geolocation: geo ? { latitude: PLACE.lat, longitude: PLACE.lon } : undefined, permissions: geo ? ['geolocation'] : [] });
   await ctx.addInitScript(([seed, design]) => {
     if (!sessionStorage.getItem('seeded')) {
@@ -93,6 +96,15 @@ const newPage = async (scheme, { weather = {}, geo = true, seed, route, design =
   return { ctx, page, problems, requests, calls };
 };
 const ready = page => page.waitForSelector('#hxTray .hx-col', { timeout: 10000 });
+// the places pill: its tabs' names (as VoiceOver reads them), which one is picked, and where its thumb has come to rest
+const tabs = page => page.$$eval('#ptabs .tab', els => els.map(e => e.getAttribute('aria-label')));
+const picked = page => page.$eval('#ptabs [aria-selected="true"]', e => e.getAttribute('aria-label'));
+const thumbOn = page => page.waitForFunction(() => {
+  const th = document.querySelector('#ptabs .slthumb'), on = document.querySelector('#ptabs [aria-selected="true"]');
+  if (!th || !on || th.getAnimations().some(a => a.playState === 'running')) return false;
+  const a = th.getBoundingClientRect(), b = on.getBoundingClientRect();
+  return Math.abs(a.left - b.left) < 1.5 && Math.abs(a.width - b.width) < 1.5;
+}, null, { timeout: 4000 });
 
 for (const scheme of ['light', 'dark']) {
   const { ctx, page, problems, requests, calls } = await newPage(scheme);
@@ -110,7 +122,11 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await text(page, '#days .w3-dhead'), '7-day forecast');
     assert.match(await text(page, '#foot'), /NWS/);
     assert.equal(calls.points > 0 && calls.forecast > 0 && calls.hourly > 0, true, 'the NWS forecast was asked for');
-    assert.equal(await page.$('#dots .dot'), null, 'one place: no page dots');
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh'], 'one place: the pill has where you are, and the + to add a city');
+    assert.equal(await page.getAttribute('#ptabs', 'role'), 'tablist');
+    assert.equal(await text(page, '#ptabs .tab'), 'Raleigh');
+    assert.equal(await page.getAttribute('#padd', 'aria-label'), 'Add a city');
+    assert.ok(await page.isVisible('#padd'));
   });
 
   await step(scheme + ': drawn in the Retro look: Futura, flat cream or walnut, mustard, orange, a flat sky', async () => {
@@ -251,11 +267,13 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await text(page, '#rd .rd-play'), '▶');
     await page.click('#rd [data-rz="1"]'); await page.click('#rd [data-rz="-1"]');
     assert.ok(await page.$('#rd .rd-bar'), 'zooming redraws the map');
+    const [bar, pill] = await page.$$eval('#rd .rd-bar, #dock .tabs', els => els.map(e => e.getBoundingClientRect().toJSON()));
+    assert.ok(bar.bottom < pill.top, 'the places pill leaves the radar\'s controls clear: ' + bar.bottom + ' / ' + pill.top);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'radar-' + scheme + '.png'), fullPage: true });
     await page.click('#vsw [data-view="now"]');
   });
 
-  await step(scheme + ': Places: search, add a city, units, page dots; and its storage', async () => {
+  await step(scheme + ': Places: search, add a city, units, the places pill; and its storage', async () => {
     await page.click('#hero .w3-place');
     await page.waitForSelector('#sheetWrap.open #placesList .prow');
     assert.equal(await text(page, '#sheetTitle'), 'Settings');
@@ -267,12 +285,19 @@ for (const scheme of ['light', 'dark']) {
     assert.equal((await texts(page, '#results button')).length, 2);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'places-' + scheme + '.png') });
     await page.click('#results button[data-pick="0"]');
-    await page.waitForSelector('#dots .dot', { timeout: 8000 });
-    assert.equal((await page.$$('#dots .dot')).length, 2, 'My Location and the new city');
+    await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 2, null, { timeout: 8000 });
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville'], 'My Location and the new city');
+    await page.waitForSelector('#hero .w3-place', { timeout: 8000 });   // the pill has it at once; the forecast follows
     assert.equal(await text(page, '#hero .w3-place'), 'Columville', 'the new city is on screen');
     const places = await page.evaluate(() => JSON.parse(localStorage.getItem('wx.places')));
     assert.equal(places.length, 1); assert.equal(places[0].name, 'Columville');
-    assert.equal((await q('#dots .dot.on i', ['backgroundColor']))[0], rgb(216, 87, 42), 'the current dot is an orange pill');
+    assert.equal(await picked(page), 'Columville', 'the new city is picked in the pill');
+    await thumbOn(page);
+    assert.equal((await q('#ptabs .slthumb', ['backgroundColor']))[0], rgb(227, 167, 47), 'under a mustard thumb');
+    const cream = scheme === 'light' ? rgb(251, 245, 233) : rgb(50, 42, 37);
+    assert.equal((await q('#dock .tabs', ['backgroundColor', 'borderRadius']))[0], cream, 'on a cream (walnut) pill');
+    assert.ok(contrast((await q('#ptabs [aria-selected="true"]', ['color']))[0], rgb(227, 167, 47)) >= 4.5, 'the picked name reads on the mustard');
+    assert.ok(contrast((await q('#ptabs [aria-selected="false"]', ['color']))[0], cream) >= 4.5, 'and the others on the pill');
     await page.click('#hero .w3-place');
     await page.click('#units [data-value="metric"]');
     assert.equal(await page.getAttribute('#units [data-value="metric"]', 'aria-checked'), 'true', 'metric picked at once');
@@ -290,7 +315,8 @@ for (const scheme of ['light', 'dark']) {
     await ready(page);
     assert.equal(await text(page, '#hero .w3-place'), 'Raleigh');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') < 40, 'still metric');
-    assert.equal((await page.$$('#dots .dot')).length, 2);
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville']);
+    assert.equal(await picked(page), 'My Location, Raleigh');
   });
 
   await step(scheme + ': no script errors, nothing blocked by the Content Security Policy', async () => {
@@ -552,7 +578,7 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(BASE + '/weathervintage/');
   await ready(page);
   await step('old address: Weather Vintage\'s cities, units and view are now Weather\'s, and on screen', async () => {
-    assert.equal((await page.$$('#dots .dot')).length, 2, 'My Location and Chicago');
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Chicago'], 'My Location and Chicago');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') < 40, 'metric');
     assert.equal(await page.getAttribute('#vsw [data-view="humidity"]', 'aria-pressed'), 'true');
     const got = await page.evaluate(() => ({ places: localStorage.getItem('wx.places'), units: localStorage.getItem('wx.units'), seen: JSON.parse(localStorage.getItem('aos.seen') || '{}'), old: localStorage.getItem('wxv.places'), look: document.documentElement.dataset.look }));
@@ -578,10 +604,122 @@ for (const scheme of ['light', 'dark']) {
   await ready(page);
   await step('both: Weather\'s own cities and units are kept', async () => {
     assert.equal(await page.evaluate(() => localStorage.getItem('wx.units')), '"us"');
-    assert.equal(await page.$('#dots .dot'), null, 'no Chicago');
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh'], 'no Chicago');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') > 40, 'degrees F');
   });
   await step('both: no script errors', async () => assert.deepEqual(problems, []));
+  await ctx.close();
+}
+
+{
+  // The places pill: a tab per place in the swipe's order; tap one, or swipe the card, and the thumb goes with it; the
+  // + opens Your places (its dropdown too, closed as a person sees it) with the search ready; twelve cities scroll inside
+  // the pill, never the page, with the current one kept in view and the + always there; it goes while a sheet is open,
+  // and the page leaves room for it under the last line.
+  const NAMES = ['Columville', 'Lakeport', 'Thiruvananthapuram', 'Oak Hill', 'Riverton', 'Pinecrest', 'Fairview', 'Elmwood', 'Ashby', 'Brookside', 'Cedar Falls', 'Dunmore'];
+  const city = (name, i) => ({ lat: +(36 + i * 0.21).toFixed(4), lon: +(-79 + i * 0.27).toFixed(4), name, sub: 'North Carolina, United States' });
+  const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'aos.settings.folds': 'closed', 'wx.places': JSON.stringify(NAMES.slice(0, 2).map(city)) };
+  const { ctx, page, problems } = await newPage('light', { seed, touch: true });
+  await page.goto(BASE + '/weather/');
+  await ready(page);
+  const rect = sel => page.$eval(sel, e => e.getBoundingClientRect().toJSON());
+  await step('pill: a tab per place, in the order a swipe goes, each 44 points or more, the current one picked', async () => {
+    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville', 'Lakeport']);
+    assert.deepEqual(await page.$$eval('#ptabs .tab', els => els.map(e => e.dataset.pickPlace)), ['here', 'p0', 'p1']);
+    assert.equal(await picked(page), 'My Location, Raleigh');
+    assert.deepEqual(await page.$$eval('#ptabs .tab', els => els.map(e => e.tabIndex)), [0, -1, -1], 'one stop for the keyboard, the arrows move along');
+    for (const r of await page.$$eval('#ptabs .tab, #padd', els => els.map(e => e.getBoundingClientRect().toJSON()))) assert.ok(r.width >= 44 && r.height >= 44, JSON.stringify(r));
+    const pill = await rect('#dock .tabs');
+    assert.ok(pill.bottom <= 844 - 14 && pill.left >= 0 && pill.right <= 390, 'floating at the bottom: ' + JSON.stringify(pill));
+    assert.equal(await page.$eval('#dock .tabs', e => getComputedStyle(e).borderRadius), '999px', 'fully round');
+    await thumbOn(page);
+  });
+  await step('pill: tap a place and it slides in, as a swipe would, the thumb going with it', async () => {
+    await page.click('#ptabs [data-pick-place="p1"]');
+    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Lakeport', null, { timeout: 8000 })
+      .catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await page.evaluate(() => [document.querySelector('#hero .w3-place')?.textContent, document.querySelector('#ptabs [aria-selected=true]')?.dataset.pickPlace]))); });
+    assert.equal(await picked(page), 'Lakeport');
+    await thumbOn(page);
+    await page.keyboard.press('ArrowLeft');   // the focus is on the tab tapped: the arrows move between places
+    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Columville', null, { timeout: 8000 });
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Columville', 'the picked tab has the focus');
+    await thumbOn(page);
+  });
+  await step('pill: swipe the card and the thumb goes to the next place too', async () => {
+    const cdp = await ctx.newCDPSession(page);
+    const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 150 }] });
+    await touch('touchStart', 320);
+    for (let x = 300; x >= 80; x -= 20) { await touch('touchMove', x); await page.waitForTimeout(16); }
+    await touch('touchEnd', 80);
+    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Lakeport', null, { timeout: 8000 });
+    assert.equal(await picked(page), 'Lakeport', 'the pill follows the swipe');
+    await thumbOn(page);
+  });
+  await step('pill: the + opens Your places with the search ready, the pill out of the way; a city added is picked', async () => {
+    await page.click('#padd');
+    await page.waitForSelector('#sheetWrap.open .sheet');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'q', 'the search has the focus');
+    assert.equal(await page.$eval('#q', e => e.closest('details').open), true, 'Your places opened');
+    await page.waitForTimeout(350);
+    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'hidden', 'no pill over the sheet');
+    assert.equal(await page.$eval('#dock', e => e.inert), true);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-add.png') });
+    await page.keyboard.type('Colum');
+    await page.waitForSelector('#results button[data-pick]');
+    await page.click('#results button[data-pick="1"]');
+    await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 4, null, { timeout: 8000 });
+    assert.equal(await picked(page), (await texts(page, '#ptabs [aria-selected="true"] .tn'))[0], 'the city added is picked');
+    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'visible', 'the pill is back');
+    assert.equal(await page.$eval('#dock', e => e.inert), false);
+  });
+  await step('pill: it goes under the hour and day sheets too, and comes back', async () => {
+    await page.click('#hxTray .hx-col[data-hour]');
+    await page.waitForSelector('#hourWrap.open .sheet');
+    await page.waitForTimeout(350);
+    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'hidden');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(350);
+    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'visible');
+  });
+  await step('pill: the page leaves room for it under the last line', async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(100);
+    const foot = await rect('#foot'), pill = await rect('#dock .tabs');
+    assert.ok(foot.bottom <= pill.top, 'the last line is clear of the pill: ' + foot.bottom + ' / ' + pill.top);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  });
+  await page.evaluate(([list]) => localStorage.setItem('wx.places', list), [JSON.stringify(NAMES.map(city))]);
+  await page.reload();
+  await ready(page);
+  await step('pill: twelve cities scroll inside the pill, not the page, the current one in view and the + always there', async () => {
+    assert.equal((await tabs(page)).length, 13);
+    const st = await page.$eval('#ptabs', e => ({ sw: e.scrollWidth, cw: e.clientWidth, ox: getComputedStyle(e).overflowX, left: e.scrollLeft }));
+    assert.ok(st.sw > st.cw, 'more tabs than fit'); assert.equal(st.ox, 'auto', 'its own sideways scroller'); assert.equal(st.left, 0, 'starts at My Location');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page itself never scrolls sideways');
+    const long = await page.$eval('#ptabs [data-pick-place="p2"] .tn', e => ({ over: e.scrollWidth > e.clientWidth, cut: getComputedStyle(e).textOverflow }));
+    assert.ok(long.over && long.cut === 'ellipsis', 'a long name is cut short with an ellipsis');
+    const inView = async () => {
+      const [box, on, add] = await page.$$eval('#ptabs, #ptabs [aria-selected="true"], #padd', els => els.map(e => e.getBoundingClientRect().toJSON()));
+      assert.ok(on.left >= box.left - 1 && on.right <= box.right + 1, 'the current place is in view: ' + JSON.stringify([on.left, on.right, box.left, box.right]));
+      assert.ok(add.left >= box.right - 1 && add.right <= 390, 'the + is in view, after the tabs');
+    };
+    await page.click('#hero .w3-place');   // the last city, from Your places: the pill brings it into view
+    await page.click('#setBody details:has(#placesList) > summary');   // its dropdown, closed as a person first sees it
+    await page.waitForSelector('#sheetWrap.open #placesList .prow');
+    await page.click('#placesList .prow:last-child .pmain');
+    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Dunmore', null, { timeout: 8000 });
+    await page.waitForFunction(() => { const b = document.getElementById('ptabs'); return b.scrollLeft >= b.scrollWidth - b.clientWidth - 2; }, null, { timeout: 4000 });
+    await inView();
+    await thumbOn(page);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-many.png') });
+    await page.keyboard.press('Escape');
+    await page.focus('#ptabs [aria-selected="true"]');
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => document.querySelector('#ptabs [aria-selected="true"]').dataset.pickPlace === 'here', null, { timeout: 8000 });
+    await page.waitForFunction(() => document.getElementById('ptabs').scrollLeft < 2, null, { timeout: 4000 });
+    await inView();
+  });
+  await step('pill: no script errors', async () => assert.deepEqual(problems, []));
   await ctx.close();
 }
 
@@ -607,9 +745,11 @@ for (const scheme of ['light', 'dark']) {
     await page.goto(BASE + '/weather/');
     await ready(page);
     await step('Trip: signed in, the next trip\'s destination is a place, with its dates, not one of the saved 12', async () => {
-      await page.waitForSelector('#dots .dot', { timeout: 8000 });
+      await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 2, null, { timeout: 8000 });
       assert.deepEqual(asked, ['Bearer tok-tom'], 'the layer was read once, signed in');
-      assert.equal((await page.$$('#dots .dot')).length, 2, 'My Location and the trip');
+      assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Trip, Boston'], 'My Location and the trip, in the pill');
+      assert.equal(await text(page, '#ptabs .tab:last-child'), 'Boston');
+      assert.ok(await page.$('#ptabs .tab:last-child svg'), 'the trip has its plane');
       await page.click('#hero .w3-place');
       await page.waitForSelector('#sheetWrap.open #placesList .prow');
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location', 'Boston']);
@@ -619,8 +759,8 @@ for (const scheme of ['light', 'dark']) {
       assert.equal(await page.$('.s-sheet'), null, 'no sign-in sheet');
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'trip.png') });
       await page.click('#placesList .prow:nth-child(2) .pmain');
-      await page.waitForFunction(() => document.querySelector('#hero .w3-place').textContent.trim() === 'Boston', null, { timeout: 8000 });
-      assert.equal(await page.$eval('#dots .dot.on', e => e.getAttribute('aria-label')), 'Boston, place 2 of 2');
+      await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Boston', null, { timeout: 8000 });
+      assert.equal(await picked(page), 'Trip, Boston');
       assert.ok(requests.some(r => /geocoding-api\.open-meteo\.com.*name=Boston/.test(r.url)), 'geocoded the way a search is');
     });
     await step('Trip: no script errors', async () => assert.deepEqual(problems, []));
@@ -636,7 +776,7 @@ for (const scheme of ['light', 'dark']) {
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location']);
       assert.ok(requests.every(r => !/\/aOS\/api\/layer/.test(r.url)), 'no layer read');
       assert.equal(await page.$('.s-sheet'), null, 'no sign-in sheet');
-      assert.equal(await page.$('#dots .dot'), null);
+      assert.deepEqual(await tabs(page), ['My Location, Raleigh']);
     });
     await step('Trip, signed out: no script errors', async () => assert.deepEqual(problems, []));
     await ctx.close();
@@ -653,7 +793,7 @@ for (const scheme of ['light', 'dark']) {
       await page.waitForSelector('#sheetWrap.open #placesList .prow');
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location']);
       assert.equal(await page.$('.s-sheet'), null, 'no sign-in sheet');
-      assert.equal(await page.$('#dots .dot'), null);
+      assert.deepEqual(await tabs(page), ['My Location, Raleigh']);
       assert.equal(await page.$('.msg'), null, 'no error');
       assert.deepEqual(problems, []);
     });

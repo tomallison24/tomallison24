@@ -1,6 +1,6 @@
 // aOS 2's Home (aOS/home-tab.js): every app inside aOS. At iPhone size, Vintage and Sea glass, light
 // and dark:
-//   - Home first, in place of Apps: the Ipsy bar, Favorites with the Weather and Calendar widgets,
+//   - Home first, in place of Apps: the Ipsy bar, Favorites with the Weather widget (no Calendar card: it's an app to pin),
 //     and every app as an icon in one card four across, A to Z, so one tap opens any app; hold one and
 //     drag it to move it (kept, A to Z puts them back), a hold never opens it
 //   - the widgets: Weather's forecast fetched again when aOS opens or comes back and it's over 10
@@ -179,10 +179,10 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   check(!f4.open && f4.aria === 'false', `back on Home from an app, it's folded again ${tag}`);
   await pg.evaluate(() => { localStorage.removeItem('allison-notes-v1'); });
   await pg.reload(); await pg.waitForTimeout(900);
-  // Favorites: Weather and Calendar as widgets, four other apps beside them
+  // Favorites: Weather as a widget, four other apps beside it; no Calendar card (the owner asked for it off Home)
   const favIds = await pg.evaluate(() => [...document.querySelectorAll('#favs .fav')].map(f => f.dataset.open));
-  check(favIds.length === 4 && !favIds.some(id => id === 'weather' || id === 'calendar') && await pg.locator('#favs .wid.wx[data-open="weather"]').count() === 1 && await pg.locator('#favs .wid.cal[data-open="calendar"]').count() === 1,
-    `Favorites: the Weather and Calendar widgets and four other apps (${favIds.join()}) ${tag}`);
+  check(favIds.length === 4 && !favIds.includes('weather') && await pg.locator('#favs .wid.wx[data-open="weather"]').count() === 1 && await pg.locator('#favs .wid').count() === 1 && await pg.locator('#home .wid.cal, #favs .wid[data-open="calendar"]').count() === 0,
+    `Favorites: the Weather widget and four other apps, no Calendar card (${favIds.join()}) ${tag}`);
   await pg.evaluate(() => window.aosHome.unread('mail', 7));
   check(await pg.textContent('#spaces [data-open="mail"] .unread') === '7', `Mail's unread count on its icon ${tag}`);
   await pg.evaluate(() => window.aosHome.unread('mail', 0));
@@ -330,7 +330,13 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   await pg.locator('#favEdit').click();
   const favs = await pg.evaluate(() => aosHomeTab.favorites().map(f => f.id + ':' + f.why));
   check(favs[0] === 'house:pin' && favs.some(f => /:used$/.test(f)) && favs.length === 4, `Favorites, mixed: the pin, then the most used, then the starters (${favs.join(' ')}) ${tag}`);
-  check(await pg.locator('.happ[data-open="weather"] [data-pin], .happ[data-open="calendar"] [data-pin]').count() === 0, `Weather and Calendar, widgets already, have no pin ${tag}`);
+  check(await pg.locator('.happ[data-open="weather"] [data-pin]').count() === 0, `Weather, a widget already, has no pin ${tag}`);
+  // Calendar is an app like any other: pinned, it's one of Favorites' four
+  await pg.locator('#favEdit').click();
+  await pg.locator('.happ[data-open="calendar"] [data-pin]').click();
+  await pg.locator('#favEdit').click(); await pg.waitForTimeout(100);
+  check((await pg.evaluate(() => aosHomeTab.favorites().map(f => f.id + ':' + f.why))).includes('calendar:pin') && await pg.locator('#favs .fav[data-open="calendar"]').count() === 1, `Calendar has a pin, and pinned it's in Favorites ${tag}`);
+  await pg.locator('#favEdit').click(); await pg.locator('.happ[data-open="calendar"] [data-pin]').click(); await pg.locator('#favEdit').click();
 
   const r = await pg.evaluate(async () => { const m = AllisonOS.ipsy.mounted; const res = await m.tools['notes__get_lists']({}, { confirm: async () => true }); return { app: m.app, lists: JSON.parse(typeof res.content === 'string' ? res.content : JSON.stringify(res.content)).lists }; });
   check(r.app === 'aos' && Array.isArray(r.lists) && r.lists.length > 0, `Ipsy in aOS runs Notes' own tool inside Notes ${tag}`);
@@ -403,7 +409,7 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
     });
     await pg.waitForTimeout(300);
     check(await pg.textContent('#favs .wx .big') === '64°' && /Partly cloudy/.test(await pg.textContent('#favs .wx')) && /H 70° L 52°/.test(await pg.textContent('#favs .wx')), `the Weather widget: Weather's own last forecast ${tag}`);
-    check(await pg.textContent('#favs .cal b') === 'Soccer practice' && /Next/.test(await pg.textContent('#favs .cal em')), `the Calendar widget: what's next ${tag}`);
+    check(await pg.locator('#home .cal, #favs [data-open="calendar"].wid').count() === 0 && await pg.evaluate(() => aosFind.next() && aosFind.next().title) === 'Soccer practice', `no Calendar card, though what's next is still read (for the brief and Thumb arc's badge) ${tag}`);
     // drawn again (back on the phone, a new unread count), what didn't change stays the same element,
     // and nothing is swapped out under a finger: iOS drops a tap whose button is replaced mid-tap
     await pg.evaluate(() => { document.querySelector('#favs .wx').__same = 1; document.querySelector('#spaces .happ').__same = 1; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
@@ -463,6 +469,15 @@ for (const [w, h, look] of [[390, 844, 'vintage'], [375, 667, 'glass']]) {
     rest: [...document.querySelectorAll('#hrest .happ')].map(a => a.dataset.open), classic: getComputedStyle(document.getElementById('favs')).display }));
   const all = [...arc.inner, ...arc.outer, ...arc.rest];
   check(arc.inner.join() === 'house,mail,weather,calendar', `the inner ring: Home, Mail, Weather and Calendar (${arc.inner}) ${tag}`);
+  // no Calendar card above the rings, but Calendar's icon on the ring keeps the time of what's next (an event on now: Now)
+  await pg.evaluate(() => {
+    const now = Date.now(), z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    localStorage.setItem('allison-calendar-v1-items', JSON.stringify({ win: { from: now - 90 * 864e5, to: now + 400 * 864e5 }, at: now,
+      items: [{ name: 'a.ics', ics: `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:${z(now)}\r\nDTEND:${z(now + 3600e3)}\r\nSUMMARY:Soccer practice\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n` }] }));
+    aosHomeTab.show(null); });
+  await pg.waitForTimeout(300);
+  check(await pg.locator('#hglance [data-open="calendar"]').count() === 0 && await pg.locator('#hglance [data-open="weather"]').count() === 1 && await pg.textContent('#harc .fav.in[data-open="calendar"] .live') === 'Now',
+    `Thumb arc: the weather above the rings, no Calendar card; Calendar's icon shows the time of what's next (Now) ${tag}`);
   check(arc.outer.length === 4 && arc.outer[0] === 'drinks' && !arc.outer.some(id => arc.inner.includes(id)), `the outer ring: a pin first, then the most used, none of the four (${arc.outer}) ${tag}`);
   check(all.length === APPS.length && new Set(all).size === APPS.length && arc.classic === 'none', `every app once, the rest above the rings; Classic's Favorites give way (${all.length}) ${tag}`);
   // every app on the first screen, and no ring icon over another app
@@ -521,8 +536,9 @@ for (const [w, h, scheme] of [[390, 844, 'light'], [375, 667, 'dark']]) {
   await pg.reload(); await pg.waitForTimeout(900); o = await order();
   check(o.slice(0, 4).join() === ['drinks', pod, 'mail', 'calendar'].join() && abc((await names()).slice(4)), `the most used (${pod}) on the top row after your pin, the rest still A to Z (${o.slice(0, 4)}) ${tag}`);
   const fit = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#hgrid .orb')].map(e => e.getBoundingClientRect());
-    return { big: rs.every(r => r.width >= 44 && r.height >= 44), on: rs.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), sky: !!document.querySelector('#hgsky [data-open="weather"]') && !!document.querySelector('#hgsky [data-open="calendar"]') }; });
-  check(fit.big && fit.sky, `buttons 44 pt or more; the weather and what's next on the sky ${tag}`);
+    return { big: rs.every(r => r.width >= 44 && r.height >= 44), on: rs.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), sky: !!document.querySelector('#hgsky [data-open="weather"]') && !document.querySelector('#hgsky [data-open="calendar"]'),
+      wide: (() => { const g = document.querySelector('#hgsky'), w = g && g.querySelector('button'); return !!w && Math.abs(w.getBoundingClientRect().width - g.getBoundingClientRect().width) < 1; })() }; });
+  check(fit.big && fit.sky && fit.wide, `buttons 44 pt or more; the weather alone on the sky, the width of the screen, no Calendar card ${tag}`);
   // each app a pebble in its own colour, its drawing in white at 60% of it (aOS/glyphs.js)
   const peb = await pg.evaluate(() => [...document.querySelectorAll('#hgrid .orb')].map(o => { const g = o.querySelector('svg.gl'), r = o.getBoundingClientRect();
     return o.classList.contains('pebble') && !!o.querySelector('svg.peb path') && g && Math.abs(g.getBoundingClientRect().width / r.width - .6) < .02; }));

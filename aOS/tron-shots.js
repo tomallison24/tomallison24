@@ -1,5 +1,5 @@
 // In Tron, aOS's screen trail (the red light running round the screen's edge: the :root::after of its <style id="grid">)
-// now and then sends a shot to a box on aOS Home: a section of apps (Family, Every day...) or the Weather or Calendar
+// now and then sends a shot to a box on aOS Home: a section of apps (Family, Every day...) or the Weather
 // widget. From where its light is, a light cycle's path (straight, with right-angle turns) to one of the nearest boxes,
 // then once round the box's edge, dying out as it goes. One at a time, every 2.5 to 6 seconds, and only on aOS's own
 // screens (not over an open app or a sheet), with the page in view and motion allowed. Drawn on one canvas over the
@@ -53,7 +53,7 @@
     return { x, y, side };
   }
 
-  // the boxes it can go to: Home's sections and its two widgets (in Thumb arc, the two glance cards and the list), on
+  // the boxes it can go to: Home's sections and its widgets (in Thumb arc, the weather's glance card and the list), on
   // screen now, fully in view and clear of the bar
   const BOXES = '.wid, .hcat, .hglance > button, .hgroup';
   function boxes() {

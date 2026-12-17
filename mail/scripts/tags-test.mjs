@@ -4,6 +4,13 @@
 //     inbox leaves it, the tag goes in the mailbox menu, and its mail is still there when you pick the tag;
 //   - another tag and other mail are untouched; an auto-tag's rule (a kind of mail, not a sender) has no switch;
 //   - Undo puts it all back; switched off, new mail stays in the inbox again and nothing is moved.
+// And a tag's Archive after 30 days (the shared switch on each tag's card, kept per Gmail account on this device):
+//   - every tag has its own, off to start, and none on the Marketing bucket (emptied anyway);
+//   - switched on, that tag's mail in the inbox older than 30 days (not flagged) leaves the inbox and keeps its tag:
+//     only INBOX comes off (batchModify), nothing goes to the Trash; newer mail, flagged mail and other tags stay;
+//   - Undo puts it back; Clean up now, and opening Mail when the clean-up is due, archive what has grown old since
+//     in the tags that have it on, only those;
+//   - switched off, nothing is archived.
 // Needs Playwright with Chromium (npm i -g playwright):
 //   node mail/scripts/tags-test.mjs
 import { createRequire } from 'module';
@@ -44,25 +51,29 @@ function makeGmail() {
       { id: 'm3', threadId: 't3', labelIds: ['INBOX', 'Lamz'], from: 'Amazon <ship@amazon.com>', subject: 'Your order has shipped' },
       { id: 'm4', threadId: 't4', labelIds: ['INBOX'], from: 'Sam <sam@family.example>', subject: 'Dinner?' },
     ],
-    n: 10,
+    n: 10, batches: [], searches: [], trashed: [],
   };
   g.handle = async route => {
     const req = route.request(), u = new URL(req.url()), p = u.pathname.replace('/gmail/v1/users/me', ''), m = req.method();
     const json = o => route.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
     const body = () => JSON.parse(req.postData() || '{}');
-    const has = (x, q, labels) => (!labels.length || labels.every(l => x.labelIds.includes(l))) && (!/in:inbox/.test(q) || x.labelIds.includes('INBOX'));
+    const has = (x, q, labels, older = /older_than:(\d+)d/.exec(q)) => (!labels.length || labels.every(l => x.labelIds.includes(l))) && (!/in:inbox/.test(q) || x.labelIds.includes('INBOX'))
+      && (!older || (x.days || 0) > +older[1]) && (!/-is:starred/.test(q) || !x.labelIds.includes('STARRED'))   // x.days: how old it is (none: today)
+      && !/subject:/.test(q);   // an auto-tag's search (by subject, which this stand-in doesn't read) finds nothing
     if (p === '/profile') return json({ emailAddress: 'me@example.com' });
     if (p === '/labels') return json({ labels: g.labels });
     if (p.startsWith('/labels/')) { const id = p.slice(8); return json({ id, messagesTotal: g.msgs.filter(x => x.labelIds.includes(id)).length, threadsUnread: 0 }); }
     if (p === '/settings/filters' && m === 'GET') return json({ filter: g.filters });
     if (p === '/settings/filters' && m === 'POST') { const f = Object.assign({ id: 'f' + (++g.n) }, body()); g.filters.push(f); return json(f); }
     if (p.startsWith('/settings/filters/') && m === 'DELETE') { g.filters = g.filters.filter(f => f.id !== p.split('/').pop()); return route.fulfill({ status: 204, body: '' }); }
+    if (/\/trash$/.test(p)) { g.trashed.push(p); return json({}); }
     if (p === '/messages/batchModify') {
-      const b = body();
+      const b = body(); g.batches.push(b);
       for (const x of g.msgs.filter(x => b.ids.includes(x.id))) x.labelIds = [...new Set(x.labelIds.filter(l => !(b.removeLabelIds || []).includes(l)).concat(b.addLabelIds || []))];
       return route.fulfill({ status: 204, body: '' });
     }
     const q = u.searchParams.get('q') || '', labels = u.searchParams.getAll('labelIds');
+    if (p === '/messages') g.searches.push({ q, labels });
     if (p === '/messages') return json({ messages: g.msgs.filter(x => has(x, q, labels)).map(x => ({ id: x.id, threadId: x.threadId })) });
     if (p === '/threads') {
       if (q && !/^in:inbox( -in:chats)?$/.test(q)) return json({});   // the background sorts: nothing
@@ -153,6 +164,87 @@ const toastText = page => page.evaluate(() => (document.querySelector('#toast') 
     && g.msgs.filter(x => x.labelIds.includes('Lmon')).every(x => !x.labelIds.includes('INBOX')));
   ok('one rule a sender, never two', g.filters.filter(f => f.criteria.from === 'email.monarch.com').length === 1 && g.filters.filter(f => f.criteria.from === 'amazon.com').length === 1);
   ok('no script errors', !errs.length, errs.join(' | '));
+  await ctx.close();
+}
+// ---- Archive after 30 days, a switch on each tag ----
+{
+  const g = makeGmail();
+  g.labels = [{ id: 'INBOX', name: 'INBOX', type: 'system' }, { id: 'STARRED', name: 'STARRED', type: 'system' }, { id: 'Lmkt', name: 'Marketing', type: 'user' },
+    { id: 'Lamz', name: 'Amazon', type: 'user' }, { id: 'Lmon', name: 'Monarch', type: 'user' }, { id: 'Lsch', name: 'School', type: 'user' }, { id: 'Lord', name: 'Orders', type: 'user' }];
+  g.filters = [
+    { id: 'f1', criteria: { from: 'deals.example' }, action: { addLabelIds: ['Lmkt'], removeLabelIds: ['INBOX'] } },
+    { id: 'f2', criteria: { from: 'amazon.com' }, action: { addLabelIds: ['Lamz'] } },
+    { id: 'f3', criteria: { from: 'email.monarch.com' }, action: { addLabelIds: ['Lmon'] } },
+    { id: 'f4', criteria: { from: 'school.example' }, action: { addLabelIds: ['Lsch'] } },
+    { id: 'f5', criteria: { query: 'subject:("your order")' }, action: { addLabelIds: ['Lord'] } },
+  ];
+  g.msgs = [
+    { id: 'm1', threadId: 't1', labelIds: ['INBOX', 'Lamz'], days: 45, from: 'Amazon <ship@amazon.com>', subject: 'Old delivery' },
+    { id: 'm2', threadId: 't2', labelIds: ['INBOX', 'Lamz'], days: 3, from: 'Amazon <ship@amazon.com>', subject: 'New delivery' },
+    { id: 'm3', threadId: 't3', labelIds: ['INBOX', 'Lamz', 'STARRED'], days: 60, from: 'Amazon <ship@amazon.com>', subject: 'Flagged return' },
+    { id: 'm4', threadId: 't4', labelIds: ['INBOX', 'Lmon'], days: 50, from: 'Monarch <hello@email.monarch.com>', subject: 'Old recap' },
+    { id: 'm5', threadId: 't5', labelIds: ['INBOX', 'Lsch'], days: 40, from: 'School <office@school.example>', subject: 'Old newsletter' },
+    { id: 'm6', threadId: 't6', labelIds: ['INBOX', 'Lord'], days: 35, from: 'Shop <orders@shop.example>', subject: 'Your order' },
+    { id: 'm7', threadId: 't7', labelIds: ['INBOX'], days: 90, from: 'Sam <sam@family.example>', subject: 'Untagged and old' },
+  ];
+  const msg = id => g.msgs.find(x => x.id === id), inInbox = id => msg(id).labelIds.includes('INBOX');
+  const sw = (page, name) => card(page, name).locator('[data-act="tag-age"]');
+  const { ctx, page, errs } = await phone(g);
+  await openTags(page);
+  const states = {};
+  for (const n of ['Amazon', 'Monarch', 'School', 'Orders']) states[n] = await sw(page, n).getAttribute('aria-checked');
+  ok('every tag has its own Archive after 30 days switch, off to start', Object.values(states).every(v => v === 'false'), JSON.stringify(states));
+  ok('it is the shared switch, named for its tag, with one sentence under it', await sw(page, 'Amazon').evaluate(b => b.classList.contains('st-sw') && b.getAttribute('aria-label') === 'Archive Amazon after 30 days')
+    && /^Takes mail older than 30 days out of the inbox, keeping it in the tag and in search\.$/.test(await card(page, 'Amazon').locator('li[data-age] .snip').textContent()));
+  ok('none on the Marketing bucket, which is emptied anyway', await card(page, 'Marketing').locator('[data-act="tag-age"]').count() === 0);
+
+  // on, for Amazon only
+  g.batches = []; g.searches = [];
+  await sw(page, 'Amazon').click(); await page.waitForTimeout(1500);
+  ok('switched on: kept for this Gmail account on this device', await page.evaluate(() => localStorage.getItem('mail.aged')) === JSON.stringify({ 'me@example.com': ['Lamz'] })
+    && await sw(page, 'Amazon').getAttribute('aria-checked') === 'true' && await sw(page, 'Monarch').getAttribute('aria-checked') === 'false');
+  ok('it asks Gmail for the tag\'s mail in the inbox over 30 days old, not flagged', g.searches.some(x => x.q === 'in:inbox older_than:30d -is:starred' && x.labels.join() === 'Lamz')
+    && !g.searches.some(x => /older_than:30d/.test(x.q) && x.labels.join() !== 'Lamz'), JSON.stringify(g.searches));
+  ok('the old Amazon mail leaves the inbox and keeps its tag: only INBOX comes off, nothing goes to the Trash',
+    !inInbox('m1') && msg('m1').labelIds.includes('Lamz') && g.batches.length === 1 && g.batches[0].ids.join() === 'm1'
+    && g.batches[0].removeLabelIds.join() === 'INBOX' && !g.batches[0].addLabelIds && !g.trashed.length, JSON.stringify(g.batches));
+  ok('newer Amazon mail, flagged Amazon mail, other tags and untagged mail stay in the inbox', ['m2', 'm3', 'm4', 'm5', 'm6', 'm7'].every(inInbox));
+  ok('the toast says how many, and where they are', /1 Amazon email out of the inbox\. It’s in the tag\./.test(await toastText(page)), await toastText(page));
+  await page.click('#toast button'); await page.waitForTimeout(1200);
+  ok('Undo: it is back in the inbox, and the switch is off', inInbox('m1') && await sw(page, 'Amazon').getAttribute('aria-checked') === 'false'
+    && await page.evaluate(() => localStorage.getItem('mail.aged')) === '{}');
+
+  // on for Amazon and Orders; Clean up now takes what has grown old since, only in those
+  await sw(page, 'Amazon').click(); await page.waitForTimeout(1200);
+  await sw(page, 'Orders').click(); await page.waitForTimeout(1200);
+  ok('Orders (an auto-tag) has it too', !inInbox('m6') && msg('m6').labelIds.includes('Lord') && !inInbox('m1'));
+  g.msgs.push({ id: 'm8', threadId: 't8', labelIds: ['INBOX', 'Lamz'], days: 31, from: 'Amazon <ship@amazon.com>', subject: 'Grown old' },
+    { id: 'm9', threadId: 't9', labelIds: ['INBOX', 'Lord'], days: 33, from: 'Shop <orders@shop.example>', subject: 'Your order, grown old' },
+    { id: 'm10', threadId: 't10', labelIds: ['INBOX', 'Lsch'], days: 33, from: 'School <office@school.example>', subject: 'School, grown old' });
+  g.batches = []; g.searches = [];
+  await page.click('#boxbtn'); await page.waitForTimeout(300); await page.click('#boxmenu [data-view="marketing"]'); await page.waitForTimeout(900);
+  await page.click('#foot [data-act="sweep"]'); await page.waitForTimeout(2000);
+  ok('Clean up now: what grew old in Amazon and Orders leaves the inbox, keeping its tag', !inInbox('m8') && !inInbox('m9') && msg('m8').labelIds.includes('Lamz') && msg('m9').labelIds.includes('Lord'));
+  ok('and only those: Monarch and School, switched off, are left alone, and nothing is trashed', inInbox('m4') && inInbox('m5') && inInbox('m10') && !g.trashed.length
+    && g.batches.every(b => b.removeLabelIds.join() === 'INBOX' && !b.addLabelIds) && !g.searches.some(x => /older_than:30d -is:starred/.test(x.q) && /Lmon|Lsch/.test(x.labels.join())), JSON.stringify({ searches: g.searches, batches: g.batches, trashed: g.trashed }));
+  ok('its toast says so', /2 old tagged emails out of the inbox/.test(await toastText(page)), await toastText(page));
+
+  // and by itself on opening, when the clean-up is due (every 6 hours)
+  g.msgs.push({ id: 'm12', threadId: 't12', labelIds: ['INBOX', 'Lamz'], days: 32, from: 'Amazon <ship@amazon.com>', subject: 'Old by the next open' });
+  await page.evaluate(() => localStorage.setItem('mail.swept', '0'));
+  await page.reload(); await page.waitForTimeout(2500);
+  ok('opening Mail with the clean-up due archives it too', !inInbox('m12') && msg('m12').labelIds.includes('Lamz') && inInbox('m4'));
+
+  // off: nothing is archived
+  await openTags(page);
+  await sw(page, 'Amazon').click(); await page.waitForTimeout(800);
+  await sw(page, 'Orders').click(); await page.waitForTimeout(800);
+  g.msgs.push({ id: 'm11', threadId: 't11', labelIds: ['INBOX', 'Lamz'], days: 70, from: 'Amazon <ship@amazon.com>', subject: 'Old, switched off' });
+  g.batches = [];
+  await page.click('#boxbtn'); await page.waitForTimeout(300); await page.click('#boxmenu [data-view="marketing"]'); await page.waitForTimeout(900);
+  await page.click('#foot [data-act="sweep"]'); await page.waitForTimeout(1500);
+  ok('switched off: Clean up now archives nothing', inInbox('m11') && !g.batches.length && await page.evaluate(() => localStorage.getItem('mail.aged')) === '{}', JSON.stringify(g.batches));
+  ok('no script errors (Archive after 30 days)', !errs.length, errs.join(' | '));
   await ctx.close();
 }
 await browser.close(); server.close();

@@ -6,9 +6,9 @@
 // read, but for two things: a charge Monarch never emailed about (a booking whose confirmation is the
 // only email), which Ipsy finds in the reader's Gmail when asked and adds only once the person says
 // Yes (add_transaction, below); and the card a transaction went on, when the person says which
-// (set_card: a fix, as the transaction's sheet makes it, with Undo); and what Recurring shows (hide_recurring:
-// a subscription they stopped, hidden, with Undo). Nothing else here changes a
-// transaction, a category or a setting.
+// (set_card: a fix, as the transaction's sheet makes it, with Undo); what Recurring shows (hide_recurring:
+// a subscription they stopped, hidden, with Undo); and a transaction hidden (hide_transaction: a charge Monarch
+// emailed twice, or one deleted in Monarch, with Undo). Nothing else here changes a transaction, a category or a setting.
 // Each looks at no more than it was asked for (at most five years; 200 transactions, 40 groups), as
 // compact JSON.
 //
@@ -19,9 +19,10 @@
 //        for Gmail: isReader() (this phone reads Monarch's emails), gmail, bodies, header, getToken,
 //        AuthError, htmlText (parse.js), addTx(tx), removeTx(id);
 //        for cards: base() (the transactions with the family's fixes, before their categories),
-//        setCards([{ id, acct, l4 }]) -> the Undo; hideRecurring([recurring], on) -> the Undo
+//        setCards([{ id, acct, l4 }]) -> the Undo; hideRecurring([recurring], on) -> the Undo;
+//        hidden() (the transactions the family hid), hideTx([ids], on) -> the Undo
 //
-//   transactions(from, to, merchant?, category?, card?, direction?, min_amount?)
+//   transactions(from, to, merchant?, category?, card?, direction?, min_amount?, hidden?)  hidden: the hidden ones instead
 //   totals(from, to, by, ...the same filters)   by category, merchant, card, month or week
 //   recurring()                                 what repeats, and a year of it
 //   cards(from, to)                             months: spending and cash back per card, the rates, missed cash back
@@ -35,6 +36,9 @@
 //   set_card(transaction_ids, card, last4?, new_card?)  the card they went on: one of the family's cards
 //                                               (or a new one, when they say so), with Undo; asks Yes first
 //                                               for more than one
+//   hide_transaction(transaction_ids, put_back?) a transaction out of every total and list (a charge Monarch
+//                                               emailed twice, one deleted in Monarch), or put back; Yes first
+//                                               to hide, with Undo
 window.MoneyIpsy = function (app) {
   const C = app.calc, MAX_TX = 200, MAX_GROUPS = 40, MAX_MONTHS = 24;
   const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z'));
@@ -57,7 +61,7 @@ window.MoneyIpsy = function (app) {
     const { from, to } = range(i), acct = C.accounts(app.view());
     const m = low(i.merchant), c = low(i.category), k = low(i.card), dir = i.direction === 'in' ? 'in' : 'out';
     const min = typeof i.min_amount === 'number' && isFinite(i.min_amount) ? i.min_amount : null;
-    const list = app.view().filter(x => x.date >= from && x.date <= to && x.dir === dir
+    const list = (i.hidden === true && app.hidden ? app.hidden() : app.view()).filter(x => x.date >= from && x.date <= to && x.dir === dir
       && (!m || low(x.merchant).includes(m)) && (!c || low(x.cat) === c)
       && (!k || (NOT_KNOWN.includes(k) ? !x.account : low(acct(x).name).includes(k) || (x.last4 && x.last4 === k)))
       && (min == null || x.amt >= min));
@@ -70,7 +74,7 @@ window.MoneyIpsy = function (app) {
   const tools = {
     async transactions(i) {
       const { from, to, dir, list, acct } = pick(i || {});
-      const rw = C.rewards(app.raw(), app.settings());
+      const rw = C.rewards(app.base ? app.base() : app.raw(), app.settings());
       const rows = list.slice(0, MAX_TX).map(x => {
         const r = rw.get(x.id), o = { id: x.id, date: x.date, merchant: x.merchant, amount: x.amt, direction: x.dir, card: cardOf(x, acct), category: x.cat || 'none' };
         if (x.how) o.monarch_category = x.mcat;
@@ -105,7 +109,7 @@ window.MoneyIpsy = function (app) {
       let [from, to] = i.from <= i.to ? [i.from, i.to] : [i.to, i.from];
       if (to > C.ymOf(app.today())) to = C.ymOf(app.today());
       const keep = C.keepFrom(app.today()); if (from < keep) from = keep;
-      const raw = app.raw(), s = app.settings(), months = [];
+      const raw = app.base ? app.base() : app.raw(), s = app.settings(), months = [];   // with the family's fixes, the hidden ones left out
       for (let ym = from, n = 0; ym <= to && n < MAX_MONTHS; ym = C.ymAdd(ym, 1), n++) months.push(ym);
       if (!months.length) fail('nothing in that range');
       const per = new Map();
@@ -128,6 +132,7 @@ window.MoneyIpsy = function (app) {
         transactions: v.length, first: dates[0] || null, last: dates[dates.length - 1] || null,
         money_keeps: 'five years, from ' + C.keepFrom(t),
         cards_and_accounts: cards, categories: cats,
+        ...(app.hidden && app.hidden().length ? { hidden_transactions: app.hidden().length + ' (left out of everything; transactions with hidden: true lists them)' } : {}),
         monarch_emails_charges_over: min ? '$' + min + ' (smaller ones aren’t in Money)' : 'every charge, as far as Money knows',
         banks_monarch_cant_sync_now: (app.alerts() || []).map(a => a.inst || 'a bank'),
         reads_monarch_emails: app.reader() || 'not known',
@@ -224,6 +229,31 @@ window.MoneyIpsy = function (app) {
       change: { text: (show ? 'Showing ' : 'Hid ') + what + (show ? ' in Recurring again' : ' from Recurring'), undo } };
   };
 
+  // ---- a transaction hidden, when the person asks: a charge Monarch emailed twice, or one deleted in Monarch ----
+  // By the ids transactions gives (hidden: true for the hidden ones). Hiding always asks Yes first, naming each one
+  // (a duplicate's twin looks the same: the person picks which by its date); putting back doesn't. Undo in the chat.
+  tools.hide_transaction = async function (q, ctx) {
+    q = q || {};
+    if (!app.hideTx || !app.hidden) fail('Transactions can’t be hidden from here.');
+    const ids = [...new Set((Array.isArray(q.transaction_ids) ? q.transaction_ids : [q.transaction_ids]).filter(i => typeof i === 'string' && i))];
+    if (!ids.length) fail('Give the transactions’ ids (from transactions).');
+    if (ids.length > MAX_SET) fail('At most ' + MAX_SET + ' at a time: do them in turns.');
+    const back = !!q.put_back, from = back ? app.hidden() : app.view(), byId = new Map(from.map(x => [x.id, x]));
+    const list = ids.filter(i => byId.has(i)).map(i => byId.get(i)), missing = ids.filter(i => !byId.has(i));
+    if (!list.length) fail(back ? 'None of those are hidden: transactions with hidden: true lists the hidden ones.' : 'None of those are in Money, or they’re hidden already: use the ids transactions gives.');
+    const one = x => x.merchant + ' ' + usd(x.amt) + ' on ' + short(x.date);
+    const what = list.length === 1 ? one(list[0]) : list.length + ' transactions (' + list.slice(0, 4).map(one).join(', ') + (list.length > 4 ? ' and ' + (list.length - 4) + ' more' : '') + ', ' + usd(list.reduce((a, x) => a + x.amt, 0)) + ' in all)';
+    if (!back) {
+      const ok = ctx && ctx.confirm ? await ctx.confirm('Hide ' + what + '? It’s left out of every total and list, for everyone who sees Money; Hidden transactions has it, with Put back.', { yes: list.length > 1 ? 'Yes, hide them' : 'Yes, hide it', no: 'No' }) : false;
+      if (!ok) return { content: { changed: 0, note: 'They said no, so nothing changed.' } };
+    }
+    const undo = app.hideTx(list.map(x => x.id), !back);
+    if (!undo) fail('Those transactions couldn’t be changed.');
+    return { content: { changed: list.length, [back ? 'put_back' : 'hidden']: list.map(x => ({ id: x.id, date: x.date, merchant: x.merchant, amount: x.amt })), ...(missing.length ? { not_found: missing } : {}),
+      note: back ? 'They count again, in every total and list.' : 'They’re out of every total and list. Transactions shows a line for the hidden ones, and Settings, Your data, Hidden transactions lists them with Put back.' },
+      change: { text: (back ? 'Put back ' : 'Hid ') + what, undo } };
+  };
+
   // ---- a charge Monarch missed, from the reader's Gmail: searched only when asked, added only on Yes ----
   const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
   const read = new Map();                   // emails read in this chat: id -> { text, subject, date } (what an addition may come from)
@@ -283,7 +313,7 @@ window.MoneyIpsy = function (app) {
       const all = app.raw(), x = { id: 'e:' + id + ':' + Math.round(amt * 100), at: Date.parse(q.date + 'T12:00:00'), date: q.date, amt, dir, merchant, account: '', last4, cat: '', emoji: '', mid: '', src: 'email', min: null };
       if (all.some(t => t.id === x.id)) fail('That charge from this email is in Money already.');
       const twin = all.find(t => C.sameCharge(t, x));
-      if (twin) fail('Money already has ' + usd(twin.amt) + ' at ' + twin.merchant + ' on ' + twin.date + (twin.src === 'email' ? ' (added from an email)' : ' (from Monarch)') + ', which looks like the same charge, so nothing was added. Say so.');
+      if (twin) fail('Money already has ' + usd(twin.amt) + ' at ' + twin.merchant + ' on ' + twin.date + (twin.src === 'email' ? ' (added from an email)' : ' (from Monarch)') + (C.txHidden(twin, app.settings()) ? ', hidden by the family (hide_transaction with put_back brings it back)' : '') + ', which looks like the same charge, so nothing was added. Say so.');
       if (last4) { const same = all.find(t => t.last4 === last4 && t.account); if (same) x.account = same.account; }
       const cat = clip(q.category, 60);
       if (cat) { const c = C.categories(app.view()).find(k => low(k.name) === low(cat)); if (c) { x.cat = c.name; x.emoji = c.emoji || ''; } }
@@ -305,6 +335,7 @@ window.MoneyIpsy = function (app) {
     context: () => 'Looking at Money',
     search_gmail: () => 'Searching your email', read_email: () => 'Reading an email', add_transaction: () => 'Adding a transaction',
     set_card: i => 'Changing the card' + (i.card ? ' to ' + String(i.card).slice(0, 40) : ''),
+    hide_transaction: i => (i.put_back ? 'Putting back ' : 'Hiding ') + (Array.isArray(i.transaction_ids) && i.transaction_ids.length > 1 ? 'transactions' : 'a transaction'),
   };
   return {
     tools,
@@ -313,6 +344,6 @@ window.MoneyIpsy = function (app) {
     intro: 'Hi, I’m Ipsy! Ask me where your money goes: a merchant, a category, a card, or how a month compares.',
     placeholder: 'Ask Ipsy about your spending',
     suggestions: ['What did we spend at Costco this month?', 'What are our biggest categories this year?', 'Which subscriptions could we cut?', 'Are we using the right card for online shopping?'],
-    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes. Ask, and it puts transactions on the right card, or hides a subscription you stopped from Recurring (with Undo).',
+    consent: 'Your question and only the transactions Ipsy needs go to Claude, by Anthropic, through aOS; Anthropic doesn’t train on it. Ipsy has no web search and isn’t a financial adviser. On the phone that reads Monarch’s emails, when you ask, it can search your Gmail for a charge Monarch missed, and adds one only when you say Yes. Ask, and it puts transactions on the right card, hides a charge Monarch sent twice, or hides a subscription you stopped from Recurring (with Undo).',
   };
 };

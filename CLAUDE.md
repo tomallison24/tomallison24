@@ -105,7 +105,7 @@ from.
 ## Layout
 
 - `aOS/` (capital O and S, `/aOS/`) is the home of every app (aOS2): its Home tab
-  (`aOS/home-tab.js`) has Ipsy across the apps, Favorites and every app (in Pearl, its own grid: the weather and what's next as
+  (`aOS/home-tab.js`) has Ipsy across the apps, Favorites and every app (no calendar card: Calendar is an app like any other; in Pearl, its own grid: the weather as
   glass, then every app as a pebble, an iOS-style rounded square, with its one-line drawing and a dot in its own colour, `aOS/glyphs.js` made by make-looks
   from `aOS/scripts/pearl-icons.mjs`; every other app icon shown in Pearl, in aOS and the apps' own screens, is its `icon-pebble.svg`, made by make-looks too;
   the Home Screen icon is `icon-layers-*.png`), and each app opens

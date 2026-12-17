@@ -5,17 +5,19 @@
 //   - The Ipsy bar at the top: type and it finds the app (Return opens the one it most likely is),
 //     and what's in the apps (aOS/home-find.js, read from this phone, nothing sent anywhere); or
 //     ask Ipsy, across the apps that have it (below, "Ipsy in aOS"). Today by your account.
-//   - Favorites: Weather and Calendar as widgets (today's weather, what's next), with four apps:
-//     the ones you pin (Edit, up to four), then the apps you open most (the last 14 days, kept on
-//     this phone: aos.home.used), then a starting four.
+//   - Favorites: Weather as a widget (today's weather), with four apps: the ones you pin (Edit, up
+//     to four), then the apps you open most (the last 14 days, kept on this phone: aos.home.used),
+//     then a starting four. (Calendar's card, what's next, is gone from Home in every layout: the
+//     owner asked for it off; Calendar is an app like any other, and can be pinned.)
 //   - Every app, in one card four across: A to Z, or the order you put them in (hold an app a moment, then drag it;
 //     aos.home.order, which follows you between devices; A to Z puts them back). Mail's shows its unread count.
 //   - No dock, and nothing floats over Home; on Today (or Search), Home floats at the bottom.
 //   - Or Thumb arc (Account > Appearance > Home layout, aos.home.layout): Home, Mail, Weather and
 //     Calendar on an inner ring and four favorites on an outer one, in the bottom corner your thumb
-//     rests on (the left one for the left hand), with what's next and every other app above them, so
-//     every app is on the first screen. Tried first in labs/layouts/.
-//   - In Layers (aOS/look.js), Classic is Layers' own grid: what's next and the weather on the sky, then every app
+//     rests on (the left one for the left hand), with the weather and every other app above them, so
+//     every app is on the first screen; Calendar's icon on the ring keeps the time of what's next.
+//     Tried first in labs/layouts/.
+//   - In Layers (aOS/look.js), Classic is Layers' own grid: the weather on the sky, then every app
 //     on one screen, four across, as pebbles in the app's own colour, lighter at the top left, with its drawing in
 //     white. The top row is the four you use most (the ones you keep there first: Edit, then tap an app, kept as your pins,
 //     aos.home.picks), then every other app A to Z. Tried first as a test page (Calm aOS, Layers).
@@ -85,8 +87,8 @@
   const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };   // neon: Night Drive's, which Layers replaced
 
   const MAX_OPEN = 4, MAX_PINS = 4, OPEN = 'aos.home.open', PINS = 'aos.home.picks', USED = 'aos.home.used';
-  // Weather and Calendar are widgets at the top of Favorites, so they're never among its four apps
-  const WIDGETS = ['weather', 'calendar'];
+  // Weather is a widget at the top of Favorites, so it's never among its four apps
+  const WIDGETS = ['weather'];
   // Thumb arc: these four on its inner ring, so they're never among the outer ring's four either
   const RING = ['house', 'mail', 'weather', 'calendar'];
   const LAYOUT = 'aos.home.layout', LAYOUTS = ['classic', 'arc', 'arc-left'];
@@ -265,16 +267,12 @@
     try { due = F.badges ? F.badges() : {}; } catch { due = {}; }
     paintBrief(F.brief ? F.brief() : null);
     if (arc()) return paintArc(wx, next);
-    if (gridOn()) return paintGrid(wx, next);
+    if (gridOn()) return paintGrid(wx);
     const tiles = favorites().map(f => `<button type="button" class="fav${f.why === 'pin' ? ' pinned' : ''}" data-open="${f.id}" data-fav="${f.id}" aria-label="${label(f.id)}">${ic(f.id)}<i class="pin" aria-hidden="true">${STAR(f.why === 'pin')}</i><b>${esc(name(f.id))}</b></button>`).join('');
     setHTML($('favs'), (known('weather') ? `<button type="button" class="wid wx" data-open="weather" data-kind="${wx ? esc(wx.kind || '') : ''}" style="--c:${appHue('weather')}" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}">
         ${sky(wx && wx.kind)}<span class="wh"><img src="${icon('weather')}" alt="">${wx && wx.place ? esc(wx.place) : 'Weather'}</span>
         <span class="big">${wx ? esc(wx.temp) : '–'}</span><small>${wx ? esc(wx.text) : 'Open for the forecast'}</small>${wx && wx.hilo ? `<small>${esc(wx.hilo)}</small>` : ''}</button>` : '')
-      + tiles
-      + (known('calendar') ? `<button type="button" class="wid cal" data-open="calendar" style="--c:${appHue('calendar')}" aria-label="Calendar${next ? `: next, ${esc(next.title)}, ${esc(next.when)}` : ''}">
-        <img src="${icon('calendar')}" alt=""><span>${next
-          ? `<em>Next · ${esc(next.when)}</em><b translate="no">${esc(next.title)}</b><small>${next.then ? 'Then ' + esc(next.then) : next.where ? `<span translate="no">${esc(next.where)}</span>` : 'Nothing after it today'}</small>`
-          : `<em>Calendar</em><b>Nothing else today</b><small>Open for the week ahead</small>`}</span></button>` : ''));
+      + tiles);
     if (arranging()) return;   // an app held and moving: drawn again once it's put down
     $('azBtn').hidden = !order.length;
     setHTML($('spaces'), everyOrder().map(id =>
@@ -352,7 +350,7 @@
   const wxKind = k => /snow/.test(k) ? 'snow' : /rain|pour|lightning|hail/.test(k) ? 'rain' : k === 'clear-night' ? 'moon' : k === 'sunny' ? 'sun' : k === 'partlycloudy' ? 'partly' : 'cloud';
   const wxGlyph = k => `<svg class="wxg" viewBox="0 0 64 64" aria-hidden="true">${WXG[wxKind(k || '')]()}</svg>`;
   const gridPins = () => pins.filter(known).slice(0, 4);
-  function usedMost() {   // as mostUsed, but any app: the grid has room for Weather and Calendar too
+  function usedMost() {   // as mostUsed, but any app: the grid has room for Weather too
     const u = get(USED, {}), d = dayNo();
     return Object.entries(u).filter(([id]) => known(id)).map(([id, a]) => [id, a.filter(x => d - x < 14).length, Math.max(...a)])
       .filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(x => x[0]);
@@ -362,14 +360,12 @@
     const rest = ALL.filter(id => !top.includes(id)).sort((a, b) => name(a).localeCompare(name(b), 'en', { sensitivity: 'base' }));
     return [...top, ...rest];
   }
-  function paintGrid(wx, next) {
+  function paintGrid(wx) {
     const order = gridOrder(), ed = editing();
     $('gridEdit').textContent = ed ? 'Done' : 'Edit'; $('gridHint').hidden = !ed;
     $('gridHead').textContent = ed ? 'Tap to keep on top' : 'Your apps';
-    // Pearl's two widgets, as glass: the weather (where, how warm, the sky drawn in light) and what's next
-    setHTML($('hgsky'), (known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><i class="wk">${wx && wx.place ? esc(wx.place) : 'Weather'}</i>${wxGlyph(wx && wx.kind)}<b>${wx ? esc(wx.temp) : '–'}</b><span>${wx ? esc(wx.text) + (wx.hilo ? ` · ${esc(wx.hilo)}` : '') : 'Open for the forecast'}</span></button>` : '')
-      + (known('calendar') ? `<button type="button" data-open="calendar" aria-label="Calendar${next ? `: next, ${esc(next.title)}, ${esc(next.when)}` : ''}"><i class="wk">${next ? 'Next' : 'Today'}</i>${next
-        ? `<b>${esc(next.when)}</b><span translate="no">${esc(next.title)}</span>` : '<b>Free</b><span>Nothing else on</span>'}</button>` : ''));
+    // Pearl's widget, as glass: the weather (where, how warm, the sky drawn in light), the width of the screen
+    setHTML($('hgsky'), known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><i class="wk">${wx && wx.place ? esc(wx.place) : 'Weather'}</i>${wxGlyph(wx && wx.kind)}<b>${wx ? esc(wx.temp) : '–'}</b><span>${wx ? esc(wx.text) + (wx.hilo ? ` · ${esc(wx.hilo)}` : '') : 'Open for the forecast'}</span></button>` : '');
     setHTML($('hgrid'), order.map((id, i) => (i === 4 ? '<i class="grule" aria-hidden="true"></i>' : '')
       + `<button type="button" class="gapp${ed && gridPins().includes(id) ? ' sel' : ''}" data-open="${id}" data-gapp="${id}" style="--tint:var(--ink-${id}, var(--sp-every));--pale:var(--pale-${id}, var(--orb-on))" aria-label="${label(id)}${ed ? ': keep on the top row' : ''}"${ed ? ` aria-pressed="${gridPins().includes(id)}"` : ''}>`
       + `<span class="orb${window.aosGlyphs && aosGlyphs[id] ? ' pebble' : ''}">${pebble(id)}</span>${count(id) && !ed ? `<em aria-hidden="true">${count(id) > 99 ? '99+' : count(id)}</em>` : ''}<b>${esc(name(id))}</b></button>`).join(''));
@@ -393,8 +389,7 @@
     const favs = favorites(), rest = everyOrder().filter(id => !RING.includes(id) && !favs.some(f => f.id === id));
     // the time of what's next, for its badge: 4:30 (not 4:30 PM), Now while it's on, none for tomorrow or all day
     const soon = w => /^\d/.test(w || '') ? w.replace(/\s?[AP]M$/i, '') : /^Now\b/.test(w || '') ? 'Now' : '';
-    setHTML($('hglance'), (known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><img src="${icon('weather')}" alt=""><span>${wx ? `<b>${esc(wx.temp)}</b> <i>${esc(wx.text)}</i>` : 'Open for the forecast'}</span></button>` : '')
-      + (known('calendar') ? `<button type="button" data-open="calendar" aria-label="Calendar${next ? `: next, ${esc(next.title)}, ${esc(next.when)}` : ''}"><img src="${icon('calendar')}" alt="">${next ? `<span><i>${esc(next.when)}</i> <b translate="no">${esc(next.title)}</b></span>` : '<span>Nothing else today</span>'}</button>` : ''));
+    setHTML($('hglance'), known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><img src="${icon('weather')}" alt=""><span>${wx ? `<b>${esc(wx.temp)}</b> <i>${esc(wx.text)}</i>` : 'Open for the forecast'}</span></button>` : '');
     setHTML($('hrest'), rest.map(id => `<div class="happ" role="button" tabindex="0" data-open="${id}" aria-label="${label(id)}">${ic(id)}<button type="button" class="hpin${pins.includes(id) ? ' on' : ''}" data-pin="${id}" aria-label="${pins.includes(id) ? 'Unpin' : 'Pin'} ${esc(name(id))}">${STAR(pins.includes(id))}</button><b>${esc(name(id))}</b></div>`).join(''));
     const flip = x => layout === 'arc-left' ? ARC.w - x : x;
     const at = (r, i) => { const a = ARC.at[i] * Math.PI / 180; return `left:${Math.round(flip(ARC.cx - r * Math.cos(a)))}px;top:${Math.round(ARC.cy - r * Math.sin(a))}px`; };
@@ -408,8 +403,8 @@
     fitArc();
   }
   // scaled to the room under every other app (a smaller phone, a bigger text size), never bigger than drawn
-  // and never so small its icons are hard to tap; the arc's foot stays put as it scales. Short of room, what's
-  // next gives way first: the ring still has the temperature and the time on its icons.
+  // and never so small its icons are hard to tap; the arc's foot stays put as it scales. Short of room, the weather
+  // above it gives way first: the ring still has the temperature and the time of what's next on its icons.
   const REACH = ARC.h - (ARC.cy - ARC.outer * Math.sin(ARC.at[3] * Math.PI / 180) - 36);   // how far up it reaches, at full size
   function fitArc() {
     const rest = $('hrest'), d = document.documentElement; if (!arc() || !rest.getClientRects().length) return;
