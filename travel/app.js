@@ -707,7 +707,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (next.type === 'flight') {
       h += '<div class="route" translate="no"><div class="ap"><b>' + esc(next.from || '—') + '</b><span>' + esc(next.fromName || city(next.from)) + '</span></div><div class="line">' + I.plane + '</div>'
         + '<div class="ap r"><b>' + esc(next.to || '—') + '</b><span>' + esc(next.toName || city(next.to)) + '</span></div></div>';
-      h += '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + (fmtTime(next.dep) ? ' · ' + esc(fmtTime(next.dep)) : '') + '</div>';
+      const tm = flightTimes(next);
+      h += tm || '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + (fmtTime(next.dep) ? ' · ' + esc(fmtTime(next.dep)) : '') + '</div>';
+      if (tm) h += '<div class="when" translate="no">' + esc(flightName(next)) + ' · ' + esc(fmtDay(next.dep)) + '</div>';
       const l = liveView(next);
       const bits = [];
       const gate = (l && l.gate) || next.gate, term = (l && l.terminal) || next.terminal;
@@ -737,6 +739,23 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (pill) h += '<div class="meta">' + pill + (asOf ? '<span class="asof">' + esc(asOf) + '</span>' : '') + '</div>';
     // its tick: done with this stage, off the Next cards (beside the card, not in it: a button can't hold a button)
     return '<div class="heroslot">' + h + '</button>' + navLink(next, 'heronav') + '<button class="herodone" type="button" data-done="' + esc(next.id) + '" aria-label="Done: take ' + esc(STAGE[stageOf(next)] ? STAGE[stageOf(next)].toLowerCase() : 'this') + ' off the Next cards">' + I.tick + '</button></div>';
+  }
+  // A flight's take-off and landing on its Next card, each in its own airport's time (as the email and the live status
+  // give them): the live time when the airline or the airport has moved it, with the old one struck through as on the
+  // flight's sheet (bestTime), and the day it lands when that isn't the day it leaves. '' with no time at all.
+  function flightTimes(b) {
+    const l = (liveView(b) || {}).l || {};
+    const end = (e, wall, hhmm) => {
+      const best = bestTime(e), at = best && localHM(best.local) ? best : null, sched = e && e.scheduled;
+      const time = at ? localHM(at.local) : fmtTime(wall) || (hhmm ? fmtTime('2000-01-01T' + hhmm) : '');
+      const old = at && sched && at !== sched && localHM(sched.local) && localHM(sched.local) !== time ? localHM(sched.local) : '';
+      return { time, old, day: (at ? String(at.local) : String(wall || '')).slice(0, 10) };
+    };
+    const d = end(l.departure, b.dep, b.depTime), a = end(l.arrival, b.arr, b.arrTime);
+    if (!d.time && !a.time) return '';
+    const other = a.day && d.day && /^\d{4}-\d\d-\d\d$/.test(a.day) && a.day !== d.day ? ' ' + fmtDay(a.day, { day: undefined, month: undefined }) : '';
+    const cell = (cls, label, x) => '<div class="tm' + cls + '"><span>' + esc(label) + '</span><b>' + esc(x.time) + '</b>' + (x.old ? '<s><span class="vh">was </span>' + esc(x.old) + '</s>' : '') + '</div>';
+    return '<div class="times" translate="no">' + (d.time ? cell('', 'Takes off', d) : '<div class="tm"></div>') + (a.time ? cell(' r', 'Lands' + other, a) : '') + '</div>';
   }
   // A trip's next flight's status, for its card: "UA 123 · On time" from 36 hours before take-off, "Status from Thu 4:04 PM"
   // before that, or why there is none (flightState).
