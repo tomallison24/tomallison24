@@ -437,4 +437,41 @@ test('what repeats, hidden: a stopped subscription out of Recurring and its tota
   assert.equal(Object.keys(many).length, C.RHIDE_MAX);
 });
 
+test('a transaction hidden: out of every sum, kept as read, put back; a likely duplicate pointed out, never hidden by itself; two phones’ changes merge', () => {
+  // Monarch emailed the same Cartier charge twice, a day apart, with two Monarch ids (and so two transactions)
+  const c1 = T('2026-12-16', 3346.2, 'Cartier', Object.assign({ mid: '111' }, ROCKET)), c2 = T('2026-12-17', 3346.2, 'Cartier', Object.assign({ mid: '222' }, ROCKET));
+  const other = T('2026-12-10', 50, 'Book Nook', ROCKET), list = C.merge([], [c1, c2, other]).list;
+  assert.equal(list.length, 3, 'two alerts with different Monarch ids both stay: nothing is folded away by itself');
+  assert.equal(C.dupOf(list, c2).id, c1.id, 'the later one looks like a copy of the earlier');
+  assert.equal(C.dupOf(list, c1).id, c2.id);
+  assert.equal(C.dupOf(list, other), null);
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { date: '2026-12-20', at: at('2026-12-20') })], c1), null, 'three days apart: not a copy');
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { mid: '111' })], c1), null, 'the same Monarch id is merge’s job');
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { amt: 3346.21 })], c1), null, 'another amount');
+  assert.equal(C.unhidden(list, {}), list, 'nothing hidden: the same list');
+  let s = { txhide: C.setTxHide({}, [c2.id], true, 5) };
+  assert.deepEqual(s.txhide[c2.id], { h: 1, at: 5 });
+  const v = C.unhidden(list, s);
+  assert.deepEqual(v.map(x => x.id).sort(), [c1.id, other.id].sort());
+  assert.deepEqual(C.hiddenOnly(list, s).map(x => x.id), [c2.id]);
+  assert.ok(C.txHidden(c2, s) && !C.txHidden(c1, s));
+  assert.equal(C.month(v, '2026-12').spent, 3396.2, 'the month counts it once');
+  assert.equal(C.creditCards(v, '2026-12', RULES).spent, 3396.2, 'so does Credit cards');
+  assert.equal(C.rewards(v, RULES).has(c2.id), false, 'and no cash back on the copy');
+  assert.equal(C.dupOf(v, c1), null, 'once hidden, no copy left to point out');
+  // read again: merge brings nothing back, since the hide is by its id
+  assert.equal(C.unhidden(C.merge(list, [c2]).list, s).length, 2);
+  // put back
+  s = { txhide: C.setTxHide(s.txhide, [c2.id], false, 6) };
+  assert.equal(C.unhidden(list, s).length, 3); assert.deepEqual(s.txhide[c2.id], { h: 0, at: 6 }, 'kept, with its time, to win over an older copy');
+  // two phones: the newer of each
+  const m = C.mergeSettings({ at: 1, txhide: { [c2.id]: { h: 1, at: 9 }, a: { h: 1, at: 2 } } }, { at: 2, txhide: { [c2.id]: { h: 0, at: 4 }, a: { h: 0, at: 3 }, b: { h: 1, at: 1 } } });
+  assert.deepEqual([m.txhide[c2.id].h, m.txhide.a.h, m.txhide.b.h], [1, 0, 1]);
+  let many = {}; for (let i = 0; i < C.TXHIDE_MAX + 5; i++) many = C.setTxHide(many, ['t' + i], true, i);
+  assert.equal(Object.keys(many).length, C.TXHIDE_MAX); assert.ok(!many.t0 && many['t' + (C.TXHIDE_MAX + 4)], 'the oldest go first');
+  // kept apart from the fixes: 400 newer fixes don't bring a hidden charge back
+  let edits = {}; for (let i = 0; i < C.EDITS_MAX + 5; i++) edits = C.setEdit(edits, T('2026-10-01', 1, 'X'), { amt: 2 }, 100 + i);
+  assert.ok(C.txHidden(c2, { edits, txhide: C.setTxHide({}, [c2.id], true, 5) }));
+});
+
 console.log(n + ' calc tests passed');

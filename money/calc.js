@@ -670,6 +670,31 @@
     delete o[x.id]; o[x.id] = Object.assign(e, { at });   // the newest last, so the oldest go first past EDITS_MAX
     return Object.fromEntries(Object.entries(o).slice(-EDITS_MAX));
   }
+  // ---------------------------------------------------------------------
+  // Transactions the family hid (shared settings, txhide): a charge Monarch emailed twice (the same
+  // Cartier charge on the 16th and the 17th, with two Monarch ids), or one deleted in Monarch, which
+  // emails nothing when it deletes one, so Money keeps it.
+  //   txhide: { txId: { h: 1 hidden | 0 put back, at } }
+  // Kept apart from edits so a hide never falls off the end of the newest 400 fixes; what was read
+  // stays in D.tx (reading the emails again doesn't bring it back, and Put back does). Nothing is
+  // hidden by itself: two real charges of the same amount on two days are possible, so a likely
+  // duplicate is only pointed out (dupOf).
+  // ---------------------------------------------------------------------
+  const TXHIDE_MAX = 400;
+  const txHidden = (x, settings) => { const h = settings && settings.txhide && settings.txhide[x.id]; return !!(h && h.h); };
+  const unhidden = (txs, settings) => settings && settings.txhide && Object.keys(settings.txhide).length ? txs.filter(x => !txHidden(x, settings)) : txs;
+  const hiddenOnly = (txs, settings) => txs.filter(x => txHidden(x, settings));
+  function setTxHide(txhide, ids, on, at) {
+    const o = Object.assign({}, txhide || {});
+    for (const id of ids) { delete o[id]; o[id] = { h: on ? 1 : 0, at }; }
+    return Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-TXHIDE_MAX));
+  }
+  // Another transaction this one looks like a copy of: the same merchant and amount, in or out, within two days,
+  // and not the same Monarch transaction (that one is folded together already, merge). The earlier one first.
+  function dupOf(txs, x) {
+    return txs.filter(y => y.id !== x.id && y.dir === x.dir && Math.abs(y.amt - x.amt) < 0.005 && norm(y.merchant) === norm(x.merchant)
+      && Math.abs(dayNo(y.date) - dayNo(x.date)) <= 2 && !(x.mid && y.mid === x.mid)).sort((a, b) => a.at - b.at)[0] || null;
+  }
   // Every card and account the transactions name, with the last 4 digits each most often has: [{ name, last4 }].
   function cardList(txs) {
     const m = new Map();
@@ -701,6 +726,11 @@
       const o = Object.assign({}, a.rhide || {});
       for (const [k, v] of Object.entries(b.rhide || {})) if (!o[k] || (v && v.at || 0) >= (o[k].at || 0)) o[k] = v;
       base.rhide = Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-RHIDE_MAX));
+    }
+    if (a.txhide || b.txhide) {
+      const o = Object.assign({}, a.txhide || {});
+      for (const [k, v] of Object.entries(b.txhide || {})) if (!o[k] || (v && v.at || 0) >= (o[k].at || 0)) o[k] = v;
+      base.txhide = Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-TXHIDE_MAX));
     }
     const ia = a.ideas, ib = b.ideas;
     if (ia || ib) {
@@ -747,5 +777,5 @@
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
     recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
-    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX };
+    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);

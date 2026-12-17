@@ -153,6 +153,24 @@ the usual, Trends, cards and rewards, Recurring, search, Export) reads the fixed
 it to that day and month, and a new merchant takes that merchant's own category if the family gave it one. Ipsy's daily check still compares the email with what Money read, not with
 your fix. aOS keeps the newest 400 fixes (`functions/money/api`, `cleanEdits`).
 
+## Hiding a transaction
+
+Monarch can email the same charge twice (two alerts with two Monarch ids, a day apart: Cartier's $3,346.20 on
+Dec 16 and Dec 17), and it emails nothing when a transaction is deleted in Monarch, so Money keeps it. A
+transaction's page has **Hide**, with Undo: it's left out of everything (every view and total, search, Export,
+the card totals and cash back, Ipsy's tools) for everyone who sees Money. A transaction that looks like a copy
+of another (the same merchant and amount within two days, another Monarch id: `calc.js` `dupOf`) says so on its
+page; nothing is hidden by itself, since two real charges like it are possible.
+
+- **Shared, and kept**: in the family's shared settings (`txhide: { txId: { h, at } }`, `calc.js` `setTxHide`,
+  the newer of each change wins across phones, the newest 400 kept), apart from the fixes, so a hide never falls
+  off the end of them. What was read stays on the reader's phone, and reading the emails again doesn't bring it
+  back. Anyone who sees Money may hide one, as anyone may fix one.
+- **Hidden transactions**: a line under Transactions' month (or a search) says how many are hidden there and
+  opens the list, each with **Put back**; Settings > Your data has it too.
+- **Ipsy** hides one when the person says it shouldn't count (`hide_transaction`, Yes first, naming each; a
+  duplicate's other copy is kept), and puts one back (`put_back`; `transactions` with `hidden: true` lists them).
+
 ## Monarch's own connector (a test, put away)
 
 **Put away for now (Nov 2026):** on the owner's phone Monarch's sign-in page said "could not authorize,

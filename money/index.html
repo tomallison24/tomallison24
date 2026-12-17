@@ -552,6 +552,12 @@ button.tile{transition:transform .18s var(--ease)} button.tile:active{transform:
 .aside{display:flex;align-items:center;gap:10px;margin:0 8px;font-size:13px;color:var(--muted);line-height:1.35}
 .aside > svg{width:18px;height:18px;flex:none;color:var(--faint)}
 .aside b{color:var(--text);font-variant-numeric:tabular-nums}
+/* a line that opens more (Hidden transactions; Credit cards' Not counted): the whole line is the target */
+button.aside{width:calc(100% - 16px);min-height:44px;text-align:left}
+button.aside > svg:last-child{margin-left:auto}
+/* a charge that looks like a copy of another, said on its page */
+.note.dup{display:flex;align-items:flex-start;gap:8px;color:var(--muted)}
+.note.dup svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--down)}
 .why{margin:-6px 8px 0;font-size:13px;color:var(--faint)}
 .why > summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent-text);cursor:pointer}
 .why > summary::-webkit-details-marker{display:none}
