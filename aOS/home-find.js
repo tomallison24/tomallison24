@@ -229,7 +229,7 @@
   function brief() {
     const now = Date.now(), t = new Date(); t.setHours(0, 0, 0, 0);
     const today = ymd(t), sod = t.getTime(), eod = sod + 864e5, lines = [];
-    // the calendar: how much is on today (the widget beside it says what's next)
+    // the calendar: how much is on today
     const ev = eventsOn(sod, eod).filter(o => !o.allDay);
     if (ev.length) { const left = ev.filter(o => o.end > now).length; lines.push({ app: 'calendar', text: plural(ev.length, 'event') + ' today' + (left && left < ev.length ? ', ' + left + ' still to come' : !left ? ', all done' : '') }); }
     // rain: the chance (or amount) for today where Weather is
