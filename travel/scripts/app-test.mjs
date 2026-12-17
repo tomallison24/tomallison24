@@ -359,6 +359,35 @@ for (const scheme of ['light', 'dark']) {
     const b = await page.evaluate(() => window.__travel.bookings.find(x => x.flightNo === '1234'));
     assert.equal(b.guess, false); assert.equal(b.seat, '23C'); assert.equal(b.edited, true);
   });
+  await step(scheme + ': a booking\'s Trip row: Automatic, the trips near it and Its own trip; picked, kept at once with Undo, and what was typed stays', async () => {
+    const trips = () => page.evaluate(() => window.__travel.groupTrips().map(g => g.name + ':' + g.items.length + (g.pin ? ':pinned' : '')));
+    const before = await trips();
+    await page.click('#tpBody .ev.car');
+    await page.waitForSelector('#bkSheet:not([hidden]) #bkTrip');
+    const row = await page.$eval('#bkTrip', s => ({ value: s.value, options: [...s.options].map(o => [o.value, o.textContent]), row: s.closest('.st-row').querySelector('.st-title').textContent, sub: s.closest('.st-row').querySelector('.st-sub').textContent }));
+    assert.equal(row.row, 'Trip'); assert.equal(row.value, 'auto'); assert.equal(row.sub, 'In Boston, grouped by its dates.');
+    assert.deepEqual(row.options[0], ['auto', 'Automatic']); assert.deepEqual(row.options.at(-1), ['own', 'Its own trip']);
+    await page.fill('#bf_carClass', 'Full size');   // typed, not saved yet: picking a trip keeps it in the sheet
+    await page.selectOption('#bkTrip', 'own');
+    await page.waitForFunction(() => /^Moved to a trip of its own\.$/.test(document.getElementById('toastMsg').textContent) && !document.getElementById('toast').hidden);
+    const now = await trips();
+    assert.equal(now.length, before.length + 1, now.join(' | ')); assert.ok(now.includes('Boston:4') && now.some(t => /:1:pinned$/.test(t)), now.join(' | '));
+    assert.equal(await page.inputValue('#bf_carClass'), 'Full size', 'what was typed is still there');
+    assert.equal(await page.$eval('#bkTrip', s => s.value.startsWith('pin-')), true, 'the row shows its own trip');
+    assert.equal(await page.$eval('#bkTrip', s => s.closest('.st-row').querySelector('.st-sub').textContent), 'Stays in this trip, whatever its dates.');
+    assert.equal(await page.inputValue('#tpName'), 'Boston', 'the trip page behind still shows Boston');
+    await page.click('#toastAct');   // Undo
+    assert.deepEqual(await trips(), before, 'Undo puts it back');
+    assert.equal(await page.$eval('#bkTrip', s => s.value), 'auto');
+    // pinned again, then Automatic: grouped by its dates as before
+    await page.selectOption('#bkTrip', 'own');
+    await page.selectOption('#bkTrip', 'auto');
+    assert.match(await page.textContent('#toastMsg'), /^Grouped by its dates again\.$/);
+    assert.deepEqual(await trips(), before);
+    await page.click('#bkDone');
+    const car = await page.evaluate(() => window.__travel.bookings.find(x => x.type === 'car'));
+    assert.equal(car.carClass, 'Full size'); assert.equal(car.trip, undefined);
+  });
   await step(scheme + ': the calendar file is well formed', async () => {
     const txt = await page.evaluate(() => window.__travel.ics(window.__travel.bookings));
     assert.match(txt, /^BEGIN:VCALENDAR\r\n/); assert.match(txt, /END:VCALENDAR\r\n$/);

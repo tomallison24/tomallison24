@@ -30,7 +30,11 @@ with the details filled in.
   booking you edited stays as you typed it. At the bottom,
   **Find more for this trip** opens Google Flights, Google Hotels, Marriott,
   Kayak rental cars and National with the trip's places and dates filled in.
-- **A booking**: every detail can be edited (an undated one has a Date field first). A flight shows **live status**
+- **A booking**: every detail can be edited (an undated one has a Date field first). Its **Trip** row says which trip
+  it is in: **Automatic** (the default: grouped with the bookings close to it in time), a trip near it, or **Its own
+  trip**. A trip picked there is kept whatever the dates (the booking is pinned to it), at once, with Undo: so a Savannah
+  car and stay can be kept apart from a Jensen Beach trip on the same days. Picking a trip that is grouped by dates pins
+  that whole trip as it is, so it stays together, and it keeps the name it was picked by. A flight shows **live status**
   (on time or delayed, gates, terminals, baggage belt) from 36 hours before
   take-off until it lands. The status (On time, Delayed 35 min, Canceled) is also on the trip's card, with
   the flight number, and on the Next card with when it was checked. Opening Travel, coming back to it or opening
@@ -284,7 +288,11 @@ minutes at most) or you change a booking:
   trip; so are neighbouring trips that share a confirmation code (one Alaska
   booking with a flight out and a flight home), and a flight that leaves from
   where the last one landed, away from home (the most common departure airport),
-  within two weeks. Only neighbouring trips are joined. A hotel email from a
+  within two weeks. Only neighbouring trips are joined. A booking pinned to a trip (its Trip row, or Ipsy) takes no
+  part in any of this: it is in its trip, whatever its dates (`b.trip`, the trip's id, which is the pin's, so a name
+  given to the trip stays with it; it syncs with the booking and survives the email being read again). How bookings
+  were moved before pins (`tripWith`, put with another booking; `tripApart`, a trip of its own, which splits a trip it
+  sits in) still holds for a booking not pinned; picking its trip again replaces it with a pin. A hotel email from a
   booking site (Hilton's come from Cvent) is named from its subject or its
   "reservation at ..." line, and its city is read from the address; the email that
   says the confirmation number is pending and the one that has it are one stay.
@@ -370,7 +378,8 @@ bookings I'm missing*.
     terminal, notes, why one is marked Check, the email it came from);
   - change them: edit or clear any detail you can edit by hand (a day on its own
     keeps the booking's time), cancel one or bring it back, mark one checked, add
-    one, delete, put a booking in another trip or take it out into one of its own,
+    one, delete, put a booking in another trip, take it out into one of its own or let it be grouped by its dates
+    again (pins, as the Trip row makes them),
     rename a trip, delete a whole trip; and open a trip on screen;
   - **look up any flight live, on its own**: its status, delays, times, gates,
     terminals and baggage belt, through the app's own flight service
