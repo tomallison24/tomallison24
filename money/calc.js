@@ -275,6 +275,20 @@
     const cards = [...m.values()].sort((a, b) => b.spent - a.spent);
     return { cards, spent: r2(cards.reduce((t, c) => t + c.spent, 0)), n: cards.reduce((t, c) => t + c.n, 0), back: r2(cards.reduce((t, c) => t + c.back, 0)), left };
   }
+  // What Credit cards leaves out of a month (its left), charge by charge: unknown, those with no card known (to put on
+  // one: Credit cards' Not counted), and bank, those on an account that isn't a credit card (the mortgage from checking).
+  function uncounted(txs, ym, settings) {
+    const acct = accounts(txs), unknown = [], bank = [];
+    for (const x of txs) {
+      if (x.dir !== 'out' || ymOf(x.date) !== ym) continue;
+      const a = acct(x);
+      if (!creditCard(a.name, settings)) (a.name ? bank : unknown).push(x);
+    }
+    return { unknown, bank };
+  }
+  // The family's credit cards (cardList's, each with its usual last 4) that count on Credit cards: the only ones Not
+  // counted offers, so a charge put on one is counted, with its cash back.
+  const creditList = (txs, settings) => cardList(txs).filter(c => creditCard(c.name, settings));
   // Rewards you missed: spends where another of your cards pays more, grouped by
   // the card used, the card to use and the kind of spend, over the months given.
   function missed(txs, settings, fromYm, toYm) {
@@ -775,7 +789,7 @@
   // injection); it gets a ' in front, as a spreadsheet keeps text, unless it is just a number (-12.50).
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
-  root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, missed,
+  root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, uncounted, creditList, missed,
     recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -593,6 +593,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function creditHtml() {
     prep();
     const colour = cardColours(), c = C.creditCards(base(), st.ym, settings()), now = st.ym === curYm(), on = c.cards.filter(k => k.spent > 0);
+    const unknown = c.left.n ? C.uncounted(base(), st.ym, settings()).unknown.length : 0;
     const rows = c.cards.map(k => '<button class="row" type="button" data-card="' + esc(k.card) + '" aria-label="' + esc(k.card + ': ' + usd2(k.spent) + ', ' + plural(k.n, 'charge') + (k.guessed ? ', ' + k.guessed + ' guessed' : '') + (k.back ? ', ' + usd2(k.back) + ' refunded' : '')) + '"><span class="em" aria-hidden="true" data-k="' + colour(k.card) + '">' + I.card + '</span>'
       + '<span class="rt"><b>' + no(k.card) + (k.guessed ? ' <span class="badge">' + k.guessed + ' guessed</span>' : '') + '</b><span class="bar" aria-hidden="true"><i data-k="' + colour(k.card) + '" style="width:' + (c.spent ? k.spent / c.spent * 100 : 0).toFixed(1) + '%"></i></span></span>'
       + '<span class="rv">' + esc(usd2(k.spent)) + '<small>' + (c.spent ? Math.round(k.spent / c.spent * 100) + '%' : '') + (k.back ? ' · ' + esc(usd2(k.back)) + ' <span>back</span>' : '') + '</small></span></button>').join('');
@@ -601,7 +602,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + (on.length > 1 ? stripOf(on.map(k => ({ v: k.spent, k: colour(k.card) }))) + keys(on.map(k => ({ k: colour(k.card), label: no(cardShort(k.card)), v: Math.round(k.spent / c.spent * 100) + '%' }))) : '')
       + (c.back ? '<span class="line">' + esc(usd2(c.back)) + ' <span>refunded</span></span>' : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing on a card yet</strong>Monarch hasn’t emailed a credit card charge for ' + esc(monthName(st.ym)) + '.</div>')
-      + (c.left.n ? '<p class="aside">' + I.store + '<span><b>' + esc(usdR(c.left.spent)) + '</b> <span>from a bank account or an unknown card isn’t counted.</span></span></p>' : '')
+      // what's left out, a line that opens Not counted: each charge, and those with no card known put on a card there
+      + (c.left.n ? '<button class="aside" type="button" data-act="uncounted">' + I.store + '<span><b>' + esc(usdR(c.left.spent)) + '</b> <span>from a bank account or an unknown card isn’t counted.</span>'
+        + (unknown ? ' <span>' + esc(plural(unknown, 'charge') + ' with no card known: put ' + (unknown === 1 ? 'it' : 'them') + ' on a card.') + '</span>' : '') + '</span>' + I.chevR + '</button>' : '')
       + '<details class="why"><summary>What counts?</summary><p>Only credit cards count: spending from a bank account, such as the mortgage or bills paid from checking, isn’t here, and nor is a charge from Monarch’s summaries whose card isn’t known.'
       + (c.cards.some(k => k.guessed) ? ' A guessed charge came in Monarch’s summary, which doesn’t say the card: it’s put on the card that merchant’s charges always go on.' : '') + '</p></details>';
   }
@@ -692,6 +695,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (act === 'read') { scan({ loud: true }); return; }
       if (act === 'recur') { askRecurring({ loud: true }); return; }
       if (act === 'hidden') { openHidden(); return; }
+      if (act === 'uncounted') { st.same = null; openUncounted(st.ym); return; }
       if (act === 'checked') { openList('Ipsy’s check', st.T.filter(x => C.ymOf(x.date) === st.ym && x.check && (x.check.s === 'fixed' || x.check.s === 'flag'))); return; }
     }
     const uh = e.target.closest('[data-unhide]');
@@ -798,6 +802,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     view();
     const l = st.list;
     if (l && l.hidden && !st.txOpen) openHidden();
+    else if (l && l.uncounted && !st.txOpen) openUncounted(l.uncounted);
     else if (l && !st.txOpen) openList(l.title, l.ids.map(byId).filter(Boolean));
     else if (st.txId && byId(st.txId)) openTx(st.txId, !!l);
   }
@@ -1016,7 +1021,58 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       : '<div class="empty"><strong>Nothing hidden</strong>Hide a transaction from its page: a charge Monarch emailed twice, or one deleted in Monarch.</div>';
     if ($('txSheet').hidden) openSheet('txSheet');
   }
+  // Credit cards' Not counted: what a month's Credit cards leaves out (calc.js, uncounted). A charge with no card known
+  // gets a card picker with only the family's credit cards that count (calc.js, creditList), so once it's put on one it
+  // counts on Credit cards, with its cash back (a fix each, as the sheet's Card makes it: setCards, with Undo). After
+  // one, the same card for the merchant's other charges with no card is a tap. Charges from a bank account are listed
+  // to open (their Card field fixes one that was a card after all).
+  function openUncounted(ym) {
+    prep();
+    const s = settings(), all = base(), u = C.uncounted(all, ym, s), cards = st.credit = C.creditList(all, s), left = [...u.unknown, ...u.bank];
+    st.list = { title: 'Not counted', uncounted: ym, ids: u.bank.map(x => x.id) }; st.txOpen = false; st.txId = null;
+    const total = left.reduce((a, x) => a + x.amt, 0), label = c => c.name + (c.last4 ? ' ···' + c.last4 : '');
+    const same = st.same && u.unknown.filter(x => C.norm(x.merchant) === st.same.m);
+    const pick = x => '<div class="row"><span class="em" aria-hidden="true">' + esc(x.emoji || '•') + '</span><span class="rt"><b>' + no(x.merchant) + '</b><small>' + esc(short(x.date) + ' · ' + usd2(x.amt)) + (x.cat ? ' · ' + no(x.cat) : '') + '</small></span>'
+      + (cards.length ? '<select class="pick" data-picktx="' + esc(x.id) + '" translate="no" aria-label="' + esc('Card for ' + x.merchant + ', ' + usd2(x.amt) + ', ' + short(x.date)) + '"><option value="" selected>Pick a card</option>'
+        + cards.map((c, i) => '<option value="' + i + '">' + esc(label(c)) + '</option>').join('') + '</select>' : '') + '</div>';
+    $('txLbl').textContent = 'Not counted';
+    $('txBody').innerHTML = '<p class="bigamt">' + esc(usd2(total)) + '</p><p class="sub">' + esc(plural(left.length, 'charge') + ' in ' + monthName(ym) + ', not on a credit card') + '</p>'
+      + (u.unknown.length ? '<p class="sechead"><span>No card known</span></p>'
+        + (same && same.length ? '<p class="note">' + esc(plural(same.length, 'more ' + st.same.name + ' charge') + ' here ' + (same.length === 1 ? 'has' : 'have') + ' no card.') + ' <button class="chip" type="button" data-samecard style="margin-top:6px">' + esc('Put ' + (same.length === 1 ? 'it' : 'them') + ' on ' + st.same.card.name + ' too') + '</button></p>' : '')
+        + '<div class="rgroup">' + u.unknown.map(pick).join('') + '</div>'
+        + '<p class="note">' + (cards.length ? 'Put each on the card it went on: it counts on Credit cards, with its cash back.' : 'Money doesn’t know any of your credit cards yet: once Monarch emails a charge on one, it’s here to pick.') + '</p>' : '')
+      + (u.bank.length ? '<p class="sechead"><span>From a bank account</span></p><div class="rgroup">' + txList(u.bank) + '</div>'
+        + '<p class="note">Spending from a bank account, such as the mortgage, isn’t on a credit card. One that was: tap it, then pick its Card.</p>' : '')
+      + (left.length ? '' : '<div class="empty"><strong>Everything counts</strong>Every charge in ' + esc(monthName(ym)) + ' is on a credit card.</div>');
+    if ($('txSheet').hidden) openSheet('txSheet');
+  }
+  // A charge (or the merchant's others) put on a card from Not counted: the Undo puts each back as it was. The merchant's
+  // other charges with no card can follow it by themselves, as a guess (calc.js, pickCards: where its charges usually go):
+  // the toast says so.
+  function pickCard(rows, card, what) {
+    const ym = st.list.uncounted, m = C.norm(rows[0].merchant), ids = new Set(rows.map(x => x.id));
+    const others = () => C.uncounted(base(), ym, settings()).unknown.filter(x => C.norm(x.merchant) === m && !ids.has(x.id)).map(x => x.id);
+    const before = others();
+    const undo = setCards(rows.map(x => ({ id: x.id, acct: card.name, l4: card.last4 || null })));
+    if (!undo) return;
+    const after = new Set(others()), went = before.filter(id => !after.has(id)).length;
+    redrawSheet();
+    toast(what + (went ? ' ' + (went === 1 ? 'Its other charge here goes' : 'Its other ' + went + ' charges here go') + ' there too, as a guess.' : ''), () => { undo(); st.same = null; redrawSheet(); });
+  }
+  $('txBody').addEventListener('change', e => {
+    const t = e.target.closest('select.pick[data-picktx]'); if (!t || !st.list || !st.list.uncounted) return;
+    const card = (st.credit || [])[+t.value], x = byId(t.dataset.picktx);
+    if (!card || t.value === '' || !x) return;
+    st.same = { m: C.norm(x.merchant), name: x.merchant, card };
+    pickCard([x], card, x.merchant + ', ' + usd2(x.amt) + ', on ' + card.name + ' now.');
+  });
   $('txBody').addEventListener('click', e => {
+    if (e.target.closest('[data-samecard]') && st.same && st.list && st.list.uncounted) {
+      const { m, name, card } = st.same, rows = C.uncounted(base(), st.list.uncounted, settings()).unknown.filter(x => C.norm(x.merchant) === m);
+      st.same = null;
+      if (rows.length) pickCard(rows, card, plural(rows.length, 'more ' + name + ' charge') + ' on ' + card.name + ' now.');
+      return;
+    }
     const u = e.target.closest('[data-undocheck]'); if (u) { undoCheck(u.dataset.undocheck); return; }
     const rf = e.target.closest('[data-unfound]');
     if (rf) { const x = D.tx.find(t => t.id === rf.dataset.unfound); if (!x) return; removeFound(x.id); closeSheet('txSheet'); toast('Removed ' + x.merchant + '.', () => addFound(x)); return; }

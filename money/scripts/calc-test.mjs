@@ -116,6 +116,26 @@ test('credit cards: only what went on a card, the mortgage from checking left ou
   assert.equal(C.creditCard('Robinhood Gold', {}), true, 'a card with a cash back rule is a card, whatever its name');
 });
 
+test('credit cards, not counted: the charges with no card known, put on one of the family’s credit cards, count with their cash back', () => {
+  const mystery = T('2026-10-07', 12, 'Mystery Shop', { src: 'summary' }), pet = T('2026-10-09', 40, 'Pet Place', { src: 'summary' }), mort = T('2026-10-06', 1999, 'Mortgage Co', { account: 'Shared Checking', cat: 'Mortgage' });
+  const list = [T('2026-10-02', 100, 'Little Learners', ROCKET), T('2026-10-03', 40.25, 'Amazon', CUSTOM), T('2026-10-04', 300, 'Costco', TRAVEL), mort, mystery, pet,
+    T('2026-10-10', 8, 'Pet Place', { dir: 'in', src: 'summary' }), T('2026-09-07', 5, 'Old Shop', { src: 'summary' })];
+  const u = C.uncounted(list, '2026-10', RULES);
+  assert.deepEqual(u.unknown.map(x => x.id).sort(), [mystery.id, pet.id].sort(), 'this month’s spending with no card known (not a refund, not another month)');
+  assert.deepEqual(u.bank.map(x => x.id), [mort.id], 'and what came from a bank account');
+  const left = C.creditCards(list, '2026-10', RULES).left;
+  assert.equal(left.n, u.unknown.length + u.bank.length); assert.equal(left.spent, 2051);
+  // only the credit cards that count: not the checking account, and a card is one by its name or its cash back rule
+  assert.deepEqual(C.creditList(list, RULES).map(c => c.name), ['Rocket Credit Card', 'Customized Cash Rewards Visa Signature', 'Everyday Travel Visa Signature']);
+  assert.deepEqual(C.creditList([T('2026-10-01', 1, 'A', { account: 'Robinhood Gold', last4: '5555' }), mort], {}).map(c => [c.name, c.last4]), [['Robinhood Gold', '5555']]);
+  // put on Rocket (a fix, as the sheet's Card makes it): counted, with its 3%
+  const v = C.edited(list, { edits: C.setEdit({}, pet, { acct: 'Rocket Credit Card', l4: '9876' }, 1) });
+  const c = C.creditCards(v, '2026-10', RULES);
+  assert.equal(c.cards.find(k => k.card === 'Rocket Credit Card').spent, 140);
+  assert.equal(c.left.spent, 2011); assert.deepEqual(C.uncounted(v, '2026-10', RULES).unknown.map(x => x.id), [mystery.id]);
+  assert.equal(C.rewards(v, RULES).get(pet.id).earned, 1.2);
+});
+
 test('missed rewards: online shopping on the 3% card would earn 6% on Customized Cash', () => {
   const list = [T('2026-10-03', 100, 'Amazon', CUSTOM), T('2026-10-04', 400, 'Amazon', ROCKET), T('2026-09-04', 100, 'Amazon', ROCKET), T('2026-10-05', 200, 'Diner', Object.assign({ cat: 'Restaurants' }, CUSTOM))];
   const m = C.missed(list, RULES, '2026-08', '2026-10');

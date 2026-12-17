@@ -1171,6 +1171,64 @@ const outside = pg => pg.$$eval('.ring .rin', rs => rs.flatMap(r => {
   return [...r.children].map(l => { const b = l.getBoundingClientRect(); return [l.textContent, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))) - hole]; }).filter(([, o]) => o > 0.5).map(([t, o]) => t + ' by ' + o.toFixed(1) + 'px');
 }));
 
+await test('Credit cards’ Not counted: charges with no card known put on one of the family’s credit cards (only those), counted with their cash back; the merchant’s others in a tap; Undo', async () => {
+  // Monarch's summaries never say the card, and with no default card (no Robinhood card here) they're left unknown
+  const SUM = { account: '', last4: '', src: 'summary' }, tx = [
+    T(on(-1, 3), 1500, 'Mortgage Co', { account: 'Shared Checking', last4: '0001', cat: 'Mortgage', emoji: '🏠' }),
+    T(on(-1, 4), 100, 'Book Nook'), T(on(-1, 5), 60, 'Corner Diner', { account: CUSTOM, last4: '1111', cat: 'Restaurants', emoji: '🍽' }),
+    T(on(-1, 8), 40, 'Pet Place', Object.assign({ cat: 'Pets', emoji: '🐾' }, SUM)), T(on(-1, 12), 20, 'Pet Place', Object.assign({ cat: 'Pets', emoji: '🐾' }, SUM)),
+    T(on(-1, 14), 10, 'Mystery Shop', SUM),
+    // a merchant whose charges went on both cards before: no usual card to guess, so its others wait for a tap
+    T(on(-2, 6), 30, 'Gift Shop'), T(on(-2, 9), 30, 'Gift Shop', { account: CUSTOM, last4: '1111' }), T(on(-1, 18), 25, 'Gift Shop', SUM), T(on(-1, 20), 35, 'Gift Shop', SUM)];
+  const L = await phone({ data: JSON.stringify({ tx, settings: { cards: { 'rocket credit card': { base: 3, online: 0, grocery: 0, cap: 0 } }, dismissed: [], at: 1 } }) });
+  await L.p.waitForSelector('#main .sum');
+  await view(L.p, 'credit'); await L.p.click('#main [data-act="prev"]');
+  const spent = async () => (await L.p.textContent('#main .sum .big b')).trim();
+  assert.equal(await spent(), '$160.00');
+  assert.match(await L.p.textContent('#main .aside'), /^\$1,630 from a bank account or an unknown card isn’t counted\. 5 charges with no card known: put them on a card\./);
+  await L.p.click('#main [data-act="uncounted"]');
+  await L.p.waitForSelector('#txSheet:not([hidden])');
+  assert.equal(await L.p.locator('#txLbl').innerText(), 'Not counted');
+  const body = await L.p.locator('#txBody').innerText();
+  assert.match(body, /\$1,630\.00/); assert.match(body, /NO CARD KNOWN[\s\S]*Pet Place[\s\S]*Mystery Shop[\s\S]*Gift Shop[\s\S]*FROM A BANK ACCOUNT[\s\S]*Mortgage Co/i);
+  assert.equal(await L.p.locator('#txBody select.pick').count(), 5, 'a picker for each charge with no card');
+  const opts = await L.p.$eval('#txBody select.pick', s => [...s.options].map(o => o.textContent));
+  assert.deepEqual(opts, ['Pick a card', 'Rocket Credit Card ···9876', CUSTOM + ' ···1111'], 'only the credit cards that count: no checking account');
+  await snap(L.p, 'not-counted');
+  // the first Pet Place charge on Rocket: counted, with its 3%; Pet Place's other follows it, as a guess (its usual card now)
+  const [p1, p2, g1, g2] = [tx[3], tx[4], tx[8], tx[9]], picks = () => L.p.evaluate(() => document.querySelectorAll('#txBody select.pick').length);
+  await L.p.selectOption('#txBody select.pick[data-picktx="' + p1.id + '"]', '0');
+  await L.p.waitForFunction(() => document.querySelectorAll('#txBody select.pick').length === 3);
+  assert.equal(await L.p.locator('#toastMsg').innerText(), 'Pet Place, $40.00, on Rocket Credit Card now. Its other charge here goes there too, as a guess.');
+  assert.equal(await L.p.locator('#txBody [data-samecard]').count(), 0, 'nothing left to put on it');
+  // a Gift Shop charge on Rocket: its other has no usual card to follow, so it's a tap
+  await L.p.selectOption('#txBody select.pick[data-picktx="' + g1.id + '"]', '0');
+  await L.p.waitForFunction(() => !!document.querySelector('#txBody [data-samecard]'));
+  assert.equal(await picks(), 2);
+  assert.match(await L.p.locator('#txBody').innerText(), /1 more Gift Shop charge here has no card\. Put it on Rocket Credit Card too/);
+  await L.p.click('#txBody [data-samecard]');
+  await L.p.waitForFunction(() => document.querySelectorAll('#txBody select.pick').length === 1);
+  assert.equal(await L.p.locator('#toastMsg').innerText(), '1 more Gift Shop charge on Rocket Credit Card now.');
+  const r = await L.p.evaluate(([a, b, c]) => { const M = window.__money, C = window.MoneyCalc, all = M.base(), rw = C.rewards(all, M.D.settings), ym = all.find(x => x.id === a).date.slice(0, 7);
+    return { left: C.creditCards(all, ym, M.D.settings).left, cash: [rw.get(a).card, rw.get(a).earned, rw.get(b).earned, rw.get(b).guess, rw.get(c).earned], fix: M.D.settings.edits[a].acct }; }, [p1.id, p2.id, g2.id]);
+  assert.deepEqual(r.left, { n: 2, spent: 1510 }, 'only the mortgage and the one not put on a card are left out');
+  assert.deepEqual(r.cash, ['Rocket Credit Card', 1.2, 0.6, true, 1.05], 'cash back at the card’s 3%');
+  assert.equal(r.fix, 'Rocket Credit Card', 'a fix, as the transaction’s Card makes it: shared, Monarch’s underneath');
+  // Undo puts the merchant's other back; a bank account's charge opens, and Back comes back here
+  await L.p.click('#toastAct');
+  await L.p.waitForFunction(() => document.querySelectorAll('#txBody select.pick').length === 2);
+  assert.equal(await L.p.locator('#txBody [data-picktx="' + g2.id + '"]').count(), 1);
+  await L.p.click('#txBody [data-tx="' + tx[0].id + '"]');
+  await L.p.waitForSelector('#txBody #txEdit');
+  await L.p.click('#txBody [data-back]');
+  await L.p.waitForFunction(() => document.querySelector('#txLbl').textContent === 'Not counted');
+  await L.p.click('#txSheet .okbtn');
+  await L.p.waitForSelector('#txSheet', { state: 'hidden' });
+  assert.equal(await spent(), '$245.00', 'Credit cards counts the ones put on a card, and the guess');
+  assert.match(await L.p.textContent('#main .aside'), /2 charges with no card known/);
+  assert.deepEqual(L.errs, []);
+  await L.ctx.close();
+});
 await test('a five-figure month: the total, "spent" and "over $1,000" sit inside the ring, smaller, in every look', async () => {
   // a term's tuition this month: over $10,000 spent, and the usual counted only over the smallest charge Monarch sent
   const big = SEED.concat([T(on(0, 1), 9850, 'Maple Grove Academy', { cat: 'Education', emoji: '🎓', min: 1000 })]);

@@ -41,7 +41,12 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
   left out. A card is an account whose name says so (card, Visa, Mastercard, Amex, Discover, credit,
   rewards, signature) or one with cash back set (`calc.js`, `creditCards`). Each card's share is a strip under the
   total and a bar on its row; what was left out is one line, and **What counts?** opens the why. Refunds on a card are
-  shown beside it, not taken off. Tap a card for its charges.
+  shown beside it, not taken off. Tap a card for its charges. Tap the line for **Not counted**: each charge left out,
+  those with no card known first, each with a card picker that offers only the family's credit cards that count
+  (`calc.js` `creditList`: a card by its name or its cash back), so one put on a card counts on Credit cards with its
+  cash back (a fix, as a transaction's Card makes it, with Undo). The merchant's other charges with no card follow it
+  as a guess where it's now their usual card, and otherwise are a tap (**Put them on … too**); the bank account's
+  charges open, to fix one that was a card after all.
 - **Cards and rewards**: a ring of the cash back each card earned (the total inside), the average rate and what was
   spent; what went on each card this month, its rates as pills, and the cash back it earned, a chart of
   rewards a month for the last six months (stacked by card, with a table), and **Use the better
