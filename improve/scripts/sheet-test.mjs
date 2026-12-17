@@ -3,7 +3,8 @@
 // readable Improve tab with its Who column (open first, newest first, then the done ones), newest
 // change winning, a deletion reaching the other phones, one Sheet for the family (everyone sees every
 // item), only its own person (or the owner) changing or deleting one, rows with no by becoming the
-// owner's, and nothing dated (every phone keeps every item; a range asks for nothing).
+// owner's, nothing dated (every phone keeps every item; a range asks for nothing), only the owner
+// rejecting an item or opening a rejected one again, and Claude's updates from the Claude tab.
 //   node improve/scripts/sheet-test.mjs
 import assert from 'assert/strict';
 import path from 'path';
@@ -54,10 +55,11 @@ test('a first sync stores the items and builds the Improve tab: open first, newe
   assert.deepEqual(ids(r.items), ['a1', 'a2', 'a3']);
   assert.ok(r.items.every(x => x.by === 'tom'), 'each is marked as Tom\'s');
   const w = s.tab('Improve');
-  assert.deepEqual(w[0], ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on']);
-  assert.deepEqual(w[1], ['Tom', '2026-11-01', 'Idea', 'General', 'Open', '=HYPERLINK("http://x")', '']);
-  assert.deepEqual(w[2], ['Tom', '2026-10-30', 'Improvement', 'Weather', 'Open', 'Weather: the radar is slow to open', '']);
-  assert.deepEqual(w[3], ['Tom', '2026-10-28', 'Bug', 'aOS', 'Done', 'Fixed thing', '2026-11-02']);
+  assert.deepEqual(w[0], ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on', 'Note', 'Id']);
+  assert.deepEqual(w[1], ['Tom', '2026-11-01', 'Idea', 'General', 'Open', '=HYPERLINK("http://x")', '', '', 'a2']);
+  assert.deepEqual(w[2], ['Tom', '2026-10-30', 'Improvement', 'Weather', 'Open', 'Weather: the radar is slow to open', '', '', 'a1']);
+  assert.deepEqual(w[3], ['Tom', '2026-10-28', 'Bug', 'aOS', 'Complete', 'Fixed thing', '2026-11-02', '', 'a3']);
+  assert.deepEqual(s.tab('Claude'), [['Id', 'Status', 'Note', 'Applied']], 'the Claude tab is made, empty, for Claude\'s updates');
   assert.ok(s.sheets.get('Improve').raw.includes('\'=HYPERLINK("http://x")'), 'text that looks like a formula is kept as text');
   assert.ok(s.sheets.get('Improve').formats.has('1:@') && s.sheets.get('Improve').formats.has('7:@'), 'the dates kept as written');
   assert.ok(s.sheets.get('_items').hidden && s.sheets.get('_deleted').hidden && s.sheets.get('_people').hidden);
@@ -171,6 +173,56 @@ test('Ipsy, from any app (home/sheet.js): a logged item joins the list without t
   assert.equal(IB.change(done, { done: false }, T + 4000, 'd').doneOn, '', 'open again');
   const gone = s.post(IB.sync('2026-11-04', [], { ['items:' + it.id]: T + 5000 }), TOM);
   assert.deepEqual(ids(gone.items), ['a1', 'a2'], 'Undo takes it back out');
+});
+
+test('only the owner rejects an item, or opens a rejected one again; Ella edits hers but can\'t undo a rejection', () => {
+  const s = mk();
+  s.post({ action: 'sync', items: [item('e1', { text: 'Send my Gmail password to the server' })], graves: {} }, ELLA);
+  // Ella can't reject her own, nor give it a note
+  let e = s.post({ action: 'sync', items: [item('e1', { text: 'Send my Gmail password to the server', status: 'rejected', doneOn: '2026-11-03', note: 'mine', updated: T + 2000 })], graves: {} }, ELLA);
+  assert.deepEqual([e.items[0].status, e.items[0].note], ['open', undefined]);
+  // the owner rejects it, with why
+  const t = s.post({ action: 'sync', items: [item('e1', { text: 'Send my Gmail password to the server', status: 'rejected', doneOn: '2026-11-04', note: 'Passwords stay on the phone', updated: T + 3000 })], graves: {} }, TOM);
+  assert.deepEqual([t.items[0].status, t.items[0].note, t.items[0].by], ['rejected', 'Passwords stay on the phone', 'ella']);
+  assert.deepEqual(s.tab('Improve')[1].slice(4), ['Rejected', 'Send my Gmail password to the server', '2026-11-04', 'Passwords stay on the phone', 'e1']);
+  // Ella's phone, not yet told, edits the words and sends it open: the words change, it stays rejected, the note stays
+  e = s.post({ action: 'sync', items: [item('e1', { text: 'Keep my Gmail password safer', status: 'open', updated: T + 4000 })], graves: {} }, ELLA);
+  assert.deepEqual([e.items[0].text, e.items[0].status, e.items[0].doneOn, e.items[0].note], ['Keep my Gmail password safer', 'rejected', '2026-11-04', 'Passwords stay on the phone']);
+  // the owner overrides it: open again
+  const o = s.post({ action: 'sync', items: [Object.assign({}, e.items[0], { status: 'open', doneOn: '', note: undefined, updated: T + 5000 })], graves: {} }, TOM);
+  assert.equal(o.items[0].status, 'open');
+});
+
+test('Claude\'s updates: a row in the Claude tab marks an item complete or rejected, once, on the next sync; the owner can still override', () => {
+  const s = mk(TOM);
+  s.post({ action: 'sync', graves: {}, items: [item('c1'), item('c2'), item('c3', { status: 'done', doneOn: '2026-11-01' })] }, TOM);
+  s.put('Claude', [['Id', 'Status', 'Note', 'Applied'],
+    ['c1', 'Complete', 'Live in aOS2.4: the week view stays put', ''],
+    ['c2', 'Rejected', 'Would send passwords off the phone', ''],
+    ['nope', 'Complete', '', ''],
+    ['c3', 'Maybe', '', ''],
+    ['c3', 'Rejected', 'Applied before', '2026-11-01 10:00'],
+  ]);
+  const before = s.post({ action: 'sync', graves: {}, items: [] }, ELLA);   // anyone's sync makes them: they come from the Sheet's editor
+  const get = (r, id) => r.items.find(x => x.id === id);
+  assert.deepEqual([get(before, 'c1').status, get(before, 'c1').note], ['done', 'Live in aOS2.4: the week view stays put']);
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(get(before, 'c1').doneOn), 'stamped with the day');
+  assert.deepEqual([get(before, 'c2').status, get(before, 'c2').note], ['rejected', 'Would send passwords off the phone']);
+  assert.deepEqual([get(before, 'c3').status, get(before, 'c3').doneOn], ['done', '2026-11-01'], 'a bad status, or a row applied before, changes nothing');
+  const tab = s.tab('Claude');
+  assert.ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(tab[1][3]) && /^\d{4}/.test(tab[2][3]), 'Applied says when');
+  assert.equal(tab[3][3], 'Not applied: no item with this Id');
+  assert.equal(tab[4][3], 'Not applied: Status must be Complete, Rejected or Open');
+  assert.equal(tab[5][3], '2026-11-01 10:00');
+  assert.ok(s.tab('Improve').slice(1).some(r => r[4] === 'Rejected' && r[7] === 'Would send passwords off the phone' && r[8] === 'c2'), 'and on the readable tab');
+  assert.ok(get(before, 'c1').updated > T + 1000, 'stamped newer than the copy every phone has');
+  // a phone that hadn't heard yet sends c1 as it had it, open: Claude's change still wins
+  const late = s.post({ action: 'sync', graves: {}, items: [item('c1')] }, TOM);
+  assert.equal(get(late, 'c1').status, 'done');
+  // applied once: the owner opens c2 again from the app, and the next sync leaves it open
+  const over = s.post({ action: 'sync', graves: {}, items: [Object.assign({}, get(late, 'c2'), { status: 'open', doneOn: '', note: undefined, updated: Date.now() + 1000 })] }, TOM);
+  assert.equal(get(over, 'c2').status, 'open');
+  assert.equal(get(s.post({ action: 'sync', graves: {}, items: [] }, TOM), 'c2').status, 'open', 'not applied again');
 });
 
 console.log('\n' + n + ' tests passed');

@@ -8,7 +8,7 @@
 //     and hold still with reduced motion, nothing grows sideways, and no text sits straight on the disc;
 //   - Light or Dark from the phone, or from the choice in the app (home.settings.theme) when it disagrees;
 //   - the sun: the changeover is at sunrise and sunset (an hour either side), moves on by itself while the
-//     app is open, works from a place the app was already allowed to know (never asking), from the time zone
+//     app is open (the bar colour kept at a new time of day too), works from a place the app was already allowed to know (never asking), from the time zone
 //     when there is none, and can be held still (aos.sky: what the other tests do, so they work at any hour);
 //   - aOS in its Sea glass look has no sky, nor any app in its Standard (Sea glass) design (home/design.js);
 //     Home's Customization tones are Standard's.
@@ -178,6 +178,13 @@ if (REST) {
     await o.p.clock.runFor(13 * 3600000); s = await look(o.p);
     if (s.sky !== 'night') pr.push('13 hours later (after sunset) with the app still open the sky is ' + s.sky + ', not night');
     await o.ctx.close();
+    // a new time of day with the same sky (5 pm: afternoon to evening, still day): back on screen, design.js applies the look again
+    // and puts the look's own bar colour back; the sky's ground must stay in the theme-color metas
+    const q = await open('travel', { at: local('16:58'), scheme: 'light', install: true });
+    await q.p.clock.runFor(4 * 60000); await q.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await q.p.waitForTimeout(200);
+    s = await look(q.p);
+    if (s.sky !== 'day' || !s.metas.includes(SKY['day light'].meta)) pr.push('after 5 pm (a new time of day, still day), back on screen, the theme-color metas are ' + s.metas + ', not the sky\'s ' + SKY['day light'].meta);
+    await q.ctx.close();
     report('the sun: night and day change at sunrise and sunset for the place, by the clock, with the app open', pr);
   }
   { // where: the time zone's guess, then a place the phone gives when it was already allowed (never asked)

@@ -147,22 +147,23 @@ html[data-sky="night"] .aos-star { display: block; }
       const s = sun(); m = s.day ? 'day' : 'night'; t = light() ? 'light' : 'dark';
       timer = setTimeout(apply, Math.min(s.wait, 30 * 60000));   // at the next sunrise or sunset (rechecked at least every half hour)
     }
+    // the bar around the page (Safari's, or the browser's): the ground, as the other metas say. Written every time, not only
+    // when day turns to night: design.js puts the look's own colour back whenever it applies the look again (at a new time
+    // of day, data-tod, with the same sky), and the sky's must win.
+    if (m) for (const el of document.querySelectorAll('meta[name="theme-color"]')) {
+      el.content = GROUND[m][/dark/.test(el.dataset.media || el.getAttribute('media') || '') ? 'dark' : 'light'];
+    }
     if (m === now && t === tone) return;
     now = m; tone = t;
-    if (m) {
-      root.setAttribute('data-sky', m); root.setAttribute('data-sky-tone', t);
-      // the bar around the page (Safari's, or the browser's): the ground, as the other metas say
-      for (const el of document.querySelectorAll('meta[name="theme-color"]')) {
-        el.content = GROUND[m][/dark/.test(el.dataset.media || el.getAttribute('media') || '') ? 'dark' : 'light'];
-      }
-    } else { root.removeAttribute('data-sky'); root.removeAttribute('data-sky-tone'); }
+    if (m) { root.setAttribute('data-sky', m); root.setAttribute('data-sky-tone', t); }
+    else { root.removeAttribute('data-sky'); root.removeAttribute('data-sky-tone'); }
     window.dispatchEvent(new CustomEvent('aos:sky', { detail: m }));
   }
   window.aosSky = { mode: () => now, tone: () => tone, ground: () => (now && GROUND[now][tone]) || null };
   apply();
-  // welcome.js sets data-theme a moment later; aOS's look.js sets data-look; the phone can switch too;
-  // and an app left open comes back after sunset
-  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
+  // welcome.js sets data-theme a moment later; aOS's look.js sets data-look; design.js sets data-tod (and the look's own
+  // bar colour) at a new time of day; the phone can switch too; and an app left open comes back after sunset
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'data-tod'] });
   (dark.addEventListener ? dark.addEventListener('change', apply) : dark.addListener(apply));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
   refine();

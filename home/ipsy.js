@@ -1378,7 +1378,7 @@
     const KIND = { bug: 'Bug', improvement: 'Improvement', idea: 'Idea' };
     const where = r => r.saved === 'sheet' ? 'Saved in the family\'s Improve list.'
       : 'Saved on this phone for now: it shows in the Improve app, and goes to the family\'s list ' + (r.why === 'no-sheet' ? 'once Improve\'s Google Sheet is set up in aOS.' : r.why === 'signin' ? 'once the person is signed in.' : 'when it can.');
-    const brief = x => ({ id: x.id, text: x.text, kind: x.kind, app: x.app, status: x.status, added: x.added, ...(x.doneOn ? { done_on: x.doneOn } : {}) });
+    const brief = x => ({ id: x.id, text: x.text, kind: x.kind, app: x.app, status: x.status, added: x.added, ...(x.doneOn ? { done_on: x.doneOn } : {}), ...(x.note ? { note: x.note } : {}) });
     return {
       log_improvement: async ({ text, kind, app } = {}) => {
         if (!I()) return none;

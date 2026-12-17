@@ -1,11 +1,13 @@
 // Drives the Improve app in headless Chromium at iPhone size: the empty list, adding an item in one
-// tap (with Undo), the Kind and App pickers remembered between adds and across a reload, Open and
-// Done, an item's sheet (what it says, its kind and app, Done, Delete that asks again, Undo), Settings
+// tap (with Undo), the Kind and App pickers remembered between adds and across a reload, Entry,
+// Complete and Rejected (the pill floating at the bottom, out of the way while a sheet is open), an
+// item's sheet (what it says, its kind and app, Done, Delete that asks again, Undo), Settings
 // (Design first, Standard and back, Your data, the family account), Vintage and Standard in light and
 // dark, and the family's Google Sheet end to end: the real google-sheet-sync.gs on an in-memory Sheet
 // (drinks/scripts/fake-sheet.mjs), reached through aOS (functions/sheet/api, stood in for here: each
 // phone's session says who's asking). Two phones kept in step, everyone seeing every item, someone
-// else's item read-only on a member's phone, the owner marking it done, a delete reaching the other
+// else's item read-only on a member's phone, the owner marking it done and rejecting one with why (a
+// member can't open it again; the owner can), Claude's updates from the Sheet's Claude tab, a delete reaching the other
 // phone, the readable Improve tab with its Who column, and a Sheet not set up yet (no toast). Nothing
 // trips the page's Content Security Policy, and no phone talks to Google itself.
 // Screenshots go to the folder given as the second argument.
@@ -94,7 +96,8 @@ let n = 0;
 async function test(name, fn) { await fn(); n++; console.log('ok -', name); }
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const rows = p => p.$$eval('#items .irow', els => els.map(e => ({ text: e.querySelector('.itext').textContent, pills: [...e.querySelectorAll('.pill')].map(x => x.textContent), when: (e.querySelector('.when') || {}).textContent || '' })));
-const chips = p => p.$$eval('#showChips .chip', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : '')));
+const chips = p => p.$$eval('#showTabs .tab', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim() + (e.getAttribute('aria-selected') === 'true' ? '*' : '')));
+const notes = p => p.$$eval('#items .irow', els => els.map(e => (e.querySelector('.inote') || {}).textContent || ''));
 async function add(p, text, kind, app) {
   await p.fill('#addText', text);
   if (kind) await p.selectOption('#addKind', kind);
@@ -105,17 +108,23 @@ async function add(p, text, kind, app) {
 const toastText = p => p.evaluate(() => document.getElementById('toast').hidden ? '' : document.getElementById('toastMsg').textContent);
 
 // ---------------------------------------------------------------------------------------------------
-await test('a new phone, signed out: nothing open, Open and Done, and the pickers at Improvement and General', async () => {
+await test('a new phone, signed out: nothing open, Entry, Complete and Rejected floating at the bottom, and the pickers at Improvement and General', async () => {
   const { ctx, page } = await newPage('light');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage', 'opens in Vintage');
   assert.match(await page.textContent('#items .empty'), /Nothing open/);
-  assert.deepEqual(await chips(page), ['Open 0*', 'Done 0']);
+  assert.deepEqual(await chips(page), ['Entry 0*', 'Complete 0', 'Rejected 0']);
+  const pill = await page.$eval('#showTabs', t => { const r = t.getBoundingClientRect(); return { bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right, pos: getComputedStyle(t.parentElement).position }; });
+  assert.equal(pill.pos, 'fixed', 'the pill floats');
+  assert.ok(pill.bottom >= 10 && pill.bottom < 40, 'at the bottom: ' + pill.bottom);
+  assert.ok(Math.abs(pill.left - pill.right) < 2 && pill.left >= 14, 'in the middle, inside the screen: ' + JSON.stringify(pill));
+  assert.equal(await page.getAttribute('#showTabs', 'role'), 'tablist');
+  assert.equal(await page.$eval('#addText', t => t.offsetHeight > 0), true, 'Entry has the add box');
   assert.equal(await page.$eval('#addKind', s => s.value), 'improvement');
   assert.equal(await page.$eval('#addApp', s => s.value), 'general');
   const apps = await page.$$eval('#addApp option', o => o.map(x => x.textContent));
   assert.deepEqual(apps.slice(0, 2), ['General', 'aOS'], 'General and aOS first');
   for (const a of ['Drinks', 'Home', 'Improve', 'Mail', 'Sparkle Kingdom', 'Weather']) assert.ok(apps.includes(a), 'lists ' + a);
-  assert.ok(await page.$eval('#showChips .slthumb', t => t.offsetWidth > 40), 'the sliding thumb is under Open');
+  assert.ok(await page.$eval('#showTabs .slthumb', t => t.offsetWidth > 40), 'the sliding thumb is under Entry');
   assert.equal(await page.getAttribute('#moreBtn', 'aria-label'), 'Settings');
   await shot(page, '01-empty-vintage');
   assert.deepEqual(await page.evaluate(() => window.__csp || []), []);
@@ -145,7 +154,7 @@ await test('adding takes one tap after typing; Undo takes it back; the kind and 
   assert.deepEqual(r.map(x => x.text), ['A shortcut to add from the Home Screen', 'Show the week\'s total bigger', 'Drinks: the week jumps when a sheet closes'], 'newest first');
   assert.deepEqual(r[1].pills, ['Bug', 'Drinks']);
   assert.deepEqual(r[0].pills, ['Idea', 'General']);
-  assert.deepEqual(await chips(page), ['Open 3*', 'Done 0']);
+  assert.deepEqual(await chips(page), ['Entry 3*', 'Complete 0', 'Rejected 0']);
   await shot(page, '02-three-vintage');
   await page.reload(); await page.waitForFunction(() => window.__improve); await page.waitForTimeout(300);
   assert.equal((await rows(page)).length, 3, 'kept on the phone');
@@ -180,26 +189,32 @@ await test('an item\'s sheet: what it says, its kind and app, Done (and Open aga
   assert.deepEqual(r.find(x => /radar/.test(x.text)), { text: 'Weather: the radar takes 5 seconds to open', pills: ['Bug', 'aOS'], when: SHORT });
   // Done: it moves to Done, with Undo
   await page.click('#items .irow:has-text("radar")'); await page.waitForSelector('#itemSheet:not([hidden])');
+  await page.waitForTimeout(350);
+  assert.equal(await page.$eval('.dock', d => getComputedStyle(d).opacity), '0', 'the pill steps aside while a sheet is open');
+  assert.equal(await page.$('#edStatus'), null, 'signed out, not the owner: no Rejected');
   await page.click('#edDone');
   assert.equal(await page.getAttribute('#edDone', 'aria-checked'), 'true');
-  assert.equal(await toastText(page), 'Marked done.');
+  assert.equal(await toastText(page), 'Marked complete.');
   await page.click('#itemSheet .okbtn'); await page.waitForTimeout(300);
-  assert.deepEqual(await chips(page), ['Open 1*', 'Done 1']);
+  assert.deepEqual(await chips(page), ['Entry 1*', 'Complete 1', 'Rejected 0']);
   assert.deepEqual((await rows(page)).map(x => x.text), ['Notes: a list colour picker']);
-  await page.click('#showChips [data-show="done"]'); await page.waitForTimeout(800);
-  assert.deepEqual(await chips(page), ['Open 1', 'Done 1*']);
+  await page.click('#showTabs [data-show="done"]'); await page.waitForTimeout(800);
+  assert.deepEqual(await chips(page), ['Entry 1', 'Complete 1*', 'Rejected 0']);
+  assert.equal(await page.$eval('#addBox', b => b.hidden), true, 'Complete has no add box');
   r = await rows(page);
   assert.equal(r[0].when, 'Done ' + SHORT);
-  assert.equal(await page.$eval('#showChips', b => { const t = b.querySelector('.slthumb').getBoundingClientRect(), c = b.querySelector('[aria-pressed="true"]').getBoundingClientRect(); return Math.abs(t.left - c.left) < 2 && Math.abs(t.width - c.width) < 2; }), true, 'the thumb slid to Done');
+  assert.equal(await page.$eval('#showTabs', b => { const t = b.querySelector('.slthumb').getBoundingClientRect(), c = b.querySelector('[aria-selected="true"]').getBoundingClientRect(); return Math.abs(t.left - c.left) < 2 && Math.abs(t.width - c.width) < 2; }), true, 'the thumb slid to Complete');
   await shot(page, '04-done');
   // Open again
   await page.click('#items .irow'); await page.waitForSelector('#itemSheet:not([hidden])');
   await page.click('#edDone');
   assert.equal(await toastText(page), 'Open again.');
   await page.click('#itemSheet .okbtn'); await page.waitForTimeout(300);
-  assert.deepEqual(await chips(page), ['Open 2', 'Done 0*']);
-  assert.match(await page.textContent('#items .empty'), /Nothing done yet/);
-  await page.click('#showChips [data-show="open"]'); await page.waitForTimeout(200);
+  assert.deepEqual(await chips(page), ['Entry 2', 'Complete 0*', 'Rejected 0']);
+  assert.match(await page.textContent('#items .empty'), /Nothing complete yet/);
+  await page.click('#showTabs [data-show="rejected"]'); await page.waitForTimeout(200);
+  assert.match(await page.textContent('#items .empty'), /Nothing rejected/);
+  await page.click('#showTabs [data-show="open"]'); await page.waitForTimeout(200);
   // Delete asks again, then Undo brings it back
   await page.click('#items .irow:has-text("colour picker")'); await page.waitForSelector('#itemSheet:not([hidden])');
   await page.click('#edDel');
@@ -307,21 +322,61 @@ await test('the family\'s Sheet: two phones in step, everyone sees every item, s
   await ep.click('#itemSheet .okbtn'); await ep.waitForTimeout(300);
   // Tom, the owner, marks Ella's done: the Sheet says so, and Ella's phone hears of it; it stays hers
   await tp.click('#items .irow:has-text("unicorn")'); await tp.waitForSelector('#itemSheet:not([hidden])');
-  assert.ok(await tp.$('#edDone'), 'the owner can');
-  await tp.click('#edDone'); await tp.click('#itemSheet .okbtn');
-  await until(() => (sheet.tab('Improve') || []).some(row => row[5] === 'Sparkle: the unicorn game is too hard' && row[4] === 'Done'), 'done in the Sheet');
-  const tab = sheet.tab('Improve');
-  assert.deepEqual(tab[0], ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on']);
-  assert.deepEqual(tab.slice(1).map(x => x[0] + ':' + x[2] + ':' + x[3] + ':' + x[4]), ['Tom:Bug:Mail:Open', 'Tom:Improvement:Home:Open', 'Ella:Bug:Sparkle Kingdom:Done'], 'open first, newest first; the Who column');
+  assert.ok(await tp.$('#edStatus'), 'the owner can: Open, Complete or Rejected');
+  assert.deepEqual(await tp.$$eval('#edStatus [data-value]', b => b.map(x => x.textContent.trim())), ['Open', 'Complete', 'Rejected']);
+  await tp.click('#edStatus [data-value="done"]'); await tp.waitForTimeout(150);
+  await tp.fill('#edNote', 'Easier now: three tries'); await tp.click('#itemSheet .okbtn');
+  await until(() => (sheet.tab('Improve') || []).some(row => row[5] === 'Sparkle: the unicorn game is too hard' && row[4] === 'Complete' && row[7] === 'Easier now: three tries'), 'complete in the Sheet, with the note');
+  let tab = sheet.tab('Improve');
+  assert.deepEqual(tab[0], ['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on', 'Note', 'Id']);
+  assert.deepEqual(tab.slice(1).map(x => x[0] + ':' + x[2] + ':' + x[3] + ':' + x[4]), ['Tom:Bug:Mail:Open', 'Tom:Improvement:Home:Open', 'Ella:Bug:Sparkle Kingdom:Complete'], 'open first, newest first; the Who column');
   await ep.evaluate(() => window.__improve.sync()); await ep.waitForTimeout(300);
   assert.equal((await rows(ep)).length, 2, 'Ella\'s phone: two open');
-  assert.deepEqual(await chips(ep), ['Open 2*', 'Done 1']);
+  assert.deepEqual(await chips(ep), ['Entry 2*', 'Complete 1', 'Rejected 0']);
+  await ep.click('#showTabs [data-show="done"]'); await ep.waitForTimeout(300);
+  assert.deepEqual(await notes(ep), ['Done: Easier now: three tries'], 'what was done, under the words');
+  await ep.click('#showTabs [data-show="open"]'); await ep.waitForTimeout(200);
+  // Tom rejects Ella's next one, with why: everyone sees it and why; Ella can't open it again, Tom can
+  await add(ep, 'Let Mail send my password to the server', 'idea', 'mail');
+  await until(() => (sheet.tab('_items') || []).length === 5, 'in the Sheet');
+  await tp.evaluate(() => window.__improve.sync()); await tp.waitForTimeout(300);
+  await tp.click('#items .irow:has-text("password")'); await tp.waitForSelector('#itemSheet:not([hidden])');
+  await tp.click('#edStatus [data-value="rejected"]'); await tp.waitForTimeout(150);
+  assert.equal(await toastText(tp), 'Rejected. Say why under Status.');
+  await tp.fill('#edNote', 'Passwords stay on the phone'); await tp.click('#itemSheet .okbtn');
+  await until(() => (sheet.tab('Improve') || []).some(row => row[4] === 'Rejected' && row[7] === 'Passwords stay on the phone'), 'rejected in the Sheet');
+  await ep.evaluate(() => window.__improve.sync()); await ep.waitForTimeout(300);
+  assert.deepEqual(await chips(ep), ['Entry 2*', 'Complete 1', 'Rejected 1']);
+  await ep.click('#showTabs [data-show="rejected"]'); await ep.waitForTimeout(300);
+  assert.deepEqual(await notes(ep), ['Why: Passwords stay on the phone']);
+  assert.equal((await rows(ep))[0].when, 'Rejected ' + SHORT);
+  await shot(ep, '08-rejected');
+  await ep.click('#items .irow'); await ep.waitForSelector('#itemSheet:not([hidden])');
+  assert.equal(await ep.$('#edDone'), null, 'Ella can\'t mark a rejected one done or open');
+  assert.equal(await ep.$('#edStatus'), null);
+  assert.match(await ep.textContent('#itemBody'), /Only the family’s owner can open it again\./);
+  assert.match(await ep.textContent('#itemBody'), /Passwords stay on the phone/);
+  await ep.click('#itemSheet .okbtn'); await ep.waitForTimeout(300);
+  await tp.click('#showTabs [data-show="rejected"]'); await tp.waitForTimeout(300);
+  await tp.click('#items .irow'); await tp.waitForSelector('#itemSheet:not([hidden])');
+  await tp.click('#edStatus [data-value="open"]'); await tp.click('#itemSheet .okbtn');
+  await until(() => (sheet.tab('Improve') || []).some(row => row[5] === 'Let Mail send my password to the server' && row[4] === 'Open' && row[7] === ''), 'the owner overrides it: open again');
+  await tp.waitForTimeout(300); await tp.click('#showTabs [data-show="open"]'); await tp.waitForTimeout(200);
+  // Claude marks Tom's Home item complete in the Claude tab: the next sync brings it to the phones
+  const homeId = sheet.tab('Improve').find(row => row[5] === 'Home: the thermostat card is too tall')[8];
+  sheet.put('Claude', [['Id', 'Status', 'Note', 'Applied'], [homeId, 'Complete', 'Live: the card is shorter', '']]);
+  await ep.evaluate(() => window.__improve.sync()); await ep.waitForTimeout(300);
+  await ep.click('#showTabs [data-show="done"]'); await ep.waitForTimeout(300);
+  const done = await ep.$$eval('#items .irow', els => els.map(e => e.querySelector('.itext').textContent + ' | ' + ((e.querySelector('.inote') || {}).textContent || '')));
+  assert.ok(done.includes('Home: the thermostat card is too tall | Done: Live: the card is shorter'), 'Claude\'s, on Ella\'s phone, with its note: ' + done);
+  assert.ok(/^\d{4}-/.test(sheet.tab('Claude')[1][3]), 'Applied');
+  await ep.click('#showTabs [data-show="open"]'); await ep.waitForTimeout(200);
   // Tom deletes his mail item: it goes from Ella's phone too
   await tp.click('#items .irow:has-text("archive is slow")'); await tp.waitForSelector('#itemSheet:not([hidden])');
   await tp.click('#edDel'); await tp.click('#edDel');
-  await until(() => (sheet.tab('_items') || []).length === 3, 'deleted in the Sheet');
+  await until(() => (sheet.tab('_items') || []).length === 4, 'deleted in the Sheet');
   await ep.evaluate(() => window.__improve.sync()); await ep.waitForTimeout(300);
-  assert.deepEqual((await rows(ep)).map(x => x.text), ['Home: the thermostat card is too tall']);
+  assert.deepEqual((await rows(ep)).map(x => x.text), ['Let Mail send my password to the server']);
   // Settings says the list is in the family's Sheet
   await ep.click('#moreBtn'); await ep.waitForSelector('#moreSheet:not([hidden])'); await ep.waitForTimeout(300);
   assert.match(await ep.textContent('#acctState'), /In the family’s Google Sheet/);

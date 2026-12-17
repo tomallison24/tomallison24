@@ -3,10 +3,13 @@
 // Improve: one list of feedback about the aOS apps, kept small so it's quick to dump into.
 //
 // - One screen: a box at the top to type a bug, an improvement or an idea, with its kind and which
-//   app it's about (both remembered for the next one), and Add; under it the list, newest first,
-//   Open or Done (two capsules with the sliding thumb, ../home/slide.js).
+//   app it's about (both remembered for the next one), and Add; under it the list, newest first.
+// - A pill floating at the bottom (the sliding thumb, ../home/slide.js): Entry (the box and what's
+//   open), Complete (what's been done) and Rejected (what was turned down, with why).
 // - Tapping an item opens its sheet: change what it says, its kind or its app, mark it done (or
-//   open again), or delete it (a danger row that asks again, then Undo).
+//   open again), or delete it (a danger row that asks again, then Undo). The owner also sets it
+//   Rejected, and writes a note: what was done, or why not. Claude marks what it did, or turns an
+//   item down (a security concern, say), in the Sheet's Claude tab; the owner can always open it again.
 // - The list lives on this phone (allison-improve-v1) and, signed in to your family account, in the
 //   family's Google Sheet (through aOS: ../home/sheet.js, aOS/SHEETS.md). Everyone in the family sees
 //   every item, each marked with whose it is; only its own person, or the owner, changes one (the
@@ -33,7 +36,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const pad = n => String(n).padStart(2, '0');
   const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
   const KEY = 'allison-improve-v1';
-  // add: the add box's kind and app, kept for the next one; show: Open or Done
+  // add: the add box's kind and app, kept for the next one; show: Entry, Complete or Rejected (open | done | rejected)
   const K = { graves: KEY + '-graves', syncAt: KEY + '-synced-at', who: KEY + '-who', people: KEY + '-people', add: KEY + '-add', show: KEY + '-show' };
 
   // ---------------------------------------------------------------------
@@ -53,16 +56,20 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
   // ---------------------------------------------------------------------
   // Data: { v: 1, items: [{ id, text, kind: bug | improvement | idea, app: an app's id, 'aos' or 'general',
-  // status: open | done, added: 'YYYY-MM-DD', at: ms, doneOn: 'YYYY-MM-DD' | '', by, updated }] }.
+  // status: open | done | rejected, added: 'YYYY-MM-DD', at: ms, doneOn: 'YYYY-MM-DD' | '' (the day it was done
+  // or rejected), note: what was done or why it was rejected (the owner's, or Claude's from the Sheet), by, updated }] }.
   // 'updated' is stamped on any change, and anything deleted leaves a grave (items:id -> when), so a sync
   // can tell newer from older and gone from not yet seen (as Fitness and Drinks).
   // ---------------------------------------------------------------------
   let items = [], graves = {};
+  const STATUSES = ['open', 'done', 'rejected'];
+  const TABS = { open: 'Entry', done: 'Complete', rejected: 'Rejected' };
   const okItem = x => x && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(x.id) && typeof x.text === 'string';
   function tidy(x) {
     if (!KINDS.some(k => k[0] === x.kind)) x.kind = 'improvement';
     if (typeof x.app !== 'string' || !x.app) x.app = 'general';
-    if (x.status !== 'done') x.status = 'open';
+    if (!STATUSES.includes(x.status)) x.status = 'open';
+    if (typeof x.note !== 'string') delete x.note; else x.note = x.note.slice(0, 1000);
     return x;
   }
   function load() {
@@ -127,13 +134,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const meId = () => (me() && me().id) || ls.get(K.who, '');
   const people = () => ls.json(K.people, {}) || {};
   const mine = it => !it.by || it.by === meId();
-  const canEdit = it => mine(it) || !!(me() && me().role === 'owner');
+  const isOwner = () => !!(me() && me().role === 'owner');
+  const canEdit = it => mine(it) || isOwner();
   const whoOf = it => mine(it) ? '' : (people()[it.by] || 'Someone else');
 
   // ---------------------------------------------------------------------
-  // The page: the add box, Open / Done, the list
+  // The page: the add box, the list, and Entry / Complete / Rejected floating at the bottom
   // ---------------------------------------------------------------------
-  const st = { show: ls.get(K.show, 'open') === 'done' ? 'done' : 'open', editing: null };
+  const st = { show: STATUSES.includes(ls.get(K.show, 'open')) ? ls.get(K.show, 'open') : 'open', editing: null };
   const addPrefs = () => { const p = ls.json(K.add, {}) || {}; return { kind: KINDS.some(k => k[0] === p.kind) ? p.kind : 'improvement', app: typeof p.app === 'string' && p.app ? p.app : 'general' }; };
   const options = (list, v) => list.map(([k, l]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
   function drawPickers() {
@@ -147,31 +155,44 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
   const byNewest = (a, b) => (+b.at || 0) - (+a.at || 0) || (a.id < b.id ? 1 : -1);
   const byDone = (a, b) => String(b.doneOn || '').localeCompare(String(a.doneOn || '')) || byNewest(a, b);
+  const EMPTY = {
+    open: '<div class="empty"><strong>Nothing open</strong>Type a bug, an improvement or an idea above, then tap Add.</div>',
+    done: '<div class="empty"><strong>Nothing complete yet</strong>What’s been done shows here.</div>',
+    rejected: '<div class="empty"><strong>Nothing rejected</strong>An item turned down shows here, with why.</div>',
+  };
   function render() {
-    const open = items.filter(x => x.status !== 'done').sort(byNewest), done = items.filter(x => x.status === 'done').sort(byDone);
-    const chips = $('showChips');
-    chips.innerHTML = [['open', 'Open', open.length], ['done', 'Done', done.length]].map(([k, t, n]) =>
-      '<button class="chip" type="button" data-show="' + k + '" aria-pressed="' + (st.show === k) + '">' + t + ' <span class="n">' + n + '</span></button>').join('');
+    const by = { open: [], done: [], rejected: [] };
+    items.forEach(x => by[x.status].push(x));
+    by.open.sort(byNewest); by.done.sort(byDone); by.rejected.sort(byDone);
+    $('showTabs').querySelectorAll('[data-show]').forEach(b => {
+      const k = b.dataset.show, on = k === st.show;
+      b.setAttribute('aria-selected', on); b.querySelector('.n').textContent = by[k].length;
+      b.setAttribute('aria-label', TABS[k] + ', ' + plural(by[k].length, 'item'));
+    });
     slideShow();
-    const list = st.show === 'done' ? done : open;
-    $('items').innerHTML = list.length ? '<div class="rgroup" role="list">' + list.map(rowHtml).join('') + '</div>'
-      : st.show === 'done' ? '<div class="empty"><strong>Nothing done yet</strong>What you mark done shows here.</div>'
-        : '<div class="empty"><strong>Nothing open</strong>Type a bug, an improvement or an idea above, then tap Add.</div>';
+    $('addBox').hidden = st.show !== 'open';
+    const list = by[st.show];
+    $('items').setAttribute('aria-label', TABS[st.show]);
+    $('items').innerHTML = list.length ? '<div class="rgroup" role="list">' + list.map(rowHtml).join('') + '</div>' : EMPTY[st.show];
   }
+  const closedWord = it => it.status === 'rejected' ? 'Rejected' : 'Done';
   function rowHtml(it) {
-    const who = whoOf(it), when = it.status === 'done' && it.doneOn ? 'Done ' + short(it.doneOn) : short(it.added);
-    const label = kindName(it.kind) + ', ' + appName(it.app) + (when ? ', ' + when : '') + (who ? ', from ' + who : '') + ': ' + it.text;
-    return '<button class="irow' + (it.status === 'done' ? ' done' : '') + '" type="button" role="listitem" data-id="' + esc(it.id) + '" aria-label="' + esc(label) + '">'
+    const who = whoOf(it), closed = it.status !== 'open', when = closed && it.doneOn ? closedWord(it) + ' ' + short(it.doneOn) : short(it.added);
+    const label = kindName(it.kind) + ', ' + appName(it.app) + (when ? ', ' + when : '') + (who ? ', from ' + who : '') + ': ' + it.text + (closed && it.note ? '. ' + closedWord(it) + ': ' + it.note : '');
+    return '<button class="irow' + (closed ? ' ' + it.status : '') + '" type="button" role="listitem" data-id="' + esc(it.id) + '" aria-label="' + esc(label) + '">'
       + '<span class="itext">' + esc(it.text) + '</span>'
+      + (closed && it.note ? '<span class="inote"><b>' + (it.status === 'rejected' ? 'Why: ' : 'Done: ') + '</b>' + esc(it.note) + '</span>' : '')
       + '<span class="imeta"><span class="pill" data-k="' + esc(it.kind) + '">' + esc(kindName(it.kind)) + '</span><span class="pill ap">' + esc(appName(it.app)) + '</span>'
       + (when || who ? '<span class="when">' + esc([when, who].filter(Boolean).join(' · ')) + '</span>' : '') + '</span></button>';
   }
-  const slideShow = jump => { const box = $('showChips'); if (window.AllisonOS && AllisonOS.slide) AllisonOS.slide(box, box.querySelector('[aria-pressed="true"]'), 'improve-show', { jump }); };
+  const slideShow = jump => { const box = $('showTabs'); if (window.AllisonOS && AllisonOS.slide) AllisonOS.slide(box, box.querySelector('[aria-selected="true"]'), 'improve-show', { jump }); };
   addEventListener('resize', () => slideShow(true));
-  addEventListener('aos:design', () => setTimeout(() => slideShow(true), 50));   // a new look's font: the thumb fits the new capsule
-  $('showChips').addEventListener('click', e => {
+  addEventListener('aos:design', () => setTimeout(() => slideShow(true), 50));   // a new look's font: the thumb fits the new pill
+  // the pill changes size when its font arrives or a count grows (9 to 10): the thumb follows, without sliding
+  if (window.ResizeObserver) new ResizeObserver(() => slideShow(true)).observe($('showTabs'));
+  $('showTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-show]'); if (!b || b.dataset.show === st.show) return;
-    st.show = b.dataset.show; ls.set(K.show, st.show); render(); animateIn($('items'));
+    st.show = b.dataset.show; ls.set(K.show, st.show); window.scrollTo(0, 0); render(); animateIn($('main'));
   });
 
   // Add: one tap after typing. The kind and app stay as they were for the next one.
@@ -200,25 +221,52 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (!find(id)) return;
     st.editing = id; renderItem(); openSheet('itemSheet');
   }
+  // Who sets what: the owner, any status and the note; an item's own person, Done or open again (not a
+  // rejection, theirs or not: only the owner turns one down or overrides it); the Sheet's script holds to that too.
   function renderItem() {
     const it = find(st.editing); if (!it) return;
-    const S = AllisonOS.settings, edit = canEdit(it), who = whoOf(it), done = it.status === 'done';
+    const S = AllisonOS.settings, edit = canEdit(it), owner = isOwner(), who = whoOf(it), done = it.status === 'done', rejected = it.status === 'rejected';
     const added = 'Added ' + (short(it.added) || 'here') + (who ? ' by ' + who : '') + '.';
+    const closedOn = it.status !== 'open' ? closedWord(it) + ' ' + (short(it.doneOn) || 'here') + '.' : '';
+    const noteRow = it.note ? S.info({ id: 'edNoteInfo', title: rejected ? 'Why it was rejected' : 'What was done', sub: it.note }) : '';
     $('itemLbl').textContent = edit ? 'Edit' : kindName(it.kind);
+    let status;
+    if (owner) status = S.section('Status', [
+      S.choice({ id: 'edStatus', title: 'Status', options: STATUSES.map(k => [k, TABS[k] === 'Entry' ? 'Open' : TABS[k]]), value: it.status }),
+      it.status !== 'open' ? S.raw('<textarea class="edtext ednote" id="edNote" rows="2" aria-label="' + (rejected ? 'Why it was rejected' : 'What was done') + '" placeholder="' + (rejected ? 'Why it was rejected…' : 'What was done (optional)…') + '">' + esc(it.note || '') + '</textarea>') : '',
+      closedOn ? S.info({ id: 'edClosed', title: closedOn }) : '',
+    ]);
+    else if (edit && !rejected) status = S.section('', [S.toggle({ id: 'edDone', title: 'Done', sub: done ? closedOn : 'Moves it to Complete.', on: done }), noteRow]);
+    else status = S.section('Status', [S.info({ title: it.status === 'open' ? 'Open' : TABS[it.status], sub: closedOn }), noteRow,
+      rejected && edit ? S.info({ title: 'Only the family’s owner can open it again.' }) : '']);
     itemBody.innerHTML = S.section('', S.raw('<textarea class="edtext" id="edText" rows="4" aria-label="What it says"' + (edit ? '' : ' readonly') + '>' + esc(it.text) + '</textarea>'))
       + (edit ? S.section('About', [
         S.choice({ id: 'edKind', title: 'Kind', options: KINDS, value: it.kind }),
         S.select({ id: 'edApp', title: 'App', options: appList().some(a => a[0] === it.app) ? appList() : appList().concat([[it.app, appName(it.app)]]), value: it.app }),
-      ]) + S.section('', [
-        S.toggle({ id: 'edDone', title: 'Done', sub: done ? 'Done ' + (short(it.doneOn) || 'here') + '.' : 'Moves it to Done.', on: done }),
-        S.info({ id: 'edAdded', title: added }),
-      ]) + S.section('', S.danger({ id: 'edDel', title: 'Delete' }))
+      ]) + status + S.section('', S.info({ id: 'edAdded', title: added }))
+        + S.section('', S.danger({ id: 'edDel', title: 'Delete' }))
         : S.section('About', [
           S.info({ title: 'Kind', value: kindName(it.kind) }),
           S.info({ title: 'App', value: appName(it.app) }),
-          S.info({ title: done ? 'Done' : 'Open', sub: done && it.doneOn ? 'Done ' + short(it.doneOn) + '.' : '' }),
           S.info({ title: added, sub: 'Only ' + who + ' or the family’s owner can change it.' }),
-        ]));
+        ]) + status);
+  }
+  // A new status, from the sheet: Done or Rejected stamps today (kept if it was already closed that way), Open clears it.
+  function setStatus(it, k) {
+    const was = { status: it.status, doneOn: it.doneOn, note: it.note };
+    it.status = k; it.doneOn = k === 'open' ? '' : (was.status === k && was.doneOn) || today();
+    if (k === 'open') delete it.note;
+    save(); render(); renderItem();
+    const back = () => { it.status = was.status; it.doneOn = was.doneOn; if (was.note) it.note = was.note; else delete it.note; save(); render(); if (st.editing === it.id) renderItem(); };
+    toast(k === 'done' ? 'Marked complete.' : k === 'rejected' ? 'Rejected. Say why under Status.' : 'Open again.', back);
+  }
+  // The note: kept as you type (a pause), and when the sheet closes
+  let noteTimer = null;
+  function keepNote() {
+    clearTimeout(noteTimer);
+    const it = find(st.editing), box = $('edNote'); if (!it || !box || !isOwner()) return;
+    const t = box.value.trim().slice(0, 1000);
+    if (t !== (it.note || '')) { if (t) it.note = t; else delete it.note; save(); render(); }
   }
   // What it says: kept as you type (a pause), and when the sheet closes
   let textTimer = null;
@@ -228,7 +276,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const t = box.value.trim();
     if (t && t !== it.text) { it.text = t.slice(0, 4000); save(); render(); }
   }
-  itemBody.addEventListener('input', e => { if (e.target.id === 'edText') { clearTimeout(textTimer); textTimer = setTimeout(keepText, 700); } });
+  itemBody.addEventListener('input', e => {
+    if (e.target.id === 'edText') { clearTimeout(textTimer); textTimer = setTimeout(keepText, 700); }
+    if (e.target.id === 'edNote') { clearTimeout(noteTimer); noteTimer = setTimeout(keepNote, 700); }
+  });
   itemBody.addEventListener('change', e => {
     const it = find(st.editing); if (!it || !canEdit(it)) return;
     if (e.target.id === 'edApp') { it.app = e.target.value; save(); render(); }
@@ -237,13 +288,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const it = find(st.editing); if (!it || !canEdit(it)) return;
     const S = AllisonOS.settings, k = S.pick(e);
     if (k && e.target.closest('#edKind')) { it.kind = k; save(); render(); return; }
+    if (k && e.target.closest('#edStatus')) { if (!isOwner() || k === it.status || !STATUSES.includes(k)) return; keepText(); keepNote(); setStatus(it, k); return; }
     const sw = e.target.closest('#edDone');
     if (sw) {
+      if (it.status === 'rejected') return;   // only the owner overrides a rejection
       keepText();
-      const on = S.flip(sw);
-      it.status = on ? 'done' : 'open'; it.doneOn = on ? today() : '';
-      save(); render(); renderItem();
-      toast(on ? 'Marked done.' : 'Open again.', () => { it.status = on ? 'open' : 'done'; it.doneOn = on ? '' : today(); save(); render(); if (st.editing === it.id) renderItem(); });
+      S.flip(sw); setStatus(it, it.status === 'done' ? 'open' : 'done');
       return;
     }
     const del = e.target.closest('#edDel');
@@ -256,7 +306,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     }
   });
   function closeItem(gone) {
-    if (!gone) keepText();
+    if (!gone) { keepText(); keepNote(); }
     st.editing = null; closeSheet('itemSheet');
   }
 
@@ -298,9 +348,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   });
   function exportCSV() {
     const q = v => /[",\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-    const rows = [['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on']];
-    const open = items.filter(x => x.status !== 'done').sort(byNewest), done = items.filter(x => x.status === 'done').sort(byDone);
-    for (const x of open.concat(done)) rows.push([x.by ? (people()[x.by] || '') : '', x.added || '', kindName(x.kind), appName(x.app), x.status === 'done' ? 'Done' : 'Open', x.text, x.doneOn || '']);
+    const rows = [['Who', 'Added', 'Kind', 'App', 'Status', 'Text', 'Done on', 'Note']];
+    const of = k => items.filter(x => x.status === k).sort(k === 'open' ? byNewest : byDone);
+    const NAME = { open: 'Open', done: 'Done', rejected: 'Rejected' };
+    for (const x of of('open').concat(of('done'), of('rejected'))) rows.push([x.by ? (people()[x.by] || '') : '', x.added || '', kindName(x.kind), appName(x.app), NAME[x.status], x.text, x.doneOn || '', x.note || '']);
     const file = new File([rows.map(r => r.map(q).join(',')).join('\r\n')], 'improve-' + today() + '.csv', { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;

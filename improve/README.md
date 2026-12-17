@@ -12,15 +12,23 @@ the changes in a batch.
   Tap **Add** (the page's one main button). The kind and app stay as they were
   for the next one (`allison-improve-v1-add`), so a run of items about one app
   is one tap each. ⌘ or Ctrl + Return adds from a keyboard.
-- **The list**, newest first, under two capsules, **Open** and **Done**, with
-  the shared sliding thumb (`home/slide.js`, as Travel's Upcoming and Past).
-  Each item shows what it says, its kind and app as small pills, and when it
-  was added ("Nov 2"), or when it was done; someone else's says whose.
+- **The list**, newest first, and a pill floating at the bottom (`.dock >
+  .tabs`, as Notes'), with the shared sliding thumb (`home/slide.js`):
+  **Entry** (the add box and what's still open), **Complete** (what's been
+  done) and **Rejected** (what was turned down), each with its count. The
+  pill steps aside while a sheet is open. Each item shows what it says, its
+  kind and app as small pills, and when it was added ("Nov 2"), or when it was
+  done or rejected; someone else's says whose. A complete item says what was
+  done, and a rejected one why, under its words (`note`), for everyone to see.
 - **An item's sheet** (tap it): change what it says (kept as you type), its
-  kind (a choice) and its app (a select), the **Done** switch (it moves to
-  Done, with Undo), and **Delete** (a danger row that asks again, then Undo).
-  Built from `home/settings.js`'s rows. Someone else's item shows what it is,
-  and says only they or the family's owner can change it.
+  kind (a choice) and its app (a select), and **Delete** (a danger row that
+  asks again, then Undo). Its status: the owner gets a choice of **Open,
+  Complete or Rejected** and, once it's closed, a note (what was done, or why
+  not); anyone else, on their own item, the **Done** switch. Only the owner
+  rejects an item or opens a rejected one again (an override of Claude's
+  rejection, say); the item's own person can still edit its words. Built from
+  `home/settings.js`'s rows. Someone else's item shows what it is, and says
+  only they or the family's owner can change it.
 - **Settings** (the gear): Design (the four looks), Your data (**Export as a
   spreadsheet**: a CSV of every item, with the Sheet's columns), and Family
   account (how the list stands, and **Sign in with Face ID**).
@@ -31,14 +39,15 @@ On the phone, `localStorage`:
 
 | Key | What |
 |---|---|
-| `allison-improve-v1` | `{ v: 1, items: [{ id, text, kind, app, status, added, at, doneOn, by, updated }] }` |
+| `allison-improve-v1` | `{ v: 1, items: [{ id, text, kind, app, status, added, at, doneOn, note?, by, updated }] }` |
 | `allison-improve-v1-graves` | `items:<id> → when it was deleted`, so the Sheet and the other phones delete it too |
 | `allison-improve-v1-synced-at`, `-who`, `-people` | the last sync, who this phone's person is, the family's first names |
-| `allison-improve-v1-add`, `-show` | the add box's kind and app; Open or Done |
+| `allison-improve-v1-add`, `-show` | the add box's kind and app; Entry, Complete or Rejected (`open`, `done`, `rejected`) |
 
 `kind` is `bug`, `improvement` or `idea`; `app` is an app's id (`drinks`,
-`house`), `aos` or `general`; `status` is `open` or `done`; `added` and
-`doneOn` are the phone's days (`2026-11-02`), `at` when it was added (ms).
+`house`), `aos` or `general`; `status` is `open`, `done` or `rejected`; `added` and
+`doneOn` (the day it was done or rejected) are the phone's days (`2026-11-02`), `at` when it was added (ms);
+`note`, on a closed item, what was done or why it was rejected (up to 1000 characters).
 Every change stamps `updated`; the newest wins.
 
 ## The family's Google Sheet
@@ -62,10 +71,23 @@ Improve keeps its list in **one Google Sheet for the whole family**
   one toast a session; none while signed out or before the owner has set the
   Sheet up.
 - **The readable tab, `Improve`**, is rebuilt on every change: **Who, Added,
-  Kind, App, Status, Text, Done on**, open items first (newest first), then the
-  done ones (last done first). This is the tab Claude reads. Change items in
+  Kind, App, Status, Text, Done on, Note, Id**, open items first (newest first),
+  then the complete ones, then the rejected ones (last closed first). Status is
+  Open, Complete or Rejected. This is the tab Claude reads. Change items in
   the app, not in the tab: it's written over. The hidden tabs `_items`,
   `_deleted` and `_people` are what the app syncs with.
+- **The `Claude` tab** is where Claude ticks items off: one row each, **Id,
+  Status** (Complete, Rejected or Open), **Note** (what it did, or why not) and
+  **Applied**. The script makes the change on the next sync from any phone (or
+  **Improve → Apply Claude's updates** in the Sheet's menu), stamped newer than
+  every phone's copy, and fills in Applied with when, or why not (no such Id, a
+  status it doesn't know). A row with Applied filled in is never applied again,
+  so the owner's own change in the app (opening a rejected item again) wins.
+  Only people who can edit the Sheet can write there: the owner, and Claude
+  through the owner's Google Sheets connector.
+- **Who sets what** (the script holds to it whatever a phone sends): an item's
+  own person changes its words, kind, app, and Done or open again; only the
+  owner rejects an item, opens a rejected one again, or writes its note.
 
 ### Setting up the Sheet (the owner, once)
 
@@ -92,12 +114,21 @@ Version: New version → Deploy** (the link stays the same), and give aOS the ne
 phrase in the same place. After changing the script itself, deploy a new
 version the same way.
 
+**Updating the script** (as for the Claude tab, Rejected, Note and Id, Dec 2026): in the
+Sheet's Apps Script, copy your `SECRET` line somewhere, paste in all of the new
+`improve/google-sheet-sync.gs`, put your `SECRET` line back, save, then **Deploy →
+Manage deployments → ✏️ → Version: New version → Deploy**. The link and the phrase stay
+the same, so aOS needs nothing. Reload the Sheet for the new menu item.
+
 ### Working through it with Claude
 
 Ask Claude to "work through Improve". Claude reads the `Improve` tab with its
 Google Sheets connector, makes the open items' changes (a pull request per
-batch, following `CLAUDE.md`), and tells you which ones it did; mark those done
-in the app (or the owner's phone does, from the list).
+batch, following `CLAUDE.md`), and tells you which ones it did. Once a change is
+live (merged, and the release run finished), Claude adds a row to the `Claude`
+tab for each item: Complete, with a note of what changed, or Rejected, with why
+(a security concern, say, or something it can't do). The phones show it at their
+next sync. You can always override it in the app.
 
 ## From your helper, in any app
 

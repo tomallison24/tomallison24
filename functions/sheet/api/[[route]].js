@@ -41,10 +41,11 @@ const USUAL = {
   notes: 'https://script.google.com/macros/s/AKfycbz8kIAKSV-PVYnVX_TvZeSGNiR1t5kqArVzcjnSw7OkiHbyWEmVmxNqoPwFc4oQZRcO/exec',
   travel: 'https://script.google.com/macros/s/AKfycbzEjKlk2PnB_VrMrrPdX6ObNX_kRX2cdxrdfhqjAJFmyzQ8mJEDU9phaKDD_B2CElI1gg/exec',
   meals: 'https://script.google.com/macros/s/AKfycbx7TrC5hNipE0gpjFOMZLRl_mMay1oMDYTkosgPLqvui5wJuOz6WN04iVe1tks-GEmD_w/exec',
-  improve: 'https://script.google.com/macros/s/AKfycbzNXwBYVravxy4JI5iw9usLxAZ9_TqLaAqSUCTwrZlhPIMxl1nFjlu0QwHe9aS-yV7Bnw/exec',
+  improve: 'https://script.google.com/macros/s/AKfycbyYe5I6Y24t5Cenc3KX_tSYQFdMaSYt3AwqJVb4hkf1s5Xw79TIAPvIIZ_5Z3HlPnHs/exec',
 };
 // Links the owner has since replaced with a new deployment of the same Sheet's script: a kept one moves to the usual link.
 const RETIRED = new Set([
+  'https://script.google.com/macros/s/AKfycbzNXwBYVravxy4JI5iw9usLxAZ9_TqLaAqSUCTwrZlhPIMxl1nFjlu0QwHe9aS-yV7Bnw/exec',   // Improve's first deployment
   'https://script.google.com/macros/s/AKfycbwaEyJbjiKey2XfSQQWat96T-9l_c-BFkDskBvQ-fjWk03cjgilRWjK11lr2vKChHsvEQ/exec',
   'https://script.google.com/macros/s/AKfycbwcj6XPCZPiRyc8nX4hK5cH7vezioihiGTLlYPeoxd_6D3HuHdCE6DzzJlwdAVDghIzXA/exec',
   'https://script.google.com/macros/s/AKfycbzxpkjVaf-qQYWOgGIL5iHrdHYse8htiEm1Jjp6fyX8Af7c2a-Oc5F58W864pufSm7ICw/exec',
