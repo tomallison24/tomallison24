@@ -14,9 +14,10 @@
 // address (served from weather/, as the deploy does) moves that app's data on the phone over to Weather's
 // names, once. Seeds localStorage['aos.seen'] so the walkthrough stays away, and aos.sky (as every Vintage
 // test does; Weather draws its own sky, so it is not read here).
-// The places pill at the bottom (app.js drawPill): a tab per place in the swipe's order, tap or swipe to switch and
-// the thumb follows, the + opens Your places with the search ready, many places scroll inside it with the current
-// one in view, and it goes while a sheet is open.
+// The places pill at the bottom (app.js drawPill), Sports' floating menu: it names the place on screen and opens upwards
+// to every place in the swipe's order and Add a city (Your places with the search ready); pick or swipe to switch and the
+// pill follows; it never covers the radar's controls or the last line, stays inside the screen with a long name or
+// twelve cities, and goes while a sheet is open.
 // Screenshots go to the folder given as the second argument (default: none).
 //
 // Needs Playwright with Chromium (npm i -g playwright):
@@ -96,15 +97,18 @@ const newPage = async (scheme, { weather = {}, geo = true, seed, route, design =
   return { ctx, page, problems, requests, calls };
 };
 const ready = page => page.waitForSelector('#hxTray .hx-col', { timeout: 10000 });
-// the places pill: its tabs' names (as VoiceOver reads them), which one is picked, and where its thumb has come to rest
-const tabs = page => page.$$eval('#ptabs .tab', els => els.map(e => e.getAttribute('aria-label')));
-const picked = page => page.$eval('#ptabs [aria-selected="true"]', e => e.getAttribute('aria-label'));
-const thumbOn = page => page.waitForFunction(() => {
-  const th = document.querySelector('#ptabs .slthumb'), on = document.querySelector('#ptabs [aria-selected="true"]');
-  if (!th || !on || th.getAnimations().some(a => a.playState === 'running')) return false;
-  const a = th.getBoundingClientRect(), b = on.getBoundingClientRect();
-  return Math.abs(a.left - b.left) < 1.5 && Math.abs(a.width - b.width) < 1.5;
-}, null, { timeout: 4000 });
+// the places pill: the places in its menu (as VoiceOver reads them, less the temperature), and the one it names
+// (opened from the page, not by a tap, so it can be read under a sheet or an update screen, as the pill's own state)
+const openMenu = async page => {
+  await page.$eval('#placeBtn', e => { if (document.getElementById('placeMenu').hidden) e.click(); });
+  await page.waitForSelector('#placeMenu:not([hidden])');
+};
+const closeMenu = page => page.$eval('#placeBtn', e => { if (!document.getElementById('placeMenu').hidden) e.click(); });
+const menuNames = page => page.$$eval('#placeMenu [data-place]', els => els.map(e => e.getAttribute('aria-label').replace(/, -?\d+°$/, '')));
+const tabs = async page => { await openMenu(page); const l = await menuNames(page); await closeMenu(page); return l; };
+const waitPlaces = async (page, n) => { await openMenu(page); await page.waitForFunction(n => document.querySelectorAll('#placeMenu [data-place]').length === n, n, { timeout: 8000 }); await closeMenu(page); };
+const picked = page => page.$eval('#placeBtn', e => e.getAttribute('aria-label').replace(/^Places: /, ''));
+const pick = async (page, id) => { await openMenu(page); await page.click(`#placeMenu [data-place="${id}"]`); };
 
 for (const scheme of ['light', 'dark']) {
   const { ctx, page, problems, requests, calls } = await newPage(scheme);
@@ -122,11 +126,19 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await text(page, '#days .w3-dhead'), '7-day forecast');
     assert.match(await text(page, '#foot'), /NWS/);
     assert.equal(calls.points > 0 && calls.forecast > 0 && calls.hourly > 0, true, 'the NWS forecast was asked for');
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh'], 'one place: the pill has where you are, and the + to add a city');
-    assert.equal(await page.getAttribute('#ptabs', 'role'), 'tablist');
-    assert.equal(await text(page, '#ptabs .tab'), 'Raleigh');
-    assert.equal(await page.getAttribute('#padd', 'aria-label'), 'Add a city');
-    assert.ok(await page.isVisible('#padd'));
+    assert.equal(await text(page, '#pbName'), 'Raleigh', 'the pill names where you are');
+    assert.equal(await page.getAttribute('#placeBtn', 'aria-haspopup'), 'menu');
+    assert.ok(await page.$('#pbIcon svg') && await page.$('#placeBtn .vb-chev svg'), 'its icon and the chevron, as Sports\' pill');
+    await openMenu(page);
+    assert.equal(await page.getAttribute('#placeBtn', 'aria-expanded'), 'true');
+    assert.deepEqual(await menuNames(page), ['My Location, Raleigh'], 'one place: the menu has where you are');
+    assert.equal(await page.getAttribute('#placeMenu [data-place="here"]', 'aria-checked'), 'true');
+    assert.match(await text(page, '#placeMenu [data-place="here"] .sub'), /^-?\d+°$/, 'with its temperature');
+    assert.equal(await page.getAttribute('#placeMenu [data-place-add]', 'aria-label'), 'Add a city');
+    const menu = await page.$eval('#placeMenu', e => e.getBoundingClientRect().toJSON()), pill = await page.$eval('#vbar', e => e.getBoundingClientRect().toJSON());
+    assert.ok(menu.bottom <= pill.top && menu.top >= 0 && menu.left >= 0 && menu.right <= 390, 'the menu opens upwards, inside the screen: ' + JSON.stringify(menu));
+    await page.evaluate(() => document.body.click());   // a tap anywhere else closes it
+    assert.equal(await page.$eval('#placeMenu', e => e.hidden), true, 'closed by a tap elsewhere');
   });
 
   await step(scheme + ': drawn in the Retro look: Futura, flat cream or walnut, mustard, orange, a flat sky', async () => {
@@ -267,7 +279,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await text(page, '#rd .rd-play'), '▶');
     await page.click('#rd [data-rz="1"]'); await page.click('#rd [data-rz="-1"]');
     assert.ok(await page.$('#rd .rd-bar'), 'zooming redraws the map');
-    const [bar, pill] = await page.$$eval('#rd .rd-bar, #dock .tabs', els => els.map(e => e.getBoundingClientRect().toJSON()));
+    const [bar, pill] = await page.$$eval('#rd .rd-bar, #vbar', els => els.map(e => e.getBoundingClientRect().toJSON()));
     assert.ok(bar.bottom < pill.top, 'the places pill leaves the radar\'s controls clear: ' + bar.bottom + ' / ' + pill.top);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'radar-' + scheme + '.png'), fullPage: true });
     await page.click('#vsw [data-view="now"]');
@@ -285,19 +297,24 @@ for (const scheme of ['light', 'dark']) {
     assert.equal((await texts(page, '#results button')).length, 2);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'places-' + scheme + '.png') });
     await page.click('#results button[data-pick="0"]');
-    await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 2, null, { timeout: 8000 });
+    await page.waitForFunction(() => document.getElementById('pbName').textContent === 'Columville', null, { timeout: 8000 });
     assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville'], 'My Location and the new city');
     await page.waitForSelector('#hero .w3-place', { timeout: 8000 });   // the pill has it at once; the forecast follows
     assert.equal(await text(page, '#hero .w3-place'), 'Columville', 'the new city is on screen');
     const places = await page.evaluate(() => JSON.parse(localStorage.getItem('wx.places')));
     assert.equal(places.length, 1); assert.equal(places[0].name, 'Columville');
-    assert.equal(await picked(page), 'Columville', 'the new city is picked in the pill');
-    await thumbOn(page);
-    assert.equal((await q('#ptabs .slthumb', ['backgroundColor']))[0], rgb(227, 167, 47), 'under a mustard thumb');
+    assert.equal(await picked(page), 'Columville', 'the pill names the new city');
     const cream = scheme === 'light' ? rgb(251, 245, 233) : rgb(50, 42, 37);
-    assert.equal((await q('#dock .tabs', ['backgroundColor', 'borderRadius']))[0], cream, 'on a cream (walnut) pill');
-    assert.ok(contrast((await q('#ptabs [aria-selected="true"]', ['color']))[0], rgb(227, 167, 47)) >= 4.5, 'the picked name reads on the mustard');
-    assert.ok(contrast((await q('#ptabs [aria-selected="false"]', ['color']))[0], cream) >= 4.5, 'and the others on the pill');
+    assert.equal((await q('#vbar', ['backgroundColor'], '::before'))[0], cream, 'a cream (walnut) pill');
+    assert.equal((await q('#pbIcon', ['backgroundColor']))[0], rgb(227, 167, 47), 'with a mustard disc round its icon');
+    assert.ok(contrast((await q('#pbName', ['color']))[0], cream) >= 4.5, 'the name reads on the pill');
+    await page.waitForTimeout(400);   // the sheet has gone
+    await openMenu(page);
+    await page.waitForFunction(() => document.getElementById('placeMenu').getAnimations().every(a => a.playState !== 'running'));
+    assert.deepEqual(await q('#placeMenu', ['backgroundColor', 'opacity']), [cream, '1'], 'its menu solid cream (walnut) too: nothing shows through');
+    assert.ok(contrast((await q('#placeMenu [data-place="p0"] .k', ['color']))[0], cream) >= 4.5, 'and its names read on it');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-menu-' + scheme + '.png') });
+    await closeMenu(page);
     await page.click('#hero .w3-place');
     await page.click('#units [data-value="metric"]');
     assert.equal(await page.getAttribute('#units [data-value="metric"]', 'aria-checked'), 'true', 'metric picked at once');
@@ -474,6 +491,33 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
+for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['material', 'light'], ['material', 'dark'], ['layers', 'light'], ['layers', 'dark'], ['grid', 'dark']]) {
+  // The places pill in each of the other looks: on screen and inside it, its menu opening above it and inside the
+  // screen too, and its names reading on the menu
+  const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'wx.places': JSON.stringify([{ lat: 36.2, lon: -79.3, name: 'Columville', sub: 'North Carolina, United States' }]) };
+  const { ctx, page, problems } = await newPage(scheme, { design, seed });
+  await page.goto(BASE + '/weather/');
+  await page.waitForSelector('#vbar:not([hidden])', { timeout: 10000 });
+  await step(design + ' ' + scheme + ': the places pill and its menu, inside the screen, the menu above the pill', async () => {
+    const pill = await page.$eval('#vbar', e => e.getBoundingClientRect().toJSON());
+    assert.ok(pill.left >= 16 && pill.right <= 390 - 16 && pill.bottom <= 844 && pill.height >= 44, JSON.stringify(pill));
+    await openMenu(page);
+    await page.waitForFunction(() => document.getElementById('placeMenu').getAnimations().every(a => a.playState !== 'running'));
+    const m = await page.$eval('#placeMenu', e => e.getBoundingClientRect().toJSON());
+    assert.ok(m.top >= 0 && m.bottom <= pill.top && m.left >= 0 && m.right <= 390, JSON.stringify(m));
+    assert.deepEqual(await menuNames(page), ['My Location, Raleigh', 'Columville']);
+    const [ink, ground] = await page.$eval('#placeMenu [data-place="p0"] .k', e => {
+      const solid = el => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return getComputedStyle(document.body).backgroundColor; };
+      return [getComputedStyle(e).color, solid(document.getElementById('placeMenu'))];
+    });
+    if (!/rgba\(/.test(ground)) assert.ok(contrast(ink, ground) >= 4.5, 'the names read on the menu: ' + ink + ' on ' + ground);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-' + design + '-' + scheme + '.png') });
+    await closeMenu(page);
+    assert.deepEqual(problems, []);
+  });
+  await ctx.close();
+}
+
 for (const scheme of ['light', 'dark']) {
   // Pearl (id 'layers'): the weather in lines of light - none of Vintage's disc, pill, dot or flat shapes, Pearl's ground
   // whatever the weather, line icons in the hero, the hours and the days, and the thumb a ring of light, not mustard
@@ -612,10 +656,11 @@ for (const scheme of ['light', 'dark']) {
 }
 
 {
-  // The places pill: a tab per place in the swipe's order; tap one, or swipe the card, and the thumb goes with it; the
-  // + opens Your places (its dropdown too, closed as a person sees it) with the search ready; twelve cities scroll inside
-  // the pill, never the page, with the current one kept in view and the + always there; it goes while a sheet is open,
-  // and the page leaves room for it under the last line.
+  // The places pill, Sports' floating menu: the places in the swipe's order with the one on screen ticked; pick one, or
+  // swipe the card, and the pill names it; arrow keys move along the menu; Add a city opens Your places (its dropdown
+  // too, closed as a person sees it) with the search ready; it goes while a sheet is open; and it covers nothing: the
+  // page leaves room under the last line, a long name is cut short inside the screen, and twelve cities scroll inside
+  // the menu, never the page.
   const NAMES = ['Columville', 'Lakeport', 'Thiruvananthapuram', 'Oak Hill', 'Riverton', 'Pinecrest', 'Fairview', 'Elmwood', 'Ashby', 'Brookside', 'Cedar Falls', 'Dunmore'];
   const city = (name, i) => ({ lat: +(36 + i * 0.21).toFixed(4), lon: +(-79 + i * 0.27).toFixed(4), name, sub: 'North Carolina, United States' });
   const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'aos.settings.folds': 'closed', 'wx.places': JSON.stringify(NAMES.slice(0, 2).map(city)) };
@@ -623,101 +668,108 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(BASE + '/weather/');
   await ready(page);
   const rect = sel => page.$eval(sel, e => e.getBoundingClientRect().toJSON());
-  await step('pill: a tab per place, in the order a swipe goes, each 44 points or more, the current one picked', async () => {
+  const hero = name => page.waitForFunction(n => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === n, name, { timeout: 8000 });
+  await step('pill: one pill at the bottom, 44 points or more, fully round; its menu has the places in the order a swipe goes', async () => {
+    const pill = await rect('#vbar');
+    assert.ok(pill.bottom <= 844 - 10 && pill.left >= 16 && pill.right <= 390 - 16 && pill.height >= 44, 'floating at the bottom, inside the screen: ' + JSON.stringify(pill));
+    assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).borderRadius), '999px', 'fully round');
+    assert.equal(Math.round(pill.left + pill.width / 2), 195, 'in the middle');
     assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville', 'Lakeport']);
-    assert.deepEqual(await page.$$eval('#ptabs .tab', els => els.map(e => e.dataset.pickPlace)), ['here', 'p0', 'p1']);
+    await openMenu(page);
+    assert.deepEqual(await page.$$eval('#placeMenu [data-place]', els => els.map(e => e.dataset.place)), ['here', 'p0', 'p1']);
+    assert.deepEqual(await page.$$eval('#placeMenu [data-place]', els => els.map(e => e.getAttribute('aria-checked'))), ['true', 'false', 'false'], 'where you are is ticked');
+    for (const r of await page.$$eval('#placeMenu button', els => els.map(e => e.getBoundingClientRect().toJSON()))) assert.ok(r.height >= 44, JSON.stringify(r));
+    await closeMenu(page);
     assert.equal(await picked(page), 'My Location, Raleigh');
-    assert.deepEqual(await page.$$eval('#ptabs .tab', els => els.map(e => e.tabIndex)), [0, -1, -1], 'one stop for the keyboard, the arrows move along');
-    for (const r of await page.$$eval('#ptabs .tab, #padd', els => els.map(e => e.getBoundingClientRect().toJSON()))) assert.ok(r.width >= 44 && r.height >= 44, JSON.stringify(r));
-    const pill = await rect('#dock .tabs');
-    assert.ok(pill.bottom <= 844 - 14 && pill.left >= 0 && pill.right <= 390, 'floating at the bottom: ' + JSON.stringify(pill));
-    assert.equal(await page.$eval('#dock .tabs', e => getComputedStyle(e).borderRadius), '999px', 'fully round');
-    await thumbOn(page);
   });
-  await step('pill: tap a place and it slides in, as a swipe would, the thumb going with it', async () => {
-    await page.click('#ptabs [data-pick-place="p1"]');
-    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Lakeport', null, { timeout: 8000 })
-      .catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await page.evaluate(() => [document.querySelector('#hero .w3-place')?.textContent, document.querySelector('#ptabs [aria-selected=true]')?.dataset.pickPlace]))); });
+  await step('pill: pick a place and it slides in, as a swipe would, the pill naming it', async () => {
+    await pick(page, 'p1');
+    await hero('Lakeport').catch(async e => { throw new Error(e.message + ' ' + await page.evaluate(() => document.querySelector('#hero .w3-place')?.textContent)); });
     assert.equal(await picked(page), 'Lakeport');
-    await thumbOn(page);
-    await page.keyboard.press('ArrowLeft');   // the focus is on the tab tapped: the arrows move between places
-    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Columville', null, { timeout: 8000 });
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Columville', 'the picked tab has the focus');
-    await thumbOn(page);
+    assert.equal(await text(page, '#pbName'), 'Lakeport');
+    assert.equal(await page.$eval('#placeMenu', e => e.hidden), true, 'the menu closes');
+    // the keyboard: Enter opens the menu with the focus on the place ticked, the arrows move along, Escape closes it
+    await page.focus('#placeBtn');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#placeMenu:not([hidden])');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.place), 'p1', 'the focus goes to the place on screen');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.place), 'p0');
+    await page.keyboard.press('Enter');
+    await hero('Columville');
+    await page.focus('#placeBtn'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#placeMenu:not([hidden])');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$eval('#placeMenu', e => e.hidden), true, 'Escape closes it');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'placeBtn', 'and the focus is back on the pill');
   });
-  await step('pill: swipe the card and the thumb goes to the next place too', async () => {
+  await step('pill: swipe the card and the pill names the next place too', async () => {
+    await page.waitForTimeout(700);   // the last place has finished sliding in
     const cdp = await ctx.newCDPSession(page);
     const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 150 }] });
     await touch('touchStart', 320);
     for (let x = 300; x >= 80; x -= 20) { await touch('touchMove', x); await page.waitForTimeout(16); }
     await touch('touchEnd', 80);
-    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Lakeport', null, { timeout: 8000 });
+    await hero('Lakeport').catch(async e => { throw new Error(e.message + ' ' + await page.evaluate(() => document.querySelector('#hero .w3-place')?.textContent)); });
     assert.equal(await picked(page), 'Lakeport', 'the pill follows the swipe');
-    await thumbOn(page);
   });
-  await step('pill: the + opens Your places with the search ready, the pill out of the way; a city added is picked', async () => {
-    await page.click('#padd');
+  await step('pill: Add a city opens Your places with the search ready, the pill out of the way; a city added is named', async () => {
+    await openMenu(page);
+    await page.click('#placeMenu [data-place-add]');
     await page.waitForSelector('#sheetWrap.open .sheet');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'q', 'the search has the focus');
     assert.equal(await page.$eval('#q', e => e.closest('details').open), true, 'Your places opened');
-    await page.waitForTimeout(350);
-    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'hidden', 'no pill over the sheet');
-    assert.equal(await page.$eval('#dock', e => e.inert), true);
+    await page.waitForTimeout(400);
+    assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).visibility), 'hidden', 'no pill over the sheet');
+    assert.equal(await page.$eval('#vbar', e => e.inert), true);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-add.png') });
     await page.keyboard.type('Colum');
     await page.waitForSelector('#results button[data-pick]');
     await page.click('#results button[data-pick="1"]');
-    await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 4, null, { timeout: 8000 });
-    assert.equal(await picked(page), (await texts(page, '#ptabs [aria-selected="true"] .tn'))[0], 'the city added is picked');
-    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'visible', 'the pill is back');
-    assert.equal(await page.$eval('#dock', e => e.inert), false);
+    await waitPlaces(page, 4);
+    await page.waitForFunction(() => document.getElementById('pbName').textContent === document.querySelector('#hero .w3-place')?.textContent.trim(), null, { timeout: 8000 });
+    assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).visibility), 'visible', 'the pill is back');
+    assert.equal(await page.$eval('#vbar', e => e.inert), false);
   });
-  await step('pill: it goes under the hour and day sheets too, and comes back', async () => {
-    await page.click('#hxTray .hx-col[data-hour]');
+  await step('pill: it goes under the hour and day sheets too, and comes back; an open menu closes with a sheet', async () => {
+    await openMenu(page);
+    await page.$eval('#hxTray .hx-col[data-hour]', e => e.click());
     await page.waitForSelector('#hourWrap.open .sheet');
-    await page.waitForTimeout(350);
-    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'hidden');
+    await page.waitForTimeout(400);
+    assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).visibility), 'hidden');
+    assert.equal(await page.$eval('#placeMenu', e => e.hidden), true, 'the menu went with it');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(350);
-    assert.equal(await page.$eval('#dock', e => getComputedStyle(e).visibility), 'visible');
+    await page.waitForTimeout(400);
+    assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).visibility), 'visible');
   });
-  await step('pill: the page leaves room for it under the last line', async () => {
+  await step('pill: it covers nothing: the page leaves room for it under the last line', async () => {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(100);
-    const foot = await rect('#foot'), pill = await rect('#dock .tabs');
+    const foot = await rect('#foot'), pill = await rect('#vbar');
     assert.ok(foot.bottom <= pill.top, 'the last line is clear of the pill: ' + foot.bottom + ' / ' + pill.top);
     await page.evaluate(() => window.scrollTo(0, 0));
   });
   await page.evaluate(([list]) => localStorage.setItem('wx.places', list), [JSON.stringify(NAMES.map(city))]);
   await page.reload();
   await ready(page);
-  await step('pill: twelve cities scroll inside the pill, not the page, the current one in view and the + always there', async () => {
+  await step('pill: a long name stays inside the screen, cut short; twelve cities scroll inside the menu, never the page', async () => {
     assert.equal((await tabs(page)).length, 13);
-    const st = await page.$eval('#ptabs', e => ({ sw: e.scrollWidth, cw: e.clientWidth, ox: getComputedStyle(e).overflowX, left: e.scrollLeft }));
-    assert.ok(st.sw > st.cw, 'more tabs than fit'); assert.equal(st.ox, 'auto', 'its own sideways scroller'); assert.equal(st.left, 0, 'starts at My Location');
+    await pick(page, 'p2');
+    await hero('Thiruvananthapuram');
+    const pill = await rect('#vbar');
+    assert.ok(pill.left >= 16 && pill.right <= 390 - 16, 'the pill keeps inside the screen: ' + JSON.stringify(pill));
+    const nm = await page.$eval('#pbName', e => ({ sw: e.scrollWidth, cw: e.clientWidth, cut: getComputedStyle(e).textOverflow }));
+    assert.equal(nm.cut, 'ellipsis', 'a name too long would end in …');
+    await openMenu(page);
+    const m = await page.$eval('#placeMenu', e => ({ r: e.getBoundingClientRect().toJSON(), sh: e.scrollHeight, ch: e.clientHeight, oy: getComputedStyle(e).overflowY }));
+    assert.ok(m.sh > m.ch && m.oy === 'auto', 'thirteen places and Add a city scroll inside the menu');
+    assert.ok(m.r.top >= 0 && m.r.bottom <= pill.top && m.r.left >= 0 && m.r.right <= 390, 'the menu stays on screen, above the pill: ' + JSON.stringify(m.r));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page itself never scrolls sideways');
-    const long = await page.$eval('#ptabs [data-pick-place="p2"] .tn', e => ({ over: e.scrollWidth > e.clientWidth, cut: getComputedStyle(e).textOverflow }));
-    assert.ok(long.over && long.cut === 'ellipsis', 'a long name is cut short with an ellipsis');
-    const inView = async () => {
-      const [box, on, add] = await page.$$eval('#ptabs, #ptabs [aria-selected="true"], #padd', els => els.map(e => e.getBoundingClientRect().toJSON()));
-      assert.ok(on.left >= box.left - 1 && on.right <= box.right + 1, 'the current place is in view: ' + JSON.stringify([on.left, on.right, box.left, box.right]));
-      assert.ok(add.left >= box.right - 1 && add.right <= 390, 'the + is in view, after the tabs');
-    };
-    await page.click('#hero .w3-place');   // the last city, from Your places: the pill brings it into view
-    await page.click('#setBody details:has(#placesList) > summary');   // its dropdown, closed as a person first sees it
-    await page.waitForSelector('#sheetWrap.open #placesList .prow');
-    await page.click('#placesList .prow:last-child .pmain');
-    await page.waitForFunction(() => (document.querySelector('#hero .w3-place') || {}).textContent?.trim() === 'Dunmore', null, { timeout: 8000 });
-    await page.waitForFunction(() => { const b = document.getElementById('ptabs'); return b.scrollLeft >= b.scrollWidth - b.clientWidth - 2; }, null, { timeout: 4000 });
-    await inView();
-    await thumbOn(page);
+    await page.waitForFunction(() => document.getElementById('placeMenu').getAnimations().every(a => a.playState !== 'running'));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-many.png') });
-    await page.keyboard.press('Escape');
-    await page.focus('#ptabs [aria-selected="true"]');
-    await page.keyboard.press('Home');
-    await page.waitForFunction(() => document.querySelector('#ptabs [aria-selected="true"]').dataset.pickPlace === 'here', null, { timeout: 8000 });
-    await page.waitForFunction(() => document.getElementById('ptabs').scrollLeft < 2, null, { timeout: 4000 });
-    await inView();
+    await page.click('#placeMenu [data-place="p11"]');
+    await hero('Dunmore');
+    assert.equal(await picked(page), 'Dunmore');
   });
   await step('pill: no script errors', async () => assert.deepEqual(problems, []));
   await ctx.close();
@@ -745,11 +797,13 @@ for (const scheme of ['light', 'dark']) {
     await page.goto(BASE + '/weather/');
     await ready(page);
     await step('Trip: signed in, the next trip\'s destination is a place, with its dates, not one of the saved 12', async () => {
-      await page.waitForFunction(() => document.querySelectorAll('#ptabs .tab').length === 2, null, { timeout: 8000 });
+      await waitPlaces(page, 2);
       assert.deepEqual(asked, ['Bearer tok-tom'], 'the layer was read once, signed in');
-      assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Trip, Boston'], 'My Location and the trip, in the pill');
-      assert.equal(await text(page, '#ptabs .tab:last-child'), 'Boston');
-      assert.ok(await page.$('#ptabs .tab:last-child svg'), 'the trip has its plane');
+      assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Trip, Boston'], 'My Location and the trip, in the pill\'s menu');
+      await openMenu(page);
+      assert.equal(await text(page, '#placeMenu [data-place="trip"] .k'), 'Boston');
+      assert.ok(await page.$('#placeMenu [data-place="trip"] .ic svg'), 'the trip has its plane');
+      await closeMenu(page);
       await page.click('#hero .w3-place');
       await page.waitForSelector('#sheetWrap.open #placesList .prow');
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location', 'Boston']);

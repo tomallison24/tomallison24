@@ -37,7 +37,7 @@ page is drawn. Every number, chart, view, sheet and swipe is the same in both.
     drops for storms. The temperature bars run teal, olive, mustard to burnt
     orange; the rain chance is a teal line;
   - a mustard thumb under the chosen timeline view and units; the current
-    hour outlined in mustard; the places pill is cream with a mustard thumb;
+    hour outlined in mustard; the places pill is cream with a mustard disc round its icon;
     the radar's dot is orange, its scrubber teal with a mustard thumb (the map
     itself and its dark panel are unchanged); a solid burnt-orange main
     button and outlined teal ones; three little bars under the place name;
@@ -127,21 +127,20 @@ on that phone; nothing old is deleted. The radar helper is asked at
   while the next place slides in from the other side; let go early and it
   springs back; at the first or last place it only gives a little. The hourly
   row, the radar and the view buttons keep their own gestures. The places pill
-  follows (its thumb slides to the place you swiped to).
-- **The places pill** floats at the bottom (`drawPill` in `app.js`, the
-  `.dock` in `index.html`, styled for Vintage and Sea glass; Pearl, Tron and
-  Material dress it as every app's floating `.dock > .tabs`): a tab per place in
-  the swipe's order, My Location first (its arrow and where you are), the trip
-  (its plane), then your cities by name (a long one is cut short with an
-  ellipsis). The place on screen sits under the sliding thumb
-  (`home/slide.js`); tap another and it slides in just as a swipe brings it
-  (`pickPlace`), or move along with the arrow keys. The tabs are their own
-  sideways scroller inside the pill, so all 14 places fit and the page never
-  scrolls sideways; the current one is kept in view, and the edge fades where
-  more are hidden. The **+** after them opens Settings at Your places with the
-  search ready, to add a city. It shows whenever a place is on screen (with one
-  place it's where you are and the +), goes while a sheet is open (the way out
-  floats where it was), and the page leaves room for it under the last line.
+  follows (it names the place you swiped to).
+- **The places pill** floats at the bottom, the same floating menu as Sports
+  (`drawPill` in `app.js`, the `.vbar` in `index.html`, styled for Vintage and
+  Sea glass; Pearl, Tron and Material dress it as every app's `.vbar` and
+  `.viewmenu`). The pill names the place on screen with its icon (the arrow for
+  where you are, the plane for the trip, a city's weather). Tap it and the menu
+  opens upwards: every place in the swipe's order with its temperature and a
+  tick by the one on screen, then **Add a city** under a line, which opens
+  Settings at Your places with the search ready. Pick a place and it slides in
+  just as a swipe brings it (`pickPlace`); arrow keys move along the menu, and
+  Escape or a tap anywhere else closes it. The pill is never wider than the
+  screen less a margin (a long name ends in an ellipsis), the page leaves room
+  for it under the last line and the radar's controls sit above it, and it goes
+  while a sheet is open (the way out floats where it was).
 - **Tap an hour** (in any view except Radar) for a Liquid Glass sheet like
   Places: that hour's temperature and weather, feels like, humidity, wind
   (arrow, speed, where from), chance of rain, and the day's sunrise and sunset,
@@ -244,7 +243,7 @@ before it keeps the old one until it is removed and added again.
 light and dark, against made-up weather (`scripts/fake-weather.mjs` stands in
 for the National Weather Service, Open-Meteo, BigDataCloud and the map tiles:
 no network) and checks it opens to where you are, the five views, the hour and
-day sheets, Places (search, add a city, units, the places pill: its tabs in order, tap, swipe, the +, many places scrolling inside it, hidden under a sheet), alerts, the radar
+day sheets, Places (search, add a city, units, the places pill: its menu in order, pick, swipe, Add a city, a long name kept inside the screen, nothing under it, hidden under a sheet), alerts, the radar
 and its helper path, and its storage; both designs: Vintage drawn in the Retro
 look (Futura, flat cream or walnut cards, a mustard thumb, an orange main
 button, a flat disc and atomic shapes for the sky, text that reads on every
