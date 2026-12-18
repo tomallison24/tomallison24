@@ -1138,7 +1138,8 @@ function slot(id, tag, cls) {
 }
 function put(el, html) { if (parts[el.id] !== html) { el.innerHTML = html; parts[el.id] = html; } }
 
-// The places pill at the bottom, the same floating menu as Sports': one pill naming the place on screen, with its
+// The places pill at the bottom, the same floating menu as Sports': one pill naming the place on screen (Current
+// location for where you are, wherever that is; the trip and your cities by name), with its
 // icon (the arrow for where you are, the plane for the trip, a city's weather), and a tap opens the menu upwards: every
 // place in the swipe's order, with its temperature and a tick by the one on screen, then Add a city under a line,
 // which opens Your places with the search ready. Swiping the card still moves between places, and the pill follows.
@@ -1150,8 +1151,10 @@ const TICK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke
 // a place's name, how VoiceOver reads it, its icon and its temperature now (from the forecast kept for it, if any)
 function placeInfo(id) {
   const p = id === 'here' ? S.here : id === 'trip' ? S.trip : S.places[+id.slice(1)];
-  const name = id === 'here' ? (S.here && S.here.name) || 'My Location' : (p && p.name) || '';
-  const label = id === 'here' ? (S.here && S.here.name && S.here.name !== 'My Location' ? 'My Location, ' + S.here.name : 'My Location') : id === 'trip' ? 'Trip, ' + name : name;
+  // where you are is called Current location, not its town (VoiceOver adds the town); the trip and your cities by name
+  const town = id === 'here' && S.here && S.here.name && S.here.name !== 'My Location' ? S.here.name : '';
+  const name = id === 'here' ? 'Current location' : (p && p.name) || '';
+  const label = id === 'here' ? (town ? 'Current location, ' + town : 'Current location') : id === 'trip' ? 'Trip, ' + name : name;
   const c = p && S.cache[keyOf(p)] && S.cache[keyOf(p)].cur && S.cache[keyOf(p)].cur.tF != null ? S.cache[keyOf(p)] : null;
   let icon = id === 'here' ? 'navigation-variant' : id === 'trip' ? 'airplane' : 'weather-partly-cloudy';
   if (c && id !== 'here' && id !== 'trip') {
@@ -1160,7 +1163,7 @@ function placeInfo(id) {
     icon = (night && V.icons[k + '-night']) || V.icons[k] || 'weather-cloudy';
   }
   const temp = c ? Math.round(S.units === 'metric' ? (c.cur.tF - 32) * 5 / 9 : c.cur.tF) + '°' : '';
-  const keep = id === 'here' && name === 'My Location' ? '' : ' translate="no"';   // a city stays as it is
+  const keep = id === 'here' ? '' : ' translate="no"';   // a city stays as it is
   return { name, label, icon, temp, keep };
 }
 function drawPlaceMenu() {
