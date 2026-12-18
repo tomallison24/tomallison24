@@ -40,9 +40,13 @@ await new Promise(r => server.listen(0, r));
 const BASE = 'http://localhost:' + server.address().port;
 
 
-// Made-up headlines, dated from now so any day works. withSport: a copy as it was before Sport moved out.
+// The page's clock is held at midday in New York today (17:00 UTC is noon or 1 pm there, whatever the season), and the
+// headlines are dated from it, so the paper from an hour ago is today's at any hour the test runs (dated from the real
+// time, it was yesterday's for the first hour after midnight there).
+const NOW = Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T17:00:00Z');
+// Made-up headlines, dated from NOW so any day works. withSport: a copy as it was before Sport moved out.
 function newsJson(withSport) {
-  const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+  const ago = h => new Date(NOW - h * 36e5).toISOString();
   const s = (id, topic, source, title, h, extra = {}) => ({ id, topic, source, title, url: 'https://news.example/' + topic + '/' + id, published: ago(h), image: null, summary: '', ...extra });
   return {
     generatedAt: ago(0.1),
@@ -66,6 +70,7 @@ const errors = [], requested = [];
 // as it was); design: 'glass' for Standard; at: the address opened; old: the headlines as before the split.
 async function newPage(scheme, store = {}, { raw = null, design = null, at = '/news/', old = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, timezoneId: 'America/New_York', locale: 'en-US', serviceWorkers: 'block' });
+  await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.route('**/data/news.json*', r => r.fulfill({ json: newsJson(old) }));
   await ctx.route('**/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"off"}' }));
   const seed = raw || Object.fromEntries(Object.entries(Object.assign({ 'aos.seen': { news: '999', sports: '999' } }, store)).map(([k, v]) => [k, JSON.stringify(v)]));
