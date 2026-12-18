@@ -131,8 +131,9 @@ on that phone; nothing old is deleted. The radar helper is asked at
 - **The places pill** floats at the bottom, the same floating menu as Sports
   (`drawPill` in `app.js`, the `.vbar` in `index.html`, styled for Vintage and
   Sea glass; Pearl, Tron and Material dress it as every app's `.vbar` and
-  `.viewmenu`). The pill names the place on screen with its icon (the arrow for
-  where you are, the plane for the trip, a city's weather). Tap it and the menu
+  `.viewmenu`). The pill names the place on screen with its icon: Current location with
+  the arrow for where you are (wherever that is; VoiceOver adds the town), the
+  trip by name with its plane, a city by name with its weather. Tap it and the menu
   opens upwards: every place in the swipe's order with its temperature and a
   tick by the one on screen, then **Add a city** under a line, which opens
   Settings at Your places with the search ready. Pick a place and it slides in

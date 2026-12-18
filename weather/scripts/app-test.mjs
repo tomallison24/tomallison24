@@ -126,12 +126,12 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await text(page, '#days .w3-dhead'), '7-day forecast');
     assert.match(await text(page, '#foot'), /NWS/);
     assert.equal(calls.points > 0 && calls.forecast > 0 && calls.hourly > 0, true, 'the NWS forecast was asked for');
-    assert.equal(await text(page, '#pbName'), 'Raleigh', 'the pill names where you are');
+    assert.equal(await text(page, '#pbName'), 'Current location', 'the pill says Current location, not the town');
     assert.equal(await page.getAttribute('#placeBtn', 'aria-haspopup'), 'menu');
     assert.ok(await page.$('#pbIcon svg') && await page.$('#placeBtn .vb-chev svg'), 'its icon and the chevron, as Sports\' pill');
     await openMenu(page);
     assert.equal(await page.getAttribute('#placeBtn', 'aria-expanded'), 'true');
-    assert.deepEqual(await menuNames(page), ['My Location, Raleigh'], 'one place: the menu has where you are');
+    assert.deepEqual(await menuNames(page), ['Current location, Raleigh'], 'one place: the menu has where you are');
     assert.equal(await page.getAttribute('#placeMenu [data-place="here"]', 'aria-checked'), 'true');
     assert.match(await text(page, '#placeMenu [data-place="here"] .sub'), /^-?\d+°$/, 'with its temperature');
     assert.equal(await page.getAttribute('#placeMenu [data-place-add]', 'aria-label'), 'Add a city');
@@ -298,12 +298,16 @@ for (const scheme of ['light', 'dark']) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'places-' + scheme + '.png') });
     await page.click('#results button[data-pick="0"]');
     await page.waitForFunction(() => document.getElementById('pbName').textContent === 'Columville', null, { timeout: 8000 });
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville'], 'My Location and the new city');
+    assert.deepEqual(await tabs(page), ['Current location, Raleigh', 'Columville'], 'My Location and the new city');
     await page.waitForSelector('#hero .w3-place', { timeout: 8000 });   // the pill has it at once; the forecast follows
     assert.equal(await text(page, '#hero .w3-place'), 'Columville', 'the new city is on screen');
     const places = await page.evaluate(() => JSON.parse(localStorage.getItem('wx.places')));
     assert.equal(places.length, 1); assert.equal(places[0].name, 'Columville');
     assert.equal(await picked(page), 'Columville', 'the pill names the new city');
+    assert.equal(await text(page, '#pbName'), 'Columville', 'a city keeps its name');
+    await openMenu(page);
+    assert.deepEqual(await page.$$eval('#placeMenu [data-place] .k', els => els.map(e => e.textContent)), ['Current location', 'Columville'], 'Current location, then the cities by name');
+    await closeMenu(page);
     const cream = scheme === 'light' ? rgb(251, 245, 233) : rgb(50, 42, 37);
     assert.equal((await q('#vbar', ['backgroundColor'], '::before'))[0], cream, 'a cream (walnut) pill');
     assert.equal((await q('#pbIcon', ['backgroundColor']))[0], rgb(227, 167, 47), 'with a mustard disc round its icon');
@@ -332,8 +336,8 @@ for (const scheme of ['light', 'dark']) {
     await ready(page);
     assert.equal(await text(page, '#hero .w3-place'), 'Raleigh');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') < 40, 'still metric');
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville']);
-    assert.equal(await picked(page), 'My Location, Raleigh');
+    assert.deepEqual(await tabs(page), ['Current location, Raleigh', 'Columville']);
+    assert.equal(await picked(page), 'Current location, Raleigh');
   });
 
   await step(scheme + ': no script errors, nothing blocked by the Content Security Policy', async () => {
@@ -505,7 +509,7 @@ for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['materia
     await page.waitForFunction(() => document.getElementById('placeMenu').getAnimations().every(a => a.playState !== 'running'));
     const m = await page.$eval('#placeMenu', e => e.getBoundingClientRect().toJSON());
     assert.ok(m.top >= 0 && m.bottom <= pill.top && m.left >= 0 && m.right <= 390, JSON.stringify(m));
-    assert.deepEqual(await menuNames(page), ['My Location, Raleigh', 'Columville']);
+    assert.deepEqual(await menuNames(page), ['Current location, Raleigh', 'Columville']);
     const [ink, ground] = await page.$eval('#placeMenu [data-place="p0"] .k', e => {
       const solid = el => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return getComputedStyle(document.body).backgroundColor; };
       return [getComputedStyle(e).color, solid(document.getElementById('placeMenu'))];
@@ -622,7 +626,7 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(BASE + '/weathervintage/');
   await ready(page);
   await step('old address: Weather Vintage\'s cities, units and view are now Weather\'s, and on screen', async () => {
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Chicago'], 'My Location and Chicago');
+    assert.deepEqual(await tabs(page), ['Current location, Raleigh', 'Chicago'], 'My Location and Chicago');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') < 40, 'metric');
     assert.equal(await page.getAttribute('#vsw [data-view="humidity"]', 'aria-pressed'), 'true');
     const got = await page.evaluate(() => ({ places: localStorage.getItem('wx.places'), units: localStorage.getItem('wx.units'), seen: JSON.parse(localStorage.getItem('aos.seen') || '{}'), old: localStorage.getItem('wxv.places'), look: document.documentElement.dataset.look }));
@@ -648,7 +652,7 @@ for (const scheme of ['light', 'dark']) {
   await ready(page);
   await step('both: Weather\'s own cities and units are kept', async () => {
     assert.equal(await page.evaluate(() => localStorage.getItem('wx.units')), '"us"');
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh'], 'no Chicago');
+    assert.deepEqual(await tabs(page), ['Current location, Raleigh'], 'no Chicago');
     assert.ok(+(await text(page, '#hero .w3-temp')).replace('°', '') > 40, 'degrees F');
   });
   await step('both: no script errors', async () => assert.deepEqual(problems, []));
@@ -674,13 +678,13 @@ for (const scheme of ['light', 'dark']) {
     assert.ok(pill.bottom <= 844 - 10 && pill.left >= 16 && pill.right <= 390 - 16 && pill.height >= 44, 'floating at the bottom, inside the screen: ' + JSON.stringify(pill));
     assert.equal(await page.$eval('#vbar', e => getComputedStyle(e).borderRadius), '999px', 'fully round');
     assert.equal(Math.round(pill.left + pill.width / 2), 195, 'in the middle');
-    assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Columville', 'Lakeport']);
+    assert.deepEqual(await tabs(page), ['Current location, Raleigh', 'Columville', 'Lakeport']);
     await openMenu(page);
     assert.deepEqual(await page.$$eval('#placeMenu [data-place]', els => els.map(e => e.dataset.place)), ['here', 'p0', 'p1']);
     assert.deepEqual(await page.$$eval('#placeMenu [data-place]', els => els.map(e => e.getAttribute('aria-checked'))), ['true', 'false', 'false'], 'where you are is ticked');
     for (const r of await page.$$eval('#placeMenu button', els => els.map(e => e.getBoundingClientRect().toJSON()))) assert.ok(r.height >= 44, JSON.stringify(r));
     await closeMenu(page);
-    assert.equal(await picked(page), 'My Location, Raleigh');
+    assert.equal(await picked(page), 'Current location, Raleigh');
   });
   await step('pill: pick a place and it slides in, as a swipe would, the pill naming it', async () => {
     await pick(page, 'p1');
@@ -799,7 +803,7 @@ for (const scheme of ['light', 'dark']) {
     await step('Trip: signed in, the next trip\'s destination is a place, with its dates, not one of the saved 12', async () => {
       await waitPlaces(page, 2);
       assert.deepEqual(asked, ['Bearer tok-tom'], 'the layer was read once, signed in');
-      assert.deepEqual(await tabs(page), ['My Location, Raleigh', 'Trip, Boston'], 'My Location and the trip, in the pill\'s menu');
+      assert.deepEqual(await tabs(page), ['Current location, Raleigh', 'Trip, Boston'], 'My Location and the trip, in the pill\'s menu');
       await openMenu(page);
       assert.equal(await text(page, '#placeMenu [data-place="trip"] .k'), 'Boston');
       assert.ok(await page.$('#placeMenu [data-place="trip"] .ic svg'), 'the trip has its plane');
@@ -830,7 +834,7 @@ for (const scheme of ['light', 'dark']) {
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location']);
       assert.ok(requests.every(r => !/\/aOS\/api\/layer/.test(r.url)), 'no layer read');
       assert.equal(await page.$('.s-sheet'), null, 'no sign-in sheet');
-      assert.deepEqual(await tabs(page), ['My Location, Raleigh']);
+      assert.deepEqual(await tabs(page), ['Current location, Raleigh']);
     });
     await step('Trip, signed out: no script errors', async () => assert.deepEqual(problems, []));
     await ctx.close();
@@ -847,7 +851,7 @@ for (const scheme of ['light', 'dark']) {
       await page.waitForSelector('#sheetWrap.open #placesList .prow');
       assert.deepEqual(await texts(page, '#placesList .prow b'), ['My Location']);
       assert.equal(await page.$('.s-sheet'), null, 'no sign-in sheet');
-      assert.deepEqual(await tabs(page), ['My Location, Raleigh']);
+      assert.deepEqual(await tabs(page), ['Current location, Raleigh']);
       assert.equal(await page.$('.msg'), null, 'no error');
       assert.deepEqual(problems, []);
     });
