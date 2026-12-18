@@ -1138,71 +1138,78 @@ function slot(id, tag, cls) {
 }
 function put(el, html) { if (parts[el.id] !== html) { el.innerHTML = html; parts[el.id] = html; } }
 
-// The places pill at the bottom: a tab per place, in the swipe's order (My Location with its arrow, the trip with its
-// plane, then your cities), the current one under the sliding thumb (../home/slide.js); tap one to go there, the same
-// way a swipe goes (pickPlace), and the + after them opens Your places with the search ready, to add a city. The tabs
-// scroll sideways inside the pill on their own, keeping the current one in view. Drawn on every render (its tabs
-// only when they changed), and hidden until there is a place on screen.
-const dock = document.getElementById('dock'), ptabs = document.getElementById('ptabs');
-let pillHtml = '', pillAt = null;
+// The places pill at the bottom, the same floating menu as Sports': one pill naming the place on screen, with its
+// icon (the arrow for where you are, the plane for the trip, a city's weather), and a tap opens the menu upwards: every
+// place in the swipe's order, with its temperature and a tick by the one on screen, then Add a city under a line,
+// which opens Your places with the search ready. Swiping the card still moves between places, and the pill follows.
+// Drawn on every render, hidden until there is a place on screen, and gone while a sheet is open.
+const vbar = document.getElementById('vbar'), placeBtn = document.getElementById('placeBtn'), placeMenu = document.getElementById('placeMenu');
 const shortName = s => String(s || '').split(',')[0].trim();
-function pillTabs() {
-  const cur = currentId();
-  return placeIds().map(id => {
-    const on = id === cur;
-    const name = id === 'here' ? (S.here && S.here.name) || 'My Location' : id === 'trip' ? S.trip.name : S.places[+id.slice(1)].name;
-    const label = id === 'here' ? (S.here && S.here.name && S.here.name !== 'My Location' ? 'My Location, ' + S.here.name : 'My Location') : id === 'trip' ? 'Trip, ' + name : name;
-    const glyph = id === 'here' ? svg('navigation-variant', 15, '') : id === 'trip' ? svg('airplane', 16, '') : '';
-    const keep = id === 'here' && name === 'My Location' ? '' : ' translate="no"';   // a city stays as it is
-    return `<button class="tab" type="button" role="tab" data-pick-place="${id}" aria-selected="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(label)}">${glyph}<span class="tn"${keep}>${esc(shortName(name))}</span></button>`;
-  }).join('');
-}
-// Bring the current tab into view inside the pill (never the page) when the place changes, not on every repaint (a
-// forecast topped up in the background mustn't pull back a pill you were looking along), and fade the edge where
-// more tabs are hidden.
-function pillEdges() {
-  const max = ptabs.scrollWidth - ptabs.clientWidth;
-  ptabs.classList.toggle('more-l', ptabs.scrollLeft > 2);
-  ptabs.classList.toggle('more-r', ptabs.scrollLeft < max - 2);
-}
-function pillShow(jump) {
-  const on = ptabs.querySelector('[aria-selected="true"]');
-  slide(ptabs, on, 'wxpill', { jump });
-  const id = currentId(), moved = id !== pillAt;
-  pillAt = id;
-  if (on && (jump || moved)) {
-    const pad = 26, l = on.offsetLeft, r = l + on.offsetWidth, x = ptabs.scrollLeft, w = ptabs.clientWidth;
-    const to = l - pad < x ? l - pad : r + pad > x + w ? r + pad - w : null;
-    if (to != null) ptabs.scrollTo({ left: Math.max(0, to), behavior: jump || calm() ? 'auto' : 'smooth' });
+const CHEV = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path fill="currentColor" d="' + MDI['chevron-down'] + '"/></svg>';
+const TICK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 12.8l4.3 4.3a.7.7 0 0 0 1 0L19.4 7.6"/></svg>';
+// a place's name, how VoiceOver reads it, its icon and its temperature now (from the forecast kept for it, if any)
+function placeInfo(id) {
+  const p = id === 'here' ? S.here : id === 'trip' ? S.trip : S.places[+id.slice(1)];
+  const name = id === 'here' ? (S.here && S.here.name) || 'My Location' : (p && p.name) || '';
+  const label = id === 'here' ? (S.here && S.here.name && S.here.name !== 'My Location' ? 'My Location, ' + S.here.name : 'My Location') : id === 'trip' ? 'Trip, ' + name : name;
+  const c = p && S.cache[keyOf(p)] && S.cache[keyOf(p)].cur && S.cache[keyOf(p)].cur.tF != null ? S.cache[keyOf(p)] : null;
+  let icon = id === 'here' ? 'navigation-variant' : id === 'trip' ? 'airplane' : 'weather-partly-cloudy';
+  if (c && id !== 'here' && id !== 'trip') {
+    const night = !isDayAt(sunEvents(c.lat, c.lon, Date.now(), 2), Date.now() / 1000);
+    const k = c.cur.c === 'sunny' && night ? 'clear-night' : c.cur.c;
+    icon = (night && V.icons[k + '-night']) || V.icons[k] || 'weather-cloudy';
   }
-  pillEdges();
+  const temp = c ? Math.round(S.units === 'metric' ? (c.cur.tF - 32) * 5 / 9 : c.cur.tF) + '°' : '';
+  const keep = id === 'here' && name === 'My Location' ? '' : ' translate="no"';   // a city stays as it is
+  return { name, label, icon, temp, keep };
 }
+function drawPlaceMenu() {
+  const cur = currentId();
+  placeMenu.innerHTML = placeIds().map(id => {
+    const on = id === cur, f = placeInfo(id);
+    return `<button type="button" role="menuitemradio" data-place="${id}" aria-checked="${on}" aria-selected="${on}" aria-label="${esc(f.label + (f.temp ? ', ' + f.temp : ''))}">
+      <span class="ic">${svg(f.icon, 20, '')}</span><span class="k"${f.keep}>${esc(shortName(f.name))}</span>${f.temp ? `<span class="sub">${f.temp}</span>` : ''}<span class="tick">${TICK}</span></button>`;
+  }).join('') + `<hr><button type="button" role="menuitem" data-place-add aria-label="Add a city"><span class="ic">${svg('plus', 20, '')}</span><span class="k">Add a city</span></button>`;
+}
+function closePlaceMenu() { placeMenu.hidden = true; placeBtn.setAttribute('aria-expanded', 'false'); }
 function drawPill() {
   const show = !!S.loc;
-  if (dock.hidden === show) { dock.hidden = !show; document.body.classList.toggle('docked', show); if (show) S.pillPlaced = false; }
+  if (vbar.hidden === show) { vbar.hidden = !show; document.body.classList.toggle('docked', show); if (!show) closePlaceMenu(); }
   if (!show) return;
-  const html = pillTabs();
-  if (html !== pillHtml) {   // (a redraw makes a new thumb, which slides on from where the last one stood)
-    const had = ptabs.contains(document.activeElement);
-    ptabs.innerHTML = html; pillHtml = html;
-    if (had) { const on = ptabs.querySelector('[aria-selected="true"]'); if (on) on.focus({ preventScroll: true }); }   // the keyboard stays on the pill
-  }
-  pillShow(!S.pillPlaced);   // the first time it's shown the thumb is put in its place; after that it slides
-  S.pillPlaced = true;
+  const f = placeInfo(currentId() || 'here');
+  const name = document.getElementById('pbName'), ic = document.getElementById('pbIcon');
+  if (name.textContent !== shortName(f.name)) name.textContent = shortName(f.name);
+  if (f.keep) name.setAttribute('translate', 'no'); else name.removeAttribute('translate');
+  if (ic.dataset.t !== f.icon) { ic.dataset.t = f.icon; ic.innerHTML = svg(f.icon, 18, ''); }
+  placeBtn.setAttribute('aria-label', 'Places: ' + f.label);
+  if (!placeBtn.querySelector('.vb-chev svg')) placeBtn.querySelector('.vb-chev').innerHTML = CHEV;
+  if (!placeMenu.hidden) drawPlaceMenu();
 }
-ptabs.addEventListener('scroll', pillEdges, { passive: true });
-// Arrow keys move between places, as in any row of tabs; the one picked takes the focus.
-ptabs.addEventListener('keydown', e => {
-  const ids = placeIds(), i = ids.indexOf(currentId());
-  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : null;
-  if (n == null || n < 0 || n >= ids.length) return;
-  e.preventDefault();
-  if (n !== i) pickPlace(ids[n]);
-  const t = ptabs.querySelector(`[data-pick-place="${ids[n]}"]`); if (t) t.focus();
+placeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (!placeMenu.hidden) return closePlaceMenu();
+  drawPlaceMenu(); placeMenu.hidden = false; placeBtn.setAttribute('aria-expanded', 'true');
+  const on = placeMenu.querySelector('[aria-selected="true"]');
+  if (on) { on.scrollIntoView({ block: 'nearest' }); if (e.detail === 0) on.focus(); }   // from the keyboard, the focus goes into the menu
 });
-addEventListener('resize', () => { if (!dock.hidden) pillShow(true); });
-// the pill changes size when its font arrives or a name is longer: the thumb follows, without sliding
-if (window.ResizeObserver) new ResizeObserver(() => { if (!dock.hidden) pillShow(true); }).observe(ptabs);
+placeMenu.addEventListener('click', e => {
+  e.stopPropagation();
+  if (e.target.closest('[data-place-add]')) { closePlaceMenu(); openSheet(); return addCity(); }
+  const b = e.target.closest('[data-place]');
+  if (!b) return;
+  closePlaceMenu();
+  if (b.dataset.place !== currentId()) pickPlace(b.dataset.place);
+});
+// up and down move along the menu, Escape (or a tap anywhere else) closes it
+placeMenu.addEventListener('keydown', e => {
+  const items = [...placeMenu.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+  const n = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
+  if (n == null) return;
+  e.preventDefault();
+  items[(n + items.length) % items.length].focus();
+});
+document.addEventListener('click', e => { if (!placeMenu.hidden && !e.target.closest('#vbar')) closePlaceMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !placeMenu.hidden) { closePlaceMenu(); placeBtn.focus(); } });
 const skyEl = document.getElementById('sky');
 // Messages and the welcome screen sit on the plain dark background; while a place loads, the last sky stays.
 function renderShell(inner, keepSky) {
@@ -1571,13 +1578,13 @@ function navState(btns, atStart, atEnd) {
 let lastFocus = null;
 function lockBehind(sheetWrap) {
   lastFocus = document.activeElement;
-  app.inert = true; dock.inert = true;                  // keys and screen readers stay inside the sheet
+  closePlaceMenu(); app.inert = true; vbar.inert = true;                  // keys and screen readers stay inside the sheet
   document.documentElement.classList.add('sheet-up');   // and the places pill goes while it's open (the way out floats where it was)
   const sh = sheetWrap.querySelector('.sheet'); sh.tabIndex = -1; sh.focus({ preventScroll: true });
 }
 function closeSheet() {
   wrap.classList.remove('open'); hourWrap.classList.remove('open'); dayWrap.classList.remove('open'); q.blur();
-  document.documentElement.classList.remove('sheet-up'); dock.inert = false;
+  document.documentElement.classList.remove('sheet-up'); vbar.inert = false;
   if (app.inert) { app.inert = false; if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); lastFocus = null; }
 }
 // The sliding glass thumb under the units switch (home/slide.js, loaded first).
@@ -1597,7 +1604,7 @@ window.addEventListener('aos:design', () => {
   if (hourWrap.classList.contains('open')) fillHour();
   if (dayWrap.classList.contains('open')) fillDay();
   if (wrap.classList.contains('open')) placesList.innerHTML = placesRows();
-  requestAnimationFrame(() => { const vsw = document.getElementById('vsw'); if (vsw) slide(vsw, vsw.querySelector('[aria-pressed="true"]'), 'wxview', { jump: true }); if (!dock.hidden) pillShow(true); });
+  requestAnimationFrame(() => { const vsw = document.getElementById('vsw'); if (vsw) slide(vsw, vsw.querySelector('[aria-pressed="true"]'), 'wxview', { jump: true }); });
 });
 
 let searchTimer, searchSeq = 0;
