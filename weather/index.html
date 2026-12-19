@@ -316,6 +316,20 @@
   .viewmenu .tick svg { width: 20px; height: 20px; }
   .viewmenu button[aria-selected="true"] .tick { opacity: 1; }
   .viewmenu hr { border: 0; border-top: 0.5px solid rgba(255,255,255,0.2); margin: 4px 10px; }
+  /* a saved city swiped left: Delete fills the space the row leaves (all the way, it goes) */
+  .pm-sw { position: relative; border-radius: 16px; overflow: hidden; touch-action: pan-y; }
+  .pm-sw > [data-place] { position: relative; z-index: 1; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .pm-del { position: absolute; top: 0; right: 0; bottom: 0; z-index: 0; width: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    border-radius: 16px; background: var(--danger, #C0443A); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; transition: width .25s cubic-bezier(.2, .8, .2, 1); }
+  .viewmenu .pm-del { width: 0; min-height: 0; padding: 0; gap: 0; }
+  .pm-sw.armed .pm-del { justify-content: flex-start; padding-left: 22px; }
+  html[data-look="material"] .pm-del { background: var(--md-error); color: var(--md-on-error, #fff); }
+  /* the toast: what just happened, with Undo, above the pill; gone after 4 seconds */
+  .toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); z-index: 12; width: max-content; max-width: calc(100vw - 32px);
+    display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 16px; font-size: 15px; font-weight: 600; color: #fff;
+    background: rgba(22,28,30,0.86); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 10px 30px rgba(0,0,0,0.30); }
+  .toast[hidden] { display: none; }
+  .toast button { min-height: 36px; padding: 0 12px; border-radius: 999px; font-weight: 700; color: #9FD8FF; }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .vbar::before, .viewmenu { background: var(--lgs-solid); } }
   @media (prefers-reduced-transparency: reduce) { .vbar::before, .viewmenu { background: var(--lgs-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   @media (prefers-reduced-motion: reduce) { .vbar, .sheet-up .vbar, .vbar .vb-chev, .viewmenu { transition: none; animation: none; } }
@@ -756,6 +770,11 @@ svg.i{filter:none}
 .viewmenu .sub{color:var(--muted);opacity:1}
 .viewmenu hr{border-top-color:var(--mc-edge)}
 
+/* the toast: walnut ink, Undo in mustard; Delete in the burnt orange */
+.toast{background:var(--text);color:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 10px 24px -10px var(--lift-strong)}
+.toast button{color:var(--mc-mustard)}
+.pm-del{background:var(--mc-orange);color:#fff}
+
 /* the line under it all */
 .foot{color:var(--muted);text-shadow:none}
 .foot button{color:var(--muted)}
@@ -838,6 +857,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 #sky{-webkit-mask-image:linear-gradient(#000000 82%,transparent);mask-image:linear-gradient(#000000 82%,transparent)}
 .w3-rays{-webkit-mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%);mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%)}
 .w3-temp::before{background:none}
+.pm-del{color:#FFFDFA}
 .hx.rd{background:#0A0D10}
 .rd-dot{border-color:#FDF9F0}
 @keyframes rd-ping{0%{box-shadow:0 0 0 0 rgba(196,102,97,.65)}80%,100%{box-shadow:0 0 0 16px rgba(196,102,97,0)}}
@@ -978,6 +998,7 @@ body{font-family:"Exo 2","Avenir Next","Helvetica Neue",system-ui,sans-serif}
 #sky{-webkit-mask-image:linear-gradient(#000000 82%,transparent);mask-image:linear-gradient(#000000 82%,transparent)}
 .w3-rays{-webkit-mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%);mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%)}
 .w3-temp::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='6'%3E%3Crect width='28' height='6' rx='3' fill='%23973835'/%3E%3Crect x='34' width='14' height='6' rx='3' fill='%23FB6049'/%3E%3Crect x='54' width='8' height='6' rx='3' fill='%23E41F24'/%3E%3C/svg%3E") no-repeat}
+.pm-del{color:#FFFFFF}
 .hx.rd{background:#090D12}
 .rd-dot{border-color:#FAFCFE}
 @keyframes rd-ping{0%{box-shadow:0 0 0 0 rgba(228,31,36,.65)}80%,100%{box-shadow:0 0 0 16px rgba(228,31,36,0)}}
@@ -1026,6 +1047,7 @@ body{font-family:"Google Sans Flex","Google Sans","Roboto",system-ui,-apple-syst
 #sky{-webkit-mask-image:linear-gradient(#000000 82%,transparent);mask-image:linear-gradient(#000000 82%,transparent)}
 .w3-rays{-webkit-mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%);mask-image:radial-gradient(circle,transparent 20%,#000000 22%,transparent 68%)}
 .w3-temp::before{background:none}
+.pm-del{color:#FFFFFF}
 .hx.rd{background:#121314}
 .rd-dot{border-color:#FFFFFF}
 @keyframes rd-ping{0%{box-shadow:0 0 0 0 rgba(218,82,73,.65)}80%,100%{box-shadow:0 0 0 16px rgba(218,82,73,0)}}
@@ -1149,6 +1171,7 @@ html:root[data-look="material"] .w3-rays{display:none}
 <main id="app"><div class="skeleton" aria-hidden="true"></div></main>
 <!-- The places pill (app.js drawPill): Sports' floating menu, naming the place on screen; it opens upwards to every place,
      then Add a city. Outside #app, so it stays while a place loads. -->
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
 <nav class="vbar" id="vbar" aria-label="Places" hidden>
   <button id="placeBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="placeMenu" aria-label="Places"><span class="vb-ic" id="pbIcon" aria-hidden="true"></span><span id="pbName"></span><span class="vb-chev" aria-hidden="true"></span></button>
   <div class="viewmenu" id="placeMenu" role="menu" aria-label="Places" hidden></div>
