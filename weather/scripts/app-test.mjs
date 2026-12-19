@@ -780,6 +780,144 @@ for (const scheme of ['light', 'dark']) {
 }
 
 {
+  // Swipe a saved city left in the pill's menu, as a row in Mail or Notes: a short swipe shows Delete, all the way removes
+  // it at once; either way a toast says so, with Undo, which puts it back where it was. Current location and the trip
+  // can't be swiped away. The keyboard: Delete on a city removes it too.
+  const city = (name, i) => ({ lat: +(36 + i * 0.21).toFixed(4), lon: +(-79 + i * 0.27).toFixed(4), name, sub: 'North Carolina, United States' });
+  const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'wx.places': JSON.stringify(['Columville', 'Lakeport', 'Oak Hill'].map(city)) };
+  const { ctx, page, problems } = await newPage('light', { seed, touch: true });
+  await page.goto(BASE + '/weather/');
+  await ready(page);
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const swipe = async (id, dx) => {
+    const r = await page.$eval(`#placeMenu [data-place="${id}"]`, e => e.getBoundingClientRect().toJSON());
+    const y = r.top + r.height / 2, x0 = r.right - 20;
+    await touch('touchStart', x0, y);
+    for (let x = x0; x >= x0 - dx; x -= 12) { await touch('touchMove', x, y); await page.waitForTimeout(12); }
+    await touch('touchEnd', x0 - dx, y);
+    await page.waitForTimeout(350);
+  };
+  const names = async () => { await openMenu(page); return (await menuNames(page)).slice(1); };
+  await step('delete: only saved cities can be swiped; Current location can\'t', async () => {
+    await openMenu(page);
+    assert.deepEqual(await page.$$eval('#placeMenu .pm-sw', els => els.map(e => e.dataset.sw)), ['p0', 'p1', 'p2']);
+    assert.equal(await page.$('#placeMenu .pm-sw [data-place="here"]'), null);
+    assert.equal(await page.$eval('#placeMenu .pm-del', e => e.getAttribute('aria-hidden')), 'true', 'VoiceOver uses the Delete key, not a hidden button');
+    await swipe('here', 120);
+    assert.equal(await page.$eval('#placeMenu [data-place="here"]', e => e.style.transform), '', 'Current location stays put');
+  });
+  await step('delete: a short swipe shows Delete in the space the row leaves; a tap on the row puts it back', async () => {
+    await openMenu(page);
+    await swipe('p1', 90);
+    const row = await page.$eval('#placeMenu [data-place="p1"]', e => e.getBoundingClientRect().toJSON());
+    const del = await page.$eval('#placeMenu [data-del="1"]', e => e.getBoundingClientRect().toJSON());
+    assert.ok(del.width >= 80 && Math.abs(del.left - row.right) <= 1, 'Delete fills the space: ' + JSON.stringify({ row, del }));
+    assert.equal(await text(page, '#placeMenu [data-del="1"]'), 'Delete');
+    const bg = await page.$eval('#placeMenu [data-del="1"]', e => getComputedStyle(e).backgroundColor), fg = await page.$eval('#placeMenu [data-del="1"]', e => getComputedStyle(e).color);
+    assert.ok(contrast(bg, fg) >= 3, 'Delete reads: ' + bg + ' / ' + fg);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pill-delete.png') });
+    await page.click('#placeMenu [data-place="p1"]');
+    await page.waitForTimeout(350);
+    assert.equal(await page.$eval('#placeMenu [data-place="p1"]', e => e.style.transform), '', 'back in place');
+    assert.equal(await page.$eval('#placeMenu', e => e.hidden), false, 'the tap only closed the row, not picked the place');
+    assert.equal(await picked(page), 'Current location, Raleigh');
+  });
+  await step('delete: tap Delete and the city goes, a toast says so; Undo puts it back where it was', async () => {
+    await openMenu(page);
+    await swipe('p1', 90);
+    await page.click('#placeMenu [data-del="1"]');
+    await page.waitForFunction(() => !document.getElementById('toast').hidden);
+    assert.equal(await text(page, '#toastText'), 'Removed Lakeport.');
+    assert.equal(await page.getAttribute('#toast', 'role'), 'status');
+    assert.deepEqual(await names(), ['Columville', 'Oak Hill']);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('wx.places')).map(p => p.name)), ['Columville', 'Oak Hill'], 'kept on the phone');
+    const t = await page.$eval('#toast', e => e.getBoundingClientRect().toJSON()), pill = await page.$eval('#vbar', e => e.getBoundingClientRect().toJSON());
+    const menu = await page.$eval('#placeMenu', e => e.getBoundingClientRect().toJSON());
+    assert.ok(t.bottom <= menu.top && t.top >= 0 && t.left >= 0 && t.right <= 390, 'the toast sits above the open menu, covering none of it: ' + JSON.stringify({ t, menu }));
+    assert.ok(t.height < 60, 'on one line: ' + t.height);
+    await closeMenu(page);
+    const t2 = await page.$eval('#toast', e => e.getBoundingClientRect().toJSON());
+    assert.ok(t2.bottom <= pill.top && t2.bottom > pill.top - 40, 'the menu closed, the toast is just above the pill: ' + JSON.stringify(t2));
+    await page.click('#toastUndo');
+    assert.deepEqual(await names(), ['Columville', 'Lakeport', 'Oak Hill'], 'back in its place');
+    assert.equal(await page.$eval('#toast', e => e.hidden), true);
+  });
+  await step('delete: a swipe all the way removes the city on screen at once, and Current location takes its place', async () => {
+    await pick(page, 'p2');
+    await page.waitForFunction(() => document.querySelector('#hero .w3-place')?.textContent.trim() === 'Oak Hill', null, { timeout: 8000 });
+    await openMenu(page);
+    await swipe('p2', 300);
+    await page.waitForFunction(() => !document.getElementById('toast').hidden);
+    assert.equal(await text(page, '#toastText'), 'Removed Oak Hill.');
+    await page.waitForFunction(() => document.getElementById('pbName').textContent === 'Current location', null, { timeout: 8000 });
+    assert.deepEqual(await names(), ['Columville', 'Lakeport']);
+    await page.click('#toastUndo');
+    await page.waitForFunction(() => document.querySelector('#hero .w3-place')?.textContent.trim() === 'Oak Hill', null, { timeout: 8000 });
+    assert.equal(await picked(page), 'Oak Hill', 'Undo brings back the city you were on');
+  });
+  await step('delete: the toast goes by itself after 4 seconds', async () => {
+    await openMenu(page);
+    await swipe('p0', 300);
+    await page.waitForFunction(() => !document.getElementById('toast').hidden);
+    await page.waitForFunction(() => document.getElementById('toast').hidden, null, { timeout: 6000 });
+    assert.deepEqual(await names(), ['Lakeport', 'Oak Hill']);
+  });
+  await step('delete: the keyboard: Delete on a city removes it, with Undo', async () => {
+    await closeMenu(page);
+    await page.focus('#placeBtn'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#placeMenu:not([hidden])');
+    await page.focus('#placeMenu [data-place="p0"]');
+    assert.equal(await page.getAttribute('#placeMenu [data-place="p0"]', 'aria-keyshortcuts'), 'Delete');
+    await page.keyboard.press('Delete');
+    assert.equal(await text(page, '#toastText'), 'Removed Lakeport.');
+    assert.deepEqual(await names(), ['Oak Hill']);
+    assert.equal(await page.evaluate(() => !!document.activeElement.closest('#placeMenu')), true, 'the focus stays in the menu');
+  });
+  await step('delete: no script errors', async () => assert.deepEqual(problems, []));
+  await ctx.close();
+}
+
+{
+  // You travel: Weather opens on the last place it found you (Chicago here), checks again where you are, and Current
+  // location moves to the new town (Raleigh), kept for next time. Coming back to the front checks again, at most every
+  // 5 minutes, and moves Current location even with another city on screen (that city stays).
+  const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'wx.here': JSON.stringify({ lat: 41.8781, lon: -87.6298, name: 'Chicago' }) };
+  const { ctx, page, problems } = await newPage('light', { seed });
+  if (!NOW) await page.clock.install({ time: new Date() });   // to come back 6 minutes on
+  // where the phone says you are, with no fix kept between asks (Chromium keeps one by its own clock, not the page's)
+  await page.addInitScript(([lat, lon]) => {
+    navigator.geolocation.getCurrentPosition = ok => setTimeout(() => ok({ coords: { latitude: window.__lat ?? lat, longitude: window.__lon ?? lon } }), 20);
+  }, [PLACE.lat, PLACE.lon]);
+  await page.goto(BASE + '/weather/');
+  await step('relocate: opened somewhere new, Current location follows you', async () => {
+    await page.waitForFunction(() => document.querySelector('#hero .w3-place')?.textContent.trim() === 'Raleigh', null, { timeout: 15000 });
+    await ready(page);
+    assert.equal(await picked(page), 'Current location, Raleigh');
+    const here = await page.evaluate(() => JSON.parse(localStorage.getItem('wx.here')));
+    assert.ok(Math.abs(here.lat - PLACE.lat) < 0.01 && here.name === 'Raleigh', 'kept for next time: ' + JSON.stringify(here));
+    assert.ok(!/Location unavailable/.test(await text(page, '#foot')));
+  });
+  await step('relocate: with a city on screen, coming back to the front 5 minutes on moves Current location, not the city', async () => {
+    await page.evaluate(() => localStorage.setItem('wx.places', JSON.stringify([{ lat: 36.2, lon: -79.3, name: 'Columville', sub: 'North Carolina, United States' }])));
+    await page.reload();
+    await ready(page);
+    await pick(page, 'p0');
+    await page.waitForFunction(() => document.querySelector('#hero .w3-place')?.textContent.trim() === 'Columville', null, { timeout: 8000 });
+    await page.evaluate(() => { window.__lat = 41.8781; window.__lon = -87.6298; });   // flown to Chicago
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(800);
+    assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('wx.here'))).lat < 36, 'not again within 5 minutes');
+    await page.clock.fastForward('06:00');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('wx.here')).lat > 41, null, { timeout: 15000 });
+    assert.equal(await text(page, '#hero .w3-place'), 'Columville', 'the city you were looking at stays on screen');
+  });
+  await step('relocate: no script errors', async () => assert.deepEqual(problems, []));
+  await ctx.close();
+}
+
+{
   // The Trip place: signed in, your next trip's destination from your Travel layer (aOS keeps it in the family
   // account; a stand-in ../aOS/api/layer here), with its dates, not one of the saved places; signed out, or with no
   // trip ahead, or signed out on the server (a 401), nothing, and no sign-in sheet.

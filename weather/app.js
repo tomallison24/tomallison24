@@ -248,7 +248,7 @@ async function reverseName(lat, lon) {
   } catch (e) { return null; }
 }
 
-function locate() {
+function locate(maxAge = 60 * 1000) {
   return new Promise((res, rej) => {
     if (!navigator.geolocation) return rej(new Error('Location is not available in this browser.'));
     // The browser's own timeout does not count time spent on the permission prompt, so add one.
@@ -256,7 +256,7 @@ function locate() {
     navigator.geolocation.getCurrentPosition(
       p => { clearTimeout(giveUp); res({ lat: p.coords.latitude, lon: p.coords.longitude }); },
       e => { clearTimeout(giveUp); rej(new Error(e.code === 1 ? 'Location is off: allow it in Settings, or search for a city.' : 'Could not get your location.')); },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 15 * 60 * 1000 }
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: maxAge }   // a fix at most a minute old: you may have travelled
     );
   });
 }
@@ -355,6 +355,41 @@ function addPlace(r) {
   }
   pickPlace('p' + i);
 }
+// Remove a city and say so, with Undo (DESIGN.md, rule 9): from the pill's menu (swipe it left) or Your places.
+function deletePlace(i) {
+  const gone = S.places[i];
+  if (!gone) return;
+  const wasHere = currentId() === 'p' + i;
+  removePlace(i);
+  toast('Removed ' + shortName(gone.name) + '.', () => {
+    if (S.places.some(q => keyOf(q) === keyOf(gone)) || S.places.length >= MAX_PLACES) return;
+    S.places.splice(Math.min(i, S.places.length), 0, gone); store.set('places', S.places);
+    if (wasHere) pickPlace('p' + S.places.indexOf(gone)); else render();
+    if (wrap.classList.contains('open')) placesList.innerHTML = placesRows();
+  });
+}
+// The one toast (role="status", so VoiceOver reads it): above the pill (above its menu, while that's open, so you can
+// carry on), gone after 4 seconds, with Undo.
+let toastTimer = null, toastUndo = null;
+function placeToast() {
+  const t = document.getElementById('toast');
+  if (t.hidden) return;
+  t.style.bottom = placeMenu.hidden ? '' : Math.round(innerHeight - placeMenu.getBoundingClientRect().top + 10) + 'px';
+}
+function toast(text, undo) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  toastUndo = undo || null;
+  document.getElementById('toastUndo').hidden = !undo;
+  t.hidden = false; placeToast();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; toastUndo = null; }, 4000);
+}
+document.getElementById('toastUndo').addEventListener('click', e => {
+  e.stopPropagation();
+  const u = toastUndo; toastUndo = null; clearTimeout(toastTimer); document.getElementById('toast').hidden = true;
+  if (u) u();
+});
 function removePlace(i) {
   const gone = S.places[i];
   if (!gone) return;
@@ -470,7 +505,7 @@ async function autoLocate(fallback) {
     if (seq !== S.seq) return;                         // you picked a place while it was still finding you
     const name = (await reverseName(p.lat, p.lon)) || 'My Location';
     if (seq !== S.seq) return;
-    S.here = { lat: p.lat, lon: p.lon, name }; store.set('here', S.here);
+    S.here = { lat: p.lat, lon: p.lon, name }; store.set('here', S.here); lastFix = Date.now();
     S.locError = null; S.locating = false;
     S.loc = { mode: 'gps', lat: p.lat, lon: p.lon, name };
     S.data = S.cache[locKey()] || null;
@@ -487,6 +522,32 @@ async function autoLocate(fallback) {
       render(); refresh(false);
     } else { S.error = e.message || String(e); render(); }
   }
+}
+
+// Where you are, checked again each time Weather opens or comes back to the front (at most every 5 minutes), whatever
+// place is on screen and however fresh its forecast, so Current location follows you when you travel: a fix at most a
+// minute old, and moved more than 1.5 km, Current location is the new town (on screen at once if it was showing; a
+// forecast still loading for the old spot is dropped). Never asks someone who hasn't let Weather find them, or turned it
+// off; a fix that fails while Current location is on screen says so in the line at the bottom, as before.
+const RELOCATE_EVERY = 5 * 60 * 1000;
+let lastFix = 0;
+const kmBetween = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.hypot(x, y) * 6371; };
+async function relocate() {
+  if (!S.here || !navigator.geolocation || Date.now() - lastFix < RELOCATE_EVERY) return;
+  try { if (navigator.permissions && (await navigator.permissions.query({ name: 'geolocation' })).state === 'denied') return; } catch (e) {}
+  lastFix = Date.now();
+  let p;
+  try { p = await locate(); S.locError = null; }
+  catch (e) { if (S.loc && S.loc.mode === 'gps') { S.locError = e.message || 'Location unavailable.'; render(); } return; }
+  if (kmBetween(S.here, p) < 1.5) return;
+  const name = (await reverseName(p.lat, p.lon)) || 'My Location';
+  S.here = { lat: p.lat, lon: p.lon, name }; store.set('here', S.here);
+  if (S.loc && S.loc.mode === 'gps') {
+    S.seq++; S.loading = false; S.error = null;
+    S.loc = { mode: 'gps', lat: p.lat, lon: p.lon, name };
+    S.data = S.cache[locKey()] || null; S.heroRise = true;
+    render(); refresh(true);
+  } else render();
 }
 
 // ---- BASE -> the shapes the card templates read ----
@@ -1167,14 +1228,18 @@ function placeInfo(id) {
   return { name, label, icon, temp, keep };
 }
 function drawPlaceMenu() {
+  swOpenRow = null;
   const cur = currentId();
   placeMenu.innerHTML = placeIds().map(id => {
     const on = id === cur, f = placeInfo(id);
-    return `<button type="button" role="menuitemradio" data-place="${id}" aria-checked="${on}" aria-selected="${on}" aria-label="${esc(f.label + (f.temp ? ', ' + f.temp : ''))}">
+    const item = `<button type="button" role="menuitemradio" data-place="${id}" aria-checked="${on}" aria-selected="${on}" aria-label="${esc(f.label + (f.temp ? ', ' + f.temp : ''))}"${id[0] === 'p' ? ' aria-keyshortcuts="Delete"' : ''}>
       <span class="ic">${svg(f.icon, 20, '')}</span><span class="k"${f.keep}>${esc(shortName(f.name))}</span>${f.temp ? `<span class="sub">${f.temp}</span>` : ''}<span class="tick">${TICK}</span></button>`;
+    // a saved city can be swiped left to Delete (Current location and the trip can't: they aren't yours to remove)
+    return id[0] === 'p' ? `<div class="pm-sw" data-sw="${id}"><button type="button" class="pm-del" data-del="${id.slice(1)}" tabindex="-1" aria-hidden="true">Delete</button>${item}</div>` : item;
   }).join('') + `<hr><button type="button" role="menuitem" data-place-add aria-label="Add a city"><span class="ic">${svg('plus', 20, '')}</span><span class="k">Add a city</span></button>`;
+  placeToast();
 }
-function closePlaceMenu() { placeMenu.hidden = true; placeBtn.setAttribute('aria-expanded', 'false'); }
+function closePlaceMenu() { swOpenRow = null; placeMenu.hidden = true; placeBtn.setAttribute('aria-expanded', 'false'); placeToast(); }
 function drawPill() {
   const show = !!S.loc;
   if (vbar.hidden === show) { vbar.hidden = !show; document.body.classList.toggle('docked', show); if (!show) closePlaceMenu(); }
@@ -1186,26 +1251,74 @@ function drawPill() {
   if (ic.dataset.t !== f.icon) { ic.dataset.t = f.icon; ic.innerHTML = svg(f.icon, 18, ''); }
   placeBtn.setAttribute('aria-label', 'Places: ' + f.label);
   if (!placeBtn.querySelector('.vb-chev svg')) placeBtn.querySelector('.vb-chev').innerHTML = CHEV;
-  if (!placeMenu.hidden) drawPlaceMenu();
+  if (!placeMenu.hidden && !swOpenRow) drawPlaceMenu();   // a row swiped open stays open
 }
 placeBtn.addEventListener('click', e => {
   e.stopPropagation();
   if (!placeMenu.hidden) return closePlaceMenu();
-  drawPlaceMenu(); placeMenu.hidden = false; placeBtn.setAttribute('aria-expanded', 'true');
+  drawPlaceMenu(); placeMenu.hidden = false; placeBtn.setAttribute('aria-expanded', 'true'); placeToast();
   const on = placeMenu.querySelector('[aria-selected="true"]');
   if (on) { on.scrollIntoView({ block: 'nearest' }); if (e.detail === 0) on.focus(); }   // from the keyboard, the focus goes into the menu
 });
 placeMenu.addEventListener('click', e => {
   e.stopPropagation();
+  if (swSuppress) return;
+  const del = e.target.closest('[data-del]');
+  if (del) { swClose(); return deletePlace(+del.dataset.del); }
+  if (swOpenRow) { const was = swOpenRow; swClose(); if (was.contains(e.target)) return; }   // a tap on a row left open puts it back
   if (e.target.closest('[data-place-add]')) { closePlaceMenu(); openSheet(); return addCity(); }
   const b = e.target.closest('[data-place]');
   if (!b) return;
   closePlaceMenu();
   if (b.dataset.place !== currentId()) pickPlace(b.dataset.place);
 });
-// up and down move along the menu, Escape (or a tap anywhere else) closes it
+// Swipe a saved city left, as a row in Mail or Notes: Delete is shown in the space it leaves, a short swipe leaves it
+// open, all the way deletes it at once; up and down still scroll the menu.
+let swOpenRow = null, swSuppress = false;
+const DEL_W = 84;
+function swSet(row, dx, animate) {
+  const item = row.querySelector('[data-place]'), del = row.querySelector('.pm-del');
+  item.style.transition = del.style.transition = animate ? '' : 'none';
+  item.style.transform = dx ? `translateX(${dx}px)` : '';
+  del.style.width = Math.max(0, -dx) + 'px';
+  row.classList.toggle('show', dx < 0);
+}
+function swClose() { if (swOpenRow) { swSet(swOpenRow, 0, true); swOpenRow = null; } }
+(function () {
+  let row = null, x0 = 0, y0 = 0, dx = 0, base = 0, axis = null;
+  placeMenu.addEventListener('touchstart', e => {
+    const r = e.target.closest('.pm-sw');
+    if (swOpenRow && swOpenRow !== r) swClose();
+    if (!r || e.touches.length !== 1) { row = null; return; }
+    row = r; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; axis = null;
+    base = swOpenRow === r ? -DEL_W : 0;
+  }, { passive: true });
+  placeMenu.addEventListener('touchmove', e => {
+    if (!row) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!axis) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y'; if (axis === 'y') { row = null; return; } }
+    e.preventDefault();
+    dx = Math.min(0, Math.max(-row.offsetWidth, base + mx));
+    swSet(row, dx, false);
+    row.classList.toggle('armed', -dx > row.offsetWidth * 0.6);
+  }, { passive: false });
+  const end = () => {
+    if (!row || axis !== 'x') { row = null; return; }
+    const r = row; row = null; r.classList.remove('armed');
+    swSuppress = true; setTimeout(() => { swSuppress = false; }, 80);
+    if (-dx > r.offsetWidth * 0.6) { swOpenRow = null; swSet(r, -r.offsetWidth, true); setTimeout(() => deletePlace(+r.dataset.sw.slice(1)), 160); return; }
+    if (-dx > 48) { swSet(r, -DEL_W, true); swOpenRow = r; r.querySelector('.pm-del').tabIndex = 0; }
+    else { swSet(r, 0, true); if (swOpenRow === r) swOpenRow = null; }
+  };
+  placeMenu.addEventListener('touchend', end);
+  placeMenu.addEventListener('touchcancel', end);
+})();
+// up and down move along the menu, Delete (or Backspace) removes the saved city with the focus, with Undo; Escape (or
+// a tap anywhere else) closes it
 placeMenu.addEventListener('keydown', e => {
-  const items = [...placeMenu.querySelectorAll('button')], i = items.indexOf(document.activeElement);
+  const city = (e.key === 'Delete' || e.key === 'Backspace') && e.target.closest('.pm-sw [data-place]');
+  if (city) { e.preventDefault(); deletePlace(+city.dataset.place.slice(1)); const next = placeMenu.querySelector('[data-place]'); if (next) next.focus(); return; }
+  const items = [...placeMenu.querySelectorAll('button:not(.pm-del)')], i = items.indexOf(document.activeElement);
   const n = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : null;
   if (n == null) return;
   e.preventDefault();
@@ -1655,7 +1768,7 @@ document.addEventListener('click', e => {
     return addPlace(p);
   }
   if (t.dataset.pickPlace != null) { closeSheet(); return pickPlace(t.dataset.pickPlace); }
-  if (t.dataset.remove != null) { removePlace(+t.dataset.remove); placesList.innerHTML = placesRows(); return; }
+  if (t.dataset.remove != null) { deletePlace(+t.dataset.remove); placesList.innerHTML = placesRows(); return; }
   switch (t.dataset.action) {
     case 'refresh': refresh(true); break;
     case 'location': openSheet(); break;
@@ -1736,7 +1849,7 @@ function endDrag() {
 
 // Refresh when the app comes back to the front and every 15 minutes while
 // open; refresh() itself skips the network if the data is under 10 min old.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(false); loadTrip(false); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(false); loadTrip(false); relocate(); } });
 setInterval(() => { if (!document.hidden) refresh(false); }, 15 * 60 * 1000);
 // The hourly strip's "Now" and the sun marks move with the clock, not the
 // data; re-render each minute so they roll over without a fetch.
@@ -1753,6 +1866,6 @@ if (window.WeatherIpsy) (window.AllisonOS = window.AllisonOS || {}).ipsyTools = 
   setView: v => { if (S.view !== v) { S.view = v; store.set('view', v); stopRadar(); render(); } } }) };
 
 // Open to where you are: the last known place at once, then its fresh forecast.
-if (S.loc) { render(); refresh(false); }
+if (S.loc) { render(); refresh(false); relocate(); }
 else autoLocate(true);
 loadTrip(false);   // and where you're going next, from Travel, when signed in

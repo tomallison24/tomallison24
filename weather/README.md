@@ -107,9 +107,16 @@ on that phone; nothing old is deleted. The radar helper is asked at
   location (the last known place at once, then its fresh forecast), whatever
   you were looking at last. If location is off, it opens your first saved
   city, or asks you to allow location or search.
+- **Follows you when you travel** (`relocate` in `app.js`): each time Weather opens or
+  comes back to the front, at most every 5 minutes, it asks where you are again (a fix at
+  most a minute old), whatever is on screen and however fresh its forecast. Moved more than
+  1.5 km, Current location becomes the new town, kept in `wx.here` (and on screen at once
+  if it was showing; a city you were looking at stays). It never asks when location is
+  turned off for Weather; a fix that fails while Current location is on screen says so in
+  the line at the bottom.
 - **Places**: tap the place name (it has a chevron) for Settings (the pill's + opens it too, with the search ready), whose Your
   places section has the search ("Add a city"), My Location, then your saved
-  cities with their weather (remove one with its ✕); Units under it. Up to 12 cities. Each place's
+  cities with their weather (remove one with its ✕, with Undo); Units under it. Up to 12 cities. Each place's
   forecast is kept for instant switching and topped up quietly in the
   background. (Older versions kept one place; it is carried over as a saved
   city.)
@@ -136,7 +143,13 @@ on that phone; nothing old is deleted. The radar helper is asked at
   trip by name with its plane, a city by name with its weather. Tap it and the menu
   opens upwards: every place in the swipe's order with its temperature and a
   tick by the one on screen, then **Add a city** under a line, which opens
-  Settings at Your places with the search ready. Pick a place and it slides in
+  Settings at Your places with the search ready. **Swipe a saved city left** to
+  remove it, as a row in Mail or Notes: Delete shows in the space the row leaves
+  (a tap on the row puts it back), and all the way removes it at once; the
+  Delete key does it from a keyboard. Current location and the trip can't be
+  swiped. Either way a toast above the menu says "Removed Lakeport." with Undo for
+  4 seconds (`deletePlace`, DESIGN.md rule 9), which puts the city back in its
+  place, on screen again if it was. Pick a place and it slides in
   just as a swipe brings it (`pickPlace`); arrow keys move along the menu, and
   Escape or a tap anywhere else closes it. The pill is never wider than the
   screen less a margin (a long name ends in an ellipsis), the page leaves room
