@@ -135,12 +135,13 @@ async function retroLook(page, scheme) {
   assert.equal((await q('.ambient i:nth-child(1)', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard sun');
   assert.equal((await q('.ambient i:nth-child(3)', ['backgroundColor']))[0], 'rgb(216, 87, 42)', 'a burnt-orange pill');
   assert.equal((await q('#fab', ['backgroundColor']))[0], orange, 'the new-event button is solid orange');
-  assert.equal((await q('#tabThumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard thumb under the chosen view');
+  assert.equal((await q('#vbIcon', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard chip in the view picker');
+  assert.equal(await page.$eval('.vbar', e => getComputedStyle(e, '::before').backgroundColor), 'rgb(74, 52, 38)', 'a walnut pill');
   assert.equal((await q('.mday.today .n', ['backgroundColor']))[0], orange, 'today is an orange disc');
   // 38 points, or smaller to fit beside the four buttons (a long month: fitTitle in app.js), never cut short
   const [tsize, tcut, tfit] = await page.$eval('.title', e => [getComputedStyle(e).fontSize, e.scrollWidth > e.clientWidth + 1, e.style.fontSize]);
   assert.ok(tfit ? !tcut && parseFloat(tsize) >= 24 && parseFloat(tsize) < 38 : tsize === '38px', 'the title: ' + tsize + (tcut ? ', cut short' : ''));
-  assert.equal((await q('.dock .tabs', ['backdropFilter']))[0], 'none');
+  assert.ok(['none', ''].includes(await page.$eval('.vbar', e => getComputedStyle(e, '::before').backdropFilter)), 'a solid pill');
   // the calendars and layers keep their own colour, from the Retro palette
   const pal = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return ['--cal', '--hol', '--nt', '--tr', '--ml', '--fit', '--drk'].map(k => c.getPropertyValue(k).trim().toLowerCase()); });
   assert.equal(new Set(pal).size, 7, 'seven different colours: ' + pal);
@@ -156,7 +157,7 @@ async function glassLook(page, scheme) {
   assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, the Vintage styles off, no sky');
   assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
   assert.ok(!/Futura/.test((await q('body', ['fontFamily']))[0]), 'the system font');
-  assert.notEqual((await q('#tabThumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
+  assert.notEqual((await q('#vbIcon', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
   assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
   assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
@@ -166,6 +167,11 @@ async function glassLook(page, scheme) {
 const colours = page => page.evaluate(() => { const o = window.__calendar.st.occ; return { family: o.find(x => x.kind === 'family').color, note: o.find(x => x.kind === 'note' && x.id.startsWith('todo|')).color }; });
 const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, name + '.png') }) : null;
 let n = 0;
+// The view picker: the pill at the bottom, its menu opening upwards (app.js, VIEWS)
+async function pickView(pg, v) {
+  await pg.click('#viewBtn'); await pg.waitForSelector('#viewMenu:not([hidden])');
+  await pg.click('#viewMenu [data-view="' + v + '"]'); await pg.waitForSelector('#viewMenu', { state: 'hidden' });
+}
 const test = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
 
 const { ctx, page } = await newPage('light');
@@ -214,7 +220,7 @@ await test('the month grid shows the Family events, the layers and a holiday', a
 });
 
 await test('the day view has the time grid, the now line, the weather and the event block', async () => {
-  await page.click('.tab[data-view="day"]');
+  await pickView(page, 'day');
   await page.waitForSelector('#timeview');
   assert.ok(await page.$('.nowline'), 'now line');
   const titles = await page.$$eval('.tev b', els => els.map(e => e.textContent));
@@ -225,7 +231,7 @@ await test('the day view has the time grid, the now line, the weather and the ev
 });
 
 await test('the week view lays events out and Travel’s flight is on tomorrow', async () => {
-  await page.click('.tab[data-view="week"]');
+  await pickView(page, 'week');
   await page.waitForSelector('#timeview');
   assert.equal((await page.$$('.col')).length, 7);
   const first = await page.$eval('.dh[data-day]', e => e.dataset.day);
@@ -252,7 +258,7 @@ await test('the week view lays events out and Travel’s flight is on tomorrow',
 });
 
 await test('opening an event shows its details; editing writes back with the etag', async () => {
-  await page.click('.tab[data-view="month"]');
+  await pickView(page, 'month');
   await page.click('.evrow:has-text("Dentist")');
   await page.waitForSelector('#evSheet:not([hidden])');
   const body = await page.textContent('#evBody');
@@ -357,10 +363,10 @@ await test('search finds by title and place', async () => {
 });
 
 await test('the year and list views', async () => {
-  await page.click('.tab[data-view="year"]');
+  await pickView(page, 'year');
   assert.equal((await page.$$('.ymon')).length, 12);
   await shot(page, '07-year');
-  await page.click('.tab[data-view="list"]');
+  await pickView(page, 'list');
   const t = await page.textContent('#main');
   assert.ok(t.includes('Today') && t.includes('Grandma visiting'), t.slice(0, 300));
   await shot(page, '08-list');
@@ -400,27 +406,38 @@ await test('Calendars, beside Search: each calendar shown or hidden on this phon
   await page.click('#setSheet .sheethead [data-close]'); await page.waitForSelector('#setSheet', { state: 'hidden' });
 });
 
-await test('switches: a glass thumb slides under the chosen view and day, and hides while searching; Settings\' choices pick at once', async () => {
+await test('the view picker: a pill at the bottom, its menu opening upwards; the Day view\'s strip slides; Settings\' choices pick at once', async () => {
   // true once the thumb in `box` sits exactly over its chosen option (or that option's `inner`)
   const under = ([box, chosen, inner]) => { const b = document.querySelector(box), t = b && b.querySelector(':scope > .slthumb'), c = b && b.querySelector(chosen); if (!t || !c) return false; const q = (inner ? c.querySelector(inner) : c).getBoundingClientRect(), r = t.getBoundingClientRect(); return Math.abs(r.left - q.left) < 1 && Math.abs(r.width - q.width) < 1 && Math.abs(r.top - q.top) < 1; };
-  const tabs = ['.tabs', '.tab[aria-selected="true"]'];
   // Counts the slides started (a thumb animating its move), so "it slid"
   // doesn't depend on catching it mid-way on a slow machine.
   await page.evaluate(() => { const a = Element.prototype.animate; window.__slides = 0; Element.prototype.animate = function (k, o) { if (this.classList.contains('slthumb') && k[0] && k[0].transform) window.__slides++; return a.call(this, k, o); }; });
   const slides = () => page.evaluate(() => window.__slides);
-  await page.click('.tab[data-view="week"]');
-  assert.equal(await slides(), 1, 'the thumb slid to Week');
-  // a redraw mid-slide (events arriving from iCloud) lets the slide run on
-  assert.ok(await page.evaluate(() => { const t = document.getElementById('tabThumb'), n = t.getAnimations().length; window.__calendar.render(); return n > 0 && t.getAnimations().length > 0; }), 'the slide survives a redraw');
-  await page.waitForFunction(under, tabs, { timeout: 3000 });
-  await page.click('#searchBtn');
-  await page.waitForFunction(() => getComputedStyle(document.getElementById('tabThumb')).opacity === '0', null, { timeout: 3000 });
-  await page.click('#searchBtn');
-  await page.click('.tab[data-view="list"]');
-  await page.waitForFunction(under, tabs, { timeout: 3000 });
+  // the pill: centred at the bottom, the view's name in it; its menu has the five views, the chosen one ticked
+  await page.waitForFunction(() => !document.documentElement.classList.contains('locked') && !document.getElementById('vbar').getAnimations().length, null, { timeout: 3000 });   // back from under the sheet just closed
+  const bar = await page.$eval('#vbar', e => { const r = e.getBoundingClientRect(); return { mid: r.left + r.width / 2, w: innerWidth, bottom: innerHeight - r.bottom }; });
+  assert.ok(Math.abs(bar.mid - bar.w / 2) < 2 && bar.bottom >= 10 && bar.bottom < 60, 'centred at the bottom: ' + JSON.stringify(bar));
+  await pickView(page, 'week');
+  assert.equal(await page.textContent('#viewName'), 'Week');
+  await page.click('#viewBtn'); await page.waitForSelector('#viewMenu:not([hidden])');
+  assert.equal(await page.getAttribute('#viewBtn', 'aria-expanded'), 'true');
+  assert.deepEqual(await page.$$eval('#viewMenu [data-view]', l => l.map(b => b.dataset.view)), ['day', 'week', 'month', 'year', 'list']);
+  assert.equal(await page.getAttribute('#viewMenu [aria-selected="true"]', 'data-view'), 'week');
+  const menu = await page.$eval('#viewMenu', e => e.getBoundingClientRect().bottom), btn = await page.$eval('#viewBtn', e => e.getBoundingClientRect().top);
+  assert.ok(menu <= btn, 'the menu opens upwards');
+  await page.keyboard.press('Escape'); await page.waitForSelector('#viewMenu', { state: 'hidden' });
+  assert.equal(await page.getAttribute('#viewBtn', 'aria-expanded'), 'false', 'Escape closes it');
+  await page.click('#viewBtn'); await page.waitForSelector('#viewMenu:not([hidden])');
+  await page.click('#viewBtn'); await page.waitForSelector('#viewMenu', { state: 'hidden' });   // the pill again closes it
+  assert.equal(await page.textContent('#viewName'), 'Week', 'still Week');
+  // picking a view while searching ends the search
+  await page.click('#searchBtn'); await page.waitForSelector('#searchBar:not([hidden])');
+  await pickView(page, 'list');
+  assert.equal(await page.isHidden('#searchBar'), true, 'the search closes');
+  assert.equal(await page.textContent('#viewName'), 'List');
   // the Day view's week strip: the circle slides to the day tapped
   const strip = ['.strip', 'button[aria-selected="true"]', 'b'];
-  await page.click('.tab[data-view="day"]');
+  await pickView(page, 'day');
   await page.waitForFunction(under, strip, { timeout: 3000 });
   const other = await page.$eval('.strip button[aria-selected="false"]', b => b.dataset.day);
   let n = await slides();
@@ -437,7 +454,7 @@ await test('switches: a glass thumb slides under the chosen view and day, and hi
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('allison-calendar-v1-settings')).clock), '24', 'and kept');
   await page.click(seg + ' [data-value="auto"]');
   await page.click('#setSheet .sheethead [data-close]');
-  await page.click('.tab[data-view="list"]');
+  await pickView(page, 'list');
 });
 
 await test('settings: the layers switch off and on, and the week can start on Monday', async () => {
@@ -449,7 +466,7 @@ await test('settings: the layers switch off and on, and the week can start on Mo
   await page.click('[data-layer="notes"]');
   await page.click('[data-set="weekStart"] [data-value="1"]');
   await page.click('#setSheet .sheethead [data-close]');
-  await page.click('.tab[data-view="month"]');
+  await pickView(page, 'month');
   await page.waitForTimeout(150);
   assert.ok(!(await page.textContent('#main')).includes('Call the plumber'), 'Notes layer off');
   assert.equal(await page.$eval('.wkhead span', e => e.textContent), 'M', 'Monday first, once picked');
@@ -464,7 +481,7 @@ await test('dark mode renders', async () => {
   await dark.page.waitForTimeout(400);
   await retroLook(dark.page, 'dark');
   await shot(dark.page, '10-month-dark');
-  await dark.page.click('.tab[data-view="day"]'); await dark.page.waitForSelector('#timeview'); await shot(dark.page, '11-day-dark');
+  await pickView(dark.page, 'day'); await dark.page.waitForSelector('#timeview'); await shot(dark.page, '11-day-dark');
   await dark.page.click('.evrow, .tev'); await dark.page.waitForTimeout(300); await shot(dark.page, '12-event-dark');
   const csp = await dark.page.evaluate(() => window.__csp || []);
   violations.push(...csp);
@@ -503,13 +520,15 @@ await test('Pearl: a strip of light per event in Month, seven lines in Week, a b
     await p.waitForTimeout(400);
     const shown = sel => p.$eval(sel, e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
     // the header: search and Settings; Calendars lives in Settings; Today only once you've moved away; the line under
-    // the title has back and forward; the views are words, and Year is a tap on the title
+    // the title has back and forward; Year is a tap on the title, not in the view picker
     assert.equal(await shown('#calBtn'), false, 'no Calendars button'); assert.equal(await shown('#todayBtn'), false, 'no Today while on today');
     assert.ok(await shown('#searchBtn') && await shown('#setBtn'));
     assert.ok(await shown('#plPrev') && await shown('#plNext'), 'back and forward under the title');
     assert.equal(await p.textContent('#plSub'), await p.textContent('#titleSub'));
-    assert.equal(await shown('.tab[data-view="year"]'), false, 'no Year tab');
-    assert.equal(await p.$eval('.tab[data-view="week"]', e => getComputedStyle(e, '::after').content), '"Week"', 'the view as a word');
+    await p.click('#viewBtn'); await p.waitForSelector('#viewMenu:not([hidden])');
+    assert.equal(await shown('#viewMenu [data-view="year"]'), false, 'no Year in the view picker');
+    assert.equal(await shown('#viewMenu [data-view="week"]'), true);
+    await p.click('#viewBtn'); await p.waitForSelector('#viewMenu', { state: 'hidden' });
     // Month: no words in the grid, a strip per event (three at most, then +n), a stay of several days joined from day to day
     assert.equal(await p.$$eval('#mgrid .mev', l => l.length), 0, 'no event names in the grid');
     const td = await p.evaluate(() => { const c = document.querySelector('.pday.today'); return { bars: c.querySelectorAll('.pbar').length, more: (c.querySelector('.pmore') || {}).textContent || '', n: window.__calendar.eventsOn(window.__calendar.st.sel).length }; });
@@ -523,7 +542,7 @@ await test('Pearl: a strip of light per event in Month, seven lines in Week, a b
     // today's list: one beam for now, among the events
     assert.equal(await p.$$eval('.rgroup.pline .pnow', l => l.length), 1, 'a beam for now');
     // Week: seven lines from 6am to 11pm, lit where something is on, and the picked day's events under them
-    await p.click('.tab[data-view="week"]'); await p.waitForSelector('.pweek');
+    await pickView(p, 'week'); await p.waitForSelector('.pweek');
     assert.equal(await p.$$eval('.pweek .pwrow', l => l.length), 7); assert.equal(await p.$('#timeview'), null, 'no time grid');
     const timed = await p.evaluate(d => window.__calendar.eventsOn(d).filter(x => !x.allDay).length, TODAY);
     assert.equal(await p.$$eval('.pwrow.today .pseg', l => l.length), timed, 'a lit stretch for each timed event today');
@@ -552,7 +571,8 @@ await test('Settings > Design: Vintage, then Standard and back, at once and kept
   await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok' && window.__calendar.st.items.size > 0);
   await p.waitForTimeout(300);
   const look = () => p.evaluate(() => document.documentElement.dataset.look);
-  const under = () => p.evaluate(() => { const t = document.getElementById('tabThumb').getBoundingClientRect(), c = document.querySelector('.tab[aria-selected="true"]').getBoundingClientRect(); return Math.abs(t.left - c.left) < 1 && Math.abs(t.width - c.width) < 1; });
+  // the view picker stays centred, its name whole, whichever font the look has
+  const under = () => p.evaluate(() => { const r = document.getElementById('vbar').getBoundingClientRect(), n = document.getElementById('viewName'); return Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && n.scrollWidth <= n.clientWidth + 1; });
   assert.equal(await look(), 'vintage');
   await p.click('#setBtn'); await p.waitForSelector('#setSheet:not([hidden])');
   assert.equal(await p.textContent('#stBody .st-sec:first-child .st-lbl'), 'Design', 'Design is the first section');
@@ -569,7 +589,7 @@ await test('Settings > Design: Vintage, then Standard and back, at once and kept
   await shot(p, '15-settings-glass');
   await p.click('#setSheet .sheethead [data-close]');
   await p.waitForTimeout(300);
-  assert.ok(await under(), 'the view bar’s thumb measured again for the system font');
+  assert.ok(await under(), 'the view picker centred in the system font');
   await p.reload(); await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok');
   assert.equal(await look(), 'glass', 'Standard is kept');
   assert.equal(await p.evaluate(() => localStorage.getItem('design.calendar')), 'glass');
@@ -579,7 +599,7 @@ await test('Settings > Design: Vintage, then Standard and back, at once and kept
   assert.equal(await p.evaluate(() => window.__calendar.st.occ.find(x => x.kind === 'family').color), 'var(--cal)');
   await p.click('#setSheet .sheethead [data-close]');
   await p.waitForTimeout(300);
-  assert.ok(await under(), 'the thumb measured again for Futura');
+  assert.ok(await under(), 'the view picker centred in Futura');
   await p.reload(); await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok');
   assert.equal(await look(), 'vintage', 'Vintage is kept');
   assert.equal(await p.evaluate(() => localStorage.getItem('design.calendar')), 'vintage');

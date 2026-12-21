@@ -189,16 +189,15 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
   const lastResults = () => results(last());
   const settle = () => page.waitForFunction(() => document.getElementById('syncPill').hidden, null, { timeout: 8000 }).then(() => page.waitForTimeout(1500));   // and the app's read-back after a write
 
-  await step(tag + ': Ipsy stands in the dock beside the new-event button, covering nothing', async () => {
+  await step(tag + ': Ipsy stands just above the dock on the left, clear of the view picker and the new-event button', async () => {
     for (const w of [390, 375]) {
       await page.setViewportSize({ width: w, height: 844 });
       await page.waitForTimeout(150);
-      const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { ipsy: r('.ipsy-btn'), tabs: r('.tabs'), fab: r('#fab'), slot: !!document.querySelector('.dockr .ipsyslot .ipsy-btn') }; });
+      const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { ipsy: r('.ipsy-btn'), bar: r('#vbar'), fab: r('#fab'), slot: !!document.querySelector('.dock > .ipsyslot .ipsy-btn') }; });
       assert.ok(g.slot, 'in the dock’s slot');
-      assert.ok(g.ipsy.left >= g.tabs.right + 2, w + ': clear of the view bar (' + Math.round(g.tabs.right) + ' / ' + Math.round(g.ipsy.left) + ')');
-      assert.ok(g.ipsy.right <= g.fab.left, w + ': clear of the new-event button');
-      assert.ok(g.ipsy.width >= 44 && g.ipsy.height >= 44, 'big enough to tap');
-      assert.ok(Math.abs((g.ipsy.top + g.ipsy.bottom) / 2 - (g.fab.top + g.fab.bottom) / 2) < 2, 'level with the button');
+      assert.ok(g.ipsy.bottom <= g.bar.top + 1 || g.ipsy.right <= g.bar.left, w + ': clear of the view picker');
+      assert.ok(g.ipsy.bottom <= g.fab.top + 1 || g.ipsy.right <= g.fab.left, w + ': clear of the new-event button');
+      assert.ok(g.ipsy.left >= 0 && g.ipsy.width >= 44 && g.ipsy.height >= 44, 'on screen and big enough to tap');
     }
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), design), true, 'Ipsy wears the app’s design');

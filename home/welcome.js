@@ -93,6 +93,7 @@
         'Weather: a pill at the bottom, the same menu as Sports, names the place you\'re on (Current location where you are); tap it to jump to another of your places or add a city (swiping still works). It takes the place of the dots',
         'Weather: swipe a city left in the pill\'s menu to remove it, with Undo',
         'Weather: Current location follows you when you travel: each time Weather opens it checks where you are again',
+        'Calendar: Day, Week, Month, Year and List move to a pill floating at the bottom, as in Fitness, News and Weather; tap it and pick a view from the menu. Your helper sits just above the + on the left',
         'Money: hide a transaction. A charge Monarch sent twice, or one you deleted in Monarch, comes out of every total for the whole family, and you can put it back any time',
         'Money: charges with no known card. Tap "isn\'t counted" on Credit cards and put each one on the right card, so it counts in the card totals and cash back',
         'Travel: choose which trip a booking belongs to, in the booking\'s Trip row, so trips that overlap stay apart',
@@ -2404,9 +2405,9 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
   function mailFab() { const f = document.getElementById('fab'); if (f && f.dataset.aosShown) { f.classList.add('hide'); delete f.dataset.aosShown; } }
   SPOTS.calendar = { stops: [
     { sel: ['#mgrid', '#main .mgrid'], t: 'One shared calendar', d: 'This is your iCloud Family calendar, so changes here show up in everyone’s iPhone Calendar too.' },
-    { sel: '.dock .tabs', t: 'Day to Year views', d: 'Pick Day, Week, Month, Year or List from the bottom bar, swipe to move through time, and tap Today to come back.', g: 'tap' },
+    { sel: '#viewBtn', t: 'Day to Year views', d: 'Tap the pill at the bottom to pick Day, Week, Month, Year or List, swipe to move through time, and tap Today to come back.', g: 'tap' },
     { sel: '#fab', t: 'Add events fast', d: 'Tap + or an empty time to add an event, with repeats, alerts, travel time and notes.', g: 'tap' },
-    { sel: '.dock .tabs .tab[data-view="week"]', t: 'Drag to reschedule', d: 'In Day or Week, press and hold an event to drag it to a new time, or drag its bottom edge to change its length.', g: 'hold' },
+    { sel: ['#timeview', '#main'], t: 'Drag to reschedule', d: 'In Day or Week, press and hold an event to drag it to a new time, or drag its bottom edge to change its length.', g: 'hold' },
     { sel: '#setBtn', t: 'Everything in one place', d: 'Turn on layers for holidays, Notes reminders, trips, Mail reminders, workouts and the weather forecast.', g: 'tap' },
   ] };
   SPOTS.news = { stops: [
