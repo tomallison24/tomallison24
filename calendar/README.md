@@ -5,14 +5,16 @@ Vintage design or the same Sea glass as Mail, Notes, News and Travel (below),
 with the everyday parts of iOS Calendar and Google Calendar, and the other
 AllisonOS apps' dates alongside.
 
-- **Views**: Day, Week, Month, Year and List, in the bar along the bottom.
+- **Views**: Day, Week, Month, Year and List, from the pill floating at the
+  bottom (as in Fitness, News and Weather): it shows the view you're on, and
+  tapping it opens a menu upwards to pick another (Escape, or the pill again,
+  closes it). The + sits on the right and Ipsy just above it on the left.
   Swipe left or right to move through days, weeks or months; **Today** brings
   you back; tap the big title for the year. In Month, tap a day to see it
   listed underneath, tap it again for the Day view. In Day and Week the
   current time is a red line, and the day opens at 7am (Settings) or at the
-  first event. The chosen view sits in a glass thumb that slides across the
-  bar to whichever view you tap, stretching on the way; the chosen day in the
-  Day view's week strip slides the same way.
+  first event. The chosen day in the Day view's week strip sits in a thumb
+  that slides to whichever day you tap.
 - **In Pearl**, Calendar is simpler, drawn in lines of light: a day is a line, lit where something
   is on. Month has no cell lines and no names cut short, just the dates with a short strip per event
   in its calendar's colour (a stay of several days runs on as one strip); Week is seven lines from
@@ -20,7 +22,7 @@ AllisonOS apps' dates alongside.
   view); Day keeps its time grid (drag, tap an empty time to add), each event a strip of light and
   its words; the lists run along one line with a beam for now. Up top there's only Search and
   Settings (Today once you've moved away, Calendars in Settings), back and forward sit beside the
-  line under the title, and the views are words, with the year a tap on the title (`pearl()` in
+  line under the title, and the view picker leaves out Year, a tap on the title (`pearl()` in
   `app.js`, the Pearl rules at the end of `index.html`'s first style block).
 - **Events**: tap one for its details: when, how it repeats, the place (opens
   in Maps), travel time, alerts, URL, notes, and who was invited. **Edit** and
@@ -127,8 +129,8 @@ Every view, sheet, drag and swipe works the same in both.
   aOS Design Styles canvas. A cream ground and cards (walnut in dark mode), flat
   and round-cornered, in place of glass: the month grid, the day and week
   grids, the year's months, the lists and the sheets are all solid cards;
-  mustard, teal, burnt orange and olive (the view bar and the week strip have a
-  mustard thumb, today is a burnt-orange disc, the new-event button and the
+  mustard, teal, burnt orange and olive (the view picker is a walnut pill
+  with a mustard chip, as in Fitness, and the week strip has a mustard thumb, today is a burnt-orange disc, the new-event button and the
   tick are solid burnt orange, the secondary buttons are outlined teal); three
   atomic shapes behind the title that scroll away with the page, and three
   little bars under it; Futura (built into iOS, nothing downloaded).

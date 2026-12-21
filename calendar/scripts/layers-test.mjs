@@ -114,7 +114,7 @@ for (const dir of ['calendar', 'calendarvintage']) await test('Calendar (/' + di
   await page.waitForFunction(() => window.__calendar && window.__calendar.st.layersState === 'ok', null, { timeout: 8000 });
   await page.waitForTimeout(400);
   const kinds = await page.evaluate(() => { const c = window.__calendar; return [...new Set(c.st.all ? c.st.all.map(x => x.kind) : [])]; }).catch(() => []);
-  await page.click('.tab[data-view="list"]').catch(() => {});
+  await page.click('#viewBtn').then(() => page.click('#viewMenu [data-view="list"]')).catch(() => {});
   await page.waitForTimeout(300);
   const text = await page.textContent('#main');
   for (const s of ['Call the plumber', 'Renew passports', 'UA 1234', 'Workout', 'Remind: Book the vet', 'Dinner: Lasagna', 'Breakfast: Pancakes', 'Arrives: Target', 'Return by: Amazon', 'Pick up by: Best Buy', 'Liverpool v Everton', 'Nuggets v Lakers']) assert.ok(text.includes(s), s + ' missing (' + kinds + '): ' + text.slice(0, 600));

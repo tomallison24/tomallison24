@@ -718,9 +718,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const main = $('main');
   // Switches with a sliding glass thumb: the shared AllisonOS one (home/slide.js).
   const slide = window.AllisonOS.slide;
-  const tabBar = document.querySelector('.tabs');
-  const slideTabs = jump => slide(tabBar, tabBar.querySelector('.tab[aria-selected="true"]'), 'tabs', { jump });
-  window.addEventListener('resize', () => { slideTabs(true); fitTitle(); });
+  window.addEventListener('resize', () => fitTitle());
   // The big title (the month, or the weekday) shrinks to fit beside the four buttons rather than being cut short:
   // "September" in Vintage's 38 points is wider than the room left. Down to 24 points at most, then the ellipsis.
   function fitTitle() {
@@ -736,8 +734,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const pearl = () => document.documentElement.dataset.look === 'layers';
   let lastView = null;
   function render() {
-    for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.view === st.view && !st.searching));
-    slideTabs();
+    drawViewBtn();
     const sameView = lastView === st.view; lastView = st.searching ? null : st.view;
     $('todayBtn').hidden = st.searching;
     if (st.searching) { renderSearch(); return; }
@@ -1015,7 +1012,39 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     else if (st.view === 'month') { const m = addMonths(monthStart(st.sel), n); goTo(m === monthStart(today()) ? today() : m); }
     else if (st.view === 'year') { const p = partsOf(st.sel), y = p.y + n; goTo(y + '-' + pad(p.m) + '-' + pad(Math.min(p.d, daysIn(y, p.m)))); }   // Feb 29 lands on Feb 28
   }
-  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { closeSearch(); setView(b.dataset.view); });
+  // The view picker: a pill at the bottom (as Fitness, News and Home): the view's icon, its name and a chevron;
+  // its menu opens upwards with Day, Week, Month, Year and List (Pearl leaves Year to the title).
+  const VIEW_ICON = {
+    day: '<svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="16" rx="3.2"/><path d="M3.4 9.6h17.2M8 2.8v3.6M16 2.8v3.6"/><path d="M8 14h8"/></svg>',
+    week: '<svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="16" rx="3.2"/><path d="M3.4 9.6h17.2M8 2.8v3.6M16 2.8v3.6"/><path d="M9.2 9.6v11M14.8 9.6v11"/></svg>',
+    month: '<svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="16" rx="3.2"/><path d="M3.4 9.6h17.2M8 2.8v3.6M16 2.8v3.6"/><path d="M3.4 15.1h17.2M9.2 9.6v11M14.8 9.6v11"/></svg>',
+    year: '<svg viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7.2" height="7.2" rx="2"/><rect x="13.4" y="3.4" width="7.2" height="7.2" rx="2"/><rect x="3.4" y="13.4" width="7.2" height="7.2" rx="2"/><rect x="13.4" y="13.4" width="7.2" height="7.2" rx="2"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><path d="M8.4 6.4h12M8.4 12h12M8.4 17.6h12"/><circle cx="4.4" cy="6.4" r=".9" class="fs"/><circle cx="4.4" cy="12" r=".9" class="fs"/><circle cx="4.4" cy="17.6" r=".9" class="fs"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" class="b"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>',
+  };
+  const VIEWS = [
+    { id: 'day', name: 'Day', sum: 'One day, hour by hour' },
+    { id: 'week', name: 'Week', sum: 'Seven days side by side' },
+    { id: 'month', name: 'Month', sum: 'The whole month at a glance' },
+    { id: 'year', name: 'Year', sum: 'Twelve months; tap one to open it' },
+    { id: 'list', name: 'List', sum: 'Everything coming up' },
+  ];
+  function drawViewBtn() {
+    const v = VIEWS.find(x => x.id === st.view) || VIEWS[2];
+    $('vbIcon').innerHTML = VIEW_ICON[v.id]; $('viewName').textContent = v.name;
+    $('viewBtn').setAttribute('aria-label', 'Show a view: ' + v.name);
+  }
+  function drawViewMenu() {
+    $('viewMenu').innerHTML = VIEWS.map(v => '<button type="button" role="option" data-view="' + v.id + '" aria-selected="' + (v.id === st.view && !st.searching) + '"><span class="ic">' + VIEW_ICON[v.id] + '</span><span class="k">' + esc(v.name) + '<small>' + esc(v.sum) + '</small></span><span class="tick">' + VIEW_ICON.tick + '</span></button>').join('');
+  }
+  function closeViewMenu() { $('viewMenu').hidden = true; $('viewBtn').setAttribute('aria-expanded', 'false'); }
+  $('viewBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!$('viewMenu').hidden) return closeViewMenu();
+    drawViewMenu(); $('viewMenu').hidden = false; $('viewBtn').setAttribute('aria-expanded', 'true');
+  });
+  $('viewMenu').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b) return; closeViewMenu(); closeSearch(); setView(b.dataset.view); });
+  document.addEventListener('click', e => { if (!$('viewMenu').hidden && !e.target.closest('#viewMenu, #viewBtn')) closeViewMenu(); });
   $('todayBtn').onclick = () => { listFrom = null; goTo(today()); };
   $('titleBtn').onclick = () => { if (st.view !== 'year') setView('year'); };
   $('plPrev').onclick = () => step(-1); $('plNext').onclick = () => step(1);
@@ -1194,6 +1223,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (!$('viewMenu').hidden) { closeViewMenu(); return; }
     const open = [...document.querySelectorAll('.sheetwrap')].reverse().find(w => !w.hidden);
     if (open) closeWrap(open); else if (st.searching) closeSearch();
   });
@@ -1788,8 +1818,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // Gmail for Ipsy's rows (ipsy-gmail.js, loaded by ipsy-tools.js) are drawn as soon as they're there
   addEventListener('calendar:gmail', renderSettings);
   if (window.AllisonOS.calendarGmail) renderSettings();
-  // A new design: the Family calendar's and Notes' colours follow it; Futura and the system font are
-  // different widths, so the view bar's sliding thumb is measured again.
+  // A new design: the Family calendar's and Notes' colours follow it, and the title fits its new font.
   addEventListener('aos:design', () => requestAnimationFrame(fitTitle));
   // the room the title has changes after the first draw (a look's own font arrives, wider or narrower; the buttons beside it
   // settle): fit it again whenever the room for it changes
@@ -1799,7 +1828,6 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   addEventListener('aos:design', () => {
     rebuild(); render();
     const fam = $('stFamily'); if (fam) fam.style.setProperty('--c', calColor());
-    requestAnimationFrame(() => slideTabs(true));
   });
   const ago = t => { const m = Math.round((Date.now() - t) / MIN); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
 

@@ -38,22 +38,22 @@ try {
       },{app,design});
       await page.addScriptTag({url:base + '/home/ipsy.js'});
       await page.evaluate(app => {
-        const selectors = {calendar:'.dockr .ipsyslot',notes:'.dock > .ipsyslot',travel:'#ipsySlot',meals:'.dock > span',fitness:'.dock > .ipsyslot',money:'#ipsySlot'};
+        const selectors = {calendar:'.dock > .ipsyslot',notes:'.dock > .ipsyslot',travel:'#ipsySlot',meals:'.dock > span',fitness:'.dock > .ipsyslot',money:'#ipsySlot'};
         if (app === 'fitness') document.querySelector('.dock > .ipsyslot').hidden = false;   // off until turned on in Settings (fitness/app.js)
         if (app === 'money') document.getElementById('ipsySlot').hidden = false;   // for whoever sees Money (money/app.js)
         window.AllisonOS.ipsy.mount({app,name:app,endpoint:'../' + app + '/api/ipsy',headers:{},intro:'Visual test',placeholder:'Ask Ipsy',suggestions:[],consent:'Visual test only; nothing is sent.',label:()=>'',tools:{},context:()=> 'Visual test',slot:selectors[app] ? document.querySelector(selectors[app]) : null});
       },app);
       const label = [app,width,design,scheme].join('/');
       const rect = await page.locator('.ipsy-btn').boundingBox();
-      assert.equal(Math.round(rect.width),app === 'calendar' ? 64 : 78,label + ': width');
-      assert.equal(Math.round(rect.height),app === 'calendar' ? 64 : 78,label + ': height');
+      assert.equal(Math.round(rect.width),78,label + ': width');
+      assert.equal(Math.round(rect.height),78,label + ': height');
       assert.ok(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 844,label + ': viewport');
       if (app === 'calendar') {
-        const tabs = await page.locator('.dock .tabs').boundingBox(), fab = await page.locator('#fab').boundingBox();
-        assert.ok(rect.x >= tabs.x + tabs.width + 2,label + ': clear of tabs');
-        assert.ok(rect.x + rect.width <= fab.x,label + ': clear of new event');
+        const bar = await page.locator('#vbar').boundingBox(), fab = await page.locator('#fab').boundingBox();
+        assert.ok(rect.y + rect.height <= bar.y + 1 || rect.x + rect.width <= bar.x,label + ': clear of the view picker');
+        assert.ok(rect.y + rect.height <= fab.y + 1 || rect.x + rect.width <= fab.x,label + ': clear of new event');
       }
-      if (['notes','travel','fitness','money'].includes(app)) {
+      if (['notes','travel','fitness','money','calendar'].includes(app)) {
         const slot = await page.locator(app === 'travel' || app === 'money' ? '#ipsySlot' : '.dock > .ipsyslot').boundingBox();
         assert.ok(slot.width >= rect.width && slot.height >= rect.height,label + ': slot fits');
       }
