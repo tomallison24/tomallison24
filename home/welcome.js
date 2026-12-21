@@ -855,7 +855,7 @@
         {
           "i": "calendar",
           "t": "Day to Year views",
-          "d": "Pick Day, Week, Month, Year or List from the bottom bar, swipe to move through time, and tap Today to come back."
+          "d": "Pick Day, Week, Month, Year or List from the pill at the bottom, swipe to move through time, and tap Today to come back."
         },
         {
           "i": "clock",
@@ -2405,7 +2405,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
   function mailFab() { const f = document.getElementById('fab'); if (f && f.dataset.aosShown) { f.classList.add('hide'); delete f.dataset.aosShown; } }
   SPOTS.calendar = { stops: [
     { sel: ['#mgrid', '#main .mgrid'], t: 'One shared calendar', d: 'This is your iCloud Family calendar, so changes here show up in everyone’s iPhone Calendar too.' },
-    { sel: '#viewBtn', t: 'Day to Year views', d: 'Tap the pill at the bottom to pick Day, Week, Month, Year or List, swipe to move through time, and tap Today to come back.', g: 'tap' },
+    { sel: '#viewBtn', t: 'Day to Year views', d: 'Pick Day, Week, Month, Year or List from the pill at the bottom, swipe to move through time, and tap Today to come back.', g: 'tap' },
     { sel: '#fab', t: 'Add events fast', d: 'Tap + or an empty time to add an event, with repeats, alerts, travel time and notes.', g: 'tap' },
     { sel: ['#timeview', '#main'], t: 'Drag to reschedule', d: 'In Day or Week, press and hold an event to drag it to a new time, or drag its bottom edge to change its length.', g: 'hold' },
     { sel: '#setBtn', t: 'Everything in one place', d: 'Turn on layers for holidays, Notes reminders, trips, Mail reminders, workouts and the weather forecast.', g: 'tap' },
