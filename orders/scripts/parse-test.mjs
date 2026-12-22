@@ -554,8 +554,8 @@ test('the courier, its number and the tracking link stay together', () => {
   o = after(FACT({ tracking: 'Z9', trackUrl: 'https://shop.com/track/Z9' }), NEXT({ carrier: 'Amazon', tracking: 'Z9' }));
   assert.equal(o.trackUrl, 'https://shop.com/track/Z9', 'a store’s own link stays');
 });
-test('what you marked as received isn’t undone by a cancellation; anything else is canceled', () => {
-  assert.equal(after(FACT({ status: 'delivered', locks: { status: true } }), NEXT({ status: 'cancelled' })).status, 'delivered');
+test('a cancellation cancels, even an order you marked as received', () => {
+  assert.equal(after(FACT({ status: 'delivered', locks: { status: true } }), NEXT({ status: 'cancelled' })).status, 'cancelled');
   assert.equal(after(FACT({ status: 'shipped', locks: { status: true } }), NEXT({ status: 'cancelled' })).status, 'cancelled');
   assert.equal(after(FACT({ status: 'delivered' }), NEXT({ status: 'cancelled' })).status, 'cancelled');
 });

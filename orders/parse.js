@@ -839,7 +839,7 @@
     const set = (k, v) => { if (cur[k] !== v) { cur[k] = v; changed = true; } };
     const newer = (f.source ? f.source.date : 0) >= when(cur);
     if (f.status === 'cancelled') {
-      if (!(locks.status && rank(cur.status) >= rank('delivered'))) set('status', 'cancelled');   // you said it came: it did
+      set('status', 'cancelled');   // even one you marked as received (the owner's choice): a cancellation is news
       return changed ? 'changed' : 'same';
     }
     const etaWas = cur.eta, trackWas = cur.tracking, carrierWas = cur.carrier;

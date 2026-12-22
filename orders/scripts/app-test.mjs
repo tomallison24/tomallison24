@@ -1015,6 +1015,21 @@ await step('late by the end of its window, not its start', async () => {
   assert.deepEqual(errs, []); await ctx.close();
 });
 
+await step('out for delivery: Today on the day, Since the day it went out after that', async () => {
+  const { ctx, page, errs, open } = await phone();
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-now', 'Van Today', { status: 'out', steps: { out: OLD(0) } }), SEEDED('o-old', 'Van Before', { status: 'out', steps: { out: OLD(3) }, eta: OLD(3) }), SEEDED('o-due', 'Van Due', { status: 'out', steps: { out: OLD(1) }, eta: OLD(0) })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  const card = async s => (await texts(page, '#list .ocard')).find(t => t.includes(s)), md = day(-3).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  assert.match(await card('Van Today'), /Today/); assert.match(await card('Van Due'), /Today/);
+  assert.match(await card('Van Before'), new RegExp('Since ' + md)); assert.doesNotMatch(await card('Van Before'), /Today/);
+  const list = await page.textContent('#list');
+  assert.ok(list.indexOf('Arriving today') < list.indexOf('On the way') && list.indexOf('On the way') < list.indexOf('Van Before'), 'no longer under Arriving today');
+  await page.click('#list .ocard:has(.ostore:text("Van Before"))');
+  assert.match(await page.textContent('#opBody .ohero h3'), new RegExp('^Out for delivery since .*' + md));
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
 await step('Undo of Mark as delivered puts the order back as it was, once, even after a sync brought its own copy', async () => {
   const { ctx, page, errs, open } = await phone();
   await page.goto(BASE + '/orders/icon.svg');

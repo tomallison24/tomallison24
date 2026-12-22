@@ -935,6 +935,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function afterRender() {
     const tv = $('timeview');
     if (tv) {
+      // All-day events: four rows, and half of the next to say there's more; the rest scroll.
+      const all = tv.querySelector('.allday'), fifth = all && Math.max(...[...all.querySelectorAll('.ad')].map(a => a.children[4] ? a.children[4].offsetTop + a.children[4].offsetHeight / 2 - a.offsetTop : 0));
+      if (fifth) all.style.maxHeight = Math.round(fifth) + 4 + 'px';
       const fit = () => { const top = tv.getBoundingClientRect().top; const dock = 100 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0); tv.style.setProperty('--tv-h', Math.max(280, window.innerHeight - top - dock) + 'px'); };
       fit();
       const body = $('tgbody'), hour = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour')) || 56;

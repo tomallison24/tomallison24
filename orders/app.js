@@ -263,6 +263,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // only Settings > Hidden orders shows them, after Face ID, until Orders goes to the background.
   const shown = o => !o.hide;
   const last = o => P.lastDay(o);
+  // Out for delivery since a day gone by, and not expected today or later: that day, else ''.
+  const outSince = o => { const t = todayStr(), d = (o.steps || {}).out; return o.status === 'out' && d && d < t && !(o.eta && dueBy(o) >= t) ? d : ''; };
   // The last day it's expected: the end of its window, when it has one.
   const dueBy = o => o.etaEnd && o.etaEnd > (o.eta || '') ? o.etaEnd : o.eta;
   const copy = o => JSON.parse(JSON.stringify(o));
@@ -292,7 +294,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const t = todayStr(), s = o.steps || {};
     const late = o.eta && daysFrom(dueBy(o), t) > 0;
     switch (o.status) {
-      case 'out': return { label: 'Out for delivery', cls: 's-now', when: o.eta && o.eta > t ? 'Expected ' + fmtDay(o.eta) : 'Today' };
+      case 'out': return { label: 'Out for delivery', cls: 's-now', when: o.eta && o.eta > t ? 'Expected ' + fmtDay(o.eta) : outSince(o) ? 'Since ' + fmtMD(outSince(o)) : 'Today' };
       case 'shipped':
         if (late) return { label: 'Shipped', cls: 's-warn', when: 'Was due ' + fmtMD(dueBy(o)) };
         return { label: 'Shipped', cls: '', when: o.eta ? 'Arrives ' + (o.etaEnd ? fmtRange(o.eta, o.etaEnd) : dayWord(o.eta) === 'today' ? 'today' : fmtDay(o.eta)) : s.shipped ? fmtMD(s.shipped) : '' };
@@ -485,9 +487,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function waySections(list) {
     const t = todayStr(), g = { today: [], pickup: [], way: [], ordered: [] };
     list.filter(isOpen).forEach(o => {
-      if (o.status === 'out' || (o.status === 'shipped' && o.eta === t)) g.today.push(o);
+      if ((o.status === 'out' && !outSince(o)) || (o.status === 'shipped' && o.eta === t)) g.today.push(o);
       else if (o.status === 'pickup') g.pickup.push(o);
-      else if (o.status === 'shipped') g.way.push(o);
+      else if (o.status === 'shipped' || o.status === 'out') g.way.push(o);
       else g.ordered.push(o);
     });
     return [['Arriving today', g.today.sort(byEta)], ['Ready for pickup', g.pickup.sort(byEta)], ['On the way', g.way.sort(byEta)], ['Ordered', g.ordered.sort(byEta)]].filter(x => x[1].length);
@@ -615,7 +617,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const s = o.steps || {}, t = todayStr();
     const via = o.carrier ? ' with ' + o.carrier : '';
     switch (o.status) {
-      case 'out': return { h: o.eta && o.eta > t ? 'Out for delivery, due ' + fmtDay(o.eta) : 'Out for delivery today', p: o.carrier ? 'On the truck with ' + o.carrier + '.' : '' };
+      case 'out': return { h: o.eta && o.eta > t ? 'Out for delivery, due ' + fmtDay(o.eta) : outSince(o) ? 'Out for delivery since ' + fmtDay(outSince(o)) : 'Out for delivery today', p: o.carrier ? 'On the truck with ' + o.carrier + '.' : '' };
       case 'shipped':
         if (o.eta && daysFrom(dueBy(o), t) > 0) return { h: 'Was due ' + fmtDay(dueBy(o)), p: (s.shipped ? 'Shipped ' + fmtDay(s.shipped) : 'Shipped') + via + '. It may be late: check the carrier.' };
         return { h: o.eta ? 'Arrives ' + (o.etaEnd ? fmtRange(o.eta, o.etaEnd) : dayWord(o.eta) === 'today' || dayWord(o.eta) === 'tomorrow' ? dayWord(o.eta) : fmtDay(o.eta)) : 'On its way', p: (s.shipped ? 'Shipped ' + fmtDay(s.shipped) : 'Shipped') + via + '.' };
