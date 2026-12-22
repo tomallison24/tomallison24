@@ -629,7 +629,7 @@ export async function onRequest({ request, params, env }, f = fetch) {
       const start = isDay(b.start) ? b.start : isDay(draft.start) ? draft.start : today();
       const days = Math.max(1, ...draft.meals.map(m => m.day || 1));
       const dates = Array.from({ length: days }, (_, i) => addDays(start, i));
-      const plan = { ...draft, id: 'p' + Date.now().toString(36), start, dates, acceptedAt: Date.now(), acceptedBy: me.name };
+      const plan = { ...draft, id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), start, dates, acceptedAt: Date.now(), acceptedBy: me.name };
       const history = (await getJSON(db, 'meals:history')) || [];
       const log = (await getJSON(db, 'meals:log')) || [];
       const kept = [entryOf(plan), ...log].slice(0, 52);

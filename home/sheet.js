@@ -135,7 +135,7 @@
         const date = isDay(it.date) ? it.date : null, time = date && isTime(it.time) ? it.time : null, notes = String(it.notes == null ? '' : it.notes).slice(0, 2000);
         const cur = have.get(id);
         if (cur && !(reopen && cur.done)) { already++; continue; }
-        if (cur) { reopened++; todos.push(Object.assign({}, cur, { title, notes, date, time, done: false, doneAt: null, updated: now })); continue; }
+        if (cur) { reopened++; todos.push(Object.assign({}, cur, { qty: undefined, title, notes, date, time, done: false, doneAt: null, updated: now })); continue; }
         added++;
         todos.push({ id, list: L.list.id, title, notes, date, time, prio: 0, flagged: false, done: false, doneAt: null, tags: [], created: now, updated: now });
       }

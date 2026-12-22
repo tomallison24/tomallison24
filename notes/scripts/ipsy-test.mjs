@@ -82,7 +82,7 @@ function claude(msgs) {
     if (!step) return use(think, tu('get_lists', {}), tu('find_reminders', { list: 'Groceries' }));
     if (!got.set_done) {
       const items = got.find_reminders.json.reminders, id = t => items.find(x => x.title === t).id;
-      return use(tu('set_done', { ids: [id('Milk')] }), tu('add_reminders', { list: 'Groceries', items: [{ title: 'Greek yogurt' }, { title: 'Apples #fruit' }] }),
+      return use(tu('set_done', { ids: [id('Milk')] }), tu('add_reminders', { list: 'Groceries', items: [{ title: 'Greek yogurt', amount: 4 }, { title: 'Apples #fruit' }] }),
         tu('update_reminder', { id: id('Corn tortillas'), changes: { section: 'pantry' } }));
     }
     if (!got.find_notes) return use(tu('find_notes', { query: 'shopping' }));
@@ -228,6 +228,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
     assert.equal((await todo('tmilk')).done, true, 'Milk checked off');
     const d = await data(), added = d.todos.filter(t => t.list === 'l3' && /Greek yogurt|Apples/.test(t.title));
     assert.deepEqual(added.map(t => t.title), ['Greek yogurt', 'Apples']);
+    assert.deepEqual(added.map(t => t.qty), [4, undefined], 'four yogurts, and an amount of 1 is not stored');
     assert.deepEqual(added[1].tags, ['fruit'], 'a #word becomes a tag, as in quick add');
     assert.equal((await todo('ttort')).aisle, 'pantry');
     assert.equal(d.lists.find(l => l.id === 'l3').learn['corn tortilla'], 'pantry', 'the list learns it, as when you pick a section');

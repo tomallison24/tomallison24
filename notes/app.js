@@ -22,6 +22,10 @@
   // --lc0..6, and the ink on each, --lci0..6, are tokens in index.html's #vintage block that follow Light and
   // Dark. Any other (valid) hex is drawn as it is in both.
   const lcStyle = c => { const i = vintage() ? LIST_COLORS.findIndex(x => x.toLowerCase() === String(c).toLowerCase()) : -1; return i < 0 ? '--lc:' + hexOr(c) : '--lc:var(--lc' + i + ');--lci:var(--lci' + i + ')'; };
+  // How many of a grocery to buy: 1 (not stored) to 99.
+  const QTY_MAX = 99;
+  const qtyOf = t => Number.isInteger(t.qty) && t.qty > 1 && t.qty <= QTY_MAX ? t.qty : 1;
+  const setQty = (t, n) => { if (Number.isInteger(n) && n > 1) t.qty = Math.min(QTY_MAX, n); else delete t.qty; };
   const prioOf = t => [0, 1, 2, 3].includes(t.prio) ? t.prio : 0;
   const strs = a => Array.isArray(a) && a.every(x => typeof x === 'string');
   function saneList(l){
@@ -63,7 +67,8 @@
     lock:'<svg viewBox="0 0 24 24" class="lk"><rect x="4.6" y="10.4" width="14.8" height="10.4" rx="3"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.6 0v2.8"/></svg>',
     me:'<svg viewBox="0 0 24 24" class="me" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.6 20.2a7.4 7.4 0 0 1 14.8 0"/></svg>',
     check:'<svg viewBox="0 0 24 24" class="b"><path d="M4.6 12.8l4.3 4.3a.7.7 0 0 0 1 0L19.4 7.6"/></svg>',
-    plus:'<svg viewBox="0 0 24 24" class="b"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>'
+    plus:'<svg viewBox="0 0 24 24" class="b"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>',
+    minus:'<svg viewBox="0 0 24 24" class="b"><path d="M5.2 12h13.6"/></svg>'
   };
   const VIEWS = { today:'Today', upcoming:'Upcoming', flagged:'Flagged', all:'All' };
 
@@ -811,9 +816,24 @@
     else day = new Date(t.date+'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
     return day + (time ? ' ' + time : '');
   }
+  // A grocery's amount: - 2 +, on its row and in its details.
+  const qtyStep = t => { const n = qtyOf(t);
+    return '<span class="qty'+(n > 1 ? ' many' : '')+'" role="group" aria-label="Amount of '+esc(t.title)+'" data-qty="'+esc(t.id)+'">'
+      + '<button type="button" data-by="-1" aria-label="One fewer"'+(n > 1 ? '' : ' disabled')+'><i>'+I.minus+'</i></button>'
+      + '<b aria-live="polite">'+n+'</b>'
+      + '<button type="button" data-by="1" aria-label="One more"'+(n < QTY_MAX ? '' : ' disabled')+'><i>'+I.plus+'</i></button></span>'; };
+  // Changed in place, so quick taps all land and VoiceOver keeps its spot.
+  function stepQty(b, t){
+    setQty(t, qtyOf(t) + +b.dataset.by);
+    const g = b.closest('.qty'), n = qtyOf(t), [less, more] = g.querySelectorAll('button');
+    g.classList.toggle('many', n > 1);
+    g.querySelector('b').textContent = n;
+    less.disabled = n <= 1; more.disabled = n >= QTY_MAX;
+  }
   function todoRow(t, i){
-    const l = listById(t.list);
+    const l = listById(t.list), groc = isGrocery(l);
     const meta = [];
+    if (groc && t.done && qtyOf(t) > 1) meta.push('<span class="tchip bare">\u00d7 '+qtyOf(t)+'</span>');
     if (t.date) meta.push('<span class="tchip bare'+(isOverdue(t) ? ' over' : '')+'">'+(alertsHere(t) ? I.bell : I.clock)+esc(fmtDue(t))+'</span>');
     if (t.only || (l.only && !st.rlist)) meta.push('<span class="tchip bare">'+I.me+'Just me</span>');
     if (!st.rlist) meta.push('<span class="tchip lst" translate="no">'+esc(l.name)+'</span>');
@@ -823,6 +843,7 @@
       + '<button class="tbody" type="button" data-todo="'+esc(t.id)+'"><span class="t" translate="no">'+hl(t.title, st.rq)+'</span>'
       + (t.notes ? '<span class="n" translate="no">'+hl(t.notes.split('\n')[0], st.rq)+'</span>' : '')
       + (meta.length ? '<span class="tmeta">'+meta.join('')+'</span>' : '')+'</button>'
+      + (groc && !t.done ? qtyStep(t) : '')
       + '<span class="tside">'
       + (prioOf(t) ? '<span class="prio p'+prioOf(t)+'" aria-label="'+['','Low','Medium','High'][prioOf(t)]+' priority"><i></i><i></i><i></i></span>' : '')
       + (t.flagged ? '<span class="flag" aria-label="Flagged">'+I.flag+'</span>' : '')
@@ -843,6 +864,13 @@
   const AISLE = window.NotesAisles;
   const isGrocery = l => !!l && (l.grocery != null ? !!l.grocery : AISLE.groceryName(l.name));
   const aisleOf = t => t.aisle && AISLE.NAMES[t.aisle] ? t.aisle : AISLE.sectionOf(t.title, (lists.find(l => l.id === t.list) || {}).learn);
+  // "Milk x2" and "2x milk", added to a grocery list, are Milk, 2 of them. "2 lbs carrots" and "7 up" stay as typed.
+  function takeQty(t){
+    if (!isGrocery(lists.find(l => l.id === t.list))) return;
+    const m = t.title.match(/^(\d{1,2})\s?[x\u00d7]\s+(.*\S)$/i), e = m ? null : t.title.match(/^(.*\S)\s+[x\u00d7]\s?(\d{1,2})$/i);
+    const n = m ? +m[1] : e ? +e[2] : 0; if (n < 1) return;
+    t.title = m ? m[2] : e[1]; setQty(t, n);
+  }
   function learnAisle(t, aisle){
     const l = lists.find(x => x.id === t.list), k = AISLE.key(t.title); if (!l || !k) return;
     const learn = Object.assign({}, l.learn);
@@ -925,6 +953,12 @@
       clearTimeout(doneTimer); doneTimer = setTimeout(render, RECENT + 50);
       return;
     }
+    const amt = e.target.closest('.qty');
+    if (amt) {   // a tap on the number itself does nothing
+      const b = e.target.closest('[data-by]'), t = b && todos.find(x => x.id === amt.dataset.qty);
+      if (t) { stepQty(b, t); save(); }
+      return;
+    }
     const row = e.target.closest('[data-todo]');
     if (row) openTodo(row.dataset.todo);
   });
@@ -943,6 +977,7 @@
     else if (st.rview === 'today') t.date = todayStr();
     if (st.rview === 'flagged') t.flagged = true;
     t.title = text.replace(/\s+/g, ' ').trim() || 'New reminder';
+    takeQty(t);
     todos.push(t); save();
     $('qa').value = '';
     if (!inView(st.rview, t)) toast('Added to ' + listById(t.list).name + (t.date ? ' · ' + fmtDue(t) : ''));
@@ -981,8 +1016,9 @@
     }
     $('tdPrio').innerHTML = ['None','Low','Medium','High'].map((p, i) => '<button class="opt" type="button" role="radio" data-p="'+i+'" aria-checked="'+(t.prio === i)+'">'+p+'</button>').join('');
     const groc = isGrocery(listById(t.list));
-    $('tdAisleField').hidden = !groc;
+    $('tdAisleField').hidden = $('tdQtyField').hidden = !groc;
     if (groc) {
+      $('tdQty').innerHTML = qtyStep(t);
       const auto = AISLE.sectionOf($('tdTitle').value || t.title, listById(t.list).learn), cur = t.aisle && AISLE.NAMES[t.aisle] ? t.aisle : '';
       $('tdAisle').innerHTML = '<button class="opt" type="button" role="radio" data-ai="" aria-checked="'+!cur+'">Auto · '+esc(AISLE.NAMES[auto])+'</button>'
         + AISLE.SECTIONS.map(x => '<button class="opt" type="button" role="radio" data-ai="'+x.id+'" aria-checked="'+(cur === x.id)+'">'+esc(x.name)+'</button>').join('');
@@ -1029,6 +1065,7 @@
     st.todo.aisleSet = a;                     // learned when the reminder is saved
     renderTodo();
   });
+  $('tdQty').addEventListener('click', e => { const b = e.target.closest('[data-by]'); if (b) stepQty(b, st.todo); });
   $('tdFlag').onclick = () => { st.todo.flagged = !st.todo.flagged; renderTodo(); };
   $('tdOnly').onclick = () => { if (!listById(st.todo.list).only) flipOnly(st.todo); renderTodo(); };
   // Where the site is on Cloudflare, the Calendar app's function puts the
@@ -1133,7 +1170,7 @@
   function payload(){
     if (st.shareFrom === 'note') { const e = st.editing; return {k:'note', d:{title:e.title, body:e.body, color:e.color, tags:e.tags, reminder:e.reminder}}; }
     const t = st.todo;
-    return {k:'todo', d:{title:t.title, notes:t.notes, date:t.date, time:t.time, prio:t.prio, flagged:t.flagged, tags:t.tags, list:listById(t.list).name}};
+    return {k:'todo', d:{title:t.title, notes:t.notes, date:t.date, time:t.time, prio:t.prio, flagged:t.flagged, tags:t.tags, qty:qtyOf(t), list:listById(t.list).name}};
   }
   const packFile = (items, name) => new File([JSON.stringify({app:'allison-notes', v:1, items}, null, 2)], name + '.json', {type:'application/json'});
   $('share').addEventListener('click', async ev => {
@@ -1143,7 +1180,7 @@
     if (kind === 'copy') {
       const txt = p.k === 'note'
         ? (p.d.title ? p.d.title + '\n\n' : '') + p.d.body + (p.d.tags.length ? '\n\n' + p.d.tags.map(t => '#'+t).join(' ') : '')
-        : '[ ] ' + p.d.title + (p.d.date ? ' (due ' + fmtDue(p.d) + ')' : '') + (p.d.notes ? '\n' + p.d.notes : '');
+        : '[ ] ' + p.d.title + (p.d.qty > 1 ? ' x' + p.d.qty : '') + (p.d.date ? ' (due ' + fmtDue(p.d) + ')' : '') + (p.d.notes ? '\n' + p.d.notes : '');
       try { await navigator.clipboard.writeText(txt); toast('Copied to clipboard'); }
       catch(err) { toast('Copy isn\u2019t available here. Select the text instead.'); }
       return;
@@ -1190,6 +1227,7 @@
         todos.push({id:newId('t'), list:l.id, title:str(d.title, 'Reminder') || 'Reminder', notes:str(d.notes),
           date:/^\d{4}-\d\d-\d\d$/.test(d.date) ? d.date : null, time:/^\d\d:\d\d$/.test(d.time) ? d.time : null,
           prio:[0,1,2,3].includes(d.prio) ? d.prio : 0, flagged:!!d.flagged, done:false, doneAt:null, tags:tagsOf(d.tags), created:Date.now()});
+        const t = todos[todos.length - 1]; if (d.qty) setQty(t, d.qty); else takeQty(t);
       }
       n++;
     });
@@ -2015,7 +2053,7 @@
         get todos() { return todos; }, set todos(v) { todos = v; },
         get lists() { return lists; }, set lists(v) { lists = v; },
         save, render, newId, normTag, extractTags, matchQuery, todayStr, COLORS, LIST_COLORS,
-        AISLE, isGrocery, aisleOf, learnAisle, parseRecipe, formatRecipe, countRecipe, looksLikeRecipe,
+        AISLE, isGrocery, aisleOf, learnAisle, qtyOf, setQty, takeQty, QTY_MAX, parseRecipe, formatRecipe, countRecipe, looksLikeRecipe,
         alertsOn: () => push.on, release,
         showNote: id => { finishOpen(); setTab('notes'); openEditor(id); },
         showList: id => { finishOpen(); st.rlist = id; if (isGrocery(listById(id))) st.rview = 'all'; setTab('rem'); },

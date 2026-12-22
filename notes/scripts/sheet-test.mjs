@@ -281,7 +281,8 @@ test('home/sheet.js: the same items again are the same ids, and nothing is sent 
   assert.deepEqual(openTodos(phoneSync(s)), ['Bread', 'Eggs', 'Milk']);
   // a phone ticks Milk off; the list sent again leaves it ticked, unless reopen (Meals: bought last week, needed again)
   const milk = phoneSync(s).todos.find(t => t.title === 'Milk');
-  s.post(sync(s, { todos: [{ ...milk, done: true, doneAt: T0 + 2000, updated: T0 + 2000 }] }), ELLA);
+  s.post(sync(s, { todos: [{ ...milk, qty: 3, done: true, doneAt: T0 + 2000, updated: T0 + 2000 }] }), ELLA);
+  assert.equal(phoneSync(s).todos.find(t => t.id === milk.id).qty, 3, 'an amount goes from phone to phone');
   const kept = NB.add(s.post(NB.read(TODAY), TOM), { list: 'Groceries', items: [{ title: 'Milk' }] }, T0 + 3000, TODAY);
   assert.deepEqual([kept.body, kept.already], [null, 1]);
   const re = NB.add(s.post(NB.read(TODAY), TOM), { list: 'Groceries', items: [{ title: 'Milk', notes: '1 gal' }], reopen: true }, T0 + 3000, TODAY);
@@ -290,6 +291,7 @@ test('home/sheet.js: the same items again are the same ids, and nothing is sent 
   s.post(re.body, TOM);
   const after = phoneSync(s).todos.find(t => t.id === milk.id);
   assert.deepEqual([after.done, after.by, after.list], [false, 'tom', 'l3'], 'open again, still whose it was, in its list');
+  assert.equal(after.qty, undefined, 'last week\'s amount is not this week\'s');
   assert.equal(phoneSync(s).todos.filter(t => t.title === 'Milk').length, 1, 'never two');
 });
 

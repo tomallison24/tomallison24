@@ -35,6 +35,7 @@ const REMINDER = {
   priority: { type: 'string', enum: ['none', 'low', 'medium', 'high'] },
   flagged: { type: 'boolean' },
   tags: TAGS,
+  amount: { type: 'integer', description: 'On a grocery list, how many to buy, 1 to 99 ("3 avocados" is Avocados, amount 3). A weight or size ("2 lb") goes in notes' },
 };
 
 export const IPSY_CLIENT_TOOLS = [
@@ -66,7 +67,7 @@ export const IPSY_CLIENT_TOOLS = [
   }, ['ids']),
   T('tidy_recipe', 'Tidy a recipe note with the app\'s own Convert: INGREDIENTS and METHOD sections, numbered steps, and the recipe tag.', { id: S }, ['id']),
   T('get_lists', 'The reminder lists (Groceries, Home, ...): each one\'s id, name, how many items are open and done, and whether it is sorted into store sections.', {}),
-  T('find_reminders', 'Find reminders: the items on the lists, done or not. Returns each one\'s id, title, list, date, time, alert, flag, priority, notes, tags, and its store section on a grocery list.', {
+  T('find_reminders', 'Find reminders: the items on the lists, done or not. Returns each one\'s id, title, list, date, time, alert, flag, priority, notes, tags, and on a grocery list its store section and amount (how many to buy).', {
     list: { type: 'string', description: 'A list\'s name or id' },
     query: { type: 'string', description: 'Words that must all be in the title, notes or tags' },
     view: { type: 'string', enum: ['all', 'today', 'overdue', 'upcoming', 'flagged'], description: 'today: due today or before; upcoming: anything with a date' },

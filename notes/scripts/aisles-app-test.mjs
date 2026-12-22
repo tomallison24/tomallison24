@@ -1,6 +1,6 @@
 // Drives Notes' grocery sections in headless Chromium: a Groceries list shown
 // under store sections in supermarket order, moving an item to another
-// section (and the list remembering it for next time), the list editor's
+// section (and the list remembering it for next time), amounts, the list editor's
 // "Sort into store sections" switch, and that other lists keep their dates.
 //
 // Needs Playwright with Chromium (npm i -g playwright):
@@ -91,9 +91,34 @@ ok('an item placed by what the list learned shows Auto · Pantry', (await page.t
 await page.click('#tdDone');
 
 // Other lists keep their dates; the switch turns sections on for one.
+// Amounts: - 1 + on each grocery.
+const milk = '#remBody .todo:has(.t:text-is("Milk"))';
+const stored = title => page.evaluate(t => { const x = JSON.parse(localStorage.getItem('allison-notes-v1')).todos.filter(y => y.title === t); return x.length === 1 ? x[0].qty : 'found ' + x.length; }, title);
+const shown = sel => page.textContent(sel + ' .qty b');
+ok('every open grocery has an amount, 1 to start, with nothing below it', await page.evaluate(() => [...document.querySelectorAll('#remBody .todo:not(.done)')].every(r => r.querySelector('.qty b').textContent === '1' && r.querySelector('[data-by="-1"]').disabled)));
+ok('its buttons are 44 by 44', await page.evaluate(() => [...document.querySelectorAll('#remBody .qty button')].every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)));
+await page.evaluate(sel => { const b = [...document.querySelectorAll('#remBody .todo')].find(r => r.querySelector('.t').textContent === 'Milk').querySelector('[data-by="1"]'); b.click(); b.click(); });
+ok('two quick taps on + make it 3, and it is kept', await shown(milk) === '3' && await stored('Milk') === 3);
+await page.click(milk + ' .qty b');
+ok('a tap on the number opens nothing', await page.isHidden('#todoSheet'));
+await page.click(milk + ' [data-by="-1"]');
+ok('- takes one off', await shown(milk) === '2' && await stored('Milk') === 2);
+await page.click(milk + ' .tbody'); await page.waitForTimeout(400);
+await page.click('#tdQty [data-by="1"]'); await page.click('#tdDone'); await page.waitForTimeout(400);
+ok('the details change it too', await shown(milk) === '3' && await stored('Milk') === 3);
+await page.click(milk + ' [data-by="-1"]'); await page.click(milk + ' [data-by="-1"]');
+ok('back at 1, nothing is stored and - is off', await stored('Milk') === undefined && await page.isDisabled(milk + ' [data-by="-1"]'));
+for (const [typed, title, n] of [['Avocados x4', 'Avocados', 4], ['2x oat milk', 'oat milk', 2], ['2 lbs carrots', '2 lbs carrots', undefined], ['7 up', '7 up', undefined], ['Limes x0', 'Limes x0', undefined]]) {
+  await page.fill('#qa', typed); await page.press('#qa', 'Enter'); await page.waitForTimeout(150);
+  const q = await stored(title); ok('typing "' + typed + '" adds ' + title + (n ? ', ' + n + ' of them' : ', as typed'), q === n, String(q));
+}
+await page.click('#remBody .todo:has(.t:text-is("Avocados")) .check'); await page.waitForTimeout(200);
+ok('once bought, it says how many without the buttons', await page.evaluate(() => { const r = [...document.querySelectorAll('#remBody .todo.done')].find(x => x.querySelector('.t').textContent === 'Avocados'); return !!r && !r.querySelector('.qty') && r.querySelector('.tmeta').textContent.includes('\u00d7 4'); }));
+
 await page.click('#listChips [data-list="l2"]');
 await page.waitForTimeout(400);
 s = await sections();
+ok('Home has no amounts', !(await page.$('#remBody .qty')));
 ok('Home keeps date groups', s.some(x => x.startsWith('No date')) && !s.some(x => x.startsWith('Household')), s.join(' | '));
 await page.click('#listChips [data-list="l2"]');     // again: edit the list
 await page.waitForTimeout(400);
