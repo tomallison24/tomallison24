@@ -621,6 +621,12 @@
     return 'package';
   }
 
+  // An email's words. Some stores' plain part is just "view this email in your browser": read the HTML then.
+  function bodyText(html, plain) {
+    const fromHtml = html ? htmlToText(html) : '';
+    return fromHtml && fromHtml.length > plain.length * 1.2 ? fromHtml : (plain || fromHtml);
+  }
+
   // ---------------------------------------------------------------------
   // One email -> what it says about an order
   // ---------------------------------------------------------------------
@@ -630,9 +636,7 @@
     const subject = String(msg.subject || '').replace(/\s+/g, ' ').trim();
     const html = String(msg.html || '');
     const plain = (msg.text && msg.text.trim()) ? String(msg.text) : '';
-    const fromHtml = html ? htmlToText(html) : '';
-    // Some stores' plain part is just "view this email in your browser": read the HTML then.
-    const text = fromHtml && fromHtml.length > plain.length * 1.2 ? fromHtml : (plain || fromHtml);
+    const text = bodyText(html, plain);
     const ref = msg.date || Date.now();
     let sender = senderInfo(msg.from);
     if (PERSONAL.test(sender.domain) && /^(?:fwd?):/i.test(subject)) { const f = forwardedFrom(text); if (f) sender = senderInfo(f); }
@@ -809,7 +813,7 @@
   }
   const FIRST_WINS = ['store', 'storeKey', 'orderNo', 'orderDate'];
   const INFO_KEYS = ['store', 'storeKey', 'orderNo', 'orderDate', 'total', 'cur', 'carrier', 'tracking', 'trackUrl', 'eta', 'etaEnd', 'pickupBy'];
-  // ctx: {graves, revive:Set, byHand}. Returns 'new', 'changed', 'same' or 'gone'.
+  // ctx: {graves, revive:Set}. Returns 'new', 'changed', 'same' or 'gone'.
   function upsert(orders, f, ctx = {}) {
     const graves = ctx.graves || {}, when = o => (o.source && o.source.date) || 0;
     if (graves['orders:' + f.id] && !(ctx.revive && ctx.revive.has(f.id))) return 'gone';
@@ -937,7 +941,7 @@
     return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60);
   }
 
-  const api = { parseEmail, parseText, upsert, findMatch, findTotal, findOrderNo, trackingIn, trackUrl, statusOf, itemsFromText, fromSchema, htmlToText, jsonLdBlocks, microdata,
+  const api = { parseEmail, parseText, upsert, findMatch, findTotal, findOrderNo, trackingIn, trackUrl, statusOf, itemsFromText, fromSchema, htmlToText, bodyText, jsonLdBlocks, microdata,
     findDates, dateIn, senderInfo, storeOf, kindOf, idFor, hash, keyOf, addDays, daysBetween, localYmd, rank, STATUS_NAMES, KINDS, carrierName, lastDay,
     returnOf, retRank, RETURN_NAMES, saneOrder, calendarItems, categoryOf, vagueItem, itemName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

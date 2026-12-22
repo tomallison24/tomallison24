@@ -317,8 +317,7 @@ window.OrdersIpsy = function (app) {
       const id = clip(q.message_id, 40); if (!/^[0-9a-zA-Z_-]+$/.test(id)) fail('That isn’t a message id.');
       const msg = await mail('/messages/' + id, { format: 'full' });
       const { html, text } = app.bodies(msg.payload);
-      const fromHtml = html ? P.htmlToText(html) : '';
-      const body = (fromHtml && fromHtml.length > text.length * 1.2 ? fromHtml : (text || fromHtml))
+      const body = P.bodyText(html, text)
         .replace(/https?:\/\/([^\s/?#]+)\S*/g, (u, host) => '[link to ' + host.replace(/^www\./, '') + ']')
         // a link written without its https:// (www.site.com/path, site.com/path) is a link too; a plain name (amazon.com) stays
         .replace(/(?<![\w@.\/-])((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?:\/[^\s<>"']*)+/gi, (u, host) => '[link to ' + host.replace(/^www\./i, '') + ']').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
