@@ -525,4 +525,60 @@ test('Calendar\'s Orders layer: arrivals, windows, pickups and returns of open o
   assert.deepEqual(P.calendarItems(null), []); assert.deepEqual(P.calendarItems([{ status: 'shipped', eta: '2026-10-21' }]), [], 'no id, no item');
 });
 
+// ---- news about an order already here -------------------------------------
+const FACT = x => ({ id: 'o-1', store: 'Shop', storeKey: 'shop', orderNo: 'AB12345678', items: [], status: 'shipped', kind: 'package', steps: {}, source: { msgId: 'm1', threadId: 't1', date: at(12, 1) }, ...x });
+const NEXT = x => FACT({ source: { msgId: 'm2', threadId: 't2', date: at(12, 5) }, ...x });
+const after = (a, b, ctx) => { const l = [a]; P.upsert(l, b, ctx); assert.equal(l.length, 1); return l[0]; };
+
+test('a day with no year: last year’s when this year’s would be most of a year away', () => {
+  assert.equal(P.findDates('December 28', new Date(2027, 0, 3).getTime())[0].date, '2026-12-28');
+  assert.equal(P.findDates('January 4', at(12, 28))[0].date, '2027-01-04');
+  assert.equal(P.findDates('August 20', at(12, 1))[0].date, '2027-08-20', 'a date months ahead is still ahead');
+});
+test('a new arrival day takes the old window’s end with it; a day you typed gets no window', () => {
+  let o = after(FACT({ eta: '2026-12-14', etaEnd: '2026-12-16' }), NEXT({ eta: '2026-12-20' }));
+  assert.deepEqual([o.eta, o.etaEnd], ['2026-12-20', '']);
+  o = after(FACT({ eta: '2026-12-14', etaEnd: '2026-12-16' }), NEXT({ eta: '2026-12-14' }));
+  assert.equal(o.etaEnd, '2026-12-16', 'the same day said again changes nothing');
+  o = after(FACT({ eta: '2026-12-14', locks: { eta: true } }), NEXT({ eta: '2026-12-20', etaEnd: '2026-12-22' }));
+  assert.deepEqual([o.eta, o.etaEnd || ''], ['2026-12-14', '']);
+});
+test('the courier, its number and the tracking link stay together', () => {
+  const ups = { carrier: 'UPS', tracking: '1Z0000000000000001', trackUrl: P.trackUrl('UPS', '1Z0000000000000001') };
+  let o = after(FACT({ ...ups, locks: { tracking: true } }), NEXT({ carrier: 'UPS', tracking: '1Z0000000000000002', trackUrl: 'https://x.com/2' }));
+  assert.equal(o.trackUrl, ups.trackUrl, 'the number you typed keeps its link');
+  o = after(FACT(ups), NEXT({ carrier: 'USPS' }));
+  assert.equal(o.carrier, 'UPS', 'a courier named with no number doesn’t undo the pair');
+  o = after(FACT(ups), NEXT({ carrier: 'USPS', tracking: '9400100000000000000000' }));
+  assert.equal(o.trackUrl, P.trackUrl('USPS', '9400100000000000000000'), 'a new number, its own link');
+  o = after(FACT({ tracking: 'Z9', trackUrl: 'https://shop.com/track/Z9' }), NEXT({ carrier: 'Amazon', tracking: 'Z9' }));
+  assert.equal(o.trackUrl, 'https://shop.com/track/Z9', 'a store’s own link stays');
+});
+test('what you marked as received isn’t undone by a cancellation; anything else is canceled', () => {
+  assert.equal(after(FACT({ status: 'delivered', locks: { status: true } }), NEXT({ status: 'cancelled' })).status, 'delivered');
+  assert.equal(after(FACT({ status: 'shipped', locks: { status: true } }), NEXT({ status: 'cancelled' })).status, 'cancelled');
+  assert.equal(after(FACT({ status: 'delivered' }), NEXT({ status: 'cancelled' })).status, 'cancelled');
+});
+test('an email pasted in doesn’t take away the order’s own email', () => {
+  assert.equal(after(FACT(), NEXT({ source: { msgId: '', threadId: '', date: at(12, 9) } })).source.msgId, 'm1');
+  assert.equal(after(FACT(), NEXT()).source.msgId, 'm2');
+});
+test('news for a copy folded into another reaches the one kept; a deleted order stays deleted', () => {
+  const graves = { 'orders:o-gone': 5 }, news = NEXT({ id: 'o-gone', status: 'delivered', steps: { delivered: '2026-12-08' } });
+  assert.equal(after(FACT({ id: 'o-kept' }), news, { graves }).status, 'delivered');
+  const other = [FACT({ id: 'o-other', orderNo: 'ZZ99999999' })];
+  assert.equal(P.upsert(other, news, { graves }), 'gone'); assert.equal(other[0].status, 'shipped');
+});
+test('"was delivered today" has happened; "will be delivered today" is on its way', () => {
+  assert.equal(P.statusOf('Your package was delivered today', ''), 'delivered');
+  assert.equal(P.statusOf('Your package will be delivered today', ''), 'out');
+});
+test('"Sub total" is not the total', () => {
+  for (const w of ['Sub total', 'Sub-total', 'Subtotal']) assert.equal(P.findTotal(w + ': $50.00\nShipping $5.00\nTotal: $55.00').total, 55, w);
+});
+test('a date written out in an email’s data is read, not cut short', () => {
+  const day = d => P.fromSchema([{ '@type': 'Order', orderNumber: '1', orderDate: d }]).orderDate;
+  assert.deepEqual(['October 5, 2026', '2026-10-05T23:00:00-04:00', 'soon'].map(day), ['2026-10-05', '2026-10-05', '']);
+});
+
 console.log('\n' + n + ' tests passed');

@@ -128,11 +128,13 @@
   const localYmd = ms => { const d = new Date(ms); return ymd(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
   const addDays = (date, n) => { const d = new Date(date + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
-  // A date with no year: the one on or after the email (a little before is allowed).
+  // A date with no year: the one on or after the email (a little before is allowed), or last year's when that would be
+  // most of a year away ("December 28" in an email of January 3).
   function guessYear(m, d, ref) {
     const r = ref ? new Date(ref) : new Date();
     let y = r.getFullYear();
     if (new Date(y, m - 1, d) < new Date(r.getTime() - 45 * 864e5)) y++;
+    if (new Date(y, m - 1, d) > new Date(r.getTime() + 300 * 864e5)) y--;
     return y;
   }
   const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
@@ -268,6 +270,7 @@
   const num = s => parseFloat(String(s).replace(/,/g, ''));
   function findTotal(text) {
     const labels = ['order total', 'grand total', 'payment authorization', 'total charged(?: to)?', 'amount charged', 'amount paid', 'total paid', 'total due', 'amount due', 'total amount', 'payment total', 'total'];
+    text = String(text || '').replace(/\bsub[\s-]+total/gi, 'Subtotal');   // "Sub total" is not the total
     for (const l of labels) {
       const re = new RegExp('(?:^|[^a-z])' + l + '\\s*(?:\\([^)]{0,30}\\))?\\s*[:|]?\\s*(?:USD\\s*)?' + MONEY, 'i');
       const m = re.exec(text);
@@ -392,7 +395,7 @@
     const test = s => {
       if (R.cancelled.test(s)) return 'cancelled';
       if (R.pickedUp.test(s)) return 'pickedup';
-      if (R.out.test(s)) return 'out';
+      if (R.out.test(s.replace(/\b(?:was|were|been|(?:'|’)ve) delivered today/gi, 'was delivered'))) return 'out';   // "was delivered today" has happened
       if (R.delivered.test(s) && !R.notDelivered.test(s)) return 'delivered';
       if (R.pickup.test(s) && !R.notPickup.test(s)) return 'pickup';
       if (R.shipped.test(s)) return 'shipped';
@@ -581,6 +584,8 @@
   }
   const SCHEMA_STATUS = { orderdelivered: 'delivered', orderintransit: 'shipped', orderprocessing: 'ordered', orderpaymentdue: 'ordered', orderpickupavailable: 'pickup', ordercancelled: 'cancelled', orderproblem: 'ordered', orderreturned: 'cancelled' };
   // What the structured data says: {orderNo, store, items, status, tracking, carrier, trackUrl, eta, etaEnd, orderDate, total, cur}
+  // The day in an email's data: as it should be (2026-10-05, a time after it or not), or written out.
+  const schemaDay = v => { const s = str(v); return /^\d{4}-\d\d-\d\d/.test(s) ? s.slice(0, 10) : (findDates(s)[0] || {}).date || ''; };
   function fromSchema(objs) {
     const r = { items: [] };
     for (const o of flatten(objs)) {
@@ -588,7 +593,7 @@
       if (t === 'Order') {
         r.orderNo = r.orderNo || str(o.orderNumber);
         r.store = r.store || str(o.seller) || str(o.merchant);
-        r.orderDate = r.orderDate || str(o.orderDate).slice(0, 10);
+        r.orderDate = r.orderDate || schemaDay(o.orderDate);
         const st = SCHEMA_STATUS[typeOf({ '@type': str(o.orderStatus) }).toLowerCase()]; if (st) r.status = r.status || st;
         [].concat(o.acceptedOffer || o.orderedItem || []).forEach(x => { const it = x && (x.itemOffered || x); const n = str(it && it.name); if (n) r.items.push({ name: n, ...(+x.eligibleQuantity && +x.eligibleQuantity.value > 1 ? { qty: +x.eligibleQuantity.value } : {}) }); });
         if (o.price != null && !isNaN(num(o.price))) { r.total = num(o.price); r.cur = str(o.priceCurrency) || 'USD'; }
@@ -598,8 +603,8 @@
         r.tracking = r.tracking || str(o.trackingNumber);
         r.trackUrl = r.trackUrl || (/^https?:\/\//i.test(str(o.trackingUrl)) ? str(o.trackingUrl) : '');   // only a web link, whatever an email says
         r.carrier = r.carrier || carrierName(str(o.carrier || o.provider));
-        r.eta = r.eta || str(o.expectedArrivalFrom || o.expectedArrivalUntil).slice(0, 10);
-        r.etaEnd = r.etaEnd || str(o.expectedArrivalUntil).slice(0, 10);
+        r.eta = r.eta || schemaDay(o.expectedArrivalFrom || o.expectedArrivalUntil);
+        r.etaEnd = r.etaEnd || schemaDay(o.expectedArrivalUntil);
         const ord = o.partOfOrder; if (ord && typeof ord === 'object') { r.orderNo = r.orderNo || str(ord.orderNumber); r.store = r.store || str(ord.seller); }
         [].concat(o.itemShipped || []).forEach(x => { const n = str(x && (x.name || x.itemOffered)); if (n) r.items.push({ name: n }); });
       }
@@ -800,7 +805,7 @@
     const names = new Set((r.items || []).map(n => n.toLowerCase()));
     for (const n of fr.items || []) if (!names.has(n.toLowerCase()) && (r.items || []).length < 12) { (r.items = r.items || []).push(n); changed = true; }
     if (fr.undelivered && !r.undelivered) { r.undelivered = true; changed = true; }
-    if (newer && (!r.source || r.source.msgId !== f.source.msgId)) { r.source = f.source; changed = true; }
+    if (newer && (!r.source || (f.source.msgId && r.source.msgId !== f.source.msgId))) { r.source = f.source; changed = true; }
     // Something being returned has arrived; a package the carrier sent back never will.
     const L = cur.locks || {};
     if (!L.status && cur.status !== 'cancelled' && rank(cur.status) < rank('delivered') && (fr.undelivered || fr.status !== 'refunded')) {
@@ -816,7 +821,11 @@
   // ctx: {graves, revive:Set}. Returns 'new', 'changed', 'same' or 'gone'.
   function upsert(orders, f, ctx = {}) {
     const graves = ctx.graves || {}, when = o => (o.source && o.source.date) || 0;
-    if (graves['orders:' + f.id] && !(ctx.revive && ctx.revive.has(f.id))) return 'gone';
+    if (graves['orders:' + f.id] && !(ctx.revive && ctx.revive.has(f.id))) {
+      // one folded into another copy of the same order (its number says so) still gets its news there
+      const kept = f.orderNo && findMatch(orders, f);
+      if (!kept || !kept.orderNo || !sameNo(kept.orderNo, f.orderNo)) return 'gone';
+    }
     if (f.isReturn) return foldReturn(orders, f);
     const cur = findMatch(orders, f);
     if (!cur) {
@@ -830,14 +839,22 @@
     const set = (k, v) => { if (cur[k] !== v) { cur[k] = v; changed = true; } };
     const newer = (f.source ? f.source.date : 0) >= when(cur);
     if (f.status === 'cancelled') {
-      if (cur.status !== 'cancelled') { set('status', 'cancelled'); }
+      if (!(locks.status && rank(cur.status) >= rank('delivered'))) set('status', 'cancelled');   // you said it came: it did
       return changed ? 'changed' : 'same';
     }
+    const etaWas = cur.eta, trackWas = cur.tracking, carrierWas = cur.carrier;
     for (const k of INFO_KEYS) {
       if (locks[k] || f[k] == null || f[k] === '') continue;
+      if (k === 'etaEnd' && locks.eta) continue;                                          // the day you typed is the day
+      if (k === 'carrier' && cur.carrier && cur.tracking && !f.tracking) continue;       // a courier with no number doesn't undo the pair
+      if (k === 'trackUrl' && (f.tracking || '') !== (cur.tracking || '')) continue;                      // the link is that number's
       if (cur[k] == null || cur[k] === '' || (newer && cur[k] !== f[k] && !FIRST_WINS.includes(k))) set(k, f[k]);
     }
-    // never let a late, lesser email undo the best carrier/tracking pair
+    if (cur.eta !== etaWas && !f.etaEnd && cur.etaEnd) set('etaEnd', '');                 // a new day: the old window's end goes
+    if (cur.tracking && (cur.tracking !== trackWas || cur.carrier !== carrierWas) && (!f.trackUrl || f.tracking !== cur.tracking || f.carrier !== cur.carrier)) {
+      const u = trackUrl(cur.carrier, cur.tracking);
+      if (u || (cur.tracking !== trackWas && !f.trackUrl)) set('trackUrl', u);            // a store's own link stays until there's a better one
+    }
     if (f.items && f.items.length && !locks.items) {
       cur.items = cur.items || [];
       // Amazon's category stands in only until something names the item, and never beside a real name
@@ -869,7 +886,7 @@
     }
     const guess = !!cur.issue || !!(cur.guess && f.guess);
     if (!!cur.guess !== guess) { cur.guess = guess; changed = true; }
-    if (newer && f.source && (!cur.source || f.source.msgId !== cur.source.msgId)) { cur.source = f.source; changed = true; }
+    if (newer && f.source && (!cur.source || (f.source.msgId && f.source.msgId !== cur.source.msgId))) { cur.source = f.source; changed = true; }
     return changed ? 'changed' : 'same';
   }
 
