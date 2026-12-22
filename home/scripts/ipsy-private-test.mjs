@@ -87,7 +87,7 @@ await page.evaluate(() => {
   window.__ordersIpsy = window.OrdersIpsy({
     get orders() { return window.__orders.orders; }, set orders(v) { window.__orders.orders = v; },
     save: () => { window.__orders.saved++; }, render() {}, refreshOrder() {}, closeOrder() {}, openOrder() {},
-    P: { lastDay: () => '', keyOf: s => String(s || '').toLowerCase(), trackUrl: () => '', htmlToText: s => s, rank: () => 0, hash: s => String(s).length },
+    P: { lastDay: () => '', keyOf: s => String(s || '').toLowerCase(), trackUrl: () => '', htmlToText: s => s, bodyText: (html, text) => text || html, rank: () => 0, hash: s => String(s).length },
     todayStr: () => '2026-10-20', isOpen: o => o.status !== 'delivered', needsCheck: () => false, checkReason: () => '', kindOn: () => true,
     getToken: () => 'token', AuthError: class extends Error {}, current: () => null, screen: () => 'the order list',
     header: (m, n) => { const h = (m.payload.headers || []).find(x => x.name.toLowerCase() === n); return h ? h.value : ''; },
