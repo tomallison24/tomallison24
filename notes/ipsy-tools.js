@@ -94,7 +94,7 @@ window.NotesIpsy = function (app) {
     if (t.prio) b.priority = PRIO[t.prio] || 'none';
     if (t.notes) b.notes = clip(t.notes, 300);
     if (t.tags && t.tags.length) b.tags = t.tags;
-    if (app.isGrocery(l)) b.section = app.AISLE.NAMES[app.aisleOf(t)];
+    if (app.isGrocery(l)) { b.section = app.AISLE.NAMES[app.aisleOf(t)]; b.amount = app.qtyOf(t); }
     return b;
   }
   const listBrief = l => {
@@ -114,6 +114,7 @@ window.NotesIpsy = function (app) {
     if ('priority' in ch) { const p = PRIO.indexOf(ch.priority); if (p >= 0) t.prio = p; else bad.push('priority'); }
     if ('flagged' in ch) t.flagged = !!ch.flagged;
     if ('tags' in ch) t.tags = tagsFrom(ch.tags);
+    if ('amount' in ch) { if (Number.isInteger(ch.amount) && ch.amount >= 1 && ch.amount <= app.QTY_MAX) app.setQty(t, ch.amount); else bad.push('amount'); }
     if ('done' in ch) { const d = !!ch.done; if (d !== !!t.done) { t.done = d; t.doneAt = d ? Date.now() : null; } }
   }
 

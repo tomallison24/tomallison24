@@ -48,6 +48,10 @@ to the family account, it syncs with **the family's Google Sheet**, through aOS
     learned travels with it in the Google Sheet, so both phones sort alike.
     **Auto** puts it back and forgets.
   - Things it doesn't know go under **Other** until you place them once.
+- **Amounts**: each item on a grocery list has − 1 + on its row (and in its
+  details), 1 to 99. Typing `Milk x2` or `2x milk` sets it; `2 lbs carrots`
+  stays as typed. Kept on the item as `qty` (left out at 1), so it syncs
+  through the Google Sheet with the rest; once bought, more than one shows as × 2.
 - **Paste from Claude (or anywhere)**: copy a reply, tap the clipboard button
   next to the pencil. On Notes it becomes a note (the heading or first line is the
   title, markdown is tidied, `#tags` kept, recipes tagged `recipe`). On

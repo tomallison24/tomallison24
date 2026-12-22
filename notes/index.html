@@ -225,6 +225,16 @@ mark{background:var(--mark);color:inherit;border-radius:3px}
 .tbody .n{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tmeta{display:flex;flex-wrap:wrap;gap:5px}
 .todo.done .t{color:var(--faint);text-decoration:line-through}
+.qty{flex:none;display:flex;align-items:center;margin:-10px -8px -10px -8px}
+.qty button{width:44px;height:44px;display:grid;place-items:center;color:var(--icon);touch-action:manipulation}
+.qty i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);transition:transform .18s var(--ease)}
+.qty button:active i{transform:scale(.88)}
+.qty button:disabled{opacity:.38}
+.qty svg{width:14px;height:14px}
+.qty b{min-width:20px;margin:0 -4px;text-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.qty.many b{color:var(--text)}
+.qty + .tside:empty{display:none}
+.field .qty{margin:0 0 0 -8px}
 .tside{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:4px}
 .prio{display:flex;gap:2px;align-items:flex-end;height:12px}
 .prio i{width:3px;border-radius:2px;background:var(--ring)}
@@ -1381,6 +1391,10 @@ html:root[data-look="material"] :is(.card,.paper)[data-color]:not([data-color="n
         <div class="field">
           <p class="label">List</p>
           <div class="opts" id="tdList" role="radiogroup" aria-label="List"></div>
+        </div>
+        <div class="field" id="tdQtyField" hidden>
+          <p class="label">Amount</p>
+          <div id="tdQty"></div>
         </div>
         <div class="field" id="tdAisleField" hidden>
           <p class="label">Section</p>
