@@ -851,6 +851,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // ---- Week and Day: the time grid ----
+  // What goes at the top of a day, not down its hours (as in iOS Calendar): an all-day event, and one with times that
+  // lasts 24 hours or more, or covers the whole of this day (23 hours, when the clocks go forward)
+  const atTop = (x, d) => x.allDay || x.end - x.start >= D || (x.start <= dayMs(d) && x.end >= dayMs(addDays(d, 1)));
+  // An event with times up there says when it starts or ends, on the day it does
+  const topTimes = (x, d) => x.allDay ? '' : x.start > dayMs(d) ? ' · from ' + fmtTime(x.start) : x.end < dayMs(addDays(d, 1)) ? ' · until ' + fmtTime(x.end) : '';
   function renderWeek() {
     const ws = weekStartOf(st.sel);
     const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
@@ -858,21 +863,21 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return '<div class="navrow"><button class="iconbtn glass" type="button" data-act="prev" aria-label="Previous week">' + ICON.chevL + '</button><span class="lbl">' + esc(fmt(noon(ws), { day: 'numeric', month: 'short' }) + ' – ' + fmt(noon(addDays(ws, 6)), { day: 'numeric', month: 'short', year: 'numeric' })) + '</span><button class="iconbtn glass" type="button" data-act="next" aria-label="Next week">' + ICON.chevR + '</button></div>'
       + timeGrid(days);
   }
-  // Pearl's week: a line for each day from 6am to 11pm, lit where something is on (an all-day event a fainter line
-  // under it, now a bright tick); tap a day for its events under the week, tap it again for its Day view
+  // Pearl's week: a line for each day from 6am to 11pm, lit where something is on (now a bright tick), with
+  // what's on all day named above it; tap a day for its events under the week, tap it again for its Day view
   const PW0 = 6, PW1 = 23;
   function pearlWeek(days) {
     const tod = today(), t = Date.now();
     const at = (d, ms) => Math.max(0, Math.min(100, ((ms - dayMs(d)) / H - PW0) / (PW1 - PW0) * 100));
     let rows = '';
     for (const d of days) {
-      const evs = eventsOn(d), ad = evs.filter(x => x.allDay), timed = evs.filter(x => !x.allDay);
+      const evs = eventsOn(d), ad = evs.filter(x => atTop(x, d)), timed = evs.filter(x => !atTop(x, d));
       const segs = timed.map(x => { const a = at(d, Math.max(x.start, dayMs(d))), b = at(d, Math.min(Math.max(x.end, x.start + 15 * MIN), dayMs(addDays(d, 1))));
         return '<i class="pseg' + (x.done ? ' done' : '') + '" ' + 'style="--c:' + esc(x.color) + ';left:' + a.toFixed(2) + '%;width:' + Math.max(1.4, b - a).toFixed(2) + '%"></i>'; }).join('');
-      const all = ad.length ? '<i class="pall" ' + kindColor(ad[0]) + '></i>' : '';
+      const all = ad.length ? '<span class="pall"><span class="pt" ' + kindColor(ad[0]) + keep(ad[0], ad[0].title) + '>' + esc(ad[0].title) + '</span>' + (ad.length > 1 ? '<small>+' + (ad.length - 1) + '</small>' : '') + '</span>' : '';
       const nowT = d === tod && t > dayMs(d) + PW0 * H && t < dayMs(d) + PW1 * H ? '<i class="ptick" style="left:' + at(d, t).toFixed(2) + '%"></i>' : '';
       const words = evs.length ? evs.map(x => (x.allDay ? '' : fmtTime(x.start) + ' ') + x.title).join(', ') : 'nothing on';
-      rows += '<button class="pwrow' + (d === tod ? ' today' : '') + (d === st.sel ? ' sel' : '') + '" type="button" data-wday="' + d + '" aria-label="' + esc(longDate(d) + ': ' + words) + '"><span class="pwd"><small>' + esc(shortDay(d)) + '</small><b>' + +d.slice(8) + '</b></span><span class="ptrack" aria-hidden="true">' + all + segs + nowT + '</span></button>';
+      rows += '<button class="pwrow' + (d === tod ? ' today' : '') + (d === st.sel ? ' sel' : '') + '" type="button" data-wday="' + d + '" aria-label="' + esc(longDate(d) + ': ' + words) + '"><span class="pwd"><small>' + esc(shortDay(d)) + '</small><b>' + +d.slice(8) + '</b></span><span class="pwt" aria-hidden="true">' + all + '<span class="ptrack">' + segs + nowT + '</span></span></button>';
     }
     const ticks = [6, 12, 18].map(h => '<span style="left:' + ((h - PW0) / (PW1 - PW0) * 100).toFixed(2) + '%">' + esc(h === 12 ? 'noon' : fmtHour(h)) + '</span>').join('');
     return '<div class="pweek" data-swipe="week"><div class="pticks" aria-hidden="true">' + ticks + '</div>' + rows + '</div>' + dayList(st.sel);
@@ -894,9 +899,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     for (const d of days) {
       const w = wxFor(d);
       head += '<div class="dh' + (d === tod ? ' today' : '') + (d === st.sel ? ' sel' : '') + '" data-day="' + d + '"><span>' + esc(one ? fmt(noon(d), { weekday: 'long' }) : shortDay(d)) + '</span>' + (one ? '' : '<b>' + +d.slice(8) + '</b>') + (w ? '<span class="wx" title="' + esc(w.words) + '">' + ICON[w.icon] + esc(one ? w.words + ' ' + w.hi + ' / ' + w.lo : w.hi) + '</span>' : '') + '</div>';
-      const evs = eventsOn(d), ad = evs.filter(x => x.allDay), timed = evs.filter(x => !x.allDay);
+      const evs = eventsOn(d), ad = evs.filter(x => atTop(x, d)), timed = evs.filter(x => !atTop(x, d));
       if (ad.length) anyAllDay = true;
-      allday += '<div class="ad">' + ad.map(x => '<button class="mev' + (x.done ? ' done' : '') + '" type="button" data-ev="' + esc(x.id) + '" ' + kindColor(x) + keep(x, x.title) + '>' + esc(x.title) + '</button>').join('') + '</div>';
+      allday += '<div class="ad">' + ad.map(x => '<button class="mev' + (x.done ? ' done' : '') + '" type="button" data-ev="' + esc(x.id) + '" ' + kindColor(x) + keep(x, x.title) + '>' + esc(x.title + (one ? topTimes(x, d) : '')) + '</button>').join('') + '</div>';
       // Overlapping events share the width.
       const laid = layout(timed.map(x => ({ x, s: Math.max(x.start, dayMs(d)), e: Math.min(Math.max(x.end, x.start + 15 * MIN), dayMs(addDays(d, 1))) })));
       let col = '';
@@ -936,7 +941,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       const days = [...tv.querySelectorAll('.col')].map(c => c.dataset.day);
       const nowIn = days.indexOf(today());
       if (nowIn >= 0) { placeNow(); }
-      const first = eventsOn(st.sel).filter(x => !x.allDay)[0];
+      const first = eventsOn(st.sel).filter(x => !atTop(x, st.sel))[0];
       const startH = nowIn >= 0 && days.length === 1 ? Math.max(0, I.utcToZoned(Date.now(), TZ).h - 1.5) : first ? Math.max(0, I.utcToZoned(first.start, TZ).h - 0.5) : settings.dayStart;
       body.scrollTop = startH * hour;
       wireDrag(tv);

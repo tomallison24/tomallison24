@@ -847,7 +847,12 @@ html:root[data-look="layers"] .ptrack::before{content:"";position:absolute;left:
 html:root[data-look="layers"] .pwrow:not(.sel) .ptrack{opacity:.82}
 html:root[data-look="layers"] .pseg{position:absolute;top:6px;height:3px;min-width:4px;border-radius:3px;background:var(--c);box-shadow:0 0 calc(var(--plc-g) * 7px) color-mix(in srgb,var(--c) 75%,transparent)}
 html:root[data-look="layers"] .pseg.done{opacity:.45}
-html:root[data-look="layers"] .pall{position:absolute;left:0;right:0;top:13px;height:1px;background:var(--c);opacity:.75}
+/* what's on all day: its name above the line, not a line the length of the day */
+html:root[data-look="layers"] .pwt{display:block;min-width:0}
+html:root[data-look="layers"] .pall{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:15px;color:var(--text)}
+html:root[data-look="layers"] .pall .pt{position:relative;min-width:0;padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root[data-look="layers"] .pall .pt::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:3px;border-radius:3px;background:var(--c)}
+html:root[data-look="layers"] .pall small{flex:none;font-size:10.5px;color:var(--muted)}
 html:root[data-look="layers"] .ptick{position:absolute;top:0;width:1.5px;height:16px;background:var(--pl-line);box-shadow:0 0 calc(var(--plc-g) * 8px) color-mix(in srgb,var(--pl-line) 80%,transparent)}
 /* Day: the time grid stays (drag, tap empty time to add), its events a strip of light and their words, not blocks */
 html:root[data-look="layers"] .tev{background:transparent !important;border-left:0 !important;box-shadow:none !important;padding-left:10px}

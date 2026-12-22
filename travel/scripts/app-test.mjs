@@ -174,7 +174,8 @@ for (const scheme of ['light', 'dark']) {
     // at 375 points wide, both delayed: nothing runs off the card or into the other
     await page.setViewportSize({ width: 375, height: 812 });
     await page.evaluate(() => { const t = window.__travel, l = t.live[t.bookings.find(b => b.flightNo === '1234').id].leg; l.arrival.revised = { utc: l.arrival.scheduled.utc.replace(/:(\d\d)Z$/, (m, x) => ':' + String((+x + 7) % 60).padStart(2, '0') + 'Z'), local: '2099-01-01 23:59-06:00' }; t.render(); });
-    const fit = await page.$eval('.hero', h => { const t = h.querySelector('.times'), [a, b] = [...t.children].map(c => c.getBoundingClientRect()), r = h.getBoundingClientRect();
+    // found and measured in one go: $eval finds it first, and a redraw in between leaves a card that's off the page (all zeros)
+    const fit = await page.evaluate(() => { const h = document.querySelector('.hero'), t = h.querySelector('.times'), [a, b] = [...t.children].map(c => c.getBoundingClientRect()), r = h.getBoundingClientRect();
       return { over: t.scrollWidth > t.clientWidth, apart: a.right <= b.left, inside: b.right <= r.right - 8 && a.left >= r.left + 8 }; });
     assert.deepEqual(fit, { over: false, apart: true, inside: true });
     assert.equal((await heroTimes())[1].length, 3, 'the landing struck through too');
