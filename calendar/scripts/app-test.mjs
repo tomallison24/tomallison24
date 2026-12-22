@@ -546,7 +546,8 @@ await test('Pearl: a strip of light per event in Month, seven lines in Week, a b
     assert.equal(await p.$$eval('.pweek .pwrow', l => l.length), 7); assert.equal(await p.$('#timeview'), null, 'no time grid');
     const timed = await p.evaluate(d => window.__calendar.eventsOn(d).filter(x => !x.allDay).length, TODAY);
     assert.equal(await p.$$eval('.pwrow.today .pseg', l => l.length), timed, 'a lit stretch for each timed event today');
-    assert.ok(await p.$('.pwrow.today .pall'), 'today’s all-day things, a fainter line');
+    const allDay = await p.evaluate(() => { const r = document.querySelector('.pwrow.today'), a = r.querySelector('.pall'); return { t: a.querySelector('.pt').textContent, first: window.__calendar.eventsOn(r.dataset.wday).find(x => x.allDay).title, above: a.getBoundingClientRect().bottom <= r.querySelector('.ptrack').getBoundingClientRect().top + 1 }; });
+    assert.equal(allDay.t, allDay.first, 'today’s all-day things, by name'); assert.ok(allDay.above, 'above the line, not along it');
     const other = await p.$eval('.pwrow:not(.sel)', e => e.dataset.wday);
     await p.click('.pwrow[data-wday="' + other + '"]');
     assert.equal(await p.evaluate(() => [window.__calendar.st.view, window.__calendar.st.sel].join(' ')), 'week ' + other, 'a tap picks the day');
@@ -563,6 +564,25 @@ await test('Pearl: a strip of light per event in Month, seven lines in Week, a b
   }
   // the other looks keep their own views
   assert.ok(await page.$('#mgrid .mev') && !(await page.$('#mgrid .pday')), 'Vintage keeps its month grid');
+});
+
+await test('an event with times that lasts a day or more is at the top of its days, not a bar down their hours', async () => {
+  const D2 = ymd(day(2)), at = (d, t) => ';TZID=' + TZ + ':' + compact(d) + 'T' + t;
+  files.set('conf.ics', { etag: '"c1"', ics: ics('CONF-1', ['DTSTART' + at(TODAY, '000000'), 'DTEND' + at(TOMORROW, '000000'), 'SUMMARY:Conference']) });
+  files.set('cabin.ics', { etag: '"c2"', ics: ics('CABIN-1', ['DTSTART' + at(TODAY, '150000'), 'DTEND' + at(D2, '110000'), 'SUMMARY:Cabin']) });
+  const { ctx: c, page: p } = await newPage('light');
+  await p.goto(BASE + '/calendar/');
+  await p.waitForFunction(() => window.__calendar && window.__calendar.st.occ.some(x => x.title === 'Cabin'));
+  await pickView(p, 'day'); await p.waitForSelector('#timeview');
+  const look = async d => { await p.evaluate(d => window.__calendar.goTo(d), d); return p.evaluate(() => ({ top: [...document.querySelectorAll('.allday .mev')].map(e => e.textContent), grid: [...document.querySelectorAll('.tev b')].map(e => e.textContent) })); };
+  for (const [d, want] of [[TODAY, ['Conference', 'Cabin · from 3:00 PM']], [TOMORROW, ['Cabin']], [D2, ['Cabin · until 11:00 AM']]]) {
+    const v = await look(d);
+    for (const t of want) assert.ok(v.top.includes(t), d + ' ' + t + ': ' + JSON.stringify(v));
+    assert.ok(!v.grid.some(t => /^(Conference|Cabin)/.test(t)), 'not in the hours: ' + JSON.stringify(v));
+  }
+  assert.ok((await look(TODAY)).grid.includes('Dentist'), 'an event of an hour stays in them');
+  files.delete('conf.ics'); files.delete('cabin.ics');
+  await c.close();
 });
 
 await test('Settings > Design: Vintage, then Standard and back, at once and kept across a reload', async () => {
