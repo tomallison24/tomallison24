@@ -998,6 +998,102 @@ await step('Remind me in Notes: a return’s drop-off reminder in the family’s
   await ctx.close();
 });
 
+await step('late by the end of its window, not its start', async () => {
+  const { ctx, page, errs, open } = await phone();
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-in', 'In Window', { eta: OLD(1), etaEnd: ymd(day(1)) }), SEEDED('o-past', 'Past Window', { eta: OLD(4), etaEnd: OLD(2), steps: {} })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  const card = async s => (await texts(page, '#list .ocard')).find(t => t.includes(s));
+  assert.match(await card('In Window'), /Arrives/); assert.doesNotMatch(await card('In Window'), /Was due/);
+  assert.match(await card('Past Window'), new RegExp('Was due ' + day(-2).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+  await page.click('#list .ocard:has(.ostore:text("Past Window"))');
+  assert.match(await page.textContent('#opBody .ohero p'), /^Shipped\. It may be late/);
+  // a day typed over a window is that day
+  await page.click('#opBack'); await page.click('#list .ocard:has(.ostore:text("In Window"))'); await page.click('#opEdit');
+  await page.fill('#ef_eta', ymd(day(5))); await page.click('#edDone');
+  assert.deepEqual(await page.evaluate(() => { const o = window.__orders.orders.find(x => x.id === 'o-in'); return o.etaEnd || ''; }), '');
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
+await step('out for delivery: Today on the day, Since the day it went out after that', async () => {
+  const { ctx, page, errs, open } = await phone();
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-now', 'Van Today', { status: 'out', steps: { out: OLD(0) } }), SEEDED('o-old', 'Van Before', { status: 'out', steps: { out: OLD(3) }, eta: OLD(3) }), SEEDED('o-due', 'Van Due', { status: 'out', steps: { out: OLD(1) }, eta: OLD(0) })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  const card = async s => (await texts(page, '#list .ocard')).find(t => t.includes(s)), md = day(-3).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  assert.match(await card('Van Today'), /Today/); assert.match(await card('Van Due'), /Today/);
+  assert.match(await card('Van Before'), new RegExp('Since ' + md)); assert.doesNotMatch(await card('Van Before'), /Today/);
+  const list = await page.textContent('#list');
+  assert.ok(list.indexOf('Arriving today') < list.indexOf('On the way') && list.indexOf('On the way') < list.indexOf('Van Before'), 'no longer under Arriving today');
+  await page.click('#list .ocard:has(.ostore:text("Van Before"))');
+  assert.match(await page.textContent('#opBody .ohero h3'), new RegExp('^Out for delivery since .*' + md));
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
+await step('Undo of Mark as delivered puts the order back as it was, once, even after a sync brought its own copy', async () => {
+  const { ctx, page, errs, open } = await phone();
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-g', 'Guess Shop', { guess: true })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  await page.click('#list .ocard'); await page.click('#opDelivered');
+  await page.evaluate(() => { const a = window.__orders.orders; a[0] = JSON.parse(JSON.stringify(a[0])); });   // as a sync does
+  await page.click('#toastAct');
+  const l = await page.evaluate(() => window.__orders.orders.map(o => [o.id, o.status, 'checked' in o, o.guess, window.__orders.needsCheck(o)]));
+  assert.deepEqual(l, [['o-g', 'shipped', false, true, true]]);
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
+await step('a pasted email opens its own order, and says so when you had deleted it', async () => {
+  const { ctx, page, errs, open } = await phone();
+  const mail = 'Your order has shipped\nCorner Shop\nOrder number: AB12345678\nTotal: $20.00\nTracking number: 1Z0000000000000001';
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-mine', 'Corner Shop', { orderNo: 'AB12345678' }), SEEDED('o-last', 'Another Shop', { orderNo: 'ZZ99999999' })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  const paste = async () => { await page.evaluate(() => { navigator.clipboard.readText = async () => ''; }); await page.click('#pasteBtn'); await page.fill('#psText', mail); await page.click('#psAdd'); };
+  await paste();
+  await page.waitForSelector('#opage:not([hidden])');
+  assert.match(await page.textContent('#opBody .who'), /Corner Shop/);
+  assert.equal(await page.evaluate(() => window.__orders.orders.length), 2);
+  await page.evaluate(() => { const O = window.__orders, id = OrdersParse.parseText('Your order has shipped\nCorner Shop\nOrder number: AB12345678\nTotal: $20.00\nTracking number: 1Z0000000000000001').orders[0].id; O.graves()['orders:' + id] = Date.now(); O.orders.splice(0, 1); });
+  await page.click('#opBack'); await paste();
+  assert.match(await page.textContent('#toastMsg'), /^You deleted that order/);
+  assert.equal(await page.isHidden('#opage'), true, 'and opens no other one');
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
+await step('an email that couldn’t be fetched is tried again at the next read, however old', async () => {
+  const { ctx, page, errs, open } = await phone('light', { emails: true });
+  const bad = EMAILS[0].id; let down = true, asked = 0;
+  await ctx.route('https://gmail.googleapis.com/**/messages/' + bad + '**', route => { asked++; return down ? route.fulfill({ status: 503, json: { error: { message: 'busy' } } }) : route.fallback(); });
+  // the second read finds nothing new: the email is too old for its search
+  await ctx.route(u => u.hostname === 'gmail.googleapis.com' && u.pathname.endsWith('/messages') && /after:/.test(u.searchParams.get('q') || ''), route => route.fulfill({ json: { messages: [] } }));
+  await page.goto(BASE + '/orders/icon.svg'); await seedPhone(page, { 'orders.token': TOKEN(), 'allison-orders-v1-ipsy-auto': '0', 'allison-orders-v1-ipsy-auto-v': '2' });
+  await open();
+  await page.waitForFunction(() => +localStorage.getItem('allison-orders-v1-scan'), null, { timeout: 20000 });
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('allison-orders-v1-missed'))), [bad]);
+  down = false; const was = asked;
+  await page.evaluate(() => window.__orders.scan());
+  assert.ok(asked > was, 'fetched again');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('allison-orders-v1-missed'))), []);
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
+await step('offline, Show older orders keeps its place', async () => {
+  const { ctx, page, errs, open } = await phone();
+  await page.goto(BASE + '/orders/icon.svg');
+  await seedPhone(page, { 'aos.session': session('tok-tom'), 'allison-orders-v1': JSON.stringify({ orders: [SEEDED('o-d', 'Done Shop', { status: 'delivered', steps: { delivered: OLD(3) } })], kinds: {} }), 'allison-orders-v1-cleanup-5d': '1' });
+  await open();
+  await page.click('#whenChips .chip:has-text("Delivered")');
+  const btn = page.locator('#list button', { hasText: 'Show older orders' }); await btn.waitFor();
+  await ctx.setOffline(true); await btn.click();
+  assert.match(await page.textContent('#toastMsg'), /^Offline/);
+  await ctx.setOffline(false);
+  const range = page.waitForRequest(r => /sheet\/api\/orders/.test(r.url()) && /"range"/.test(r.postData() || ''), { timeout: 8000 });
+  await btn.click();
+  assert.equal(JSON.parse((await range).postData()).to, await page.evaluate(() => OrdersParse.addDays(window.__orders.pruneFrom(), -1)), 'the first year back, not the one after');
+  assert.deepEqual(errs, []); await ctx.close();
+});
+
 await browser.close();
 server.close();
 console.log(failed ? failed + ' failed' : 'all passed');

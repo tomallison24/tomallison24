@@ -586,6 +586,30 @@ await test('an event with times that lasts a day or more is at the top of its da
   await c.close();
 });
 
+await test('all-day events past four rows scroll, and up to four show whole', async () => {
+  const add = n => files.set('ad' + n + '.ics', { etag: '"a' + n + '"', ics: ics('AD-' + n, ['DTSTART;VALUE=DATE:' + compact(FAR), 'SUMMARY:All day ' + n]) });
+  const FAR = ymd(day(9)), measure = async (view, look) => {
+    const { ctx: c, page: p } = await newPage('light');
+    await p.addInitScript(l => localStorage.setItem('design.calendar', l), look);
+    await p.goto(BASE + '/calendar/');
+    await p.waitForFunction(() => window.__calendar && window.__calendar.st.occ.some(x => x.title === 'All day 1'));
+    await pickView(p, view); await p.evaluate(d => window.__calendar.goTo(d), FAR); await p.waitForSelector('.allday .mev');
+    const r = await p.evaluate(() => { const a = document.querySelector('.allday'), b = a.getBoundingClientRect(), ad = [...a.querySelectorAll('.ad')].sort((x, y) => y.children.length - x.children.length)[0], row = [...ad.children].map(e => e.getBoundingClientRect());   // the fullest day
+     
+      const whole = row.filter(x => x.bottom <= b.bottom + 1).length; a.scrollTop = 9999; const l = ad.lastElementChild.getBoundingClientRect();
+      return { rows: row.length, whole, scrolls: a.scrollHeight > a.clientHeight + 1, lastIn: l.bottom <= a.getBoundingClientRect().bottom + 1, wide: a.scrollWidth <= a.clientWidth }; });
+    if (process.env.ADSHOTS) { await p.evaluate(() => { document.querySelector('.allday').scrollTop = 0; }); await p.waitForTimeout(2500); await p.screenshot({ path: process.env.ADSHOTS + '/ad-' + look + '-' + view + '-' + [...files.keys()].filter(k => /^ad/.test(k)).length + '.png' }); }
+    await c.close(); return r;
+  };
+  add(1);
+  const holidays = (await measure('day', 'vintage')).rows - 1;   // that day may be one already
+  for (let i = 2; i <= 4 - holidays; i++) add(i);
+  assert.deepEqual(await measure('day', 'vintage'), { rows: 4, whole: 4, scrolls: false, lastIn: true, wide: true });
+  for (let i = 2; i <= 7; i++) add(i);
+  for (const [v, l] of [['day', 'vintage'], ['week', 'vintage'], ['day', 'glass'], ['day', 'layers'], ['day', 'grid'], ['day', 'material']]) { const { rows, ...m } = await measure(v, l); assert.ok(rows >= 7); assert.deepEqual(m, { whole: 4, scrolls: true, lastIn: true, wide: true }, v + ' ' + l); }
+  for (let i = 1; i <= 7; i++) files.delete('ad' + i + '.ics');
+});
+
 await test('Settings > Design: Vintage, then Standard and back, at once and kept across a reload', async () => {
   const { ctx: c, page: p } = await newPage('light');
   await p.goto(BASE + '/calendar/');

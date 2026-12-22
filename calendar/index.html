@@ -598,7 +598,9 @@ svg.fs{fill:currentColor}
 .tghead .dh .wx svg{width:13px;height:13px;color:var(--icon)}
 .tghead .gl{align-self:end;font-size:10px;color:var(--faint);text-align:right;padding:0 5px 5px 0}
 .allday{grid-column:1 / -1;display:grid;grid-template-columns:var(--gutter) repeat(var(--cols),minmax(0,1fr));border-top:1px solid var(--hair-2)}
-.allday .gl{padding:5px 5px 0 0;align-self:start}
+.allday{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}   /* past four rows it scrolls (afterRender) */
+.allday::-webkit-scrollbar{display:none}
+.allday .gl{padding:5px 5px 0 0;align-self:start;position:sticky;top:0}
 .allday .ad{display:flex;flex-direction:column;gap:2px;padding:3px 1px;min-width:0}
 .allday .mev{font-size:11px;text-align:left;width:100%}
 .tgbody{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;position:relative;scrollbar-width:none}

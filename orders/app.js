@@ -56,7 +56,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     sync: KEY + '-sync', graves: KEY + '-graves', syncAt: KEY + '-sync-at', log: KEY + '-log', logSeed: KEY + '-log-seed',
     family: KEY + '-family', notMine: KEY + '-not-mine',
     aiOk: KEY + '-ai-ok', ipsyAuto: KEY + '-ipsy-auto', ipsyAutoV: KEY + '-ipsy-auto-v', newerAt: KEY + '-newer-at', ipsyTried: KEY + '-ipsy-tried',
-    cleanup: KEY + '-cleanup-5d', cut: KEY + '-scan-cut',
+    cleanup: KEY + '-cleanup-5d', cut: KEY + '-scan-cut', missed: KEY + '-missed',
   };
   // Inside aOS, reading Gmail (and Ipsy's checks after it) count as an update under way: aOS doesn't put Orders away
   // or start it again until it's done (../home/welcome.js AllisonOS.updating).
@@ -151,14 +151,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
   // What each order looked like at the last save: any change stamps a new
   // 'updated' time, and anything that vanished becomes a grave for the Sheet.
-  const kindsOfData = () => [['orders', orders]];
   const bare = it => { const { updated, ...rest } = it; return JSON.stringify(rest); };
   function initShadow() {
     shadow.clear();
-    kindsOfData().forEach(([kind, arr]) => arr.forEach(it => {
-      if (!it.updated) it.updated = it.created || 1;
-      const { updated, ...rest } = it; shadow.set(kind + ':' + it.id, JSON.stringify(rest));
-    }));
+    orders.forEach(it => { if (!it.updated) it.updated = it.created || 1; shadow.set('orders:' + it.id, bare(it)); });
   }
   // The Log tab in the Sheet only ever grows: every order added, every status change, edit and
   // deletion, and every email left out because its kind is off in Settings, is queued here
@@ -196,11 +192,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   function track() {
     const now = Date.now(), have = new Set();
-    kindsOfData().forEach(([kind, arr]) => arr.forEach(it => {
-      const k = kind + ':' + it.id, { updated, ...rest } = it, j = JSON.stringify(rest);
+    orders.forEach(it => {
+      const k = 'orders:' + it.id, j = bare(it);
       have.add(k);
       if (shadow.get(k) !== j) { logChange(shadow.get(k), it); it.updated = now; shadow.set(k, j); delete graves[k]; }
-    }));
+    });
     shadow.forEach((j, k) => { if (!have.has(k)) { logGone(j); graves[k] = now; shadow.delete(k); } });
   }
   initShadow();
@@ -267,7 +263,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // only Settings > Hidden orders shows them, after Face ID, until Orders goes to the background.
   const shown = o => !o.hide;
   const last = o => P.lastDay(o);
-  const stale = o => isOpen(o) && !(o.eta && o.eta >= todayStr()) && daysFrom(last(o) || todayStr(), todayStr()) > STALE_DAYS;
+  // Out for delivery since a day gone by, and not expected today or later: that day, else ''.
+  const outSince = o => { const t = todayStr(), d = (o.steps || {}).out; return o.status === 'out' && d && d < t && !(o.eta && dueBy(o) >= t) ? d : ''; };
+  // The last day it's expected: the end of its window, when it has one.
+  const dueBy = o => o.etaEnd && o.etaEnd > (o.eta || '') ? o.etaEnd : o.eta;
+  const copy = o => JSON.parse(JSON.stringify(o));
+  // An order as it was in a copy taken before: what was added since goes too.
+  const putBack = (o, before) => { Object.keys(o).forEach(k => { if (!(k in before)) delete o[k]; }); Object.assign(o, before); };
+  const stale = o => isOpen(o) && !(o.eta && dueBy(o) >= todayStr()) && daysFrom(last(o) || todayStr(), todayStr()) > STALE_DAYS;
   const needsCheck = o => !o.checked && (!!o.guess || stale(o));
   const stepsOf = o => o.kind === 'pickup' ? PICKUP_STEPS : PACKAGE_STEPS;
   const stepName = (o, s) => s === 'pickup' ? 'Ready for pickup' : s === 'pickedup' ? 'Picked up' : P.STATUS_NAMES[s];
@@ -289,11 +292,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // The line under the store: where it is, and when to expect it.
   function stateOf(o) {
     const t = todayStr(), s = o.steps || {};
-    const late = o.eta && daysFrom(o.eta, t) > 0;
+    const late = o.eta && daysFrom(dueBy(o), t) > 0;
     switch (o.status) {
-      case 'out': return { label: 'Out for delivery', cls: 's-now', when: o.eta && o.eta > t ? 'Expected ' + fmtDay(o.eta) : 'Today' };
+      case 'out': return { label: 'Out for delivery', cls: 's-now', when: o.eta && o.eta > t ? 'Expected ' + fmtDay(o.eta) : outSince(o) ? 'Since ' + fmtMD(outSince(o)) : 'Today' };
       case 'shipped':
-        if (late) return { label: 'Shipped', cls: 's-warn', when: 'Was due ' + fmtMD(o.eta) };
+        if (late) return { label: 'Shipped', cls: 's-warn', when: 'Was due ' + fmtMD(dueBy(o)) };
         return { label: 'Shipped', cls: '', when: o.eta ? 'Arrives ' + (o.etaEnd ? fmtRange(o.eta, o.etaEnd) : dayWord(o.eta) === 'today' ? 'today' : fmtDay(o.eta)) : s.shipped ? fmtMD(s.shipped) : '' };
       case 'ordered': return { label: 'Ordered', cls: '', when: [s.ordered || o.orderDate ? fmtMD(s.ordered || o.orderDate) : '', o.eta ? (o.kind === 'pickup' ? 'pickup ' : 'arrives ') + fmtMD(o.eta) : ''].filter(Boolean).join(' · ') };
       case 'pickup': return { label: 'Ready for pickup', cls: 's-now', when: o.pickupBy ? 'Until ' + fmtDay(o.pickupBy) : s.pickup ? 'Since ' + fmtMD(s.pickup) : '' };
@@ -409,6 +412,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
   // The pill at the top while Gmail is read.
   let pillAt = 0, pillTimer = null;
+  const pillAway = ms => { const p = $('syncPill'); pillTimer = setTimeout(() => { p.classList.add('out'); pillTimer = setTimeout(() => { p.hidden = true; p.classList.remove('out', 'done'); }, 450); }, ms); };
   function busyPill(text) {
     const p = $('syncPill');
     if (text) {
@@ -419,14 +423,14 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     }
     if (p.hidden || p.classList.contains('out')) return;
     clearTimeout(pillTimer);
-    pillTimer = setTimeout(() => { p.classList.add('out'); pillTimer = setTimeout(() => { p.hidden = true; p.classList.remove('out', 'done'); }, 450); }, Math.max(0, 900 - (Date.now() - pillAt)));
+    pillAway(Math.max(0, 900 - (Date.now() - pillAt)));
   }
   function pillDone(text) {
     const p = $('syncPill');
     if (p.hidden) return;
     clearTimeout(pillTimer);
     p.classList.add('done'); $('syncPillTxt').textContent = text;
-    pillTimer = setTimeout(() => { p.classList.add('out'); pillTimer = setTimeout(() => { p.hidden = true; p.classList.remove('out', 'done'); }, 450); }, 1300);
+    pillAway(1300);
   }
 
   // Files out: the phone's share menu, else a download.
@@ -451,10 +455,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // Render: the list
   // ---------------------------------------------------------------------
   const mono = o => '<span class="mono m' + hueOf(o) + '" aria-hidden="true">' + esc(initial(o)) + '</span>';
+  const bar = (cls, steps, done) => '<div class="' + cls + '" style="grid-template-columns:repeat(' + steps.length + ',1fr)" aria-hidden="true">' + steps.map(k => '<i' + (done(k) ? ' class="on"' : '') + '></i>').join('') + '</div>';
   function stepBar(o) {
     if (o.status === 'cancelled') return '';
-    const steps = stepsOf(o), r = P.rank(o.status);
-    return '<div class="osteps" style="grid-template-columns:repeat(' + steps.length + ',1fr)" aria-hidden="true">' + steps.map(s => '<i' + (P.rank(s) <= r ? ' class="on"' : '') + '></i>').join('') + '</div>';
+    return bar('osteps', stepsOf(o), k => P.rank(k) <= P.rank(o.status));
   }
   function carrierRow(o) {
     if (needsCheck(o)) return '<div class="ocarrier"><span class="t">' + esc(checkReason(o)) + '</span></div>';
@@ -462,10 +466,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (o.status === 'ordered' && o.kind !== 'pickup') return '<div class="ocarrier"><span class="t">Waiting for a shipping email</span></div>';
     return '';
   }
-  function retBar(o) {
-    const r = P.retRank(o.ret.status);
-    return '<div class="osteps ret" style="grid-template-columns:repeat(4,1fr)" aria-hidden="true">' + RET_STEPS.map(s => '<i' + (P.retRank(s) <= r ? ' class="on"' : '') + '></i>').join('') + '</div>';
-  }
+  const retBar = o => bar('osteps ret', RET_STEPS, k => P.retRank(k) <= P.retRank(o.ret.status));
   function retRow(o) {
     const r = o.ret;
     if (r.status === 'started' && r.where) return '<div class="ocarrier"><span class="t" translate="no">' + esc(r.where) + '</span></div>';
@@ -486,9 +487,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function waySections(list) {
     const t = todayStr(), g = { today: [], pickup: [], way: [], ordered: [] };
     list.filter(isOpen).forEach(o => {
-      if (o.status === 'out' || (o.status === 'shipped' && o.eta === t)) g.today.push(o);
+      if ((o.status === 'out' && !outSince(o)) || (o.status === 'shipped' && o.eta === t)) g.today.push(o);
       else if (o.status === 'pickup') g.pickup.push(o);
-      else if (o.status === 'shipped') g.way.push(o);
+      else if (o.status === 'shipped' || o.status === 'out') g.way.push(o);
       else g.ordered.push(o);
     });
     return [['Arriving today', g.today.sort(byEta)], ['Ready for pickup', g.pickup.sort(byEta)], ['On the way', g.way.sort(byEta)], ['Ordered', g.ordered.sort(byEta)]].filter(x => x[1].length);
@@ -616,9 +617,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const s = o.steps || {}, t = todayStr();
     const via = o.carrier ? ' with ' + o.carrier : '';
     switch (o.status) {
-      case 'out': return { h: o.eta && o.eta > t ? 'Out for delivery, due ' + fmtDay(o.eta) : 'Out for delivery today', p: o.carrier ? 'On the truck with ' + o.carrier + '.' : '' };
+      case 'out': return { h: o.eta && o.eta > t ? 'Out for delivery, due ' + fmtDay(o.eta) : outSince(o) ? 'Out for delivery since ' + fmtDay(outSince(o)) : 'Out for delivery today', p: o.carrier ? 'On the truck with ' + o.carrier + '.' : '' };
       case 'shipped':
-        if (o.eta && daysFrom(o.eta, t) > 0) return { h: 'Was due ' + fmtDay(o.eta), p: 'Shipped ' + fmtDay(s.shipped) + via + '. It may be late: check the carrier.' };
+        if (o.eta && daysFrom(dueBy(o), t) > 0) return { h: 'Was due ' + fmtDay(dueBy(o)), p: (s.shipped ? 'Shipped ' + fmtDay(s.shipped) : 'Shipped') + via + '. It may be late: check the carrier.' };
         return { h: o.eta ? 'Arrives ' + (o.etaEnd ? fmtRange(o.eta, o.etaEnd) : dayWord(o.eta) === 'today' || dayWord(o.eta) === 'tomorrow' ? dayWord(o.eta) : fmtDay(o.eta)) : 'On its way', p: (s.shipped ? 'Shipped ' + fmtDay(s.shipped) : 'Shipped') + via + '.' };
       case 'ordered': return { h: 'Ordered' + (s.ordered || o.orderDate ? ' ' + dayWord(s.ordered || o.orderDate) : ''), p: o.eta ? (o.kind === 'pickup' ? 'Pickup booked for ' : 'Expected ') + fmtDay(o.eta) + '.' : o.kind === 'pickup' ? 'Waiting for the store to say it’s ready.' : 'Waiting for a shipping email.' };
       case 'pickup': return { h: o.pickupBy ? 'Pick up by ' + fmtDay(o.pickupBy) : 'Ready for pickup', p: s.pickup ? 'Ready since ' + fmtDay(s.pickup) + '.' : '' };
@@ -629,26 +630,32 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     }
   }
   // The return, under the order: its steps, then what to do and the refund.
+  const kv = (name, val, asIs) => '<div><dt>' + name + '</dt><dd' + (asIs ? ' translate="no"' : '') + '>' + val + '</dd></div>';
+  const copyable = n => raw(n) + ' <button class="copy" type="button" data-copy="' + esc(n) + '">Copy</button>';
+  const actRow = (id, icon, text, sub, off) => '<button class="rowbtn" type="button" id="' + id + '"' + (off ? ' disabled' : '') + '><span class="ic">' + icon + '</span><span>' + text + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span></button>';
+  const mailRow = (src, text) => '<a class="rowbtn" href="' + esc(LINKS.mailApp(src.threadId)) + '"><span class="ic">' + I.mail + '</span><span>' + text + '<span class="sub" translate="no">' + esc(src.subject || '') + '</span></span></a>';
+  // Steps done and to come, each with its date; done: whether a step has been reached.
+  const timeline = (cls, label, steps, done, name, days) => '<ul class="' + cls + '" aria-label="' + label + '">' + steps.map((k, n) => {
+    const on = done(k), nextOn = steps[n + 1] && done(steps[n + 1]);
+    return '<li class="' + (on ? 'on' : 'todo') + (on && nextOn ? ' link' : '') + '"><span>' + esc(name(k)) + '</span><time>' + esc(days[k] ? fmtMD(days[k]) : '—') + '</time></li>';
+  }).join('') + '</ul>';
+  // The box of details, with the carrier's own tracking page under them; link: its words, or '' for no button.
+  const factBox = (rows, url, link) => '<div class="obox">' + (rows.length ? '<dl class="okv">' + rows.join('') + '</dl>' : '')
+    + (link ? '<a class="ctabtn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + link + I.ext + '</a>' : '') + '</div>';
   function retBox(o) {
     const r = o.ret, s = r.steps || {}, rk = P.retRank(r.status), amt = refundWord(o);
-    let h = '<p class="sechead"><span>Return</span></p><ul class="otl ret" aria-label="Return">' + RET_STEPS.map((k, n) => {
-      const on = P.retRank(k) <= rk, nextOn = RET_STEPS[n + 1] && P.retRank(RET_STEPS[n + 1]) <= rk;
-      return '<li class="' + (on ? 'on' : 'todo') + (on && nextOn ? ' link' : '') + '"><span>' + esc(RET_STEP_NAMES[k]) + '</span><time>' + esc(s[k] ? fmtMD(s[k]) : '—') + '</time></li>';
-    }).join('') + '</ul>';
+    let h = '<p class="sechead"><span>Return</span></p>' + timeline('otl ret', 'Return', RET_STEPS, k => P.retRank(k) <= rk, k => RET_STEP_NAMES[k], s);
     const rows = [];
-    if (r.by && r.status === 'started') rows.push('<div><dt>Drop off by</dt><dd>' + esc(fmtDay(r.by)) + '</dd></div>');
-    if (r.where && r.status === 'started') rows.push('<div><dt>Drop off at</dt><dd translate="no">' + esc(r.where) + '</dd></div>');
-    if ((r.items || []).length) rows.push('<div><dt>Returning</dt><dd translate="no">' + r.items.map(esc).join('<br>') + '</dd></div>');
-    if (r.reason) rows.push('<div><dt>Reason</dt><dd translate="no">' + esc(r.reason) + '</dd></div>');
-    if (r.rma) rows.push('<div><dt>Return number</dt><dd translate="no">' + esc(r.rma) + '</dd></div>');
-    if (r.tracking) rows.push('<div><dt>Return tracking</dt><dd>' + raw(r.tracking) + ' <button class="copy" type="button" data-copy="' + esc(r.tracking) + '">Copy</button></dd></div>');
-    if (r.refundTo) rows.push('<div><dt>Refund to</dt><dd translate="no">' + esc(r.refundTo.replace(/^your /i, 'Your ')) + '</dd></div>');
+    if (r.by && r.status === 'started') rows.push(kv('Drop off by', esc(fmtDay(r.by))));
+    if (r.where && r.status === 'started') rows.push(kv('Drop off at', esc(r.where), true));
+    if ((r.items || []).length) rows.push(kv('Returning', r.items.map(esc).join('<br>'), true));
+    if (r.reason) rows.push(kv('Reason', esc(r.reason), true));
+    if (r.rma) rows.push(kv('Return number', esc(r.rma), true));
+    if (r.tracking) rows.push(kv('Return tracking', copyable(r.tracking)));
+    if (r.refundTo) rows.push(kv('Refund to', esc(r.refundTo.replace(/^your /i, 'Your ')), true));
     if (amt) rows.push('<div class="total"><dt>' + (r.status === 'refunded' ? 'Refunded' : 'Refund (estimated)') + '</dt><dd>' + esc(amt) + '</dd></div>');
-    if (rows.length || (webUrl(r.trackUrl) && r.carrier)) {
-      h += '<div class="obox">' + (rows.length ? '<dl class="okv">' + rows.join('') + '</dl>' : '');
-      if (webUrl(r.trackUrl) && r.carrier && r.status !== 'refunded') h += '<a class="ctabtn" href="' + esc(r.trackUrl) + '" target="_blank" rel="noopener noreferrer">Track the return on ' + esc(r.carrier) + I.ext + '</a>';
-      h += '</div>';
-    }
+    const link = webUrl(r.trackUrl) && r.carrier;
+    if (rows.length || link) h += factBox(rows, r.trackUrl, link && r.status !== 'refunded' ? 'Track the return on ' + esc(r.carrier) : '');
     return h;
   }
   function renderOrder() {
@@ -658,25 +665,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (needsCheck(o)) h += '<div class="verify"><span>' + esc(checkReason(o)) + ' Check the details, then tap Looks right.</span><button class="textbtn" type="button" id="opOk">Looks right</button></div>';
     // An order known only from its return has no steps of its own to show.
     if (o.status !== 'cancelled' && !(hasRet(o) && !Object.keys(s).length)) {
-      h += '<ul class="otl" aria-label="Progress">' + steps.map((k, n) => {
-        const on = P.rank(k) <= r, nextOn = steps[n + 1] && P.rank(steps[n + 1]) <= r;
-        return '<li class="' + (on ? 'on' : 'todo') + (on && nextOn ? ' link' : '') + '"><span>' + esc(stepName(o, k)) + '</span><time>' + esc(s[k] ? fmtMD(s[k]) : '—') + '</time></li>';
-      }).join('') + '</ul>';
+      h += timeline('otl', 'Progress', steps, k => P.rank(k) <= r, k => stepName(o, k), s);
     }
     const rows = [];
     if (o.carrier || o.tracking || (o.status !== 'ordered' && !(hasRet(o) && !s.shipped && !s.delivered))) {
-      rows.push('<div><dt>Carrier</dt><dd' + (o.carrier ? ' translate="no"' : '') + '>' + esc(o.carrier || (o.kind === 'pickup' ? 'Store pickup' : '—')) + '</dd></div>');
-      if (o.kind !== 'pickup') rows.push('<div><dt>Tracking number</dt><dd>' + (o.tracking ? raw(o.tracking) + ' <button class="copy" type="button" data-copy="' + esc(o.tracking) + '">Copy</button>' : '—') + '</dd></div>');
+      rows.push(kv('Carrier', esc(o.carrier || (o.kind === 'pickup' ? 'Store pickup' : '—')), o.carrier));
+      if (o.kind !== 'pickup') rows.push(kv('Tracking number', o.tracking ? copyable(o.tracking) : '—'));
     }
-    if (o.orderNo) rows.push('<div><dt>Order number</dt><dd translate="no">' + esc(o.orderNo) + '</dd></div>');
-    if (o.orderDate) rows.push('<div><dt>Ordered</dt><dd>' + esc(fmtDay(o.orderDate)) + '</dd></div>');
-    if (o.eta && isOpen(o)) rows.push('<div><dt>' + (o.kind === 'pickup' ? 'Pickup' : 'Expected') + '</dt><dd>' + esc(o.etaEnd ? fmtRange(o.eta, o.etaEnd) : fmtDay(o.eta)) + '</dd></div>');
-    if (o.pickupBy && o.status === 'pickup') rows.push('<div><dt>Pick up by</dt><dd>' + esc(fmtDay(o.pickupBy)) + '</dd></div>');
-    if (rows.length || webUrl(o.trackUrl)) {
-      h += '<div class="obox">' + (rows.length ? '<dl class="okv">' + rows.join('') + '</dl>' : '');
-      if (webUrl(o.trackUrl) && o.carrier) h += '<a class="ctabtn" href="' + esc(o.trackUrl) + '" target="_blank" rel="noopener noreferrer">Track on ' + esc(o.carrier) + I.ext + '</a>';
-      h += '</div>';
-    }
+    if (o.orderNo) rows.push(kv('Order number', esc(o.orderNo), true));
+    if (o.orderDate) rows.push(kv('Ordered', esc(fmtDay(o.orderDate))));
+    if (o.eta && isOpen(o)) rows.push(kv(o.kind === 'pickup' ? 'Pickup' : 'Expected', esc(o.etaEnd ? fmtRange(o.eta, o.etaEnd) : fmtDay(o.eta))));
+    if (o.pickupBy && o.status === 'pickup') rows.push(kv('Pick up by', esc(fmtDay(o.pickupBy))));
+    if (rows.length || webUrl(o.trackUrl)) h += factBox(rows, o.trackUrl, webUrl(o.trackUrl) && o.carrier ? 'Track on ' + esc(o.carrier) : '');
     if ((o.items || []).length || o.total != null) {
       h += '<div class="obox">' + (o.items || []).map(it => {
         // Amazon's emails name only a category: say so, and offer to put the real name in
@@ -692,19 +692,19 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const acts = [];
     if (hasRet(o)) {
       const r = o.ret;
-      if (r.status === 'started' && !r.undelivered) acts.push('<button class="rowbtn" type="button" id="opRetSent"><span class="ic">' + I.ret + '</span><span>Mark as sent back<span class="sub">Dropped off or posted</span></span></button>');
-      if (r.status === 'started' && !r.undelivered && isDay(r.by)) acts.push('<button class="rowbtn" type="button" id="opRetNotes"' + (notesBusy ? ' disabled' : '') + '><span class="ic">' + I.check + '</span><span>' + (notesBusy ? 'Adding to Notes…' : 'Remind me in Notes') + '<span class="sub">A reminder the day before the drop-off date</span></span></button>');
-      if (r.status !== 'refunded') acts.push('<button class="rowbtn" type="button" id="opRetPaid"><span class="ic">' + I.check + '</span><span>Mark as refunded</span></button>');
-      if (r.source && r.source.threadId) acts.push('<a class="rowbtn" href="' + esc(LINKS.mailApp(r.source.threadId)) + '"><span class="ic">' + I.mail + '</span><span>Open the return email in Mail<span class="sub" translate="no">' + esc(r.source.subject || '') + '</span></span></a>');
+      if (r.status === 'started' && !r.undelivered) acts.push(actRow('opRetSent', I.ret, 'Mark as sent back', 'Dropped off or posted'));
+      if (r.status === 'started' && !r.undelivered && isDay(r.by)) acts.push(actRow('opRetNotes', I.check, notesBusy ? 'Adding to Notes…' : 'Remind me in Notes', 'A reminder the day before the drop-off date', notesBusy));
+      if (r.status !== 'refunded') acts.push(actRow('opRetPaid', I.check, 'Mark as refunded'));
+      if (r.source && r.source.threadId) acts.push(mailRow(r.source, 'Open the return email in Mail'));
     }
     if (o.source && o.source.threadId) {
-      acts.push('<a class="rowbtn" href="' + esc(LINKS.mailApp(o.source.threadId)) + '"><span class="ic">' + I.mail + '</span><span>Open the email in Mail<span class="sub" translate="no">' + esc(o.source.subject || '') + '</span></span></a>');
+      acts.push(mailRow(o.source, 'Open the email in Mail'));
       acts.push(linkRow(LINKS.gmailWeb(o.source.msgId), 'Open in Gmail', 'In the browser', I.ext));
     }
-    if (o.source && o.source.msgId && !o.private) acts.push('<button class="rowbtn" type="button" id="opAi"' + (st.aiBusy ? ' disabled' : '') + '><span class="ic">' + I.spark + '</span><span>' + (st.aiBusy ? 'Ipsy is reading it…' : 'Have Ipsy check this order') + '</span></button>');
-    acts.push('<button class="rowbtn" type="button" id="opEdit2"><span class="ic">' + I.edit + '</span><span>Edit details</span></button>');
-    if (isOpen(o)) acts.push('<button class="rowbtn" type="button" id="opDelivered"><span class="ic">' + I.check + '</span><span>' + (o.kind === 'pickup' ? 'Mark as picked up' : 'Mark as delivered') + '</span></button>');
-    if (!hasRet(o) && (o.status === 'delivered' || o.status === 'pickedup')) acts.push('<button class="rowbtn" type="button" id="opRetStart"><span class="ic">' + I.ret + '</span><span>Start a return<span class="sub">Keeps track of it until the refund</span></span></button>');
+    if (o.source && o.source.msgId && !o.private) acts.push(actRow('opAi', I.spark, st.aiBusy ? 'Ipsy is reading it…' : 'Have Ipsy check this order', '', st.aiBusy));
+    acts.push(actRow('opEdit2', I.edit, 'Edit details'));
+    if (isOpen(o)) acts.push(actRow('opDelivered', I.check, o.kind === 'pickup' ? 'Mark as picked up' : 'Mark as delivered'));
+    if (!hasRet(o) && (o.status === 'delivered' || o.status === 'pickedup')) acts.push(actRow('opRetStart', I.ret, 'Start a return', 'Keeps track of it until the refund'));
     h += '<div class="rgroup glass">' + acts.join('') + '</div>';
     // Private: hidden from Ipsy (ipsy-tools.js), with its emails; it still syncs and shows here as usual.
     const S = AllisonOS.settings;
@@ -769,18 +769,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (e.target.closest('#opRetNotes')) return remindReturn(o);
     const retTo = e.target.closest('#opRetStart') ? 'started' : e.target.closest('#opRetSent') ? 'sent' : e.target.closest('#opRetPaid') ? 'refunded' : '';
     if (retTo) {
-      const before = JSON.parse(JSON.stringify(o)), r = o.ret = o.ret || { status: '', steps: {} };
+      const before = copy(o), r = o.ret = o.ret || { status: '', steps: {} };
       r.status = retTo; r.steps = { ...(r.steps || {}), [retTo]: (r.steps || {})[retTo] || todayStr() };
       save(); renderOrder(); render();
       toast(retTo === 'started' ? 'Return started. Edit details adds the drop-off date.' : retTo === 'sent' ? 'Marked as sent back' : 'Marked as refunded',
-        () => { Object.keys(o).forEach(k => { if (!(k in before)) delete o[k]; }); Object.assign(o, before); save(); if (st.order === o) renderOrder(); render(); });
+        undoTo(o, before));
       return;
     }
     if (e.target.closest('#opDelivered')) {
-      const to = o.kind === 'pickup' ? 'pickedup' : 'delivered', before = JSON.parse(JSON.stringify(o));
+      const to = o.kind === 'pickup' ? 'pickedup' : 'delivered', before = copy(o);
       o.status = to; o.steps = { ...(o.steps || {}), [to]: (o.steps || {})[to] || todayStr() }; o.locks = { ...(o.locks || {}), status: true }; o.issue = ''; o.checked = true; o.guess = false;
       save(); renderOrder(); render();
-      toast(o.kind === 'pickup' ? 'Marked as picked up' : 'Marked as delivered', () => { Object.assign(o, before); save(); if (st.order === o) renderOrder(); render(); });
+      toast(o.kind === 'pickup' ? 'Marked as picked up' : 'Marked as delivered', undoTo(o, before));
       return;
     }
     if (e.target.closest('#opDel')) {
@@ -828,8 +828,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     };
     put('store', f.store); if (!L.store && f.store) o.storeKey = P.keyOf(o.store);
     put('kind', f.kind); put('orderNo', f.orderNo); put('items', f.items);
-    if (f.total != null && !L.total) { put('total', f.total); if (f.cur) o.cur = f.cur; }
-    put('carrier', f.carrier); put('tracking', f.tracking); put('eta', f.eta); put('etaEnd', f.etaEnd); put('pickupBy', f.pickupBy);
+    if (f.total != null && !L.total) { put('total', f.total); if (f.cur && !o.cur) o.cur = f.cur; }
+    put('carrier', f.carrier); put('tracking', f.tracking); const etaWas = o.eta; put('eta', f.eta); if (!L.eta) put('etaEnd', f.etaEnd); if (o.eta !== etaWas && !f.etaEnd && o.etaEnd) o.etaEnd = ''; put('pickupBy', f.pickupBy);
     if (f.status && !L.status && f.status !== o.status && o.status !== 'cancelled') {
       const up = P.rank(f.status) > P.rank(o.status);
       if (up || flagged || f.status === 'cancelled') {
@@ -839,7 +839,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         o.steps = s; o.status = f.status; changed.push('status');
       }
     }
-    if ((o.carrier || o.tracking) && (changed.includes('courier') || changed.includes('tracking number'))) { const u = P.trackUrl(o.carrier, o.tracking); if (u) o.trackUrl = u; }
+    if ((o.carrier || o.tracking) && (changed.includes('courier') || changed.includes('tracking number'))) { const u = P.trackUrl(o.carrier, o.tracking); if (u || changed.includes('tracking number')) o.trackUrl = u; }
     if (o.status === 'delivered' || o.status === 'pickedup') o.issue = ''; else if (f.issue) o.issue = f.issue; else if (o.issue && changed.length) o.issue = '';
     o.guess = !!o.issue; o.ai = true;
     return changed;
@@ -850,8 +850,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   async function aiReadMsg(id, date, quiet) {
     const msg = await gmail('/messages/' + id, { format: 'full' });
     const { html, text } = bodies(msg.payload);
-    const fromHtml = html ? P.htmlToText(html) : '';
-    const body = (fromHtml && fromHtml.length > text.length * 1.2 ? fromHtml : (text || fromHtml))
+    const body = P.bodyText(html, text)
       .replace(/https?:\/\/\S+/g, '[link]').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000);
     // email addresses, phone, card and account numbers stay on the phone (home/redact.js): placeholders go, the real ones
     // come back. Not the sender: that's the store's own address, which says which store it is.
@@ -870,10 +869,17 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (ok) ls.set(K.aiOk, '1');
     return ok;
   };
-  const undoTo = (o, before) => () => { Object.keys(o).forEach(k => { if (!(k in before)) delete o[k]; }); Object.assign(o, before); if (!orders.includes(o)) orders.push(o); save(); if (st.order === o) renderOrder(); render(); };
+  const undoTo = (o, before) => () => { 
+    putBack(o, before);
+    const i = orders.findIndex(x => x.id === o.id);   // a sync since may have put another copy of it here
+    if (i < 0) orders.push(o); else orders[i] = o;
+    if (st.order && st.order.id === o.id) st.order = o;
+    save(); if (st.order === o) renderOrder(); render();
+  };
+  const failed = e => ({ error: e instanceof AuthError ? 'auth' : e.code || 'server', message: e.message, until: e.until });
   // One order: { changed: [...] } or { none: true } (not an order email) or { error }.
   async function checkOrder(o, quiet) {
-    const before = JSON.parse(JSON.stringify(o));
+    const before = copy(o);
     try {
       const f = await aiRead(o, quiet);
       if (!f) return { none: true };
@@ -881,9 +887,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       save();
       if (changed.length && ipsy) ipsy.change('Fixed ' + (o.store || 'an order') + ': ' + changed.slice(0, 4).join(', '), undoTo(o, before));
       return { changed, undo: undoTo(o, before) };
-    } catch (e) {
-      return { error: e instanceof AuthError ? 'auth' : e.code || 'server', message: e.message, until: e.until };
-    }
+    } catch (e) { return failed(e); }
   }
   // An order still open can sit there for weeks when its delivered (or shipped, or delayed) email never got tied to it:
   // another sender, a reply in another thread, a layout the reader missed. So Ipsy looks in Gmail for an email newer than
@@ -903,7 +907,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // problem), never its items or total (a "delivered" email often lists only part of an order), and only when it is
   // about this order (an order number that is another one's leaves it alone). Undo in Ipsy's chat.
   async function checkNewer(o, id) {
-    const before = JSON.parse(JSON.stringify(o));
+    const before = copy(o);
     try {
       const { fact: f, mail } = await aiReadMsg(id, 0, true);
       if (!f) return { none: true };
@@ -911,18 +915,16 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       const was = o.source;
       o.source = mail;                                           // the step it adds is dated by this email
       const changed = [...new Set(applyAi(o, { status: f.status, deliveredOn: f.deliveredOn, carrier: f.carrier, tracking: f.tracking, eta: f.eta, etaEnd: f.etaEnd, pickupBy: f.pickupBy, issue: f.issue }))];
-      if (!changed.length) { Object.keys(o).forEach(k => { if (!(k in before)) delete o[k]; }); Object.assign(o, before); o.source = was; return { changed }; }
+      if (!changed.length) { putBack(o, before); o.source = was; return { changed }; }
       save();
       if (ipsy) ipsy.change('Updated ' + (o.store || 'an order') + ' from a newer email: ' + changed.slice(0, 4).join(', '), undoTo(o, before));
       return { changed, undo: undoTo(o, before) };
-    } catch (e) {
-      return { error: e instanceof AuthError ? 'auth' : e.code || 'server', message: e.message, until: e.until };
-    }
+    } catch (e) { return failed(e); }
   }
   // "Have Ipsy check this order", on its page.
   async function aiFix(o) {
-    if (st.aiBusy || st.sorting || !o.source || !o.source.msgId || o.private || o.hide) return;
-    if (!getToken()) { toast('Connect Gmail in Settings first, so Orders can open the email.'); return; }
+    if (st.aiBusy || !o.source || !o.source.msgId || o.private || o.hide) return;
+    if (!getToken() && !(await renewKept())) { toast('Connect Gmail in Settings first, so Orders can open the email.'); return; }
     if (!(await ipsyAsked())) return;
     if (ipsy) ipsy.close();
     st.aiBusy = true; renderOrder(); if (ipsy) ipsy.working(true);
@@ -1013,18 +1015,18 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const t = todayStr(), hit = [];
     orders.forEach(o => {
       if (!isOpen(o) || (o.locks && o.locks.status)) return;
-      if (o.eta && o.eta >= t) return;
+      if (o.eta && dueBy(o) >= t) return;
       if (o.status === 'pickup' && o.pickupBy && o.pickupBy >= t) return;
       const l = last(o);
       if (!l || daysFrom(l, t) <= CLEANUP_DAYS) return;
-      hit.push([o, JSON.parse(JSON.stringify(o))]);
+      hit.push([o, copy(o)]);
       const to = o.kind === 'pickup' ? 'pickedup' : 'delivered';
       o.steps = { ...(o.steps || {}), [to]: l }; o.status = to; o.issue = ''; o.guess = false; o.auto = true;
     });
     if (!hit.length) return;
     save(); render();
     toast('Marked ' + plural(hit.length, 'old order') + ' as received.', () => {
-      hit.forEach(([o, b]) => { Object.keys(o).forEach(k => { if (!(k in b)) delete o[k]; }); Object.assign(o, b); o.locks = { ...(o.locks || {}), status: true }; });
+      hit.forEach(([o, b]) => { putBack(o, b); o.locks = { ...(o.locks || {}), status: true }; });
       save(); if (st.order) renderOrder(); render();
     }, 7000);
   }
@@ -1055,7 +1057,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function openEdit(id, focus) {
     const o = id ? orders.find(x => x.id === id) : null;
     st.isNew = !o;
-    st.edit = o ? JSON.parse(JSON.stringify(o)) : { id: '', store: '', items: [], status: 'ordered', kind: 'package', steps: { ordered: todayStr() }, orderDate: todayStr(), notes: '', locks: {} };
+    st.edit = o ? copy(o) : { id: '', store: '', items: [], status: 'ordered', kind: 'package', steps: { ordered: todayStr() }, orderDate: todayStr(), notes: '', locks: {} };
     // Amazon's category, as it's shown, and marked, so it can be typed over
     if (o) st.edit.items = (st.edit.items || []).map(it => P.vagueItem(o, it) ? { ...it, name: P.itemName(o, it), vague: true } : it);
     renderEdit(); openSheet('edSheet');
@@ -1130,6 +1132,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         ['store', 'items', 'total', 'orderNo', 'orderDate', 'eta', 'carrier', 'tracking', 'status', 'kind', 'pickupBy'].forEach(k => {
           if (JSON.stringify(cur[k] == null ? '' : cur[k]) !== JSON.stringify(o[k] == null ? '' : o[k])) locks[k] = true;
         });
+        if (o.eta !== (cur.eta || '') && o.etaEnd) o.etaEnd = '';                          // a new day: the old window's end goes
         const next = { ...cur, ...o, locks, steps: { ...(cur.steps || {}) } };
         if (o.ret && cur.ret) {
           // what you set on the return is yours: a later email doesn't change it
@@ -1170,8 +1173,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const res = r.orders.map(f => { f.guess = true; return P.upsert(orders, f, { graves, revive }); });
     save(); render();
     const n = res.filter(x => x === 'new').length;
-    toast(n ? 'Added ' + plural(n, 'order') + '. Check the details.' : 'Already here.');
-    if (r.orders.length === 1) { const o = orders.find(x => x.id === r.orders[0].id) || orders[orders.length - 1]; if (o) openOrder(o.id); }
+    toast(n ? 'Added ' + plural(n, 'order') + '. Check the details.' : res.every(x => x === 'gone') ? 'You deleted that order, so it stays deleted.' : 'Already here.');
+    if (r.orders.length === 1 && res[0] !== 'gone') { const o = P.findMatch(orders, r.orders[0]); if (o) openOrder(o.id); }
   }
   $('pasteBtn').onclick = pasteIn;
   $('psAdd').onclick = () => { const t = $('psText').value; if (!t.trim()) return; closeSheet('pasteSheet'); readPasted(t); };
@@ -1218,6 +1221,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // sign-in below, as before.
   const keepG = () => { const G = window.AllisonOS && window.AllisonOS.gmail; return G && G.on() ? G : null; };
   const renewKept = async () => { const G = keepG(); return !!G && await G.renewInto({ kind: 'read', store: K.token, me: K.me }); };
+  const canRead = () => !!(getToken() || keepG());   // signed in, or kept signed in (gmail() and scan() get the new hour)
   const keptUntil = () => { const t = +ls.get(K.token + '.until', 0); return keepG() && t > Date.now() ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
   function signIn(opts = {}) {
     // kept signed in: no quiet hour-long sign-in on the phone (it would get round the 30 days); a tap signs in with a
@@ -1279,7 +1283,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (res.status === 401) { const own = ownToken(); if (own && own.t === tok.t) ls.del(K.token); if (!renewed && keepG() && await renewKept()) return gmail(path, params, tries, true); throw new AuthError('expired'); }   // the hour ran out mid-way: once more with a new one   // ownToken() parses afresh each call, so compare the token, not the object
     if (res.status === 429 || (res.status === 403 && /rate ?limit|quota/i.test(text))) { if (tries < 2) { await sleep(2500 + Math.random() * 1500); return gmail(path, params, tries + 1); } throw new Error('Gmail asked to slow down. Try again in a minute.'); }
     if (res.status >= 500 && tries < 2) { await sleep(800 * 2 ** tries); return gmail(path, params, tries + 1); }
-    if (!res.ok) { let m = text.slice(0, 160); try { m = JSON.parse(text).error.message; } catch {} throw new Error(m || 'Gmail returned ' + res.status); }
+    if (!res.ok) { let m = text.slice(0, 160); try { m = JSON.parse(text).error.message; } catch {} throw Object.assign(new Error(m || 'Gmail returned ' + res.status), { gone: [400, 404, 410].includes(res.status) }); }
     return text ? JSON.parse(text) : null;
   }
   async function pool(items, n, fn) {
@@ -1352,6 +1356,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         // Taken off "read" once; a long first read goes on in batches without reading them again.
         if (ls.get(K.returnsV, '') !== RETURNS_V + '-reading') { again.forEach(id => seen.delete(id)); saveSeen(); ls.set(K.returnsV, RETURNS_V + '-reading'); }
       }
+      // Emails a read before couldn't fetch (no signal, Gmail busy): tried again, however old.
+      ls.json(K.missed, []).forEach(id => { if (!ids.some(x => x.id === id)) ids.push({ id }); });
+      const missed = [];
       const fresh = ids.filter(m => !seen.has(m.id));
       more = fresh.length > MAX_SCAN;
       const todo = fresh.slice(0, MAX_SCAN);                      // newest first
@@ -1359,7 +1366,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       await pool(todo, 4, async m => {
         let msg;
         try { msg = await gmail('/messages/' + m.id, { format: 'full' }); }
-        catch (e) { if (e instanceof AuthError) throw e; return; }        // one bad message doesn't stop the rest
+        catch (e) { if (e instanceof AuthError) throw e; if (!e.gone) missed.push(m.id); return; }        // one bad message doesn't stop the rest
         const { html, text } = bodies(msg.payload);
         let doc = null;
         if (html && /itemscope/i.test(html) && window.DOMParser) { try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch {} }
@@ -1374,7 +1381,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         if (st.scanDone % 10 === 0) busyPill('Reading Gmail · ' + st.scanDone + ' of ' + st.scanTotal);
         if (st.scanDone % 25 === 0) { track(); persist(); saveSeen(); }   // kept as it goes: a read cut off loses at most the last few
       });
-      if (!more) { ls.set(K.lastScan, String(startedAt)); ls.set(K.queryV, QUERY_V); ls.set(K.returnsV, RETURNS_V); }
+      if (!more) { ls.set(K.missed, JSON.stringify(missed.slice(0, 500))); ls.set(K.lastScan, String(startedAt)); ls.set(K.queryV, QUERY_V); ls.set(K.returnsV, RETURNS_V); }
     } catch (e) {
       scanErr = e instanceof AuthError ? 'auth' : e.message;
     } finally {
@@ -1458,8 +1465,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     let n = 0;
     Object.keys(skipped).forEach(id => { if (skipped[id] === k) { delete skipped[id]; seen.delete(id); n++; } });
     saveSeen();
-    if (n && getToken()) { closeSheet('setSheet'); scan({ loud: true }); toast('Looking for ' + plural(n, 'email') + ' that were skipped.'); }
-    else if (!getToken() && hasGmail()) toast('Connect Gmail again to look for them.');
+    if (n && canRead()) { closeSheet('setSheet'); scan({ loud: true }); toast('Looking for ' + plural(n, 'email') + ' that were skipped.'); }
+    else if (!canRead() && hasGmail()) toast('Connect Gmail again to look for them.');
   }
   $('stBody').addEventListener('click', e => {
     const b = e.target.closest('button.st-row'); if (!b || b.disabled) return;
@@ -1483,7 +1490,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       revive = new Set(auto.map(o => o.id));
       orders = orders.filter(o => !revive.has(o.id));
       save();
-      seen = new Set(); skipped = {}; saveSeen(); ls.del(K.lastScan); closeSheet('setSheet'); scan({ loud: true });
+      seen = new Set(); skipped = {}; saveSeen(); ls.del(K.lastScan); ls.del(K.missed); closeSheet('setSheet'); scan({ loud: true });
     }
     else if (id === 'stOut') { if (AllisonOS.settings.armed(b, 'Tap again to disconnect')) signOut(); }
     else if (id === 'stExport') exportBackup();
@@ -1666,6 +1673,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   async function showOlder() {
     const floor = pruneFrom();
     if (!floor || past.busy) return;
+    if (!navigator.onLine) { toast('Offline. Try again when you’re back online.'); return; }
     const to = P.addDays(past.day || floor, -1), from = P.addDays(to, -364);
     past.busy = true; render();
     try {
@@ -1688,12 +1696,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') { lockHidden(); return; }
     if (Date.now() - lastSyncAt > 30000) sync();
-    if (getToken() && scanDue()) scan();
+    if (canRead() && scanDue()) scan();
     render();
   });
   // back on screen inside aOS, after another app: a read cut off out of sight goes on (its sign-in renewed if it ran out)
   addEventListener('aos:shown', () => {
-    if (getToken() && scanDue()) scan();
+    if (canRead() && scanDue()) scan();
     else if (!getToken() && ls.get(K.cut, '') && mayRenew()) signIn({ silent: true });
   });
   window.addEventListener('online', () => sync());
@@ -1712,8 +1720,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     else toast('Gmail needs one tap to sign in again: Settings → Connect Gmail.', null, 6000);
   }
   // Read Gmail on open: always after a sign-in, else if it's been a while.
-  if (getToken() && (back && back.ok || scanDue())) setTimeout(() => scan({ loud: !!(back && back.ok) }), 400);
-  else if (!getToken() && keepG() && (back && back.ok || scanDue())) setTimeout(() => scan({ loud: !!(back && back.ok) }), 400);   // kept signed in
+  if (canRead() && (back && back.ok || scanDue())) setTimeout(() => scan({ loud: !!(back && back.ok) }), 400);   // signed in, or kept signed in
   else if (!getToken() && mayRenew() && Date.now() - +ls.get(K.lastScan, 0) > 6 * H) setTimeout(() => signIn({ silent: true }), 800);
   // The family's Sheet: what this phone kept of its old link goes to aOS, then a sync (Gmail is read after it).
   startSync = sleep(600).then(handOver).catch(() => {}).then(() => sync());
