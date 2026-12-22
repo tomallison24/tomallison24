@@ -570,6 +570,7 @@ await test('an event with times that lasts a day or more is at the top of its da
   const D2 = ymd(day(2)), at = (d, t) => ';TZID=' + TZ + ':' + compact(d) + 'T' + t;
   files.set('conf.ics', { etag: '"c1"', ics: ics('CONF-1', ['DTSTART' + at(TODAY, '000000'), 'DTEND' + at(TOMORROW, '000000'), 'SUMMARY:Conference']) });
   files.set('cabin.ics', { etag: '"c2"', ics: ics('CABIN-1', ['DTSTART' + at(TODAY, '150000'), 'DTEND' + at(D2, '110000'), 'SUMMARY:Cabin']) });
+  files.set('hour.ics', { etag: '"c3"', ics: ics('HOUR-1', ['DTSTART' + at(TODAY, '100000'), 'DTEND' + at(TODAY, '110000'), 'SUMMARY:Haircut']) });
   const { ctx: c, page: p } = await newPage('light');
   await p.goto(BASE + '/calendar/');
   await p.waitForFunction(() => window.__calendar && window.__calendar.st.occ.some(x => x.title === 'Cabin'));
@@ -580,8 +581,8 @@ await test('an event with times that lasts a day or more is at the top of its da
     for (const t of want) assert.ok(v.top.includes(t), d + ' ' + t + ': ' + JSON.stringify(v));
     assert.ok(!v.grid.some(t => /^(Conference|Cabin)/.test(t)), 'not in the hours: ' + JSON.stringify(v));
   }
-  assert.ok((await look(TODAY)).grid.includes('Dentist'), 'an event of an hour stays in them');
-  files.delete('conf.ics'); files.delete('cabin.ics');
+  assert.ok((await look(TODAY)).grid.includes('Haircut'), 'an event of an hour stays in them');
+  files.delete('conf.ics'); files.delete('cabin.ics'); files.delete('hour.ics');
   await c.close();
 });
 
