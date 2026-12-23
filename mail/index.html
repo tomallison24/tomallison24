@@ -356,7 +356,6 @@
   @keyframes menuIn { from { opacity: 0; transform: translateY(8px) scale(.9); } }
   @keyframes menuOut { to { opacity: 0; transform: translateY(6px) scale(.94); } }
   .menu hr { border: 0; height: 1px; margin: 5px 0; background: var(--hair); }
-  .menu .mhead { padding: 6px 16px 2px 42px; font-size: 12px; color: var(--faint); }
   .menu button {
     --h: 211; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px 0 14px;
     font-size: 16px; color: var(--text); text-align: left; background: none; border: 0; transition: background .15s;
@@ -1290,7 +1289,6 @@
   }
   .menu button { border-radius: 18px; padding: 0 12px 0 10px; }
   .menu button:active { background: var(--lgs-field); }
-  .menu .mhead { padding-left: 38px; }
   .menu hr { margin: 5px 10px; }
   /* ...and then styled as Liquid Glass proper: a deeper, clearer pane with a lit
      rim and a soft sheen across the top; every row an icon on its own small
@@ -1336,7 +1334,21 @@
     box-shadow: inset 0 0 0 1px var(--lgs-edge), inset 0 1px 1px var(--lgs-rim), 0 4px 14px var(--lift);
   }
   .menu [aria-checked="true"] .name { font-weight: 700; }
-  .menu .mhead { padding: 10px 14px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  /* your tags, folded under one row; the row says which you're on */
+  .menu .mfold .name { flex: none; }
+  .menu .mfold.has .name { font-weight: 700; }
+  .menu .now { order: 1; margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); }
+  .menu .now b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu .now .dot { flex: none; width: 9px; height: 9px; }
+  .menu .mchev { order: 2; flex: none; display: flex; margin-left: auto; color: var(--muted); transition: transform .25s var(--ease); }
+  .menu .now ~ .mchev { margin-left: 0; }
+  .menu [aria-expanded="true"] .mchev { transform: rotate(180deg); }
+  #mtags { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .26s var(--ease), visibility 0s .26s; }
+  #mtags.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .26s var(--ease), visibility 0s; }
+  #mtags > div { min-height: 0; overflow: hidden; padding-left: 14px; }
+  #mtags button { min-height: 46px; animation: none; }
+  #mtags .ico { width: 30px; height: 30px; }
+  .menu [aria-expanded="true"] .now { visibility: hidden; }
   .menu hr { margin: 6px 12px; height: 1px; background: linear-gradient(90deg, transparent, var(--hair) 18%, var(--hair) 82%, transparent); }
   @keyframes menuRow { from { opacity: 0; transform: translateY(8px) scale(.97); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
   /* ---- the mailbox pill: Liquid Glass at the bottom, as in Fitness and Home ----
@@ -1530,7 +1542,6 @@ html:root[data-look="layers"] .hero{background:transparent !important;color:var(
 
   /* section labels */
   .card h2, .stack > h2, .tidyh { font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--muted); }
-  .menu .mhead { letter-spacing: .2em; font-weight: 600; color: var(--muted); }
 
   /* buttons: flat cream discs, outlined teal, solid orange - no blur anywhere */
   .iconbtn, .textbtn, .pillbtn, .btn.ghost, .plink, .rgroup, .search, .seg, .fab, .ptr {

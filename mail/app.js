@@ -1879,13 +1879,14 @@ function rowHTML(item, i, key) {
 }
 
 // The mailbox menu: tap the big title, as in Mail. Inbox and Flagged, Gmail's
-// categories, your tags, then Marketing and the Tags page - one list in place
+// categories, your tags (folded under Tags, with the Tags page), then Marketing - one list in place
 // of a row of chips that ran off the side of the screen.
 const MENU_ICON = {
   inbox: '<svg class="i s" width="19" height="19" viewBox="0 0 24 24"><path d="M3 13.6l2-6.6a2.8 2.8 0 0 1 2.7-2h8.6a2.8 2.8 0 0 1 2.7 2l2 6.6v3.4a3.2 3.2 0 0 1-3.2 3.2H6.2A3.2 3.2 0 0 1 3 17z"/><path d="M3.2 13.4h4.3a1.1 1.1 0 0 1 1 .6l.6 1.2a1.1 1.1 0 0 0 1 .6h3.8a1.1 1.1 0 0 0 1-.6l.6-1.2a1.1 1.1 0 0 1 1-.6h4.3"/></svg>',
   'cat:primary': '<svg class="i s" width="19" height="19" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4"/><path d="M4.4 20a7.6 7.6 0 0 1 15.2 0"/></svg>',
   'cat:promotions': '<svg class="i s" width="19" height="19" viewBox="0 0 24 24"><path d="M5.6 18.4L18.4 5.6"/><circle cx="7.2" cy="7.2" r="2.4"/><circle cx="16.8" cy="16.8" r="2.4"/></svg>',
   'cat:updates': '<svg class="i s" width="19" height="19" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.4"/><path d="M12 7.6v.1"/></svg>',
+  chev: '<svg class="i s bold" width="18" height="18" viewBox="0 0 24 24"><path d="M5.8 9.2l5.5 5.6a1 1 0 0 0 1.4 0l5.5-5.6"/></svg>',
   tick: '<svg class="i s bold" width="16" height="16" viewBox="0 0 24 24"><path d="M4.6 12.8l4.3 4.3a.7.7 0 0 0 1 0L19.4 7.6"/></svg>',
 };
 
@@ -1919,18 +1920,34 @@ function boxMenuHTML() {
   const count = c => c ? '<span class="cnt">' + c + '</span>' : '';
   const ico = (svg, plain) => '<span class="ico' + (plain ? ' plain' : '') + '">' + svg + '</span>';
   const tags = chipTags();
+  // Your tags and Manage tags fold under one row, so the menu stays short however many tags there are. It opens
+  // folded; the row says which tag you're on.
+  const manage = () => row('box-view', 'data-view="rules"', 'Manage tags', state.view === 'rules', ico(ICON.label, true));
+  const on = inbox && tags.find(l => l.id === state.tag);
+  const fold = () => '<button role="menuitem" class="mfold' + (on || state.view === 'rules' ? ' has' : '') + '" data-act="menu-tags" aria-expanded="false" aria-controls="mtags" style="--n:' + (n++) + ';--h:285">' +
+    '<span class="name">Tags</span>' + (on ? '<span class="now" translate="no" style="--h:' + tagHue(on.name) + '"><i class="dot"></i><b>' + esc(on.name) + '</b></span>' : '') + ico(ICON.label) + '<span class="mchev">' + MENU_ICON.chev + '</span></button>' +
+    '<div id="mtags" role="group" aria-label="Tags" inert><div>' +
+      tags.map(l => row('chip', 'data-id="' + esc(l.id) + '" translate="no"', l.name, inbox && state.tag === l.id, ico('<i class="dot"></i>'), tagHue(l.name))).join('') + manage() +
+    '</div></div>';
   const CAT_HUE = { 'cat:primary': 187, 'cat:promotions': 145, 'cat:updates': 250 };
   return '<div class="catch" data-act="box-close"></div><div class="menu" role="menu" aria-label="Mailboxes">' +
     row('chip', 'data-id=""', 'Inbox', inbox && !state.tag, count(state.lists.inbox?.items?.length) + ico(MENU_ICON.inbox), 211) +
     row('chip', 'data-id="STARRED"', 'Flagged', inbox && state.tag === 'STARRED', ico(ICON.flag), 22) +
     '<hr>' +
     CATEGORIES.map(c => row('chip', 'data-id="' + c.id + '"', c.name, inbox && state.tag === c.id, ico(MENU_ICON[c.id]), CAT_HUE[c.id])).join('') +
-    (tags.length ? '<hr><div class="mhead">Tags</div>' + tags.map(l => row('chip', 'data-id="' + esc(l.id) + '" translate="no"',
-      l.name, inbox && state.tag === l.id, ico('<i class="dot"></i>'), tagHue(l.name))).join('') : '') +
-    '<hr>' +
+    '<hr>' + (tags.length ? fold() : manage()) +
     row('box-view', 'data-view="marketing" translate="no"', settings.label, state.view === 'marketing', count(state.lists.mkt?.items?.length) + ico(ICON.mkt), 36) +
-    row('box-view', 'data-view="rules"', 'Manage tags', state.view === 'rules', ico(ICON.label, true)) +
   '</div>';
+}
+
+// The Tags row: folds your tags out under it, in place, and back.
+function foldTags(btn) {
+  const box = $('#mtags'), open = btn.getAttribute('aria-expanded') !== 'true', menu = btn.closest('.menu');
+  btn.setAttribute('aria-expanded', open);
+  box.inert = !open; box.classList.toggle('open', open);
+  // more than fits: Tags goes to the top, its tags under it
+  const seat = () => { if (open && box.isConnected && menu.scrollHeight > menu.clientHeight + 1) menu.scrollTo({ top: btn.offsetTop - 8, behavior: reduced ? 'auto' : 'smooth' }); };
+  if (reduced) seat(); else setTimeout(seat, 270);
 }
 
 function openBoxMenu() {
@@ -4087,7 +4104,7 @@ document.addEventListener('click', async e => {
   if (!el) return;
   const act = el.dataset.act;
   const li = el.closest('li');
-  if (act !== 'box-menu' && el.closest('#boxmenu')) closeBoxMenu();
+  if (act !== 'box-menu' && act !== 'menu-tags' && el.closest('#boxmenu')) closeBoxMenu();
 
   switch (act) {
     case 'save-cid': {
@@ -4415,6 +4432,7 @@ document.addEventListener('click', async e => {
       ls.del(K.pushUrl);
       return render();
     case 'home': return goHome();
+    case 'menu-tags': return foldTags(el);
     case 'box-menu': return boxMenuOpen() ? closeBoxMenu() : openBoxMenu();
     case 'box-close': return closeBoxMenu();
     case 'box-view': {

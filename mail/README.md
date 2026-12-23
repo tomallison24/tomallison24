@@ -32,8 +32,9 @@ days you never open the app — but only once its Google credentials are set up
   reach of your thumb — the same Liquid Glass pill as Fitness and Home:
   the icon of where you are, its name and a chevron. The menu lists **Inbox**
   and **Flagged**; Gmail's own categories (**Primary**, **Promotions**,
-  **Updates** — the inbox as Gmail sorted it); your tags; **Marketing**; and
-  **Manage Tags**. It is a pane of Liquid Glass: each row is an icon on a
+  **Updates** — the inbox as Gmail sorted it); **Tags**; and **Marketing**.
+  Tags folds your tags and **Manage tags** out in place, so the menu stays
+  short; folded, it names the tag you're on. It is a pane of Liquid Glass: each row is an icon on a
   small glass tile in its own colour (a tag keeps its tag colour), counts sit
   in little capsules, and the one you're on is lifted on a glass pill with a
   tick. The rows float in one after another. The pill and the large
@@ -424,7 +425,7 @@ is **Marketing** (a megaphone), not tagging.
 ### The Tags page
 
 Tags are ordinary Gmail labels, so they show up in Gmail too. The **Tags** page
-(**Manage Tags** in the menu) sorts every label in the mailbox into three groups:
+(**Tags > Manage tags** in the menu) sorts every label in the mailbox into three groups:
 
 - **Your tags** — those with a rule, or that you switched on. Only these are
   in the mailbox menu. Each lists its rules and lets you take it out of the
