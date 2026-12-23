@@ -66,13 +66,14 @@ const FILTERS = {
   card: { type: 'string', description: 'Only this card or account (any part of its name, or its last four digits); "not known" for those Monarch didn\'t say the card of' },
   direction: { type: 'string', enum: ['out', 'in'], description: 'out: spending (the default), in: money in (deposits, refunds)' },
 };
+// (a refund, money in under a spending category, comes off spending on the page: calc.js, isRefund)
 export const IPSY_CLIENT_TOOLS = [
-  T('transactions', 'The transactions from one date to another (at most 5 years), newest first, at most 200: id (for set_card and hide_transaction), date, merchant, amount, money in or out, card or account (with its last four digits), category as the family sees it (and Monarch\'s, if they changed it), monarch_card (if the family changed the card), and cash back. With the count and total of all that matched, and how many more there were past the 200.', {
+  T('transactions', 'The transactions from one date to another (at most 5 years), newest first, at most 200: id (for set_card and hide_transaction), date, merchant, amount, money in or out, card or account (with its last four digits), category as the family sees it (and Monarch\'s, if they changed it), monarch_card (if the family changed the card), and cash back. With the count and total of all that matched, and how many more there were past the 200; for spending, also the refunds that match and total_after_refunds, which is the number Money shows.', {
     from: DAY, to: DAY, ...FILTERS,
     min_amount: { type: 'number', description: 'Only amounts of at least this many dollars' },
-    hidden: { type: 'boolean', description: 'true for the transactions the family hid instead (they\'re left out of everything else), to put one back with hide_transaction' },
+    hidden: { type: 'boolean', description: 'true for the transactions left out of everything instead: those the family hid, and repeats (repeat_of: a charge Monarch emailed again within five days, left out by itself), to put one back with hide_transaction' },
   }, ['from', 'to']),
-  T('totals', 'Add up the transactions from one date to another (at most 5 years), grouped by category, merchant, card, month or week: each group\'s count and total, the biggest first (at most 40 groups), with the grand total. Filters as for transactions.', {
+  T('totals', 'Add up the transactions from one date to another (at most 5 years), grouped by category, merchant, card, month or week: each group\'s count and total, the biggest first (at most 40 groups), with the grand total. For spending, the refunds that match and total_after_refunds, overall and in each group that has any: that is the number Money shows as spent, so quote it. Filters as for transactions.', {
     from: DAY, to: DAY, by: { type: 'string', enum: ['category', 'merchant', 'card', 'month', 'week'] }, ...FILTERS,
   }, ['from', 'to', 'by']),
   T('recurring', 'What repeats (subscriptions, bills, memberships, a loan), as Money\'s Recurring shows it: found in the transactions by rhythm and amount, and checked by Claude (checked_by_claude says when; it takes out habits and adds bills whose amount moves). Each merchant, its kind, how often, the usual amount, what it comes to a year, the last date, whether it still looks active, and whether the family hid it (hidden ones aren\'t in Recurring or its yearly total).', {}),
@@ -110,7 +111,7 @@ export const IPSY_CLIENT_TOOLS = [
     new_card: { type: 'boolean', description: 'true only when the person said it\'s a card Money hasn\'t seen; card is then its name as on the card' },
   }, ['transaction_ids', 'card']),
   // a transaction hidden (a charge Monarch emailed twice, one deleted in Monarch), when the person says which: shared, with Undo
-  T('hide_transaction', 'Hide transactions the person says shouldn\'t count: a charge Monarch emailed twice (the same merchant and amount a day or two apart), or one they deleted in Monarch (Monarch emails nothing when it deletes one, so Money keeps it). A hidden one is left out of every total and list for everyone who sees Money, and kept: put_back brings it back. Find them with transactions first and pass their ids; for a duplicate, hide only the copy the person picks (usually the later one) and keep the other. Hiding asks the person Yes or No in the chat first; putting back doesn\'t. With Undo in the chat.', {
+  T('hide_transaction', 'Hide transactions the person says shouldn\'t count: a charge Monarch emailed twice that Money didn\'t leave out by itself (it does for a pair of the same merchant and amount one to five days apart), or one they deleted in Monarch (Monarch emails nothing when it deletes one, so Money keeps it). A hidden one is left out of every total and list for everyone who sees Money, and kept: put_back brings it back. Find them with transactions first and pass their ids; for a duplicate, hide only the copy the person picks (usually the later one) and keep the other. Hiding asks the person Yes or No in the chat first; putting back doesn\'t. With Undo in the chat.', {
     transaction_ids: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'The ids from transactions (at most 50); with put_back, from transactions with hidden: true' },
     put_back: { type: 'boolean', description: 'true to put hidden ones back instead' },
   }, ['transaction_ids'])

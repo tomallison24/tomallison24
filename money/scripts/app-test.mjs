@@ -462,14 +462,32 @@ await test('a transaction hidden from its page, for everyone: out of the list an
   assert.equal(JSON.parse(kv.get('money:meta')).settings.txhide[id].h, 0, 'put back for everyone');
   await view(p, 'month');
 });
-await test('a charge Monarch emailed twice: its page says it looks like a copy; hidden from there, or by Ipsy (Yes first, Put back, Undo)', async () => {
-  // the same Cartier charge on two days with two Monarch ids (alerts both): Money keeps both until someone hides one
+await test('a charge Monarch emailed twice counts once by itself; put back, its page says it looks like a copy; hidden from there, or by Ipsy (Yes first, Put back, Undo)', async () => {
+  // the same Cartier charge on two days with two Monarch ids (alerts both): Money counts one, and says so
   const tx = [T(on(-1, 16), 3346.2, 'Cartier', { mid: '111', cat: 'Jewelry', emoji: '💍' }), T(on(-1, 17), 3346.2, 'Cartier', { mid: '222', cat: 'Jewelry', emoji: '💍' }), T(on(-1, 10), 40, 'Book Nook')];
   const [c1, c2] = tx, L = await phone({ data: JSON.stringify({ tx }) });
   await L.p.waitForSelector('#main .sum');
   await view(L.p, 'activity'); await L.p.click('#main [data-act="prev"]');
   const total = async () => (await L.p.locator('#main .total b').innerText()).trim();
-  assert.equal(await total(), '$6,732.40', 'both count until one is hidden');
+  assert.equal(await total(), '$3,386.20', 'counted once by itself');
+  assert.match(await L.p.locator('#main [data-act="hidden"]').innerText(), /^1 repeat left out, \$3,346: Monarch emailed it twice\./);
+  await view(L.p, 'month');
+  assert.equal((await L.p.textContent('#main .sum .ring .rin b')).trim(), '$3,386');
+  await L.p.click('#main [data-act="hidden"]');
+  await L.p.waitForSelector('#txSheet:not([hidden])');
+  assert.match(await L.p.locator('#txBody').innerText(), /Repeat of [A-Z][a-z]{2} \d+/);
+  await snap(L.p, 'repeats-left-out');
+  // put back, its Undo, and put back for good: both count
+  await L.p.click('#txBody [data-unhidetx="' + c2.id + '"]');
+  await L.p.waitForSelector('#txBody .empty');
+  await L.p.click('#toastAct');
+  await L.p.waitForSelector('#txBody [data-unhidetx="' + c2.id + '"]');
+  await L.p.click('#txBody [data-unhidetx="' + c2.id + '"]');
+  await L.p.waitForSelector('#txBody .empty');
+  await L.p.click('#txSheet .okbtn');
+  assert.equal(await L.p.locator('#main [data-act="hidden"]').count(), 0);
+  await view(L.p, 'activity');
+  assert.equal(await total(), '$6,732.40', 'both count once it is put back');
   await L.p.click('#main [data-tx="' + c2.id + '"]');
   await L.p.waitForSelector('#txSheet:not([hidden])');
   const note = await L.p.locator('#txBody .note.dup').innerText();
@@ -1170,6 +1188,32 @@ const outside = pg => pg.$$eval('.ring .rin', rs => rs.flatMap(r => {
   const box = r.closest('.ring').getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2, hole = box.width / 2 * (42 - 5.5) / 50;
   return [...r.children].map(l => { const b = l.getBoundingClientRect(); return [l.textContent, Math.hypot(Math.max(Math.abs(b.left - cx), Math.abs(b.right - cx)), Math.max(Math.abs(b.top - cy), Math.abs(b.bottom - cy))) - hole]; }).filter(([, o]) => o > 0.5).map(([t, o]) => t + ' by ' + o.toFixed(1) + 'px');
 }));
+await test('refunds off the number and their category, in the list a category opens, and in the helper\u2019s totals; bills and loans apart from everything else', async () => {
+  const tx = [T(on(-1, 2), 2000, 'Mortgage Co', { cat: 'Mortgage', emoji: '🏠' }), T(on(-1, 3), 300, 'Amazon'), T(on(-1, 9), 120, 'Amazon', { dir: 'in' }), T(on(-1, 10), 5000, 'Work', { dir: 'in', cat: 'Paychecks', emoji: '💵' })];
+  const L = await phone({ data: JSON.stringify({ tx }), ls: { 'allison-money-v1-open': JSON.stringify({ cats: true }) } });
+  await L.p.waitForSelector('#main [data-act="prev"]'); await L.p.click('#main [data-act="prev"]');
+  assert.equal((await L.p.textContent('#main .sum .ring .rin b')).trim(), '$2,180');
+  assert.equal(await L.p.textContent('#main .sum .split'), '$2,000 bills and loans$180 everything else');
+  assert.equal(await L.p.textContent('#main .sum .refunds'), 'After $120 in refunds');
+  await snap(L.p, 'refunds');
+  await view(L.p, 'cards');
+  assert.match(await L.p.textContent('#main .sum .hside'), /\$2,300spent in \w+, before refunds/, 'the cards show what was charged');
+  assert.deepEqual(await outside(L.p), []);
+  await view(L.p, 'month');
+  await L.p.click('#main [data-cat="Shopping"]');
+  await L.p.waitForSelector('#txSheet:not([hidden])');
+  assert.equal(await L.p.textContent('#txBody .bigamt'), '$180.00'); assert.equal(await L.p.locator('#txBody [data-tx]').count(), 2, 'the charge and its refund');
+  await L.p.click('#txSheet .okbtn');
+  const r = await L.p.evaluate(async ([from, to]) => {
+    const M = window.__money, I = window.MoneyIpsy({ calc: window.MoneyCalc, view: M.view, raw: () => M.D.tx, base: M.base, hidden: M.hiddenView, hideTx: M.hideTx, setCards: M.setCards, settings: () => M.D.settings, today: () => to, reader: () => 'Pat', alerts: () => [], screen: () => 'This month' });
+    return (await I.tools.totals({ from, to, by: 'category' })).content;
+  }, [tx[0].date.slice(0, 8) + '01', tx[0].date.slice(0, 8) + '28']);
+  assert.equal(r.total_after_refunds, 2180, JSON.stringify(r)); assert.equal(r.groups.find(g => g.category === 'Shopping').total_after_refunds, 180);
+  assert.deepEqual(L.errs, []);
+  await L.ctx.close();
+});
+
+
 
 await test('Credit cards’ Not counted: charges with no card known put on one of the family’s credit cards (only those), counted with their cash back; the merchant’s others in a tap; Undo', async () => {
   // Monarch's summaries never say the card, and with no default card (no Robinhood card here) they're left unknown
