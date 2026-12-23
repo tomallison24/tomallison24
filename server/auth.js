@@ -61,6 +61,7 @@
 //                    sign-in under way (10 minutes); deleted with the rest of Money
 //   sparkle:<id>, sparkle:clips:<id>   that account's Sparkle Kingdom players (their progress, coins
 //                    and treasures) and the letter sounds its grown-up recorded (functions/sparkle/api)
+//   logo:<domain>    a company's logo for the emails it sends, 30 days (functions/mail/api)
 //   <app>:ipsy:<id>:<day>   how many questions that person asked Ipsy in that app today
 //                    (server/ipsy.js, for travel, meals, calendar, notes, news and sports too)
 // A session is "<payload>.<HMAC>", payload { u: user id, e: expiry, s: sign-out

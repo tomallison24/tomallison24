@@ -35,7 +35,7 @@ const K = {
   clientId: 'mail.clientId', token: 'mail.token', state: 'mail.state',
   lastAuth: 'mail.lastAuth', days: 'mail.days', label: 'mail.label', swept: 'mail.swept',
   hint: 'mail.hint', silent: 'mail.silent', chips: 'mail.chips', swipeHint: 'mail.swipeHint', pending: 'mail.pending', unsubbed: 'mail.unsubbed', badge: 'mail.badge', notify: 'mail.notify', pushUrl: 'mail.pushUrl', pushSynced: 'mail.pushSynced', openThread: 'mail.openThread', tidy: 'mail.tidy', tidied: 'mail.tidied', tidyKeep: 'mail.tidyKeep',
-  daysMonthly: 'mail.daysMonthly', mktSort: 'mail.mktSort', mktSorted: 'mail.mktSorted', aged: 'mail.aged',
+  daysMonthly: 'mail.daysMonthly', mktSort: 'mail.mktSort', mktSorted: 'mail.mktSorted', aged: 'mail.aged', logos: 'mail.logos', point: 'mail.point',
 };
 const SWEEP_EVERY = 6 * 3600e3;   // don't re-sweep on every open
 const PAGE = 40;                  // conversations shown per list
@@ -511,7 +511,7 @@ async function hydrate(ids, hist) {
   }
   let stop = null;
   const got = await pool(need, 4, id => api('/threads/' + encodeURIComponent(id), {
-    params: { format: 'metadata', metadataHeaders: ['From', 'Subject', 'Date', 'Content-Type'] },
+    params: { format: 'metadata', metadataHeaders: ['From', 'Subject', 'Date', 'Content-Type', 'Authentication-Results'] },
   }).catch(e => { if (e instanceof QuotaError || e instanceof AuthError) stop = e; return null; }));
   if (stop) throw stop;                             // a half-drawn list would look like mail had gone
   for (const t of got) {
@@ -539,7 +539,7 @@ function buildRow(t) {
     labelIds: [...new Set(msgs.flatMap(m => m.labelIds || []))],
     attach: msgs.some(m => /multipart\/mixed/i.test(hdr(m, 'content-type'))),
     get unread() { return this.labelIds.includes('UNREAD'); },
-    ...parseFrom(hdr(them, 'from')),
+    ...parseFrom(hdr(them, 'from')), genuine: genuine(them),
   };
 }
 
@@ -579,7 +579,7 @@ async function fetchThread(item) {
     return {
       id: m.id, labelIds: m.labelIds || [],
       date: Number(m.internalDate) || Date.parse(hdr(m, 'date')) || 0,
-      from: parseFrom(hdr(m, 'from')), to: hdr(m, 'to'), cc: hdr(m, 'cc'), replyTo: hdr(m, 'reply-to'),
+      from: { ...parseFrom(hdr(m, 'from')), genuine: genuine(m) }, to: hdr(m, 'to'), cc: hdr(m, 'cc'), replyTo: hdr(m, 'reply-to'),
       subject: hdr(m, 'subject'), messageId: hdr(m, 'message-id'), references: hdr(m, 'references'),
       snippet: unescapeHtml(m.snippet || ''),
       html: html ? await partText(m.id, html) : null,
@@ -624,6 +624,10 @@ function authentic(m, from) {
   }
   return false;
 }
+
+// The same, for a sender's logo: a company's mark only goes on mail Gmail confirmed is from its domain,
+// so a forged email never wears one.
+const genuine = m => !(m.labelIds || []).includes('SPAM') && authentic(m, parseFrom(hdr(m, 'from')));
 
 // Files attached to a message, wherever they sit in its MIME tree.
 function attachmentsOf(node, out = []) {
@@ -1772,6 +1776,58 @@ function tagChips(labelIds, skip) {
     .join('');
 }
 
+// ---------------------------------------------------------------------------
+// Who it's from, at a glance: a company's own logo on a rounded square, a person's initial in a circle
+// ---------------------------------------------------------------------------
+// The logos come through aOS's own server (functions/mail/api), so no company or logo service learns that you
+// opened Mail. Only the domains are sent. They're held for this visit only: which companies write to you is
+// about your mail, and nothing about your mail is stored on the phone. Signed out of aOS, or off in Settings:
+// initials. domain -> a picture's address, or null (it has none)
+const logos = new Map();
+const logosOn = () => ls.get(K.logos, 'on') !== 'off', pointOn = () => ls.get(K.point, 'on') !== 'off';
+function avatarHTML(from, attrs = '') {
+  const dom = baseDomain(from.host), person = !dom || isShared(dom);
+  const want = !person && from.genuine && logosOn() ? dom : '', pic = want && logos.get(want);
+  const letter = ([...String(from.name).replace(/^[^\p{L}\p{N}]+/u, '')][0] || '?').toUpperCase();
+  return '<span class="avatar' + (person ? '' : ' co') + '" aria-hidden="true" translate="no" style="--h:' + hue(person ? from.email : dom) + '"' + (want ? ' data-logo="' + esc(want) + '"' : '') + attrs + '>' +
+    esc(letter) + (pic ? '<img src="' + pic + '" alt="">' : '') + '</span>';
+}
+// A small icon (a browser tab's, 16 or 32 px) is drawn small on its tile rather than blown up; one that won't draw goes.
+function fitLogo(img) {
+  const fit = () => img.classList.toggle('small', img.naturalWidth > 0 && img.naturalWidth < 64 && !img.src.endsWith('#svg'));
+  img.onerror = () => { const d = img.parentNode?.dataset.logo; if (d) logos.set(d, null); img.remove(); };
+  if (img.complete && img.naturalWidth) fit(); else img.onload = fit;
+}
+let logoRun = null;
+function wantLogos() {
+  for (const img of document.querySelectorAll('.avatar > img')) if (!img.onerror) fitLogo(img);
+  const acc = window.AllisonOS?.account;
+  if (logoRun || !logosOn() || !acc?.token()) return;
+  const need = () => [...new Set([...document.querySelectorAll('.avatar[data-logo]')].map(a => a.dataset.logo))].filter(d => !logos.has(d)).slice(0, 40);
+  logoRun = (async () => {
+    let ask = need();
+    for (let round = 0; ask.length && round < 25; round++) {
+      const r = await acc.fetch('../mail/api/logos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domains: ask }), cache: 'no-store' }, { quiet: true });
+      if (!r.ok) throw new Error('logos ' + r.status);
+      const j = await r.json(), got = j.logos || {}, later = Array.isArray(j.later) ? j.later : [];
+      for (const d of ask) if (!later.includes(d)) logos.set(d, logoUrl(got[d]));
+      for (const a of document.querySelectorAll('.avatar[data-logo]')) {
+        const pic = logos.get(a.dataset.logo);
+        if (!pic || a.querySelector('img')) continue;
+        const img = new Image(); img.alt = ''; img.className = 'in'; img.src = pic; a.append(img); fitLogo(img);
+      }
+      ask = [...new Set([...later, ...need()])].slice(0, 40);
+    }
+  })().catch(() => { for (const a of document.querySelectorAll('.avatar[data-logo]')) if (!logos.has(a.dataset.logo)) logos.set(a.dataset.logo, null); })   // offline or signed out: initials, till Mail opens again
+    .finally(() => { logoRun = null; });
+}
+// Only a picture, as bytes this page holds: never an address to fetch.
+function logoUrl(data) {
+  const m = /^data:(image\/(?:png|jpeg|gif|webp|x-icon|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(data || '');
+  if (!m) return null;
+  try { return URL.createObjectURL(new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] })) + (m[1] === 'image/svg+xml' ? '#svg' : ''); } catch { return null; }
+}
+
 let freshFrom = Infinity;   // rows from here on animate in even on a quiet repaint
 function rowHTML(item, i, key) {
   const inBucket = item.labelIds.includes(bucketId()) || tidied(item);
@@ -1785,6 +1841,16 @@ function rowHTML(item, i, key) {
     meta = (rl && item.labelIds.includes(rl) ? '<span class="tchip rem" style="--h:280">' + ICON.bell + 'Reminder</span>' : '') +
       tagChips(item.labelIds);                    // only your own tags; the sender is already on the row
   }
+  // The point first (gist.js): the subject on top, then who and when, and the code, amount or day at the side. A
+  // person's email keeps its line of preview, which says more than a subject does. Only a company Gmail confirmed has
+  // a fact pulled out: a forged "$499 charge" isn't given the prominence, nor is an offer.
+  const point = pointOn(), dom = baseDomain(item.host), person = !dom || isShared(dom);
+  const fact = point && !person && item.genuine && !inBucket && !item.labelIds.includes('CATEGORY_PROMOTIONS') ? MailGist.fact(item) : null;
+  const who = '<span class="who">' + (item.unread ? '<span class="dot"></span>' : item.fading ? '<span class="dot fade"></span>' : '') +
+    '<span class="name" translate="no">' + esc(item.name) + '</span>' +
+    (item.count > 1 ? '<span class="cnt">' + item.count + '</span>' : '') +
+    '<span class="when">' + (item.labelIds.includes('STARRED') ? '<span class="flagged">' + ICON.flag + '</span>' : '') +
+      (item.attach ? ICON.clip : '') + esc(ago(item.date)) + '</span></span>';
   const fresh = i >= freshFrom, sel = state.select?.has(item.id);
   return '<li class="' + (fresh ? 'fresh' : '') + (sel ? ' sel' : '') + (item.unread ? ' unread' : '') + '" style="--i:' + (fresh ? i - freshFrom : i) + '" data-id="' + esc(item.id) + '">' +
     '<span class="check"></span>' +
@@ -1799,15 +1865,13 @@ function rowHTML(item, i, key) {
       '<button class="sa arch" data-act="row-archive"><span class="gi">' + ICON.archive + '</span>Archive</button>' +
       '<button class="sa bin" data-act="row-trash"><span class="gi">' + ICON.trash + '</span>Trash</button>' +
     '</span>' +
-    '<div class="rowtop">' +
-      '<button class="open" data-act="read">' +
-        '<span class="who">' + (item.unread ? '<span class="dot"></span>' : item.fading ? '<span class="dot fade"></span>' : '') +
-          '<span class="name" translate="no">' + esc(item.name) + '</span>' +
-          (item.count > 1 ? '<span class="cnt">' + item.count + '</span>' : '') +
-          '<span class="when">' + (item.labelIds.includes('STARRED') ? '<span class="flagged">' + ICON.flag + '</span>' : '') +
-            (item.attach ? ICON.clip : '') + esc(ago(item.date)) + '</span></span>' +
-        '<span class="subj"' + ownText(item.subject) + '>' + esc(item.subject) + '</span>' +
-        '<span class="snip" translate="no">' + esc(item.snippet.slice(0, 90)) + '</span>' +
+    '<div class="rowtop">' + avatarHTML(item, ' data-act="read"') +
+      '<button class="open' + (point ? ' point' : '') + '" data-act="read">' +
+        (point
+          ? '<span class="subj"' + ownText(item.subject) + '>' + esc(MailGist.headline(item.subject, item.name)) + '</span>' + who
+          : who + '<span class="subj"' + ownText(item.subject) + '>' + esc(item.subject) + '</span>') +
+        (point && !person ? '' : '<span class="snip" translate="no">' + esc(item.snippet.slice(0, 90)) + '</span>') +
+        (fact ? '<span class="fact ' + fact.kind + '" translate="no">' + esc(fact.text) + '</span>' : '') +
         (meta ? '<span class="meta">' + meta + '</span>' : '') +
       '</button>' +
     '</div>' +
@@ -1980,6 +2044,7 @@ function paint(html) {
   openRow = null;
   freshFrom = Infinity;
   $('#foot').innerHTML = footHTML();
+  wantLogos();
 }
 
 // The clean-up line belongs to the Marketing bucket, so it shows only there.
@@ -2130,11 +2195,15 @@ function viewRules() {
   return autoTagsHTML() + form + none + yours.map(tagCard).join('') + otherCard + leftCard;
 }
 
-// Settings, as in every app (../home/settings.js): Design · Inbox clean-up · Blocked senders ·
+// Settings, as in every app (../home/settings.js): Design · Inbox · Inbox clean-up · Blocked senders ·
 // Connected accounts · Notifications
 function viewSettings() {
   const T = AllisonOS.settings;
   return (window.aosDesign ? T.section('Design', T.raw(aosDesign.picker(), { id: 'stDesign' })) : '') +
+    T.section('Inbox', [
+      T.toggle({ data: { act: 'point-toggle' }, title: 'The point first', on: pointOn(), sub: 'The subject on top, with its code, amount or day beside it.' }),
+      T.toggle({ data: { act: 'logos-toggle' }, title: 'Company logos', on: logosOn(), sub: 'On mail Gmail confirmed is from that company.' }),
+    ]) +
     tidyHTML() +
     blockedHTML() +
     T.section('Connected accounts', [
@@ -2422,8 +2491,7 @@ function renderReaderBar() {
 // One message of the conversation: a header you tap to open or fold it, and
 // when open, the message itself.
 function msgCard(m, open) {
-  const initial = ([...m.from.name.trim()][0] || '?').toUpperCase();
-  const who = '<span class="avatar" style="--h:' + hue(m.from.host || m.from.email) + '">' + esc(initial) + '</span>' +
+  const who = avatarHTML(m.from) +
     '<span class="rwho"><strong translate="no">' + esc(m.from.name) + '</strong><span class="rmail" translate="no">' +
       (open ? esc(m.from.email) + (m.to ? ' → ' + esc(m.to.replace(/\s*<[^>]*>/g, '').slice(0, 80)) : '') : esc(m.snippet.slice(0, 90))) +
     '</span></span>' +
@@ -2574,6 +2642,7 @@ function renderReaderBody() {
     ? '<div class="card imgnote">' + ICON.img + '<span>Images are off, so the sender can’t tell you opened this.</span><button data-act="show-images">Show</button></div>'
     : '') + r.msgs.map(m => msgCard(m, r.open.has(m.id))).join('');
   mountFrames(box);
+  wantLogos();
 }
 
 // Opens or folds one message without redrawing the rest.
@@ -2588,6 +2657,7 @@ function toggleMsg(id) {
   card.replaceWith(fresh);
   fresh.classList.add('unfold');
   mountFrames(fresh);
+  wantLogos();
 }
 
 // ---------------------------------------------------------------------------
@@ -4264,6 +4334,8 @@ document.addEventListener('click', async e => {
     case 'tidy-unkeep': setTidyKeep(el.dataset.email, false); toast('Tidy can tidy ' + el.dataset.email + ' again'); return render();
     case 'tidy-now': return runTidy(false);
     case 'tidy-on': return runTidy(true);
+    case 'point-toggle': if (pointOn()) ls.set(K.point, 'off'); else ls.del(K.point); quietOnce = true; return render();
+    case 'logos-toggle': if (logosOn()) ls.set(K.logos, 'off'); else ls.del(K.logos); quietOnce = true; return render();
     case 'tidy-toggle':
       if (tidyOn()) { ls.del(K.tidy); toast('Tidy is off'); return render(); }
       ls.set(K.tidy, 'on'); ls.del(K.tidied);     // due now: the first run starts in the background, gently

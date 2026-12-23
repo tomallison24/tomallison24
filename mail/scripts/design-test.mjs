@@ -126,7 +126,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
         const b = document.getElementById('stBody'), first = b.firstElementChild;
         const order = [...b.children].map(s => s.querySelector('.st-lbl')?.textContent);
         return first.matches('.st-sec') && first.querySelector('.st-lbl').textContent === 'Design' && !!first.querySelector('.st-group #stDesign .aos-design') && !first.querySelector('.st-hint')
-          && JSON.stringify(order.filter(l => l !== 'Blocked senders')) === JSON.stringify(['Design', 'Inbox clean-up', 'Connected accounts', 'Notifications']);
+          && JSON.stringify(order.filter(l => l !== 'Blocked senders')) === JSON.stringify(['Design', 'Inbox', 'Inbox clean-up', 'Connected accounts', 'Notifications']);
       }));
       await shot(page, 'vintage-settings-' + scheme);
       ok(scheme + ': a mailbox: no script errors', !errs.length, errs.join(' | '));
