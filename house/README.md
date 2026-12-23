@@ -368,15 +368,18 @@ dashboard's comments record a quirk, the app keeps it:
   nearest, the number beside it exact; the lit bars bounce while it plays).
   Every speaker has a card: the ones playing, paused or on the TV a full one;
   speakers grouped together share the leader's, its meter at the loudest one's
-  level, moving them all by as much, with each speaker's own meter under it;
+  level, moving them all by as much, with each speaker's own meter under it
+  (its name opens its bass and treble);
   the rest a slim one (a small cover that plays it, the name and state, and
   the meter; until 2026-11-04 they were chips under Not playing). The TVs have the
   same card, one each. The popup has the same cover, big (200px; it had a
   glass record until 2026-11-04), the art tinting the sky, and its volume is
   the same meter, big (it was a slider until 2026-11-04). In the popup: seek, ±15 s, mute, volume presets, shuffle,
-  repeat, crossfade, loudness, favourites (`sensor.sonos_favorites` ships disabled:
-  empty until it is turned on), the sleep timer, tone, grouping, House party
-  and Hand off (two taps); the Arc's home theatre settings; the
+  repeat, crossfade, favourites (`sensor.sonos_favorites` ships disabled:
+  empty until it is turned on), the sleep timer, grouping, House party
+  and Hand off (two taps); under the volume, Sound: bass, treble, balance and
+  loudness, each speaker's own - in a group, pick whose; the Arc's home theatre
+  settings, whichever speaker leads its group; the
   Apple TV's apps; the LG's power and sources. What each player can do is
   what it reports to Home Assistant.
 - **Cameras** (`security.yaml`): Arm / Disarm (one tap, as on the dashboard),
