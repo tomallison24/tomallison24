@@ -112,7 +112,8 @@ async function phone(g) {
   await page.waitForTimeout(1200);
   return { ctx, page, errs };
 }
-const openTags = async page => { await page.click('#boxbtn'); await page.waitForTimeout(300); await page.click('#boxmenu [data-view="rules"]'); await page.waitForTimeout(900); };
+const openFold = async page => { await page.click('#boxbtn'); await page.waitForTimeout(300); await page.click('#boxmenu [data-act="menu-tags"]'); await page.waitForTimeout(350); };   // the mailbox menu, its Tags row opened
+const openTags = async page => { await openFold(page); await page.click('#boxmenu [data-view="rules"]'); await page.waitForTimeout(900); };
 const card = (page, name) => page.locator('.card', { has: page.locator('.tchip', { hasText: name }) });
 const filterOf = (g, from) => g.filters.find(f => f.criteria.from === from);
 const toastText = page => page.evaluate(() => (document.querySelector('#toast') || {}).textContent || '');
@@ -140,14 +141,33 @@ const toastText = page => page.evaluate(() => (document.querySelector('#toast') 
     await card(page, 'Amazon').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(process.env.SHOTS, 'mail-tags.png') });
   }
-  await page.click('#boxbtn'); await page.waitForTimeout(300);
-  ok('Monarch is in the mailbox menu', await page.locator('#boxmenu [data-act="chip"]', { hasText: 'Monarch' }).count() === 1);
+  await page.click('#boxbtn'); await page.waitForTimeout(700);
+  const menuH = () => page.$eval('#boxmenu .menu', e => e.getBoundingClientRect().height);
+  const monarch = page.locator('#boxmenu [data-act="chip"]', { hasText: 'Monarch' }), folded = await menuH();
+  ok('the mailbox menu opens with your tags folded under Tags, Manage tags too', !await monarch.isVisible() && !await page.locator('#boxmenu [data-view="rules"]').isVisible()
+    && await page.getAttribute('#boxmenu [data-act="menu-tags"]', 'aria-expanded') === 'false');
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'menu-folded.png') });
+  await page.click('#boxmenu [data-act="menu-tags"]'); await page.waitForTimeout(700);
+  ok('a tap on Tags opens them in place, on screen, the menu still open', await monarch.isVisible() && await page.locator('#boxmenu [data-view="rules"]').isVisible() && await menuH() > folded + 100
+    && await page.$eval('#boxmenu .menu', e => e.getBoundingClientRect().top >= 0));
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'menu-open.png') });
+  await page.click('#boxmenu [data-act="menu-tags"]'); await page.waitForTimeout(400);
+  ok('and another folds them again', !await monarch.isVisible() && Math.abs(await menuH() - folded) < 1);
   await page.locator('#boxmenu [data-act="chip"]', { hasText: 'Inbox' }).first().click(); await page.waitForTimeout(1200);
   const inbox = await page.$$eval('#list .row .subj, .list .subj, .pills .subj', els => els.map(e => e.textContent));
   ok('the inbox no longer shows Monarch\'s mail', !inbox.some(s => /recap|Budget/.test(s)) && inbox.some(s => /Dinner/.test(s)), inbox.join(' | '));
-  await page.click('#boxbtn'); await page.waitForTimeout(300);
+  await openFold(page);
   await page.locator('#boxmenu [data-act="chip"]', { hasText: 'Monarch' }).click(); await page.waitForTimeout(1200);
   const tagged = await page.$$eval('.list .subj, .pills .subj', els => els.map(e => e.textContent));
+  await page.click('#boxbtn'); await page.waitForTimeout(700);
+  ok('folded, Tags says which tag you\'re on', await page.textContent('#boxmenu .mfold .now') === 'Monarch');
+  if (process.env.SHOTS) for (const [look, scheme] of [['vintage', 'light'], ['vintage', 'dark'], ['glass', 'light'], ['glass', 'dark'], ['layers', 'dark'], ['grid', 'dark'], ['material', 'light'], ['material', 'dark']]) {
+    await page.emulateMedia({ colorScheme: scheme }); await page.evaluate(l => localStorage.setItem('design.mail', l), look); await page.reload(); await page.waitForTimeout(1200);
+    await openFold(page); await page.locator('#boxmenu [data-act="chip"]', { hasText: 'Monarch' }).click(); await page.waitForTimeout(900);
+    await page.click('#boxbtn'); await page.waitForTimeout(700); await page.screenshot({ path: path.join(process.env.SHOTS, `menu-${look}-${scheme}-0.png`) });
+    await page.click('#boxmenu [data-act="menu-tags"]'); await page.waitForTimeout(600); await page.screenshot({ path: path.join(process.env.SHOTS, `menu-${look}-${scheme}-1.png`) });
+  }
+  await page.mouse.click(10, 100); await page.waitForTimeout(300);
   ok('picking the Monarch tag shows its mail', tagged.some(s => /recap/.test(s)) && tagged.some(s => /Budget/.test(s)), tagged.join(' | '));
 
   // Undo, from a fresh switch
