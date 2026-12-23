@@ -169,7 +169,8 @@ for (const scheme of ['light', 'dark']) {
   const landsOn = (from, to) => 'Lands' + (iso(from) !== iso(to) ? ' ' + to.toLocaleDateString('en-US', { weekday: 'short' }) : '');
   await step(scheme + ': the Next card for a flight says when it takes off and lands, the live time with the old one struck through', async () => {
     assert.deepEqual(await heroTimes(), [['Takes off', hm(late), 'was ' + hm(soon)], [landsOn(late, arrive), hm(arrive)]].map(c => c.map(sp)));
-    assert.equal(await page.$eval('.hero .times .tm s', e => getComputedStyle(e).textDecorationLine), 'line-through');
+    // found and read in one go, as below: a redraw in between leaves an element off the page, whose style is ''
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.hero .times .tm s')).textDecorationLine), 'line-through');
     assert.doesNotMatch(await page.textContent('.hero .when'), /\d:\d\d/, 'the time is not said twice');
     // at 375 points wide, both delayed: nothing runs off the card or into the other
     await page.setViewportSize({ width: 375, height: 812 });
