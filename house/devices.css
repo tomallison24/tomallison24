@@ -286,8 +286,12 @@
 @keyframes vm-bounce { to { transform: scaleY(.45); } }
 /* a group's card: each speaker's own meter under the group's */
 .mmems { display: grid; gap: 2px; margin-top: -4px; }
-.mmem { display: flex; align-items: center; gap: 12px; padding-left: 48px; }
-.mmem span { width: 58px; flex: none; font-size: 12.5px; font-weight: 600; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmem { display: flex; align-items: center; gap: 8px; padding-left: 30px; }
+.mmem button { width: 80px; min-height: 40px; flex: none; display: flex; align-items: center; gap: 5px; text-align: left; font-size: 12.5px; font-weight: 600; opacity: .8; }
+.mmem button span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmem button svg { flex: none; opacity: .7; }
+.mmem button:active { opacity: .5; }
+.eqwho { margin: 0 0 12px; }
 .mmem .vmeter { margin-right: 38px; }
 /* A speaker not playing: a slim card - its cover (a tap plays) beside its name and state, its meter under them */
 .mcard.slim .dg-in { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 4px; }

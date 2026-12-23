@@ -752,6 +752,32 @@ for (const [size, design] of [[[1024, 768], 'glass'], [[744, 1133], 'vintage']])
     assert.deepEqual(await now(meter('kt', 'of')), [20, 4]);
     assert.deepEqual(await now(meter('kt', 'kt')), [50, 10]);
   });
+  await test('Speakers: in a group, every speaker\'s bass, treble, balance and loudness can be set, each its own', async () => {
+    await page.evaluate(() => { window.__calls = []; const was = previewCall; previewCall = (d, s, x) => { __calls.push([s, x.entity_id, x.value]); return was(d, s, x); }; });
+    const calls = () => page.evaluate(() => __calls.splice(0).map(c => c.filter(x => x != null).join(' ')));
+    const T = '#devWrap [data-p="tone"]', set = async (k, v) => { await page.$eval(`${T} input[data-v="${k}"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v)); await page.waitForTimeout(150); };
+    await page.click(card('kt') + ' .mmem button[data-v="of"]'); await page.waitForTimeout(600);   // Office follows Kitchen: its name on the card
+    assert.match(await page.textContent(T), /Sound · Office/);
+    assert.deepEqual(await page.$$eval(T + ' .chip2', cs => cs.map(c => c.textContent + ':' + c.getAttribute('aria-pressed'))), ['Kitchen:false', 'Office:true']);
+    assert.ok(await page.$eval(T, e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }), 'its sound is on screen');
+    await set('of/bass', -4); await set('of/treble', 3); await set('of/balance', 10);
+    await page.click(T + ' [data-a="sw"][data-v="of/loudness"]');
+    assert.deepEqual(await calls(), ['set_value number.office_sonos_office_sonos_bass -4', 'set_value number.office_sonos_office_sonos_treble 3', 'set_value number.office_sonos_office_sonos_balance 10', 'toggle switch.office_sonos_office_sonos_loudness']);
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/eq-office.png' });
+    await page.click(T + ' .chip2[data-v="kt"]'); await page.waitForTimeout(150);
+    assert.equal(await page.$eval(T + ' input[data-v="kt/bass"]', e => e.value), '2', 'the Kitchen\'s own, as it was');
+    await set('kt/bass', 6);
+    assert.deepEqual(await calls(), ['set_value number.kitchen_sonos_kitchen_sonos_bass 6']);
+    await page.click(T + ' .chip2[data-v="of"]'); await page.waitForTimeout(150);
+    assert.equal(await page.$eval(T + ' input[data-v="of/bass"]', e => e.value), '-4', 'and the Office\'s, as set');
+    // the Arc following: its home theater is on the group's popup too, and is the Arc's
+    await page.evaluate(() => { const K = 'media_player.kitchen_sonos_kitchen_sonos', O = 'media_player.office_sonos_office_sonos', A = 'media_player.sonos_arc_sub_sonos_arc_sub', g = [K, O, A]; for (const x of g) patchEnt(x, 'playing', { group_members: g, source: 'Spotify', media_content_id: 'x' }); render(); });
+    assert.match(await page.textContent('#devWrap [data-p="ht"]'), /Home theater · Arc Sub/);
+    await page.click('#devWrap [data-p="ht"] [data-v="ar/night_sound"]'); await page.waitForTimeout(100);
+    assert.deepEqual(await calls(), ['toggle switch.sonos_arc_sub_sonos_arc_sub_night_sound']);
+    if (process.env.SHOTS) { await page.click(T + ' .chip2[data-v="ar"]'); await page.waitForTimeout(200); await page.screenshot({ path: process.env.SHOTS + '/eq-three.png' }); }
+    await page.evaluate(() => closeSheets()); await page.waitForTimeout(400);
+  });
   await test('Speakers: a slim card\'s meter sets its level; its name opens the popup, whose volume is the meter too', async () => {
     await tapBar(meter('nm'), 5);
     assert.deepEqual(await now(meter('nm')), [30, 6]);

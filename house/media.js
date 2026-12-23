@@ -18,7 +18,8 @@
 //   - Sonos extras: favourites (sensor.sonos_favorites, which ships disabled -
 //     empty until it is turned on), shuffle / repeat / crossfade / loudness,
 //     volume presets lit within 3%, the sleep timer (script.signal_media_sleep,
-//     which keeps its end time in input_text.signal_media_sleep), tone,
+//     which keeps its end time in input_text.signal_media_sleep), sound (tone
+//     and loudness, each speaker's own: in a group, pick whose),
 //     grouping (an offline peer can't be joined, so House party joins only
 //     the reachable ones) and Hand off (script.sonos_handoff, tapped twice)
 //   - the Arc's home theatre: night sound, speech, sub, surround, levels
@@ -109,6 +110,8 @@ document.addEventListener('keydown', e => {
 function mediaFamily(cfg) {
   return family({
     ...cfg,
+    eqOf: {},   // the speaker whose sound a group's popup shows, by the card's speaker; its own until another is picked
+    whose: el => { const [id, k] = el.dataset.v.split('/'); return { x: cfg.list.find(q => q.id === id), k }; },
     read(p) {
       const d = dv(cfg.id, p.id, p.name), s = st(p.ent), A = s ? s.attributes : {};
       const offline = gone(p.ent);
@@ -173,9 +176,9 @@ function mediaFamily(cfg) {
       return `<button class="disc sm" data-a="next" aria-label="Next"${dis || !r.can('next') ? ' disabled' : ''}>${svg('next', 20)}</button>`
         + (r.can('vol') ? meterHTML(members ? 'grp' : p.id, gv, a, { aria: (members ? 'Group' : p.name) + ' volume', dis: r.offline }) + `<span class="vnum">${gv == null ? '--' : Math.round(gv * 100)}</span>` : '<span class="srcline">No volume</span>');
     },
-    // A group's card: each speaker's own meter under the group's.
+    // A group's card: each speaker's own meter under the group's; its name opens its sound (bass, treble).
     membersHTML(members) {
-      return `<div class="mmems">${members.map(([x, mr]) => `<div class="mmem"><span translate="no">${esc(x.name)}</span>${meterHTML(x.id, mr.vol, this.acc(x, mr), { sm: true, aria: x.name + ' volume', dis: mr.offline })}</div>`).join('')}</div>`;
+      return `<div class="mmems">${members.map(([x, mr]) => `<div class="mmem"><button data-a="eq" data-v="${x.id}" translate="no" aria-label="${esc(x.name)}'s bass and treble"><span>${esc(x.name)}</span>${svg('tune', 13)}</button>${meterHTML(x.id, mr.vol, this.acc(x, mr), { sm: true, aria: x.name + ' volume', dis: mr.offline })}</div>`).join('')}</div>`;
     },
 
     mount(el) {
@@ -243,12 +246,17 @@ function mediaFamily(cfg) {
       const peers = SPEAKERS.filter(x => x.kind === 'sonos' && x.id !== p.id);
       const sl = this.sleepLeft(p);
       const favs = sonos ? Object.entries(attr('sensor.sonos_favorites', 'items') || {}).slice(0, 6) : [];
-      const sw = (k, label, ic, o = {}) => { const id2 = 'switch.' + p.pre + '_' + k; return st(id2) ? swRow('sw', label, ic, held(r.d, k, val(id2)) === 'on', a, { v: k, dis: gone(id2), wait: tWaiting(r.d, k), ...o }) : ''; };
-      const numSl = (k, label) => {
-        const id2 = 'number.' + p.pre + '_' + k; if (!st(id2)) return '';
-        const v = Number(held(r.d, k, val(id2))), mn = attr(id2, 'min') ?? -10, mx = attr(id2, 'max') ?? 10, stp = attr(id2, 'step') ?? 1;
+      // Each speaker has its own sound (tone, loudness, the Arc's home theater), grouped or not: a group is on one
+      // card, so its popup sets any of its speakers, the one picked (eqOf). x: whose control it is, in data-v as "of/bass".
+      const inGroup = sonos ? r.group.map(e => cfg.list.find(x => x.ent === e)).filter(Boolean) : [];
+      const who = inGroup.find(x => x.id === this.eqOf[p.id]) || p, many = inGroup.length > 1;
+      const ht = p.ht ? p : inGroup.find(x => x.ht), htR = ht && this.read(ht), named = x => many ? ' · ' + asIs(x.name) : '';
+      const sw = (x, k, label, ic, o = {}) => { const id2 = 'switch.' + x.pre + '_' + k, d = dv(cfg.id, x.id, x.name); return st(id2) ? swRow('sw', label, ic, held(d, k, val(id2)) === 'on', a, { v: x.id + '/' + k, dis: gone(id2), wait: tWaiting(d, k), ...o }) : ''; };
+      const numSl = (x, k, label) => {
+        const id2 = 'number.' + x.pre + '_' + k; if (!st(id2)) return '';
+        const v = Number(held(dv(cfg.id, x.id, x.name), k, val(id2))), mn = attr(id2, 'min') ?? -10, mx = attr(id2, 'max') ?? 10, stp = attr(id2, 'step') ?? 1;
         // zf: where 0 sits on a range either side of it (bass, treble, balance, the levels) - the tick.
-        return sliderHTML('num', isNaN(v) ? 0 : v, mn, mx, stp, { v: k, label, tint: a, cls: 'inrow', dis: gone(id2), unit: attr(id2, 'unit_of_measurement') ? ' ' + attr(id2, 'unit_of_measurement') : '', zf: mn < 0 && mx > 0 ? -mn / (mx - mn) : null });
+        return sliderHTML('num', isNaN(v) ? 0 : v, mn, mx, stp, { v: x.id + '/' + k, label, aria: many ? x.name + ' ' + label.toLowerCase() : label, tint: a, cls: 'inrow', dis: gone(id2), unit: attr(id2, 'unit_of_measurement') ? ' ' + attr(id2, 'unit_of_measurement') : '', zf: mn < 0 && mx > 0 ? -mn / (mx - mn) : null });
       };
       const status = [
         A.source && p.kind !== 'tv' ? readRow('input', 'Source', asIs(A.source)) : '',
@@ -271,6 +279,8 @@ function mediaFamily(cfg) {
           r.can('vol') ? ['vol', `<div class="volrow mvol${r.playing && !r.tv ? ' playing' : ''}"><div class="mvbox"><span class="gsl-top"><span>Volume</span><b><span class="vnum">${r.vol == null ? '--' : Math.round(r.vol * 100)}</span>%</b></span>${meterHTML(p.id, r.vol, a, { lg: true, aria: p.name + ' volume', dis })}</div>
             ${r.can('mute') ? `<button class="disc${r.muted ? ' lit' : ''}${tWaiting(r.d, 'mute') ? ' wait' : ''}" data-a="mute" aria-pressed="${r.muted}" aria-label="${r.muted ? 'Unmute' : 'Mute'}"${dis ? ' disabled' : ''}>${svg(r.muted ? 'mute' : 'vol', 20)}</button>` : ''}</div>`
             + (sonos ? chipsHTML('vpre', [[15, '15'], [25, '25'], [50, '50'], [75, '75'], [100, '100']], r.vol == null ? null : r.vol * 100, { near: 3, dis }) : '')] : null,
+          sonos ? ['tone', lbl('Sound' + named(who)) + (many ? chipsHTML('eq', inGroup.map(x => [x.id, asIs(x.name)]), who.id, { cls: 'nodrag eqwho' }) : '')
+            + `<div class="group tsl">${numSl(who, 'bass', 'Bass')}${numSl(who, 'treble', 'Treble')}${numSl(who, 'balance', 'Balance')}</div>` + grp(sw(who, 'loudness', 'Loudness', 'loud'))] : null,
           p.kind === 'atv' ? ['apps', lbl('Apps') + `<div class="tiles nodrag">${p.apps.map(x => `<button class="tile${A.source === x || A.app_name === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
           p.kind === 'tv' && Array.isArray(A.source_list) && r.on ? ['src', lbl('Source') + `<div class="tiles nodrag">${A.source_list.slice(0, 9).map(x => `<button class="tile${A.source === x ? ' on' : ''}" data-a="app" data-v="${esc(x)}"${dis ? ' disabled' : ''}>${asIs(x)}</button>`).join('')}</div>`] : null,
           p.kind !== 'sonos' ? ['power', grp(p.kind === 'nest'
@@ -279,7 +289,7 @@ function mediaFamily(cfg) {
           sonos && favs.length ? ['favs', lbl('Favorites') + `<div class="tiles nodrag">${favs.map(([fid, t]) => `<button class="tile${[A.media_title, A.media_album_name, A.media_playlist, A.media_channel].includes(t) ? ' on' : ''}" data-a="fav" data-v="${esc(fid)}"${dis ? ' disabled' : ''}>${asIs(t)}</button>`).join('')}</div>`] : null,
           sonos ? ['play', lbl('Playback') + grp(
             (r.can('shuffle') ? swRow('shuffle', 'Shuffle', 'shuffle', r.shuffle, a, { dis, wait: tWaiting(r.d, 'shuffle') }) : '')
-            + sw('crossfade', 'Crossfade', 'crossfade') + sw('loudness', 'Loudness', 'loud'))
+            + sw(p, 'crossfade', 'Crossfade', 'crossfade'))
             + (r.can('repeat') ? `<div class="glbl">Repeat</div>` + segHTML('repeat', [['off', 'Off'], ['all', 'All'], ['one', 'One']], r.repeat, { dis, wait: tWaiting(r.d, 'repeat') }) : '')] : null,
           sonos ? ['sleep', lbl('Sleep timer' + (sl ? ' · ' + sl.left + ' min left' : '')) + chipsHTML('sleep', [[15, '15 min'], [30, '30 min'], [60, '1 hour'], [0, 'Off']], sl ? sl.mins : 0, { dis })] : null,
           sonos && r.can('group') ? ['group', lbl('Group') + `<div class="chips nodrag">${peers.map(x => {
@@ -290,13 +300,12 @@ function mediaFamily(cfg) {
               const k = 'ho' + p.id + x.id, arm = isArmed(k);
               return `<button class="chip2${arm ? ' armed' : ''}" data-a="handoff" data-v="${x.ent}"${gone(x.ent) ? ' disabled' : ''}>${arm ? 'Tap to move to ' : ''}${asIs(x.name)}</button>`;
             }).join('')}</div>`] : null,
-          sonos ? ['tone', lbl('Tone') + `<div class="group tsl">${numSl('bass', 'Bass')}${numSl('treble', 'Treble')}${numSl('balance', 'Balance')}</div>`] : null,
-          p.ht ? ['ht', lbl('Home theater') + grp(sw('night_sound', 'Night sound', 'night') + sw('speech_enhancement', 'Speech enhancement', 'speech')
-            + sw('subwoofer_enabled', 'Subwoofer', 'sub') + sw('surround_enabled', 'Surround', 'surround')
-            + sw('surround_music_full_volume', 'Surround music at full volume', 'music', { sub: held(r.d, 'surround_music_full_volume', val('switch.' + p.pre + '_surround_music_full_volume')) === 'on' ? 'Full' : 'Ambient' }))
-            + `<div class="group tsl">${numSl('sub_gain', 'Sub level')}${numSl('surround_level', 'Surround level')}${numSl('music_surround_level', 'Music surround level')}${numSl('audio_delay', 'Audio delay')}</div>`
-            + grp(actRow('tvsrc', 'Switch to TV', 'tv', { dis: dis || A.source === 'TV', right: A.source === 'TV' ? 'On TV' : null })
-              + readRow('input', 'Input format', asIs(val('sensor.' + p.pre + '_audio_input_format') || '—')))] : null,
+          ht ? ['ht', lbl('Home theater' + named(ht)) + grp(sw(ht, 'night_sound', 'Night sound', 'night') + sw(ht, 'speech_enhancement', 'Speech enhancement', 'speech')
+            + sw(ht, 'subwoofer_enabled', 'Subwoofer', 'sub') + sw(ht, 'surround_enabled', 'Surround', 'surround')
+            + sw(ht, 'surround_music_full_volume', 'Surround music at full volume', 'music', { sub: held(htR.d, 'surround_music_full_volume', val('switch.' + ht.pre + '_surround_music_full_volume')) === 'on' ? 'Full' : 'Ambient' }))
+            + `<div class="group tsl">${numSl(ht, 'sub_gain', 'Sub level')}${numSl(ht, 'surround_level', 'Surround level')}${numSl(ht, 'music_surround_level', 'Music surround level')}${numSl(ht, 'audio_delay', 'Audio delay')}</div>`
+            + grp(actRow('tvsrc', 'Switch to TV', 'tv', { v: ht.id, dis: htR.offline || htR.A.source === 'TV', right: htR.A.source === 'TV' ? 'On TV' : null })
+              + readRow('input', 'Input format', asIs(val('sensor.' + ht.pre + '_audio_input_format') || '—')))] : null,
           status ? ['status', lbl('Status') + grp(status)] : null,
           p.ent === TV_ENT ? energyPart([['Now', fmtW(tvW())], ['Today', fmtKwh(num('sensor.tv_daily_energy'))], ['Month', fmtKwh(num('sensor.tv_monthly_energy'), 1)]], true) : null,
         ],
@@ -320,7 +329,9 @@ function mediaFamily(cfg) {
       if (a === 'vpre') return send('vol', 'volume_set', { volume_level: Number(b.dataset.v) / 100 }, Number(b.dataset.v) / 100);
       if (a === 'shuffle') return send('shuffle', 'shuffle_set', { shuffle: !r.shuffle }, !r.shuffle);
       if (a === 'repeat') { if (r.repeat !== b.dataset.v) send('repeat', 'repeat_set', { repeat: b.dataset.v }, b.dataset.v); return; }
-      if (a === 'sw') { const k = b.dataset.v, id2 = 'switch.' + p.pre + '_' + k; tset(d, k, val(id2) === 'on' ? 'off' : 'on'); render(); return tsend(d, 'switch', 'toggle', { entity_id: id2 }, [k]); }
+      if (a === 'eq') { this.eqOf[id] = b.dataset.v; if (b.closest('.sheet')) return render();
+        openDev(this, id); const t = dsheet.querySelector('[data-p="tone"]'); if (t) t.scrollIntoView({ block: 'center' }); return; }
+      if (a === 'sw') { const { x, k } = this.whose(b), d = dv(cfg.id, x.id, x.name), id2 = 'switch.' + x.pre + '_' + k; tset(d, k, val(id2) === 'on' ? 'off' : 'on'); render(); return tsend(d, 'switch', 'toggle', { entity_id: id2 }, [k]); }
       if (a === 'fav') return fire(p.name, 'media_player', 'play_media', { entity_id: e, media_content_id: b.dataset.v, media_content_type: 'favorite_item_id' });
       if (a === 'sleep') return fire(p.name, 'script', 'signal_media_sleep', { player: e, key: p.id, minutes: Number(b.dataset.v) });
       if (a === 'grp') {
@@ -334,7 +345,7 @@ function mediaFamily(cfg) {
         return;
       }
       if (a === 'app') return send('', 'select_source', { source: b.dataset.v });
-      if (a === 'tvsrc') return send('', 'select_source', { source: 'TV' });
+      if (a === 'tvsrc') { const x = cfg.list.find(q => q.id === b.dataset.v) || p; return tsend(dv(cfg.id, x.id, x.name), 'media_player', 'select_source', { entity_id: x.ent, source: 'TV' }, []); }
       if (a === 'tvpower') return send('state', r.on ? 'turn_off' : 'turn_on', {}, r.on ? 'off' : 'on');
       if (a === 'turnoff') return send('state', 'turn_off', {}, 'off');
     },
@@ -353,7 +364,7 @@ function mediaFamily(cfg) {
       const p = cfg.list.find(x => x.id === id), d = this.read(p).d;
       if (a === 'vol') { tset(d, 'vol', v / 100); return tsend(d, 'media_player', 'volume_set', { entity_id: p.ent, volume_level: v / 100 }, ['vol']); }
       if (a === 'seek') { tset(d, 'pos', v); return tsend(d, 'media_player', 'media_seek', { entity_id: p.ent, seek_position: v }, ['pos']); }
-      if (a === 'num') { const k = el.dataset.v; tset(d, k, String(v)); return tsend(d, 'number', 'set_value', { entity_id: 'number.' + p.pre + '_' + k, value: v }, [k]); }
+      if (a === 'num') { const { x, k } = this.whose(el), d = dv(cfg.id, x.id, x.name); tset(d, k, String(v)); return tsend(d, 'number', 'set_value', { entity_id: 'number.' + x.pre + '_' + k, value: v }, [k]); }
     },
     samples: cfg.samples,
     preview: cfg.preview,
