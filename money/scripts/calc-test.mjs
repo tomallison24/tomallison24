@@ -344,9 +344,51 @@ test('your own categories: just one, always for a merchant, a merge on top; Mona
   assert.deepEqual(inp.saidNo, ['merge:a>b']);
 });
 
+test('repeats: a charge emailed again within five days counts once, by itself; Put back keeps it; habits, weekly charges and pairs on one day all count', () => {
+  const D = d => '2026-12-' + String(d).padStart(2, '0'), S = (d, amt, m, e) => T(D(d), amt, m, Object.assign({ src: 'summary' }, e));
+  const left = (l, s) => C.leftOut(l, s || {}).map(x => [x.id, x.copyOf]);
+  const a = S(11, 147.17, 'Store'), b = S(16, 147.17, 'Store');
+  assert.deepEqual(left([b, a]), [[b.id, a.id]], 'five days apart: the later one goes');
+  assert.deepEqual(C.counted([b, a], {}).map(x => x.id), [a.id]);
+  assert.deepEqual(left([a, S(17, 147.17, 'Store')]), [], 'six days: both count');
+  assert.deepEqual(left([a, S(12, 147.18, 'Store')]), [], 'another amount'); assert.deepEqual(left([a, S(12, 147.17, 'Shop')]), [], 'another merchant');
+  assert.deepEqual(left([a, S(11, 147.17, 'Store')]), [], 'two on one day: two tickets, say');
+  assert.deepEqual(left([1, 8, 15, 22].map(d => S(d, 400, 'Little Learners', { cat: 'Child Care' }))), [], 'weekly');
+  assert.deepEqual(left([1, 2, 3, 4].map(d => S(d, 5.5, 'Cafe'))), [], 'a daily coffee');
+  const w = [1, 2, 8, 9].map(d => S(d, 400, 'Little Learners'));
+  assert.deepEqual(left(w), [[w[1].id, w[0].id], [w[3].id, w[2].id]], 'a weekly one emailed twice each time: once a week');
+  assert.deepEqual(left([T(D(11), 20, 'Store', ROCKET), T(D(12), 20, 'Store', CUSTOM)]), [], 'on two cards: two charges');
+  const named = T(D(13), 147.17, 'Store', ROCKET);
+  assert.deepEqual(left([a, named]), [[a.id, named.id]], 'the one whose card is known is kept');
+  assert.deepEqual(left([a, S(12, 147.17, 'Store', { src: 'email' })]), [], 'one the person added themselves counts');
+  assert.deepEqual(left([S(1, 900, 'Work', { dir: 'in', cat: 'Paychecks' }), S(2, 900, 'Work', { dir: 'in', cat: 'Paychecks' })]), [], 'income is never left out');
+  // put back, either of them: both count from then on; one hidden by hand: the other still counts
+  for (const x of [a, b]) assert.deepEqual(left([a, b], { txhide: C.setTxHide({}, [x.id], false, 1) }), []);
+  for (const x of [a, b]) assert.equal(C.counted([a, b], { txhide: C.setTxHide({}, [x.id], true, 1) }).length, 1, 'never both gone');
+  // a fix to one of the two doesn't bring its repeat back, and the fixed one is the one kept
+  const s = { edits: C.setEdit({}, b, { merch: 'Corner Store' }, 1) };
+  assert.deepEqual(left(C.edited([a, b], s), s), [[a.id, b.id]]);
+});
+
+test('refunds come off spending, in their category, week and day; income is only income; bills and loans apart from the rest', () => {
+  const l = [T('2026-12-02', 300, 'Amazon'), T('2026-12-08', 120, 'Amazon', { dir: 'in' }), T('2026-12-09', 40, 'Shoe Barn', { dir: 'in', cat: 'Clothing' }),
+    T('2026-12-01', 2000, 'Mortgage Co', { cat: 'Mortgage' }), T('2026-12-03', 450, 'Car Lender', { cat: 'Loan Repayment' }), T('2026-12-03', 30, 'Pump', { cat: 'Gas' }),
+    T('2026-12-15', 5000, 'Work', { dir: 'in', cat: 'Paychecks' }), T('2026-12-15', 35, 'A Friend', { dir: 'in', cat: 'Other Income' }), T('2026-12-16', 3, 'Bank', { dir: 'in', cat: 'Interest' }), T('2026-12-16', 9, 'Someone', { dir: 'in', cat: '' })];
+  const m = C.month(l, '2026-12');
+  assert.deepEqual([m.spent, m.refunds, m.income, m.bills, m.rest, m.out], [2620, 160, 5047, 2450, 170, 4]);
+  assert.deepEqual(m.cats.map(c => [c.name, c.total, c.n]), [['Mortgage', 2000, 1], ['Loan Repayment', 450, 1], ['Shopping', 180, 1], ['Gas', 30, 1], ['Clothing', -40, 0]]);
+  assert.equal(C.byDay(l, '2026-12')[30], 2620, 'day by day ends on the same number');
+  assert.equal(Math.round(C.weeks(l, '2026-12-31', 6).reduce((a, w) => a + w.spent, 0)), 2620, 'and so do the weeks');
+  // the pace takes a refund off once, not stretched
+  const p = x => C.pace(x, '2026-12', '2026-12-20', 0, {});
+  assert.equal(Math.round((p(l.filter(x => x.dir === 'out')) - p(l)) * 100), 16000);
+  for (const c of ['Mortgage', 'Rent', 'Student Loans', 'Loan Repayment', 'Auto Payment', 'Insurance', 'Child Care', 'Gas & Electric', 'Water', 'Internet & Cable', 'Phone']) assert.ok(C.isBill(c), c);
+  for (const c of ['Gas', 'Electronics', 'Shopping', 'Groceries', 'Restaurants', 'Parking & Tolls', 'Current Events', '']) assert.ok(!C.isBill(c), c);
+});
+
 test('week by week, and through the month against the usual', () => {
   const list = [T('2026-10-04', 50, 'A', { cat: 'Food' }), T('2026-10-05', 20, 'B', { cat: 'Food' }), T('2026-10-11', 100, 'C'), T('2026-10-12', 7, 'D'),
-    T('2026-10-31', 30, 'E'), T('2026-10-12', 900, 'Pay', { dir: 'in' }), T('2026-09-30', 40, 'F'), T('2026-09-01', 10, 'G'), T('2026-08-31', 60, 'H')];
+    T('2026-10-31', 30, 'E'), T('2026-10-12', 900, 'Pay', { dir: 'in', cat: 'Paychecks' }), T('2026-09-30', 40, 'F'), T('2026-09-01', 10, 'G'), T('2026-08-31', 60, 'H')];
   // Sundays: Oct 4 starts a week; Oct 31 is a Saturday
   const w = C.weeks(list, '2026-10-31', 5);
   assert.deepEqual(w.map(x => [x.start, x.end, x.spent, x.n]), [['2026-09-27', '2026-10-03', 40, 1], ['2026-10-04', '2026-10-10', 70, 2], ['2026-10-11', '2026-10-17', 107, 2], ['2026-10-18', '2026-10-24', 0, 0], ['2026-10-25', '2026-10-31', 30, 1]], 'money in left out');
@@ -457,15 +499,15 @@ test('what repeats, hidden: a stopped subscription out of Recurring and its tota
   assert.equal(Object.keys(many).length, C.RHIDE_MAX);
 });
 
-test('a transaction hidden: out of every sum, kept as read, put back; a likely duplicate pointed out, never hidden by itself; two phones’ changes merge', () => {
+test('a transaction hidden: out of every sum, kept as read, put back; a likely duplicate pointed out; two phones’ changes merge', () => {
   // Monarch emailed the same Cartier charge twice, a day apart, with two Monarch ids (and so two transactions)
   const c1 = T('2026-12-16', 3346.2, 'Cartier', Object.assign({ mid: '111' }, ROCKET)), c2 = T('2026-12-17', 3346.2, 'Cartier', Object.assign({ mid: '222' }, ROCKET));
   const other = T('2026-12-10', 50, 'Book Nook', ROCKET), list = C.merge([], [c1, c2, other]).list;
-  assert.equal(list.length, 3, 'two alerts with different Monarch ids both stay: nothing is folded away by itself');
+  assert.equal(list.length, 3, 'two alerts with different Monarch ids both stay as read');
   assert.equal(C.dupOf(list, c2).id, c1.id, 'the later one looks like a copy of the earlier');
   assert.equal(C.dupOf(list, c1).id, c2.id);
   assert.equal(C.dupOf(list, other), null);
-  assert.equal(C.dupOf([c1, Object.assign({}, c2, { date: '2026-12-20', at: at('2026-12-20') })], c1), null, 'three days apart: not a copy');
+  assert.equal(C.dupOf([c1, Object.assign({}, c2, { date: '2026-12-22', at: at('2026-12-22') })], c1), null, 'six days apart: not a copy');
   assert.equal(C.dupOf([c1, Object.assign({}, c2, { mid: '111' })], c1), null, 'the same Monarch id is merge’s job');
   assert.equal(C.dupOf([c1, Object.assign({}, c2, { amt: 3346.21 })], c1), null, 'another amount');
   assert.equal(C.unhidden(list, {}), list, 'nothing hidden: the same list');

@@ -433,12 +433,25 @@
     // a month before any alert said: the first threshold heard of, if the month has anything at all
     return said.length && txs.some(x => ymOf(x.date) === ym) ? said[0].min : 0;
   }
+  // Money in that is a refund: a store's or a bill's money coming back, which Monarch keeps in the category it was
+  // spent in (Shopping). It comes off what was spent there, in the month it arrives. Money in under one of the
+  // categories for income or for moving money (Paychecks, Interest, Other Income, Transfer), or under none, isn't one.
+  const NOT_REFUND = /paycheck|payroll|salary|\bwages?\b|\bbonus\b|income|\binterest\b|dividend|transfer|credit card payment|tax refund|cash ?back|\brewards?\b|balance adjustment|uncategori[sz]ed/i;
+  const isRefund = x => x.dir === 'in' && !!x.cat && !NOT_REFUND.test(x.cat);
+  // What a transaction adds to what was spent: a charge its amount, a refund its amount off, other money in nothing.
+  const spend = x => x.dir === 'out' ? x.amt : isRefund(x) ? -x.amt : 0;
+  // Bills and loans, by category: a home, loans, insurance, childcare, power, water, internet and phone. The rest is
+  // everything else ("Gas" is the car's, "Gas & Electric" the home's; "Electronics" is shopping).
+  const BILL = /mortgage|\brent\b|\bloans?\b|(?:auto|car) payment|insurance|\belectric(?:ity)?\b|utilit|\bwater\b|garbage|\btrash\b|internet|\bphone\b|child ?care|day ?care|tuition|\bhoa\b/i;
+  const isBill = cat => BILL.test(cat || '');
   function month(txs, ym, minAmt) {
     const min = minAmt || 0, list = txs.filter(x => ymOf(x.date) === ym && x.amt >= min);
-    const out = list.filter(x => x.dir === 'out'), inn = list.filter(x => x.dir === 'in');
-    const group = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x), e = m.get(k) || { name: k, emoji: x.emoji, total: 0, n: 0 }; e.total = r2(e.total + x.amt); e.n++; m.set(k, e); } return [...m.values()].sort((a, b) => b.total - a.total); };
-    return { ym, spent: r2(sum(out, x => x.amt)), income: r2(sum(inn, x => x.amt)), n: list.length, out: out.length,
-      cats: group(out, x => x.cat || 'Uncategorized'), merchants: group(out, x => x.merchant) };
+    const out = list.filter(x => x.dir === 'out'), back = list.filter(isRefund), inn = list.filter(x => x.dir === 'in' && !isRefund(x));
+    const group = (arr, key) => { const m = new Map(); for (const x of arr) { const k = key(x), e = m.get(k) || { name: k, emoji: x.emoji, total: 0, n: 0 }; e.total = r2(e.total + spend(x)); if (x.dir === 'out') e.n++; m.set(k, e); } return [...m.values()].sort((a, b) => b.total - a.total); };
+    const all = out.concat(back), refunds = r2(sum(back, x => x.amt)), spent = r2(sum(all, spend));
+    const cats = group(all, x => x.cat || 'Uncategorized'), bills = r2(sum(cats.filter(c => isBill(c.name)), c => c.total));
+    return { ym, spent, refunds, bills, rest: r2(spent - bills), income: r2(sum(inn, x => x.amt)), n: list.length, out: out.length,
+      cats, merchants: group(all, x => x.merchant) };
   }
   // At this rate, by the end of the month (the current month only, and only once a week has gone).
   // At this rate: the bills that repeat (Recurring's list: the mortgage, childcare, subscriptions) counted for each time
@@ -454,7 +467,7 @@
     const bills = new Map(recurring(txs, today, settings).filter(r => r.active && !isHidden(r, settings) && r.amt >= lo).map(r => [norm(r.merchant), r]));
     const paid = new Map(); let rest = 0, once = 0;
     for (const x of list) { const k = norm(x.merchant); if (bills.has(k)) paid.set(k, (paid.get(k) || 0) + x.amt); else if (x.amt > ONE_OFF) once += x.amt; else rest += x.amt; }
-    let due = once;
+    let due = once - sum(txs.filter(x => isRefund(x) && ymOf(x.date) === ym && x.date <= today && x.amt >= lo), x => x.amt);   // a refund comes off once, never stretched
     bills.forEach((r, k) => { const on = dueIn(r, ym), a = paid.get(k) || 0; due += Math.max(a + r.amt * on.filter(x => x > today).length, r.amt * on.length); });
     return r2(due + rest / d * daysIn(ym));
   }
@@ -499,19 +512,20 @@
     const out = [];
     for (let i = 0; i < n; i++) out.push({ start: dayStr(first + 7 * i), end: dayStr(first + 7 * i + 6), spent: 0, n: 0, cats: new Map() });
     for (const x of txs) {
-      if (x.dir !== 'out' || x.amt < minAmt) continue;
+      const v = spend(x);   // a refund comes off the week it arrives
+      if (!v || x.amt < minAmt) continue;
       const i = Math.floor((dayNo(x.date) - first) / 7), w = out[i];
       if (!w) continue;
       const k = x.cat || 'Uncategorized', c = w.cats.get(k) || { name: k, emoji: x.emoji, total: 0, n: 0 };
-      c.total = r2(c.total + x.amt); c.n++; w.cats.set(k, c);
-      w.spent = r2(w.spent + x.amt); w.n++;
+      c.total = r2(c.total + v); w.cats.set(k, c); w.spent = r2(w.spent + v);
+      if (x.dir === 'out') { c.n++; w.n++; }
     }
     return out.map(w => Object.assign(w, { cats: [...w.cats.values()].sort((a, b) => b.total - a.total) }));
   }
   // Through the month (the trends sheet): what had gone out by the end of each day, day 1 first.
   function byDay(txs, ym, minAmt = 0) {
     const out = new Array(daysIn(ym)).fill(0);
-    for (const x of txs) if (x.dir === 'out' && x.amt >= minAmt && ymOf(x.date) === ym) out[+x.date.slice(8, 10) - 1] += x.amt;
+    for (const x of txs) if (x.amt >= minAmt && ymOf(x.date) === ym) out[+x.date.slice(8, 10) - 1] += spend(x);
     let acc = 0;
     return out.map(v => r2(acc += v));
   }
@@ -690,9 +704,8 @@
   // emails nothing when it deletes one, so Money keeps it.
   //   txhide: { txId: { h: 1 hidden | 0 put back, at } }
   // Kept apart from edits so a hide never falls off the end of the newest 400 fixes; what was read
-  // stays in D.tx (reading the emails again doesn't bring it back, and Put back does). Nothing is
-  // hidden by itself: two real charges of the same amount on two days are possible, so a likely
-  // duplicate is only pointed out (dupOf).
+  // stays in D.tx (reading the emails again doesn't bring it back, and Put back does). A likely repeat
+  // is left out by itself (copies, below), and Put back (h: 0) keeps it in for good.
   // ---------------------------------------------------------------------
   const TXHIDE_MAX = 400;
   const txHidden = (x, settings) => { const h = settings && settings.txhide && settings.txhide[x.id]; return !!(h && h.h); };
@@ -703,11 +716,55 @@
     for (const id of ids) { delete o[id]; o[id] = { h: on ? 1 : 0, at }; }
     return Object.fromEntries(Object.entries(o).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-TXHIDE_MAX));
   }
-  // Another transaction this one looks like a copy of: the same merchant and amount, in or out, within two days,
+  // Repeats: Monarch emails many charges twice, one to five days apart with two ids (once pending and again when they
+  // post, it seems). Of two charges (or two refunds) from the same merchant for the same amount that many days apart, one is
+  // left out by itself. Only ever a pair: three or more that close is a habit (a daily coffee, parking), so all of
+  // them count; so do two on the same day (two tickets), two on different cards,
+  // and any the family put back. Worked out afresh on every phone from the same transactions and settings, so
+  // nothing is stored. The one kept: the one the family changed, else the one whose card Monarch named, else the first.
+  // -> Map id left out -> id kept
+  const COPY_DAYS = 5;
+  function copies(txs, settings) {
+    const out = new Map(), groups = new Map(), hide = (settings && settings.txhide) || {}, one = (settings && settings.recat && settings.recat.t) || {};
+    const was = (x, k) => x.ed && k in x.ed ? x.ed[k] : x[k];   // as Monarch said it, whatever was fixed since
+    for (const x of txs) {
+      if (x.src === 'email' || txHidden(x, settings) || !(x.dir === 'out' || isRefund(x))) continue;
+      const k = x.dir + '|' + (+was(x, 'amt')).toFixed(2) + '|' + norm(was(x, 'merchant'));
+      groups.set(k, (groups.get(k) || []).concat(x));
+    }
+    const day = x => dayNo(was(x, 'date')), best = x => (x.ed || (one[x.id] && one[x.id].c) ? 2 : 0) + (x.account ? 1 : 0);
+    groups.forEach(list => {
+      if (list.length < 2) return;
+      list.sort((a, b) => day(a) - day(b) || a.at - b.at);
+      let run = [];
+      const close = () => {
+        const [a, b] = run;
+        if (run.length === 2 && day(b) > day(a) && !(a.mid && a.mid === b.mid) && !hide[a.id] && !hide[b.id]
+          && !(a.account && b.account && cardKey(was(a, 'account')) !== cardKey(was(b, 'account')))) {
+          if (best(b) > best(a)) out.set(a.id, b.id); else out.set(b.id, a.id);
+        }
+        run = [];
+      };
+      for (const x of list) { if (run.length && day(x) - day(run[run.length - 1]) > COPY_DAYS) close(); run.push(x); }
+      close();
+    });
+    return out;
+  }
+  // What counts: without the ones the family hid, and without the repeats. leftOut: the rest, a repeat with copyOf,
+  // the id of the one that counts.
+  function counted(txs, settings) {
+    const c = copies(txs, settings), l = unhidden(txs, settings);
+    return c.size ? l.filter(x => !c.has(x.id)) : l;
+  }
+  function leftOut(txs, settings) {
+    const c = copies(txs, settings);
+    return txs.filter(x => c.has(x.id) || txHidden(x, settings)).map(x => c.has(x.id) ? Object.assign({}, x, { copyOf: c.get(x.id) }) : x);
+  }
+  // Another transaction this one looks like a copy of: the same merchant and amount, in or out, within five days,
   // and not the same Monarch transaction (that one is folded together already, merge). The earlier one first.
   function dupOf(txs, x) {
     return txs.filter(y => y.id !== x.id && y.dir === x.dir && Math.abs(y.amt - x.amt) < 0.005 && norm(y.merchant) === norm(x.merchant)
-      && Math.abs(dayNo(y.date) - dayNo(x.date)) <= 2 && !(x.mid && y.mid === x.mid)).sort((a, b) => a.at - b.at)[0] || null;
+      && Math.abs(dayNo(y.date) - dayNo(x.date)) <= COPY_DAYS && !(x.mid && y.mid === x.mid)).sort((a, b) => a.at - b.at)[0] || null;
   }
   // Every card and account the transactions name, with the last 4 digits each most often has: [{ name, last4 }].
   function cardList(txs) {
@@ -791,5 +848,5 @@
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, uncounted, creditList, missed,
     recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
-    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX };
+    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX, copies, counted, leftOut, isRefund, spend, isBill };
 })(typeof window !== 'undefined' ? window : globalThis);

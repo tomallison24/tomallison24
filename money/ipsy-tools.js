@@ -65,7 +65,14 @@ window.MoneyIpsy = function (app) {
       && (!m || low(x.merchant).includes(m)) && (!c || low(x.cat) === c)
       && (!k || (NOT_KNOWN.includes(k) ? !x.account : low(acct(x).name).includes(k) || (x.last4 && x.last4 === k)))
       && (min == null || x.amt >= min));
-    return { from, to, dir, list, acct };
+    // refunds that match the same filters: they come off spending, as on the page
+    const back = dir === 'out' && i.hidden !== true ? app.view().filter(x => C.isRefund(x) && x.date >= from && x.date <= to
+      && (!m || low(x.merchant).includes(m)) && (!c || low(x.cat) === c)
+      && (!k || (NOT_KNOWN.includes(k) ? !x.account : low(acct(x).name).includes(k) || (x.last4 && x.last4 === k)))
+      && (min == null || x.amt >= min)) : [];
+    const all = r2(list.reduce((a, x) => a + x.amt, 0)), off = r2(back.reduce((a, x) => a + x.amt, 0));
+    const net = back.length ? { refunds: { count: back.length, total: off }, total_after_refunds: r2(all - off) } : {};
+    return { from, to, dir, list, acct, back, net };
   }
   const NOT_KNOWN = ['not known', 'unknown', 'none', 'no card'];   // card filter: the ones Monarch didn't say the card of
   const cardOf = (x, acct) => { const a = acct(x); return a.name ? a.name + (x.last4 ? ' ···' + x.last4 : '') + (a.guess ? ' (probably: Monarch’s summary didn’t say)' : '') : 'not known'; };
@@ -73,26 +80,30 @@ window.MoneyIpsy = function (app) {
 
   const tools = {
     async transactions(i) {
-      const { from, to, dir, list, acct } = pick(i || {});
+      const { from, to, dir, list, acct, net } = pick(i || {});
       const rw = C.rewards(app.base ? app.base() : app.raw(), app.settings());
       const rows = list.slice(0, MAX_TX).map(x => {
         const r = rw.get(x.id), o = { id: x.id, date: x.date, merchant: x.merchant, amount: x.amt, direction: x.dir, card: cardOf(x, acct), category: x.cat || 'none' };
+        if (C.isRefund(x)) o.refund = true;
+        if (x.copyOf) o.repeat_of = x.copyOf;
         if (x.how) o.monarch_category = x.mcat;
         if (x.ed && 'account' in x.ed) o.monarch_card = x.ed.account ? x.ed.account + (x.ed.last4 ? ' ···' + x.ed.last4 : '') : 'not known';
         if (r && r.rate != null) o.cash_back = r.earned;
         return o;
       });
-      return { content: { from, to, direction: dir, count: list.length, total: r2(list.reduce((a, x) => a + x.amt, 0)), transactions: rows,
+      return { content: { from, to, direction: dir, count: list.length, total: r2(list.reduce((a, x) => a + x.amt, 0)), ...net, transactions: rows,
         ...(list.length > MAX_TX ? { more_not_shown: list.length - MAX_TX } : {}) } };
     },
     async totals(i) {
       i = i || {};
       const by = ['category', 'merchant', 'card', 'month', 'week'].includes(i.by) ? i.by : fail('by must be category, merchant, card, month or week');
-      const { from, to, dir, list, acct } = pick(i), g = new Map();
+      const { from, to, dir, list, acct, back, net } = pick(i), g = new Map();
       const key = { category: x => x.cat || 'none', merchant: x => x.merchant, card: x => acct(x).name || 'not known', month: x => C.ymOf(x.date), week: x => weekOf(x.date) }[by];
       for (const x of list) { const k = key(x), e = g.get(k) || { [by]: k, count: 0, total: 0 }; e.count++; e.total = r2(e.total + x.amt); g.set(k, e); }
+      for (const x of back) { const k = key(x), e = g.get(k) || { [by]: k, count: 0, total: 0 }; e.refunds = r2((e.refunds || 0) + x.amt); g.set(k, e); }
+      g.forEach(e => { if (e.refunds) e.total_after_refunds = r2(e.total - e.refunds); });
       const groups = [...g.values()].sort(by === 'month' || by === 'week' ? (a, b) => (a[by] < b[by] ? -1 : 1) : (a, b) => b.total - a.total);
-      return { content: { from, to, direction: dir, by, count: list.length, total: r2(list.reduce((a, x) => a + x.amt, 0)), groups: groups.slice(0, MAX_GROUPS),
+      return { content: { from, to, direction: dir, by, count: list.length, total: r2(list.reduce((a, x) => a + x.amt, 0)), ...net, groups: groups.slice(0, MAX_GROUPS),
         ...(groups.length > MAX_GROUPS ? { more_groups_not_shown: groups.length - MAX_GROUPS } : {}) } };
     },
     async recurring() {
@@ -132,7 +143,7 @@ window.MoneyIpsy = function (app) {
         transactions: v.length, first: dates[0] || null, last: dates[dates.length - 1] || null,
         money_keeps: 'five years, from ' + C.keepFrom(t),
         cards_and_accounts: cards, categories: cats,
-        ...(app.hidden && app.hidden().length ? { hidden_transactions: app.hidden().length + ' (left out of everything; transactions with hidden: true lists them)' } : {}),
+        ...(app.hidden && app.hidden().length ? { hidden_transactions: app.hidden().length + ' (left out of everything; transactions with hidden: true lists them; one with repeat_of is a charge Monarch emailed again a few days later, left out by itself)' } : {}),
         monarch_emails_charges_over: min ? '$' + min + ' (smaller ones aren’t in Money)' : 'every charge, as far as Money knows',
         banks_monarch_cant_sync_now: (app.alerts() || []).map(a => a.inst || 'a bank'),
         reads_monarch_emails: app.reader() || 'not known',

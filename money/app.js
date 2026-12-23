@@ -185,11 +185,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // Every transaction as the family sees it: Monarch's category, or the one they gave it (calc.js, recat).
   // Under that, the amount, date and card the family fixed by hand (calc.js, edited); D.tx keeps what was read.
   // Then a card for each charge Monarch's summary didn't name one for: Bank of America's alert, the merchant's usual, or the default (calc.js, pickCards).
-  // Last, the ones the family hid (a charge Monarch emailed twice, one deleted in Monarch: calc.js, txHidden) are left out of
-  // everything: every view, total, search, Export and Ipsy's tools. Hidden transactions lists them, with Put back.
+  // Last, the ones the family hid (one deleted in Monarch, say: calc.js, txHidden) and the repeats (a charge Monarch
+  // emailed again a few days later: calc.js, copies) are left out of everything: every view, total, search, Export and Ipsy's tools. Hidden transactions lists them, with Put back.
   const picked = () => C.pickCards(C.edited(D.tx, settings()), settings(), D.bankFrom);
-  const base = () => C.unhidden(picked(), settings());
-  const hiddenView = () => C.recat(C.hiddenOnly(picked(), settings()), settings());
+  const base = () => C.counted(picked(), settings());
+  const hiddenView = () => C.recat(C.leftOut(picked(), settings()), settings());
   const view = () => (st.T = C.recat(base(), settings()));
   const byId = id => (st.T || view()).find(t => t.id === id);
   function changeSettings(fn) {
@@ -269,7 +269,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function monthHtml() {
     const ym = st.ym, T = st.T, m = C.month(T, ym), cmp = C.compare(T, ym), min = C.minFor(T, ym, 'out');
     // The number is everything spent this month: the categories, Credit cards (with what came from a bank account)
-    // and Cards and rewards all add up to it. Only the comparison - against the usual, and the bars beside it - counts
+    // and Cards and rewards all add up to it, less the refunds (those two show what was charged). Only the comparison - against the usual, and the bars beside it - counts
     // like for like: when Monarch emailed only the bigger charges in an earlier month (over $200, say), both sides count
     // only those, and the bars say so.
     const spent = m.spent, like = cmp && cmp.likeForLike, so = like ? cmp.spent : spent, pace = C.pace(T, ym, today(), like ? cmp.min : 0, settings());
@@ -279,30 +279,36 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (cmp && cmp.avg > 0) { const d = cmp.diff; delta = '<span class="delta ' + (d > 0 ? 'more' : 'less') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) / cmp.avg * 100) + '%<span>vs usual</span></span>'; }
     const bars = cmp || pace ? bullets([{ label: 'So far', v: so, cls: 'now' + (cmp && so > cmp.avg ? ' over' : '') }, cmp && { label: 'Usual', v: cmp.avg, cls: 'usual' }, pace > so && { label: 'On pace', v: pace, cls: 'pace' }].filter(Boolean))
       + (like ? '<span class="hnote">Charges over ' + esc(usdR(cmp.min)) + ' only, as in ' + esc(cmp.months.filter(p => C.minFor(T, p, 'out') >= cmp.min).reverse().map(monthShort).join(', ') || 'earlier months') + '</span>' : '') : '';
-    const catTot = m.cats.reduce((a, c) => a + c.total, 0) || 1;
-    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (like ? '. Over ' + usdR(cmp.min) + ', ' + usdR(so) + ' so far' : '') + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(c.total / catTot * 100) + '%').join(', ') + '. Open trends') + '">'
+    const catTot = m.cats.reduce((a, c) => a + Math.max(0, c.total), 0) || 1;   // one that got back more than it spent has no share
+    // what the number is made of: the bills and loans, and everything else (calc.js, isBill); and what came back
+    const split = m.bills > 0 && m.rest > 0 ? '<span class="split"><span><b>' + esc(usdR(m.bills)) + '</b> bills and loans</span><span><b>' + esc(usdR(m.rest)) + '</b> everything else</span></span>' : '';
+    const refunds = m.refunds > 0 ? '<span class="hnote refunds">After ' + esc(usdR(m.refunds)) + ' in refunds</span>' : '';
+    const sum = '<button class="sum hero" type="button" id="sumBtn" aria-label="' + esc(usdR(spent) + ' spent in ' + monthName(ym) + (like ? '. Over ' + usdR(cmp.min) + ', ' + usdR(so) + ' so far' : '') + (cmp ? ', usual ' + usdR(cmp.avg) : '') + (pace ? ', on pace for ' + usdR(pace) : '') + '. ' + m.cats.slice(0, 4).map(c => c.name + ' ' + Math.round(Math.max(0, c.total) / catTot * 100) + '%').join(', ') + (split ? '. Bills and loans ' + usdR(m.bills) + ', everything else ' + usdR(m.rest) : '') + (refunds ? ', after ' + usdR(m.refunds) + ' in refunds' : '') + '. Open trends') + '">'
       + '<span class="hrow">' + ring(m.cats.map((c, i) => ({ v: c.total, k: k(i) })), '<b>' + esc(ringAmt(spent)) + '</b><small>spent</small>')
       + '<span class="hside"><span class="htop">' + delta + '<span class="more">' + I.trend + 'Trends' + I.chevR + '</span></span>' + bars + '</span></span>'
-      + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(c.total / catTot * 100) + '%' }))) : '') + '</button>';
+      + (m.cats.length ? keys(m.cats.slice(0, 4).map((c, i) => ({ k: k(i), label: '<span>' + esc(c.emoji || '•') + '</span>', v: Math.round(Math.max(0, c.total) / catTot * 100) + '%' }))) : '') + split + refunds + '</button>';
+    const reps = hiddenView().filter(x => x.copyOf && C.ymOf(x.date) === ym), repLine = reps.length ? repeatsLine(reps, 'left out') : '';
     const tips = C.tips(T, ym, today(), settings());
     const save = tips.filter(t => t.kind === 'card').reduce((a, t) => a + t.more, 0);
     const tipsHtml = tips.length ? section('save', 'Where you could save', I.trend, '<span class="badge">' + tips.length + '</span>' + (save >= 1 ? '<span class="sv">+' + esc(usdR(save)) + ' <span>back</span></span>' : ''),
       '<div class="tiles">' + tips.map(t => tileHtml(t, m, colour)).join('') + '</div>') : '';
     const top = Math.max(1, ...m.cats.map(c => c.total)), avgOf = name => cmp && (cmp.cats.find(c => c.name === name) || {}).avg;
     // the summary's strip: each category's share of the month, in the same colours as its row
-    const strip = '<span class="strip" aria-hidden="true">' + m.cats.map((c, i) => '<i data-k="' + k(i) + '" style="flex:' + c.total.toFixed(2) + '"></i>').join('') + '</span>';
+    const strip = '<span class="strip" aria-hidden="true">' + m.cats.map((c, i) => '<i data-k="' + k(i) + '" style="flex:' + Math.max(0, c.total).toFixed(2) + '"></i>').join('') + '</span>';
     const cats = m.cats.length ? section('cats', 'By category', I.list, '<span class="cnt">' + esc(plural(m.out, 'charge')) + '</span>', '<div class="rgroup">' + m.cats.map((c, i) => {
-      const a = avgOf(c.name), d = a ? Math.round((c.total - a) / a * 100) : null;
+      const a = Math.max(0, avgOf(c.name) || 0), d = a ? Math.round((c.total - a) / a * 100) : null;
       return '<button class="row cat" type="button" data-cat="' + esc(c.name) + '" aria-label="' + esc(c.name + ': ' + usdR(c.total) + ', ' + plural(c.n, 'charge') + (a ? ', usual ' + usdR(a) : '')) + '"><span class="em" aria-hidden="true" data-k="' + k(i) + '">' + esc(c.emoji || '•') + '</span><span class="rt"><b>' + no(c.name) + '</b>'
-        + '<span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (c.total / top * 100).toFixed(1) + '%"></i>' + (a ? '<u style="left:' + Math.min(100, a / top * 100).toFixed(1) + '%"></u>' : '') + '</span></span><span class="rv">' + esc(usdR(c.total))
+        + '<span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (Math.max(0, c.total) / top * 100).toFixed(1) + '%"></i>' + (a ? '<u style="left:' + Math.min(100, a / top * 100).toFixed(1) + '%"></u>' : '') + '</span></span><span class="rv">' + esc(usdR(c.total))
         + (d != null && Math.abs(d) >= 5 ? '<small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%</small>' : '') + '</span></button>';
     }).join('') + '</div>' + (cmp ? '<p class="ckey" aria-hidden="true"><u></u>The usual</p>' : ''), strip) : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(ym)) + '.</div>';
     const cover = min >= 20 ? '<p class="note">Monarch emailed only charges over ' + esc(usdR(min)) + ' in ' + esc(monthName(ym)) + ', so smaller ones aren’t here.</p>' : '';
     const fixedN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'fixed').length, flagN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'flag').length;
     const checked = fixedN || flagN ? '<button class="tip row rgroup" type="button" data-act="checked"><span class="em" aria-hidden="true">' + I.tick + '</span><span class="tt"><b>Ipsy’s check</b> '
       + (fixedN ? '<span>' + esc(plural(fixedN, 'correction')) + '</span>' : '') + (fixedN && flagN ? ', ' : '') + (flagN ? '<span>' + esc(flagN + ' to look at') + '</span>' : '') + '</span><span class="tv">' + I.chevR + '</span></button>' : '';
-    return alertsHtml() + navRow() + sum + checked + (ym === curYm() ? ideasHtml() : '') + tipsHtml + cats + cover;
+    return alertsHtml() + navRow() + sum + repLine + checked + (ym === curYm() ? ideasHtml() : '') + tipsHtml + cats + cover;
   }
+  // The repeats left out (calc.js, copies), in a line that opens them, each with Put back.
+  const repeatsLine = (list, words) => '<button class="aside" type="button" data-act="hidden">' + I.hide + '<span><b>' + esc(plural(list.length, 'repeat')) + '</b> <span>' + words + ', ' + esc(usdR(list.reduce((a, x) => a + Math.abs(C.spend(x)), 0))) + ': Monarch emailed ' + (list.length === 1 ? 'it' : 'them') + ' twice.</span></span>' + I.chevR + '</button>';
   // A section of This month, folded away until it's opened (and kept open or shut on this phone).
   const secOpen = id => { const o = ls.json(K.open, {}); return !!o[id]; };
   const section = (id, title, icon, aside, body, under) => '<details class="sec" data-sec="' + id + '"' + (secOpen(id) ? ' open' : '') + '><summary><span class="si" aria-hidden="true">' + icon + '</span><span class="st">' + esc(title) + '</span>'
@@ -453,12 +459,12 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const w = W[sel], vs = u ? Math.round((w.spent - u) / u * 100) : null, topC = Math.max(1, ...w.cats.map(c => c.total));
     const head = '<p class="readout"><b>' + esc(short(w.start) + ' – ' + short(w.end)) + '</b>' + (open && sel === n - 1 ? ' <span>(so far)</span>' : '') + ': <b>' + esc(usdR(w.spent)) + '</b>'
       + (w.n ? ' · ' + esc(plural(w.n, 'charge')) : '') + (vs != null && w.n ? ' · <span class="' + (vs > 0 ? 'up' : 'dn') + '">' + (vs > 0 ? '▲ ' : '▼ ') + Math.abs(vs) + '%</span> <span>against a usual week</span>' : '') + '</p>';
-    const cats = w.cats.slice(0, 5).map(c => '<button class="wcat" type="button" data-wcat="' + esc(c.name) + '"><span class="wn">' + esc(c.emoji || '•') + ' ' + no(c.name) + '</span><span class="wb" aria-hidden="true"><i style="width:' + (c.total / topC * 100).toFixed(1) + '%"></i></span><span class="wv">' + esc(usdR(c.total)) + '</span></button>').join('');
+    const cats = w.cats.slice(0, 5).map(c => '<button class="wcat" type="button" data-wcat="' + esc(c.name) + '"><span class="wn">' + esc(c.emoji || '•') + ' ' + no(c.name) + '</span><span class="wb" aria-hidden="true"><i style="width:' + (Math.max(0, c.total) / topC * 100).toFixed(1) + '%"></i></span><span class="wv">' + esc(usdR(c.total)) + '</span></button>').join('');
     return g + head + (cats ? '<div class="wcats">' + cats + (w.n ? '<button class="linkbtn" type="button" data-wall>' + esc('See the ' + plural(w.n, 'charge')) + '</button>' : '') + '</div>' : '');
   }
   function runHtml(R) {
     const H = 170, ih = H - PT - PB, n = R.days, iw = CW - PL - PR, x = d => PL + iw * d / (n - 1), act = R.run.slice(0, R.upTo);
-    const sc = scale(Math.max(act[act.length - 1] || 0, R.usual ? R.usual[n - 1] : 0, R.pace || 0)), y = v => PT + ih - v / sc.top * ih;
+    const sc = scale(Math.max(act[act.length - 1] || 0, R.usual ? R.usual[n - 1] : 0, R.pace || 0, ...act, ...(R.usual || []))), y = v => PT + ih - Math.max(0, v) / sc.top * ih;
     const path = arr => arr.map((v, d) => (d ? 'L' : 'M') + x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
     let g = '<svg class="chart run" id="runSvg" viewBox="0 0 ' + CW + ' ' + H + '" role="img" aria-label="' + esc('Spent through ' + monthName(R.ym) + ', day by day' + (R.usual ? ', against the usual month' : '')) + '">' + gridLines(sc, y, H);
     for (const d of [0, 7, 14, 21, n - 1]) g += '<text class="xl" x="' + x(d).toFixed(1) + '" y="' + (H - 6) + '">' + (d + 1) + '</text>';
@@ -478,7 +484,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const h = e.target.closest('[data-wk]');
     if (h) { tr.sel = +h.dataset.wk; $('trWeeks').innerHTML = weeksHtml(tr.R); const f = $('trWeeks').querySelector('[data-wk="' + tr.sel + '"]'); if (f && e.detail === 0) f.focus(); return; }
     const R = tr.R, w = R.weeks[tr.sel != null && tr.sel < R.weeks.length ? tr.sel : R.weeks.length - 1];
-    const inWeek = x => x.dir === 'out' && x.amt >= R.min && x.date >= w.start && x.date <= w.end;
+    const inWeek = x => C.spend(x) && x.amt >= R.min && x.date >= w.start && x.date <= w.end;
     const c = e.target.closest('[data-wcat]');
     if (c) { const cat = c.dataset.wcat; openList(cat + ', ' + short(w.start) + ' – ' + short(w.end), st.T.filter(x => inWeek(x) && (x.cat || 'Uncategorized') === cat)); return; }
     if (e.target.closest('[data-wall]')) openList(short(w.start) + ' – ' + short(w.end), st.T.filter(inWeek));
@@ -504,7 +510,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
   function txList(list) {
     const colour = cardColours(), out = new Map();
-    for (const x of list) if (x.dir === 'out') out.set(x.date, (out.get(x.date) || 0) + x.amt);
+    for (const x of list) if (C.spend(x)) out.set(x.date, (out.get(x.date) || 0) + C.spend(x));
     let html = '', day = '';
     for (const x of list) {
       if (x.date !== day) { day = x.date; html += '<p class="daylbl" data-dl="' + esc(day) + '"><span>' + esc(dayName(day)) + '</span>' + (out.get(day) ? '<b>' + esc(usdR(out.get(day))) + '</b>' : '') + '</p>'; }
@@ -515,7 +521,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // The month as a column a day (what went out), the biggest day marked: tap one for that day in the list.
   function daysChart(list, ym) {
     const n = C.daysIn(ym), per = Array(n).fill(0), upTo = ym === curYm() ? +today().slice(8, 10) : n;
-    for (const x of list) if (x.dir === 'out') per[+x.date.slice(8, 10) - 1] += x.amt;
+    for (const x of list) per[+x.date.slice(8, 10) - 1] += C.spend(x);
+    per.forEach((v, i) => { if (v < 0.005) per[i] = 0; });   // a day that only got money back has no column
     const W = 340, H = 78, B = 16, T = 14, ih = H - B - T, slot = W / n, bw = Math.max(3, slot - 3), max = Math.max(1, ...per), big = per.indexOf(Math.max(...per));
     let g = '<svg class="chart days" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc('Spent each day in ' + monthName(ym)) + '">';
     per.forEach((v, i) => {
@@ -532,10 +539,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     prep();
     const q = st.q.trim().toLowerCase(), hit = x => [x.merchant, x.account, x.cat, x.mcat || '', String(x.amt)].some(v => String(v).toLowerCase().includes(q));
     const list = q ? st.T.filter(hit) : st.T.filter(x => C.ymOf(x.date) === st.ym);
-    const total = list.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
+    const total = list.reduce((a, x) => a + C.spend(x), 0);
     // the ones the family hid, this month's (or the search's): a line that opens Hidden transactions
-    const hid = hiddenView().filter(x => q ? hit(x) : C.ymOf(x.date) === st.ym);
-    const hidLine = hid.length ? '<button class="aside" type="button" data-act="hidden">' + I.hide + '<span><b>' + esc(plural(hid.length, 'hidden transaction')) + '</b> <span>' + (q ? 'also match' + (hid.length === 1 ? 'es' : '') : 'in ' + esc(monthName(st.ym))) + ', left out of the totals.</span></span>' + I.chevR + '</button>' : '';
+    // and one for the repeats left out by themselves
+    const gone = hiddenView().filter(x => q ? hit(x) : C.ymOf(x.date) === st.ym), hid = gone.filter(x => !x.copyOf), reps = gone.filter(x => x.copyOf);
+    const hidLine = (reps.length ? repeatsLine(reps, q ? 'also match' + (reps.length === 1 ? 'es' : '') : 'left out') : '') + (hid.length ? '<button class="aside" type="button" data-act="hidden">' + I.hide + '<span><b>' + esc(plural(hid.length, 'hidden transaction')) + '</b> <span>' + (q ? 'also match' + (hid.length === 1 ? 'es' : '') : 'in ' + esc(monthName(st.ym))) + ', left out of the totals.</span></span>' + I.chevR + '</button>' : '');
     return '<label class="search"><span class="vh">Search</span>' + I.search + '<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search every transaction" value="' + esc(st.q) + '"></label>'
       + (q ? '' : navRow())
       + (!q && list.length ? daysChart(list, st.ym) : '')
@@ -583,7 +591,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return navRow()
       + '<div class="sum hero" role="group" aria-label="' + esc(usd2(earned) + ' back in ' + monthName(st.ym) + ', on ' + usdR(spent) + ' spent: ' + rate.toFixed(1) + '% on average') + '"><span class="hrow">'
       + ring(earners.length ? earners.map(c => ({ v: c.earned, k: colour(c.card) })) : [{ v: 1 }], '<b class="in">' + esc(ringAmt(earned)) + '</b><small>back</small>')
-      + '<span class="hside"><span class="stat"><b>' + rate.toFixed(1) + '%</b><small>back on average</small></span><span class="stat"><b>' + esc(usdR(spent)) + '</b><small>spent in ' + esc(monthShort(st.ym)) + '</small></span></span></span>'
+      + '<span class="hside"><span class="stat"><b>' + rate.toFixed(1) + '%</b><small>back on average</small></span><span class="stat"><b>' + esc(usdR(spent)) + '</b><small>spent in ' + esc(monthShort(st.ym)) + (C.month(all, st.ym).refunds ? ', before refunds' : '') + '</small></span></span></span>'
       + (earners.length ? keys(earners.map(c => ({ k: colour(c.card), label: no(cardShort(c.card)), v: esc(usdR(c.earned)) }))) : '') + '</div>'
       + (rows ? '<p class="sechead"><span>By card</span></p><div class="rgroup">' + rows + '</div>' : '<div class="empty"><strong>Nothing this month yet</strong>Monarch hasn’t emailed anything for ' + esc(monthName(st.ym)) + '.</div>')
       + '<p class="sechead"><span>Rewards a month</span></p>' + rewardChart(months, colour) + missHtml
@@ -708,7 +716,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const dd = e.target.closest('[data-day]');
     if (dd) { const l = main.querySelector('[data-dl="' + dd.dataset.day + '"]'); if (l) l.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
     const t = e.target.closest('[data-tx]'); if (t) { openTx(t.dataset.tx); return; }
-    const c = e.target.closest('[data-cat]'); if (c) { openList(c.dataset.cat, st.T.filter(x => x.dir === 'out' && x.cat === c.dataset.cat && C.ymOf(x.date) === st.ym)); return; }
+    const c = e.target.closest('[data-cat]'); if (c) { openList(c.dataset.cat, st.T.filter(x => C.spend(x) && (x.cat || 'Uncategorized') === c.dataset.cat && C.ymOf(x.date) === st.ym)); return; }
     const k = e.target.closest('[data-card]'); if (k) { prep(); const name = k.dataset.card; openList(name || 'Card not known', st.T.filter(x => x.dir === 'out' && C.ymOf(x.date) === st.ym && st.acct(x).name === name)); return; }
     const mm = e.target.closest('[data-merchant]'); if (mm) { const n = C.norm(mm.dataset.merchant); openList(mm.dataset.merchant, st.T.filter(x => C.norm(x.merchant) === n)); }
   });
@@ -743,8 +751,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       + '<button class="chip quiet" type="button" data-hidetx="' + esc(x.id) + '">' + I.hide + 'Hide</button></div>';
     if ($('txSheet').hidden) openSheet('txSheet');
   }
-  // A charge that looks like a copy of another (calc.js, dupOf: the same merchant and amount within two days, two
-  // Monarch ids): said, never hidden by itself, since two real charges like it are possible.
+  // A charge that looks like a copy of another but counts (calc.js, dupOf: the same merchant and amount within five
+  // days): one put back, or one of three or more that close. Said, for the person to hide if it's wrong.
   function dupHtml(x) {
     const d = C.dupOf(st.T || view(), x);
     if (!d) return '';
@@ -792,7 +800,10 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function hideTx(ids, on) {
     ids = ids.filter(id => D.tx.some(t => t.id === id));
     if (!ids.length) return null;
-    const was = settings().txhide || {}, prev = ids.map(id => [id, was[id] ? !!was[id].h : false]);
+    // a repeat's Undo leaves it out again; hiding the copy that counts hides its repeat too, or that one would take its place
+    const reps = C.copies(picked(), settings());
+    if (on) for (const [id, kept] of reps) if (ids.includes(kept)) ids.push(id);
+    const was = settings().txhide || {}, prev = ids.map(id => [id, was[id] ? !!was[id].h : reps.has(id)]);
     changeSettings(s => { s.txhide = C.setTxHide(s.txhide, ids, on, Date.now()); });
     return () => { changeSettings(s => { const at = Date.now(); for (const [id, h] of prev) s.txhide = C.setTxHide(s.txhide, [id], h, at); }); redrawSheet(); };
   }
@@ -1002,23 +1013,23 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function openList(title, list) {
     prep();
     st.list = { title, ids: list.map(x => x.id) }; st.txOpen = false;
-    const total = list.filter(x => x.dir === 'out').reduce((a, x) => a + x.amt, 0);
+    const total = list.reduce((a, x) => a + C.spend(x), 0);
     $('txLbl').innerHTML = no(title);
     $('txBody').innerHTML = '<p class="bigamt">' + esc(usd2(total)) + '</p><p class="sub">' + esc(plural(list.length, 'transaction')) + '</p>'
       + (list.length ? '<div class="rgroup">' + txList(list) + '</div>' : '');
     if ($('txSheet').hidden) openSheet('txSheet');
   }
-  // Hidden transactions (Transactions' line under the month, Settings > Your data): every one the family hid, newest
-  // first, each with Put back. Left out of everything else, for everyone who sees Money.
+  // Hidden transactions (This month's and Transactions' lines, Settings > Your data): every one the family hid and
+  // every repeat left out by itself, newest first, each with Put back. Left out of everything else, for everyone who sees Money.
   function openHidden() {
-    prep();
-    const list = hiddenView();
+    prep(); view();
+    const list = hiddenView(), repeatOf = x => { const y = byId(x.copyOf); return y ? ' · Repeat of ' + esc(short(y.date)) : ''; };
     st.list = { title: 'Hidden transactions', hidden: true, ids: [] }; st.txOpen = false;
     $('txLbl').textContent = 'Hidden transactions';
-    $('txBody').innerHTML = list.length ? '<p class="sub">' + esc(plural(list.length, 'transaction')) + ', left out of every total, list and search, for everyone who sees Money.</p><div class="rgroup">'
-      + list.map(x => { const a = st.acct(x).name; return '<div class="row"><span class="em" aria-hidden="true">' + esc(x.emoji || '•') + '</span><span class="rt"><b>' + no(x.merchant) + '</b><small>' + esc(short(x.date)) + ' · ' + (x.dir === 'in' ? '+' : '') + esc(usd2(x.amt)) + (a ? ' · ' + no(a) : '') + '</small></span>'
+    $('txBody').innerHTML = list.length ? '<p class="sub">' + esc(plural(list.length, 'transaction')) + ', left out of every total, list and search, for everyone who sees Money.' + (list.some(x => x.copyOf) ? ' A repeat is a charge Monarch emailed again a few days later. If it was two real charges, put it back.' : '') + '</p><div class="rgroup">'
+      + list.map(x => { const a = st.acct(x).name; return '<div class="row"><span class="em" aria-hidden="true">' + esc(x.emoji || '•') + '</span><span class="rt"><b>' + no(x.merchant) + '</b><small>' + esc(short(x.date)) + ' · ' + (x.dir === 'in' ? '+' : '') + esc(usd2(x.amt)) + (a ? ' · ' + no(a) : '') + (x.copyOf ? repeatOf(x) : '') + '</small></span>'
         + '<button class="chip quiet" type="button" data-unhidetx="' + esc(x.id) + '" aria-label="' + esc('Put back ' + x.merchant + ', ' + usd2(x.amt) + ', ' + short(x.date)) + '">Put back</button></div>'; }).join('') + '</div>'
-      : '<div class="empty"><strong>Nothing hidden</strong>Hide a transaction from its page: a charge Monarch emailed twice, or one deleted in Monarch.</div>';
+      : '<div class="empty"><strong>Nothing hidden</strong>Hide a transaction from its page, such as one deleted in Monarch. Charges Monarch emails twice are left out by themselves.</div>';
     if ($('txSheet').hidden) openSheet('txSheet');
   }
   // Credit cards' Not counted: what a month's Credit cards leaves out (calc.js, uncounted). A charge with no card known

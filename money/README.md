@@ -12,7 +12,7 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
 
 - **This month**: drawn more than written. A ring of the month's categories, each in its colour, with everything
   spent inside it (from $10,000 a short amount, $12.5k; the categories, Credit cards with what came from the bank, and
-  Cards and rewards add up to it); beside it, against the usual (▼ 20% vs usual) and three bars on one scale: so far,
+  Cards and rewards add up to it, before refunds), split under it into bills and loans and everything else; beside it, against the usual (▼ 20% vs usual) and three bars on one scale: so far,
   the usual (the average of the three months before) and where this pace ends the month (once a week has gone,
   hatched: each bill that repeats counted for each time it's due, a one-off over $500 once, the rest stretched over
   the month). When an earlier month had only Monarch's bigger charges (over $200, say), the comparison counts only
@@ -164,8 +164,15 @@ Monarch can email the same charge twice (two alerts with two Monarch ids, a day 
 Dec 16 and Dec 17), and it emails nothing when a transaction is deleted in Monarch, so Money keeps it. A
 transaction's page has **Hide**, with Undo: it's left out of everything (every view and total, search, Export,
 the card totals and cash back, Ipsy's tools) for everyone who sees Money. A transaction that looks like a copy
-of another (the same merchant and amount within two days, another Monarch id: `calc.js` `dupOf`) says so on its
-page; nothing is hidden by itself, since two real charges like it are possible.
+of another but counts (put back, or one of three or more) says so on its page (`calc.js` `dupOf`).
+
+- **Repeats are left out by themselves** (`calc.js` `copies`, `counted`): of two charges (or refunds) from the same
+  merchant for the same amount one to five days apart, one counts. It looks as if Monarch emails
+  many charges while they're pending and again when they post. Only ever a pair: three or more that close are a habit, and all count, as do two on one day, two
+  on two known cards, weekly charges, income, and one the person added from an email. The one kept is the one the family
+  changed, else the one whose card Monarch named, else the first. Two real charges like that are possible, so **This
+  month** and Transactions say how many were left out and what they come to; the line opens them, each with **Put back**,
+  which keeps both for good (`txhide`, `h: 0`). Nothing else is stored: each phone works it out from the same data.
 
 - **Shared, and kept**: in the family's shared settings (`txhide: { txId: { h, at } }`, `calc.js` `setTxHide`,
   the newer of each change wins across phones, the newest 400 kept), apart from the fixes, so a hide never falls
@@ -175,6 +182,17 @@ page; nothing is hidden by itself, since two real charges like it are possible.
   opens the list, each with **Put back**; Settings > Your data has it too.
 - **Ipsy** hides one when the person says it shouldn't count (`hide_transaction`, Yes first, naming each; a
   duplicate's other copy is kept), and puts one back (`put_back`; `transactions` with `hidden: true` lists them).
+
+## Refunds, and bills and loans
+
+- **Refunds come off what was spent** (`calc.js` `isRefund`, `spend`): money in that Monarch keeps in a spending
+  category (Shopping) is taken off that category, in the month, week and day it arrives: the number on This month, its
+  categories, the usual, the pace, Trends, a day's total and Ipsy's `totals` (`total_after_refunds`). Money in under
+  Paychecks, Interest, Other Income, Transfer and the like, or under no category, isn't a refund. Credit cards, and Cards
+  and rewards, show what was charged, before refunds. A category that got back more than it spent is below zero.
+- **Bills and loans, and everything else** (`calc.js` `isBill`): under the ring, the month's number in two. Bills and
+  loans are the categories for a mortgage or rent, loans and car payments, insurance, childcare and tuition, power,
+  water, internet and phone.
 
 ## Monarch's own connector (a test, put away)
 
