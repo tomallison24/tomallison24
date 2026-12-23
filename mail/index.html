@@ -84,6 +84,7 @@
     --text: #FFFFFF;
     --muted: rgba(235, 235, 245, 0.62);
     --faint: rgba(235,235,245,.55);
+    --fact-ink: #0D1213; --fact-day: #8FC9BB;
     --accent: #A9D3C7; --on-accent: #10181A; --cta: linear-gradient(100deg,#A9D3C7 0%,#B9C6E0 34%,#E3C5C3 67%,#E9D6B4 100%);
     --icon: #A9D3C7;                          /* the icons and switches: a calm slate-teal (text and dots keep the blue) */
     --icon-text: #A9D3C7;                     /* the teal as a word (Edit / Done): a hair lighter, 4.8:1 on glass (#4A9BA6 is 4.4) */
@@ -164,6 +165,7 @@
       --bg: #EEF2F0;
       --text: #111114;
       --muted: rgba(60, 60, 67, 0.80);
+      --fact-ink: #FFFFFF; --fact-day: #2C6E62;
       --faint: rgba(60,60,67,.76);          /* 0.55 measured 2.9:1 on the page - below the 3:1 floor */
       --accent: #3B7366; --on-accent: #FFFFFF; --cta: linear-gradient(100deg,#6FA597 0%,#8193BC 34%,#BE918F 67%,#BC9C68 100%); --cta-ink: #10181A;
       --icon: #3B7366;
@@ -414,6 +416,20 @@
   .who .dot.fade.go { animation: dotOut .55s var(--ease) forwards; }
   @keyframes dotOut { 60% { transform: scale(1.4); opacity: .5; } to { transform: scale(0); opacity: 0; width: 0; margin-right: -7px; } }
   .who .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--icon); flex: none; align-self: center; box-shadow: 0 0 10px color-mix(in srgb, var(--icon) 75%, transparent); animation: breathe 2.6s ease-in-out infinite; }
+  /* the point first: the subject, then who and when, and the one fact at the side (gist.js) */
+  .open.point { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-content: center; min-height: 44px; }
+  .open.point > * { grid-column: 1; min-width: 0; }
+  .open.point > .subj { font-size: 16px; font-weight: 500; }
+  ul.list.pills > li.unread .open.point > .subj { font-weight: 700; }
+  .open.point > .who { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .open.point > .who .when { margin-left: 0; font-size: 12.5px; }
+  .open.point > .fact { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .fact {
+    padding: 5px 11px; border-radius: 999px; font-size: 13px; line-height: 1.3; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+    color: var(--fact-ink); background: var(--mc-teal, var(--fact-day));
+  }
+  .fact.money { color: var(--mc-on-mustard, #2B2522); background: var(--mc-mustard, #F2C14E); }
+  .fact.code { background: var(--text); color: var(--fact-ink); }
   .subj { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .snip { font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
@@ -638,6 +654,16 @@
     background: linear-gradient(135deg, hsl(var(--h) 85% 60%), hsl(calc(var(--h) + 40) 80% 46%));
     box-shadow: 0 4px 16px hsl(var(--h) 85% 50% / .38), inset 0 1px 0 rgba(255,255,255,0.3);
   }
+  /* a company: a rounded square, with its logo over the letter once it's here; a person: a circle */
+  .avatar { position: relative; overflow: hidden; }
+  .avatar.co { border-radius: 11px; }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .avatar img.small { padding: 20%; box-sizing: border-box; }
+  .avatar img.in { animation: logoIn .3s ease both; }
+  @keyframes logoIn { from { opacity: 0; } }
+  .avatar:has(img) { box-shadow: 0 0 0 .5px var(--hair); }
+  .rowtop > .avatar { width: 44px; height: 44px; align-self: center; margin-left: -4px; cursor: pointer; }
+  .rowtop > .avatar.co { border-radius: 12px; }
   .rwho { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
   .rwho strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rmail { color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1987,6 +2013,7 @@ html:root[data-look="material"] .menu .ico svg{stroke:currentColor}
 <script src="../home/slide.js"></script>
 <script src="../home/settings.js"></script>   <!-- Settings, the same in every app -->
 <script src="../home/account.js"></script>   <!-- family accounts: Gmail kept signed in through aOS's server (AllisonOS.gmail) -->
+<script src="gist.js"></script>   <!-- the point of an email, for its row -->
 <script src="app.js"></script>
 <script src="../home/welcome.js" data-app="mail" data-auto defer></script>   <!-- aOS: this app's walkthrough the first time, and what's new after an update -->
 </body>

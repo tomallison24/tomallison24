@@ -70,14 +70,31 @@ days you never open the app — but only once its Google credentials are set up
   Settings and Tags panels and Tidy's lists — are very faint tiles: a whisper
   of white with a hairline edge, no shadow and no blur (`--tile`,
   `--tile-edge`), the same in every AllisonOS app.
-- Rows show the sender, subject and preview, plus your own tags — no buttons
-  and no domain chips; the actions live under the swipes.
+- **The point first.** A row leads with the subject (less "Re:" and the
+  sender's own name), then who and when. Mail from a company has the one fact
+  you'd open it for at the side: a sign-in code (for an hour), an amount or a
+  day. `gist.js` works it out on the phone from the subject and preview, and
+  only when the words beside it say what it is: two amounts and no total show
+  neither. People keep their line of preview. Settings > Inbox turns it off:
+  sender, subject, preview, as before.
+- **Company logos.** A company wears its logo on a rounded square, or its
+  letter; a person is a letter in a circle. A logo and a fact show only when
+  Gmail confirmed the sender (DMARC or DKIM), so a forged "Your bank" gets
+  neither. A logo isn't proof an email is safe: a lookalike domain can pass
+  Gmail's check and wear a copied icon.
+- No buttons and no domain chips; the actions live under the swipes.
 
-- **No build step, no server, no dependencies.** `index.html` is the page
-  and `app.js` everything it does; `sw.js` keeps the shell working offline. Gmail is never cached — a
+- **No build step, no dependencies.** `index.html` is the page, `app.js`
+  everything it does and `gist.js` the facts in the rows; `sw.js` keeps the shell working offline. Gmail is never cached — a
   cached mailbox would be stale *and* a copy of private mail in a cache.
-- **Nothing leaves the phone.** The app talks straight to the Gmail API from
-  Safari. There is no backend to hold a token.
+- **No email leaves the phone.** The app talks straight to the Gmail API from
+  Safari. For logos it sends aOS's own server the companies' domains
+  (`acme.com`), and nothing else: never an address, a person's mail service or
+  a word of an email, and only signed in to the family. The server
+  (`functions/mail/api`) fetches the logo a company publishes for its email
+  (BIMI) or its site's own icon, and keeps it 30 days by domain, not by who
+  asked, so no logo service learns who writes to you. The company's site sees
+  aOS's server ask, not your phone. Settings > Inbox turns it off.
 
 ## Security
 
@@ -114,7 +131,8 @@ What stands between a hostile email and your mailbox:
   signs itself back in the next time it's opened — before, it did, silently.
   Expect Google to ask for permission again the next time you connect.
 - **Nothing about your mail is stored.** The offline cache holds only the
-  app's own files; mail is kept in memory for the visit.
+  app's own files; mail, and the logos of who sent it, are kept in memory for
+  the visit.
 - **Unsubscribing can't be turned against you.** It is only offered when
   Gmail confirmed the sender (DMARC or DKIM), and the one-click request goes
   without cookies or referrer.
