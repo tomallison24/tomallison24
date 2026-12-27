@@ -350,7 +350,11 @@ for (const scheme of ['light', 'dark']) {
     await p.waitForFunction(w => document.querySelector('#ipsySlot .ipsy-char').dataset.who === w, want, { timeout: 3000 }).catch(async () => pr.push(when + ', in ' + look + ' the helper is ' + await who() + ', not ' + want)); };
   await p.click('#today [data-acct]'); await p.click('[aria-controls="fHelper"]'); await p.click('#helperPick .ipsy-whobtn[data-who="mono"]');
   if (!/^The a and spark/.test(await p.textContent('#helperSub'))) pr.push('Account does not say what was picked: ' + await p.textContent('#helperSub'));
-  for (const l of ['vintage', 'glass', 'layers', 'grid', 'material']) await as(l, 'mono', 'the a and spark picked');
+  for (const l of ['vintage', 'glass', 'layers', 'grid', 'material']) {
+    await as(l, 'mono', 'the a and spark picked');
+    const ink = await p.evaluate(() => getComputedStyle(document.querySelector('#ipsySlot .h-mring')).stroke);
+    if ((ink === 'rgb(255, 42, 42)') !== (l === 'grid')) pr.push('the a should be red in Tron only: in ' + l + ' it is ' + ink);
+  }
   await p.evaluate(() => aosLook.set('grid', { apps: ['notes'] }));
   const p2 = await ctx.newPage(); await p2.route('**/api/**', r => r.fulfill({ status: 401, body: '{}' })); await p2.goto(BASE + '/notes/');
   await p2.waitForSelector('.ipsy-btn .ipsy-char[data-who="mono"]', { state: 'attached', timeout: 5000 }).catch(() => pr.push('in Notes, in Tron, the helper is not the a and spark'));

@@ -184,7 +184,7 @@
         'Orders: Amazon\'s emails stopped naming what you bought in July (they give only a category), so an Amazon order says so: "Kitchen & Dining item", with Add the item\'s name, which opens Edit details with the category ready to type over. An email that does name the item replaces the category',
         'Travel: one parking pass is one card. A pass read once with its lot\'s name and once without had become two, the same booking twice; they\'re one again (the one you checked kept), and every pass is known by its booking reference from now on',
         'Home: a Dyson in Heat has its Heat to target on its card, under the speed, so you change the temperature without opening it',
-        'Your helper can be aOS\'s a and spark in every look, not only in Material: pick it in Account > AI helper. It stays itself in Vintage, Standard, Pearl and Tron'],
+        'Your helper can be aOS\'s a and spark in every look, not only in Material: pick it in Account > AI helper. It stays itself in Vintage, Standard and Pearl, and turns red in Tron'],
       apps: {
         aos: { highlights: ['New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
           tour: [{ sel: '[data-acct]', t: 'Pearl', d: 'Your name, then Appearance: Look. Pearl is new, in place of Layers, for aOS and every app.', g: 'tap' }] },

@@ -973,6 +973,7 @@
 [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
 @media (prefers-color-scheme:dark){[data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD}}
 :root[data-theme="dark"] [data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD} :root[data-theme="light"] [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
+.ipsy-grid.ipsy-grid.ipsy-grid [data-who="mono"]{--mo-a:#FF2A2A;--mo-spark:#FFB3AD}   /* Tron: red light, the spark its hot white-red */
 [data-who="mono"] .h-mring,[data-who="mono"] .h-mstem{fill:none!important;stroke:var(--mo-a)!important;stroke-width:17.2!important;stroke-linecap:round}
 [data-who="mono"] .h-mspark{fill:var(--mo-spark)!important;stroke:none!important}
 [data-who="mono"] .h-shadow{display:none}   /* a symbol, standing on nothing */
