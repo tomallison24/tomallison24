@@ -52,6 +52,7 @@ html[data-sky="day"] :is(.ambient, .aurora, .atoms) > :nth-child(1)::before {
   animation: aos-sky-spin 80s linear infinite; }
 .aos-sky-cap { position: absolute; left: -50%; right: -50%; height: 44px; z-index: 9; display: none; pointer-events: none; background: linear-gradient(var(--sky-ground, var(--aos-cap)), transparent);
   opacity: 1 !important; border-radius: 0 !important; transform: none !important; animation: none !important; filter: none !important; margin: 0 !important; }   /* not one of the shapes (an app's .ambient > * rules) */
+html[data-bar="solid"][data-sky] .aos-sky-cap { display: block; }
 .aos-star { position: absolute; display: none; border-radius: 50%; background: var(--sky-star, #F4ECDD); pointer-events: none; animation: aos-sky-twinkle ease-in-out infinite alternate; }
 html[data-sky="night"] .aos-star { display: block; }
 @keyframes aos-sky-spin { to { transform: rotate(360deg); } }
@@ -186,7 +187,7 @@ html[data-sky="night"] .aos-star { display: block; }
   // once, when the app is added) has a solid strip above the page, in the page's own ground colour
   // (iOS 26: the body's background, or a full-width fixed element's at the top, such as aOS's frame
   // around an app). The shapes and the sun's rays would stop flat under it, a band across the top of
-  // every page; here they fade in from the ground instead: the sky's in Vintage, the page's own in the others. Inside aOS, an app goes by aOS's bar.
+  // every page; here they fade in from the ground instead: the sky's ground, so only in Vintage. Inside aOS, an app goes by aOS's bar.
   // localStorage aos.bar = 'solid' shows it anywhere (the tests).
   function solidBar() {
     try { if (localStorage.getItem('aos.bar') === 'solid') return true; } catch {}

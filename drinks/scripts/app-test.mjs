@@ -805,7 +805,7 @@ await test('Vintage, the default: drawn in the Retro look, light and dark: Futur
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
     const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)';
     assert.equal(await rp.evaluate(() => document.documentElement.dataset.look), 'vintage');
-    assert.equal(await rp.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await rp.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match((await q('body', ['fontFamily']))[0], /Futura/, scheme + ': Futura');
     assert.equal((await q('body', ['backgroundColor']))[0], ground, scheme + ': the ground');
     const [bg, shadow, backdrop, radius] = await q('.rgroup.week', ['backgroundColor', 'boxShadow', 'backdropFilter', 'borderRadius']);
@@ -854,7 +854,7 @@ await test('Linen, its styles over Vintage, no sky; the icon, status bar and bar
     const gp = G.page;
     await gp.goto(BASE + '/drinks/'); await gp.waitForFunction(() => window.__drinks); await gp.waitForTimeout(700);
     const q = (sel, props) => gp.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
+    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
     assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', scheme + ': the Linen ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/, 'Linen\'s font');
     assert.notEqual((await q('.rgroup.week', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');

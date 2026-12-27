@@ -90,21 +90,21 @@ async function retroLook(page, scheme) {
   assert.equal((await q(page, '.vbar .vb-ic', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard disc round the view icon');
   assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '44px');
   assert.equal((await q(page, '.chip.pill', ['backdropFilter']))[0], 'none');
-  assert.ok(await visible(page, '.logo.vintage-logo') && !(await visible(page, '.logo.glass-logo')), 'the Vintage icon by the title');
+  assert.ok(await visible(page, '.logo'), 'the Vintage icon by the title');
   assert.doesNotMatch(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /glass/, 'the Vintage Home Screen icon');
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
 }
 // Linen: its block over Vintage, no sky, the Linen icon and status bar.
 async function linenLook(page, scheme) {
   const light = scheme === 'light';
-  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
   assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
   assert.doesNotMatch((await q(page, 'body', ['fontFamily']))[0], /Futura/);
   assert.equal((await q(page, '.ambient', ['display']))[0], 'none', 'no atomic shapes');
   assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting colour fields');
   assert.notEqual((await q(page, '.chip.team.on', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
-  assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '34px');
-  assert.ok(await visible(page, '.logo.vintage-logo') && !(await visible(page, '.logo.glass-logo')), 'the icon by the title');
+  assert.match((await q(page, '.masthead h1', ['fontFamily']))[0], /Newsreader/, 'the title in the serif');
+  assert.ok(await visible(page, '.logo'), 'the icon by the title');
   assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/, 'the Linen Home Screen icon');
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
   assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), light ? '#FAF8F3' : '#1B1917');

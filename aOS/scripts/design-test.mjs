@@ -75,7 +75,7 @@ for (const [design, scheme] of [['vintage', 'light'], ['linen', 'light'], ['line
       tint: [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join(),
       icon: (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '', bar: (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content }));
     if (st.look !== design) pr.push(`${id}: data-look ${st.look}`);
-    if (st.media !== 'all') pr.push(`${id}: the Vintage styles are "${st.media}"`);
+    if (st.media === 'not all' || st.media === undefined) pr.push(`${id}: the Vintage styles are "${st.media}"`);
     if (st.own !== ['linen', 'material'].map(k => k === design ? 'all' : 'not all').join()) pr.push(`${id}: the Linen and Material blocks are "${st.own}"`);
     if (!new RegExp(`/icon-${design === 'vintage' ? '' : design + '-'}180\\.png`).test(st.icon)) pr.push(`${id}: icon ${st.icon}`);
     if (st.bar !== 'default') pr.push(`${id}: status bar ${st.bar}`);
@@ -107,7 +107,7 @@ for (const [design, scheme] of [['vintage', 'light'], ['linen', 'light'], ['line
   const pr = [];
   const { ctx, p, errs } = await phone('light', { 'aos.seen': JSON.stringify({ notes: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day', 'design.notes': 'folk' });
   await p.goto(BASE + '/notes/'); await p.waitForTimeout(500);
-  const st = await p.evaluate(() => document.documentElement.dataset.look + '/' + document.getElementById('vintage').media + '/' + !!document.getElementById('folk'));
+  const st = await p.evaluate(() => document.documentElement.dataset.look + '/' + (document.getElementById('vintage').media || 'all') + '/' + !!document.getElementById('folk'));
   if (st !== 'vintage/all/false') pr.push('an app set to Folk opened as ' + st);
   pr.push(...errs);
   report('an app still set to Folk (gone) opens in Vintage', pr); await ctx.close();

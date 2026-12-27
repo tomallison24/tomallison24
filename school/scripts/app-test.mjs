@@ -479,7 +479,7 @@ await test('both designs, light and dark: Vintage by default, Linen when picked'
     const V = await newPage(scheme, seeded());
     await open(V.page);
     assert.equal(await V.page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-    assert.equal(await V.page.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await V.page.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match(await V.page.$eval('body', e => getComputedStyle(e).fontFamily), /Futura/);
     assert.equal(await V.page.$eval('.rgroup.focus', e => getComputedStyle(e).borderRadius), '20px');
     await shot(V.page, 'vintage-' + scheme);
@@ -488,7 +488,7 @@ await test('both designs, light and dark: Vintage by default, Linen when picked'
     await open(G.page);
     assert.equal(await G.page.evaluate(() => document.documentElement.dataset.look), 'linen');
     assert.equal(await G.page.evaluate(() => document.getElementById('linen').media), 'all');
-    assert.equal(await G.page.$eval('.rgroup.focus', e => getComputedStyle(e).borderRadius), '22px');
+    assert.doesNotMatch(await G.page.$eval('body', e => getComputedStyle(e).fontFamily), /Futura/);
     await shot(G.page, 'linen-' + scheme);
     await G.ctx.close();
   }

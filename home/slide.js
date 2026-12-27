@@ -61,8 +61,11 @@
     if (ic && !at) ic.animate([{ scale: '1' }, { scale: '1.18', offset: 0.5 }, { scale: '1' }], { duration: 380, delay: 200, easing: 'ease-out' });
   }
 
-  // The page's words were swapped for Russian after the thumb was measured: every thumb in sight is placed again, at once
-  addEventListener('aos:words', () => { for (const [key, [box, chosen, o]] of calls) if (box.isConnected && chosen && chosen.isConnected) slide(box, chosen, key, { ...o, jump: true }); });
+  // Every thumb in sight is placed again, at once, when the words change size after it was measured: other words
+  // (aos:words), or a look's own font arriving (Linen's and Material's load as they're first shown).
+  const again = () => { for (const [key, [box, chosen, o]] of calls) if (box.isConnected && chosen && chosen.isConnected) slide(box, chosen, key, { ...o, jump: true }); };
+  addEventListener('aos:words', again);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', again);
 
   // What was last placed for a switch (the Calendar's week strip checks its group).
   slide.last = key => slid[key];

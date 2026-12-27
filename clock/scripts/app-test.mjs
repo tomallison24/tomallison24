@@ -102,7 +102,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'linen']]) {
     assert.equal(await text(page, '#title'), 'World clock');
     assert.match(await text(page, '#heroT'), /^8:00\s*AM$/);
     assert.equal(await text(page, '#heroD'), 'Wednesday, March 11');
-    assert.equal(await text(page, '#hero small'), 'NEW YORK');
+    assert.equal(await text(page, '#hero small'), VINTAGE ? 'NEW YORK' : 'New York');
     assert.ok(await page.locator('#cityEmpty').isVisible());
   });
 
@@ -152,7 +152,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'linen']]) {
     assert.equal(await text(page, '#sub'), 'Next alarm in 2 min');
     await page.clock.fastForward('02:00');
     await page.waitForSelector('#ring', { state: 'visible' });
-    assert.equal(await text(page, '#rKind'), 'ALARM');
+    assert.equal(await text(page, '#rKind'), VINTAGE ? 'ALARM' : 'Alarm');
     assert.equal(await text(page, '#rLabel'), '<b>Gym</b>');
     assert.match(await text(page, '#rTime'), /^8:02\s*AM$/);
     assert.equal(await text(page, '#rSnooze'), 'Snooze 9 min');

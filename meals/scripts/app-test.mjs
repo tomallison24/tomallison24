@@ -668,7 +668,7 @@ const SHEET_STEP = async () => {
     const { ctx, page, errs } = await phone(scheme, { design: 'linen' });
     await page.waitForSelector('#main .card.planner', { timeout: 5000 });
     const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
     ok(scheme + ' Linen: the Linen ground and Linen\'s font', (await q('body', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)') && !/Futura/.test((await q('body', ['fontFamily']))[0]));
     ok(scheme + ' Linen: the Linen icon, a plain status bar, the Linen bar colour', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
       && (await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'

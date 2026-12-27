@@ -141,7 +141,7 @@ for (const scheme of ['light', 'dark']) {
     const q = (sel, props, pseudo) => page.$eval(sel, (e, [props, pseudo]) => { const c = getComputedStyle(e, pseudo || null); return props.map(p => c[p]); }, [props, pseudo]);
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
     assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-    assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match((await q('body', ['fontFamily']))[0], /Futura/);
     assert.equal((await q('body', ['backgroundColor']))[0], ground);
     const [bg, shadow, backdrop, radius] = await q('.ocard', ['backgroundColor', 'boxShadow', 'backdropFilter', 'borderRadius']);
@@ -566,12 +566,12 @@ for (const scheme of ['light', 'dark']) {
     await page.waitForFunction(() => window.__orders.orders.length >= 5, null, { timeout: 8000 });
     await settled(page);
     const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
     assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('.ocard', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');
     assert.notEqual((await q('#whenChips .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
-    assert.notEqual((await q('.title', ['fontSize']))[0], '44px');
+    assert.match((await q('.title', ['fontFamily']))[0], /Newsreader/);
     assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
     assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
@@ -589,7 +589,7 @@ await step('Settings > Design: Vintage, then Linen and back, at once (the filter
   await settled(page);
   const look = () => page.evaluate(() => document.documentElement.dataset.look);
   const box = sel => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width }; });
-  const thumbFits = async () => { const t = await box('#whenChips .slthumb'), c = await box('#whenChips [aria-pressed="true"]'); return Math.abs(t.x - c.x) < 3 && Math.abs(t.w - c.w) < 3; };
+  const thumbFits = async () => { const t = await box('#whenChips .slthumb'), c = await box('#whenChips [aria-pressed="true"]'); if (!t.w) return page.$eval('#whenChips [aria-pressed="true"]', e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'); return Math.abs(t.x - c.x) < 3 && Math.abs(t.w - c.w) < 3; };
   assert.equal(await look(), 'vintage');
   await page.click('#whenChips [data-when="done"]'); await page.waitForTimeout(700);
   await page.click('#setBtn'); await page.waitForTimeout(500);

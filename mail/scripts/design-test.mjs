@@ -93,7 +93,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
     const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
     { // signed out: the Connect Gmail card
       const { ctx, page, errs, q } = await phone(scheme);
-      ok(scheme + ': Vintage by default (data-look, the Vintage styles on, the sky at day)', await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media === 'all' && document.documentElement.dataset.sky === 'day'));
+      ok(scheme + ': Vintage by default (data-look, the Vintage styles on, the sky at day)', await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media !== 'not all' && document.documentElement.dataset.sky === 'day'));
       ok(scheme + ': Futura', /Futura/.test((await q('body', ['fontFamily']))[0]));
       ok(scheme + ': the ground is the day sky over cream / walnut', (await q('html', ['backgroundColor']))[0] === ground, (await q('html', ['backgroundColor']))[0]);
       ok(scheme + ': a mustard sun, a teal dot and a burnt-orange pill behind the title', (await q('.aurora b:nth-child(1)', ['backgroundColor']))[0] === 'rgb(227, 167, 47)'
@@ -139,10 +139,10 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
   for (const scheme of ['light', 'dark']) {
     const { ctx, page, errs, q } = await phone(scheme, { design: 'linen', signed: true });
     await page.waitForSelector('#screen li[data-id]', { timeout: 8000 });
-    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
     ok(scheme + ' Linen: the Linen ground and Linen\'s font', (await q('html', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)') && !/Futura/.test((await q('body', ['fontFamily']))[0]), (await q('html', ['backgroundColor']))[0]);
     ok(scheme + ' Linen: glass, not cream: the list and the pill are not the Vintage colours', !['rgb(251, 245, 233)', 'rgb(50, 42, 37)'].includes((await q('#screen ul.list.pills > li', ['backgroundColor']))[0]) && (await q('.vbar', ['backgroundColor'], '::before'))[0] !== 'rgb(74, 52, 38)');
-    ok(scheme + ' Linen: the aurora, not the atomic shapes', (await q('.aurora b:nth-child(4)', ['display']))[0] !== 'none' && (await q('header h1', ['fontSize']))[0] !== '44px');
+    ok(scheme + ' Linen: no atomic shapes', ((await q('.aurora', ['display']))[0] === 'none' || (await q('.aurora b:nth-child(1)', ['display']))[0] === 'none') && /Newsreader/.test((await q('header h1', ['fontFamily']))[0]));
     ok(scheme + ' Linen: the Linen icon, the status bar as Mail\'s (default), the Linen bar colour', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
       && (await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'
       && (await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#FAF8F3' : '#1B1917'));
@@ -165,7 +165,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
   await page.click('#stBody [data-design="linen"]'); await page.waitForTimeout(300);
   ok('Design: Linen at once, the sheet still open', await look(page) === 'linen' && (await page.getAttribute('#stBody [data-design="linen"]', 'aria-checked')) === 'true'
     && (await page.getAttribute('#stBody [data-design="vintage"]', 'aria-checked')) === 'false' && await page.isVisible('#sheet .sset'));
-  ok('Design: the icon and the Vintage styles follow at once', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')) && await page.evaluate(() => document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all'));
+  ok('Design: the icon and the Vintage styles follow at once', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')) && await page.evaluate(() => document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all'));
   ok('Design: not part of the tick\'s save (what was typed waits, nothing saved)', (await page.inputValue('#lab')) === 'Offers' && (await page.evaluate(() => localStorage.getItem('mail.label'))) === null);
   ok('Design: All | Unread\'s thumb sits under the chosen half again', await page.evaluate(() => {
     const t = document.querySelector('#seg .slthumb'), on = document.querySelector('#seg [aria-checked="true"]');
@@ -178,7 +178,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
   ok('Design: Linen is kept', await look(page) === 'linen' && (await page.evaluate(() => localStorage.getItem('design.mail'))) === 'linen');
   await page.click('#gear'); await page.waitForTimeout(600);
   await page.click('#stBody [data-design="vintage"]'); await page.waitForTimeout(300);
-  ok('Design: back to Vintage at once', await look(page) === 'vintage' && await page.evaluate(() => document.getElementById('vintage').media === 'all' && document.documentElement.dataset.sky === 'day'));
+  ok('Design: back to Vintage at once', await look(page) === 'vintage' && await page.evaluate(() => document.getElementById('vintage').media !== 'not all' && document.documentElement.dataset.sky === 'day'));
   await page.reload(); await page.waitForTimeout(900);
   ok('Design: back to Vintage, kept', await look(page) === 'vintage' && (await page.evaluate(() => localStorage.getItem('design.mail'))) === 'vintage');
   ok('Design: no script errors', !errs.length, errs.join(' | '));
@@ -224,7 +224,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
       const b = li.querySelector('[role="switch"]');
       return { shared: b.matches('button.st-sw[data-act="preset-toggle"]'), label: b.getAttribute('aria-label'), name: li.dataset.preset, on: b.getAttribute('aria-checked'), w: b.offsetWidth };
     }));
-    ok(design + ': auto-tags: every switch is the shared one, off, named "<tag> auto-tag"', sw.length > 0 && sw.every(x => x.shared && x.label === x.name + ' auto-tag' && x.on === 'false' && x.w === 48), JSON.stringify(sw));
+    ok(design + ': auto-tags: every switch is the shared one, off, named "<tag> auto-tag"', sw.length > 0 && sw.every(x => x.shared && x.label === x.name + ' auto-tag' && x.on === 'false' && x.w === (design === 'linen' ? 52 : 48)), JSON.stringify(sw));
     ok(design + ': auto-tags: no switch of Mail\'s own left', !(await page.$('.switch')));
     const busy = await page.evaluate(() => { presetBusy.add('Travel'); render(); const b = document.querySelector('#screen li[data-preset="Travel"] .st-sw'), r = { disabled: b.disabled, anim: getComputedStyle(b, '::after').animationName }; presetBusy.delete('Travel'); render(); return r; });
     ok(design + ': auto-tags: turning one on or off, its switch breathes and waits', busy.disabled && busy.anim === 'breathe', JSON.stringify(busy));

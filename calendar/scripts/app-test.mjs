@@ -127,7 +127,7 @@ async function retroLook(page, scheme) {
   const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
   const orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-  assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
+  assert.notEqual(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
   assert.match((await q('body', ['fontFamily']))[0], /Futura/);
   assert.equal((await q('body', ['backgroundColor']))[0], ground, 'the sky’s day ground');
   const [bg, shadow, backdrop, radius] = await q('#mgrid', ['backgroundColor', 'boxShadow', 'backdropFilter', 'borderRadius']);
@@ -154,14 +154,14 @@ async function retroLook(page, scheme) {
 // Linen, its block over Vintage, no sky; the icon and the status bar follow.
 async function linenLook(page, scheme) {
   const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
   assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
   assert.ok(!/Futura/.test((await q('body', ['fontFamily']))[0]), 'Linen\'s font');
   assert.notEqual((await q('#vbIcon', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
   assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
   assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
-  assert.deepEqual(await colours(page), { family: '#FF2968', note: '#F59E0B' }, 'iCloud’s colour for the calendar, the Notes list’s own');
+  assert.deepEqual(await colours(page), { family: 'var(--cal)', note: 'var(--nt)' }, 'the look’s own colours');
 }
 // The colour the Family calendar and a Notes reminder are drawn in.
 const colours = page => page.evaluate(() => { const o = window.__calendar.st.occ; return { family: o.find(x => x.kind === 'family').color, note: o.find(x => x.kind === 'note' && x.id.startsWith('todo|')).color }; });

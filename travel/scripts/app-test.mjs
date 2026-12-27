@@ -306,7 +306,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal((await q('.hero .line', ['borderTopStyle']))[0], 'dashed', 'a dashed flight path');
     assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#F1DFBB' : '#4A391E', 'the theme colour is the sky\'s ground (home/sky.js)');
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default', 'the status bar is not translucent on the cream');
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media === 'all'), 'Vintage by default');
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media !== 'not all'), 'Vintage by default');
   });
 
   await step(scheme + ': a trip page is a day-by-day timeline with search links', async () => {
@@ -896,7 +896,7 @@ for (const scheme of ['light', 'dark']) {
   await step(scheme + ' Linen, no Vintage styles, no sky, the Linen icon and a plain status bar', async () => {
     const { ctx, page, errs } = await phone(scheme, { design: 'linen', seed: { 'aos.seen': JSON.stringify({ travel: '999' }), 'allison-travel-v1': JSON.stringify({ bookings: [mine('h-std', 'Courtyard Boston Downtown')], trips: [] }) } });
     await page.waitForSelector('.trip');
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, #linen on, no data-sky');
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, #linen on, no data-sky');
     assert.equal((await css(page, 'body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
     assert.doesNotMatch((await css(page, 'body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await css(page, '.trip', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');

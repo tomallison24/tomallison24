@@ -60,9 +60,9 @@ const fresh = async () => {
   return page;
 };
 
-// 1. Already stored on the phone (from before this fix), in both designs: Vintage draws the seven list colours as
-// Retro tokens, Linen as the hex itself.
-for (const [design, want] of [['vintage', '--lc:var(--lc0);--lci:var(--lci0)'], ['linen', '--lc:#3B82F6']]) {
+// 1. Already stored on the phone (from before this fix), in both designs, which draw the seven list
+// colours as tokens.
+for (const [design, want] of [['vintage', '--lc:var(--lc0);--lci:var(--lci0)'], ['linen', '--lc:var(--lc0);--lci:var(--lci0)']]) {
   const page = await fresh();
   const e = evil('stored');
   await page.evaluate(([seed, e, design]) => { localStorage.setItem('allison-notes-v1', JSON.stringify({ notes: e.notes, lists: seed.lists.concat(e.lists), todos: e.todos })); localStorage.setItem('design.notes', design); }, [seed, e, design]);

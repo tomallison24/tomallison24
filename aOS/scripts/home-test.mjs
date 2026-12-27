@@ -700,7 +700,7 @@ for (const signedIn of [false, true]) {
   check(/You’re all set/.test(await pg.textContent('#setupBox')) && /Nova · called aOS/.test(await pg.textContent('#setupBox')), 'all set, with what was picked');
   check(await pg.textContent('#helperSub') === 'Nova · called aOS' && await pg.locator('#helperPick .ipsy-whobtn[data-who="nova"][aria-checked="true"]').count() === 1, 'Account\'s Your helper, under it, follows');
   const h = await pg.evaluate(() => ({ h: AllisonOS.ipsy.helper(), who: document.querySelector('#ipsySlot .ipsy-char').dataset.who, label: document.querySelector('#ipsySlot .ipsy-btn').getAttribute('aria-label') }));
-  check(h.h && h.h.who === 'nova' && h.who === 'nova' && h.label === 'Ask aOS', `the helper is yours at once, on Home too, called aOS (${JSON.stringify(h)})`);
+  check(h.h && h.h.who === 'nova' && h.who === 'mono' && h.label === 'Ask aOS', `the helper is kept, and in Linen it wears the a and spark, called aOS (${JSON.stringify(h)})`);
   const old = await pg.evaluate(() => { const was = localStorage.getItem('aos.helper'); localStorage.setItem('aos.helper', '{"who":"otter","name":"Pip"}'); const h = AllisonOS.ipsy.helper(); localStorage.setItem('aos.helper', was); return h; });
   check(old && old.who === 'nova' && old.name === 'Pip', `a retired helper (the otter) is Nova now, its name kept (${JSON.stringify(old)})`);
   await pg.click('#setupBox [data-snext]'); await pg.waitForTimeout(500);

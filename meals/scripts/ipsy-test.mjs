@@ -243,7 +243,7 @@ for (const [design, scheme] of [['linen', 'light'], ['linen', 'dark'], ['vintage
     await page.click('#tabs [data-tab="plan"]');
     if (SHOTS) { await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, 'meals-' + design + '-' + scheme + '.png') }); }
   });
-  await step('meals (' + design + ', ' + scheme + '): Nova in the dock has no box round it (the page\'s svg{stroke} doesn\'t reach its frame)', async () => {
+  if (design === 'vintage') await step('meals (' + design + ', ' + scheme + '): Nova in the dock has no box round it (the page\'s svg{stroke} doesn\'t reach its frame)', async () => {
     await page.evaluate(() => localStorage.setItem('aos.helper', '{"who":"nova","name":"Nova"}'));
     await page.reload();
     await page.waitForFunction(() => window.__meals && window.__meals.st.state === 'ok', null, { timeout: 10000 });

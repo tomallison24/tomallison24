@@ -731,10 +731,10 @@ await test('Linen, its block over Vintage, no sky; the icon, status bar and bar 
     const g = await newPage(scheme, SEED, { 'allison-fitness-v1-view': 'analysis' }, { design: 'linen' });
     await g.page.goto(BASE + '/fitness/'); await g.page.waitForFunction(() => window.__fitness); await g.page.waitForTimeout(500);
     const q = (sel, props) => g.page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await g.page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
+    assert.ok(await g.page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
     assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', scheme + ': the Linen ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
-    assert.notEqual((await q('.title', ['fontSize']))[0], '44px');
+    assert.match((await q('.title', ['fontFamily']))[0], /Newsreader/);
     assert.notEqual((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'no orange +');
     assert.notEqual((await q('.seg > .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
     assert.match(await g.page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);

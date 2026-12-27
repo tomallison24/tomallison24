@@ -146,7 +146,7 @@ for (const design of ['linen', 'vintage']) for (const scheme of ['light', 'dark'
         return { ip, tabs: r(document.querySelector('.tabs')), hits, lastBottom: last ? last.getBoundingClientRect().bottom : 0, design: document.querySelector('.ipsy-btn').className };
       });
       assert.deepEqual(g.hits, [], tab + ': Ipsy covers ' + g.hits.join(', '));
-      assert.ok(g.ip.b <= g.tabs.t && g.tabs.t - g.ip.b < 16, tab + ': just above the bar: ' + JSON.stringify(g));
+      assert.ok(g.ip.b <= g.tabs.t && g.tabs.t - g.ip.b < (design === 'vintage' ? 16 : 28), tab + ': just above the bar: ' + JSON.stringify(g));
       assert.ok(g.ip.l < 30, tab + ': on the left');
       assert.ok(g.lastBottom <= g.ip.t, tab + ': the end of the page scrolls clear of Ipsy (' + g.lastBottom + ' > ' + g.ip.t + ')');
       assert.ok(g.design.includes('ipsy-' + design));

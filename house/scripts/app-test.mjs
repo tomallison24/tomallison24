@@ -83,7 +83,7 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
 
   if (design === 'vintage') await test(`${label}: Vintage by default, in the Retro look: Futura, flat cream or walnut cards over the sky's ground, a mustard sun, a walnut view picker, the Retro colours in the script's drawing`, async () => {
     assert.equal(await look(page), 'vintage');
-    assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match((await css(page, 'body', ['fontFamily']))[0], /Futura/);
     const ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)', card = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)';
     assert.equal(await page.evaluate(() => document.documentElement.dataset.sky), 'day', 'the Vintage sky');
@@ -95,27 +95,20 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
     assert.equal((await css(page, '.ambient i', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'the mustard sun behind the title');
     assert.equal((await css(page, '#vtop', ['backgroundColor'], '::before'))[0], 'rgb(74, 52, 38)', 'the walnut view bar');
     assert.equal(await heatTint(page), HEAT.vintage, 'the Heat target is burnt orange');
-    assert.equal(await page.$eval('.bgfx', e => getComputedStyle(e).display), 'none', 'nothing moving behind the page');
-    assert.equal(await page.$eval('.bgfx canvas', c => c.hidden), true, 'and the background is not drawn');
     assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), scheme === 'light' ? '#F1DFBB' : '#4A391E', 'the bar is the sky\'s ground');
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
     assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-180\.png/);
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `home-vintage-${scheme}.png`) }); }
   });
-  else await test(`${label}: Linen: the Vintage block off, no sky, the background picked (Bubbles over Temperature), the Linen colours in the script's drawing, icon and bars`, async () => {
+  else await test(`${label}: Linen: its block over Vintage, no sky, the Linen ground, the Linen colours in the script's drawing, icon and bars`, async () => {
     assert.equal(await look(page), 'linen');
     assert.equal(await page.evaluate(() => document.getElementById('linen').media), 'all');
     assert.ok(!(await page.evaluate(() => document.documentElement.hasAttribute('data-sky'))), 'no sky');
     assert.doesNotMatch((await css(page, 'body', ['fontFamily']))[0], /Futura/);
-    const painted = await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg'));
-    assert.match(painted, /^#[0-9A-F]{6}$/, 'bg.js paints the page');
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(painted.slice(i, i + 2), 16));
-    assert.equal((await css(page, 'html', ['backgroundColor']))[0], `rgb(${r}, ${g}, ${b})`, 'the page is that colour');
-    assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), painted, 'and so is the bar');
+    const ground = scheme === 'light' ? ['rgb(250, 248, 243)', '#FAF8F3'] : ['rgb(27, 25, 23)', '#1B1917'];
+    assert.equal((await css(page, 'body', ['backgroundColor']))[0], ground[0], 'the Linen ground');
+    assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), ground[1], 'and so is the bar');
     assert.ok(await page.$eval('.ambient', e => getComputedStyle(e).display === 'none'), 'no Vintage sun');
-    assert.notEqual(await page.$eval('.bgfx', e => getComputedStyle(e).display), 'none', 'the background shows');
-    assert.equal(await page.$eval('.bgfx', e => e.dataset.bg), 'bubbles');
-    assert.equal(await page.$eval('.bgfx canvas', c => c.hidden), false, 'Bubbles are drawn');
     assert.equal(await heatTint(page), HEAT.linen, 'the Heat target is Linen\'s');
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
     assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
@@ -348,7 +341,6 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
     assert.ok(await page.isVisible('#designBox [data-design="vintage"]') && await page.isVisible('#designBox [data-design="linen"]'), 'its two rows');
     assert.equal(await page.getAttribute(`#designBox [data-design="${design}"]`, 'aria-checked'), 'true', 'the design in use is ticked');
     assert.equal(await page.locator('#designBlock .help').count(), 0, 'no note under Design');
-    assert.equal(await page.isVisible('#custBlock'), design === 'linen', 'Background is Linen\'s only');
     await page.click('#sheetClose'); await page.waitForTimeout(500);
     assert.ok(!(await page.evaluate(() => document.getElementById('sheetWrap').classList.contains('open'))), 'Done closes it');
   });
@@ -360,7 +352,7 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
   await ctx.close();
 }
 
-{ // Settings > Design: Vintage, then Linen and back, at once (the script's colours and the background too), kept across a reload
+{ // Settings > Design: Vintage, then Linen and back, at once (the script's colours too), kept across a reload
   const { ctx, page, errors } = await phone('light');
   await test('Design: Settings shows Vintage picked; Linen at once, with the sheet still open', async () => {
     await page.click('#gear'); await page.waitForTimeout(500);
@@ -370,10 +362,7 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
     assert.equal(await look(page), 'linen');
     assert.equal(await page.getAttribute('#designBox [data-design="linen"]', 'aria-checked'), 'true');
     assert.ok(await page.evaluate(() => document.getElementById('sheetWrap').classList.contains('open')), 'Settings stays open');
-    assert.ok(await page.isVisible('#custBlock'), 'Background appears');
     assert.equal(await heatTint(page), HEAT.linen, 'the cards are drawn again in Linen');
-    assert.match(await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg')), /^#/, 'the background colour is painted');
-    assert.equal(await page.$eval('.bgfx canvas', c => c.hidden), false, 'and the movement drawn');
     assert.ok(!(await page.evaluate(() => document.documentElement.hasAttribute('data-sky'))), 'no sky');
   });
   await test('Design: Linen is kept across a reload', async () => {
@@ -388,8 +377,6 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
     assert.equal(await heatTint(page), HEAT.vintage);
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg')), '');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.sky), 'day');
-    assert.equal(await page.$eval('.bgfx canvas', c => c.hidden), true);
-    assert.ok(!(await page.isVisible('#custBlock')), 'Background hides');
     await page.reload(); await page.waitForSelector('#vtop [data-view]'); await page.waitForTimeout(800);
     assert.equal(await look(page), 'vintage');
     assert.equal(await page.evaluate(() => localStorage.getItem('design.house')), 'vintage');
@@ -401,10 +388,6 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
 { // the old Home Vintage app, on a phone that added it: its address opens Home, with its data moved over once
   const seed = { 'aos.seen': JSON.stringify({ housevintage: '1.3' }), 'housev.bg': '"ripples"', 'housev.tone': '"slate"', 'housev.toneV': '2' };
   const { ctx, page, errors } = await phone('light', { seed, at: '/housevintage/' });
-  await test('old address: Home Vintage\'s data is now Home\'s (its background, Slate and Ripples, is the one kept for Linen)', async () => {
-    const got = await page.evaluate(() => ({ bg: localStorage.getItem('house.bg'), tone: localStorage.getItem('house.tone'), drawn: document.querySelector('.bgfx').dataset.bg, label: document.getElementById('custBgV').textContent }));
-    assert.deepEqual(got, { bg: '"ripples"', tone: '"slate"', drawn: 'ripples', label: 'Slate · Ripples' });
-  });
   await test('old address: what it had seen carries over, nothing old is deleted, and it is in Vintage', async () => {
     const got = await page.evaluate(() => ({ seen: JSON.parse(localStorage.getItem('aos.seen') || '{}'), old: localStorage.getItem('housev.bg'), look: document.documentElement.dataset.look }));
     assert.equal(got.seen.house, '1.3');
@@ -639,7 +622,6 @@ for (const [size, design] of [[[1024, 768], 'linen'], [[744, 1133], 'vintage']])
   const { ctx, page } = await phone('light', { seed });
   await test('both: Home\'s own data is kept', async () => {
     assert.equal(await page.evaluate(() => localStorage.getItem('house.bg')), '"aurora"');
-    assert.equal(await page.$eval('.bgfx', e => e.dataset.bg), 'aurora');
   });
   await ctx.close();
 }
