@@ -33,8 +33,8 @@
 // The conversation is kept exactly as Claude returned it (thinking and web results included) and
 // only ever added to: the API checks that earlier turns weren't changed.
 //
-// Ipsy is the person's own helper: one of five characters (Mia, the family's Australian Shepherd, a
-// fox, an owl, a hedgehog, Nova: ten thousand coloured dots), picked and named the first time the chat
+// Ipsy is the person's own helper: one of six (Mia, the family's Australian Shepherd, a fox,
+// an owl, a hedgehog, Nova: ten thousand coloured dots, or aOS: the a and spark, the one that stays in every look), picked and named the first time the chat
 // opens (aos.helper; also in aOS, Account). It acts out each job: listening (the box has focus),
 // thinking (waiting for Claude), reading, searching with its glasses on, writing, showing (by the
 // tool's name: jobOf), talking (the answer appearing) and a hop when a change is saved. Reduce
@@ -211,7 +211,8 @@
     // Nova: no body and no face, just dots (novaSvg, below), drifting round and now and then coming together into a shape
     nova: { label: 'AI', named: 'Nova', kind: 'Nova, an AI made of ten thousand colored dots that come together into shapes and tools' },
   };
-  const WHO = Object.keys(HELPERS);
+  const PEEKS = Object.keys(HELPERS);      // the characters, who take turns peeking out until one is picked
+  const WHO = [...PEEKS, 'mono'];          // the picker: them, and aOS's a and spark (HELPERS.mono, below)
   // the robot, the octopus and the otter are retired: whoever picked one has Nova now, with the name they gave it
   const RETIRED = { robot: 'nova', octopus: 'nova', otter: 'nova' };
   // Tron's rider (Tron: Ares, as the Light Cycle's driver in Tesla's cars): in the Tron look, everyone's helper suits up as
@@ -228,9 +229,9 @@
       + '<path d="M70 122Q100 138 130 122"/><path d="M100 132V166"/><path d="M62 160Q64 134 76 116"/><path d="M138 160Q136 134 124 116"/><circle cx="100" cy="150" r="6"/></g>',
     front: '<g class="h-rvis"><path class="h-rvisor" d="M71 70Q100 58 129 70V90Q100 98 71 90Z"/><rect class="h-rsweep" x="93" y="64" width="14" height="30" rx="7"/>'
       + '<path d="M80 73Q90 68 102 67" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path class="h-rline" d="M80 84Q100 90 120 84"/></g>' };
-  // Material's helper: the aOS monogram (monoSvg, below), a, O and S drawn as one mark, whichever helper they picked.
-  // Not in the picker; no face, limbs or clothes.
-  HELPERS.mono = { label: 'aOS', kind: 'aOS: the lowercase a of aOS with a small spark beside it' };
+  // aOS's lowercase a and a spark (monoSvg, below): Material's helper, whichever one they picked, and in the picker for
+  // every look: picked, it stays itself in all of them, Tron and Pearl too. No face, limbs or clothes.
+  HELPERS.mono = { label: 'aOS', named: 'The a and spark', kind: 'aOS: the lowercase a of aOS with a small spark beside it' };
   // Pearl's helper (Lumen): in Pearl, everyone's helper is a beam of light that takes the shapes of the sky's strangest
   // things (lumSvg, below), whichever helper they picked. Not in the picker; no clothes, whatever the weather.
   HELPERS.beam = { label: 'Lumen', kind: 'Lumen, a mysterious beam of light that changes shape like the things astrophysicists study: a pulsar, a black hole, a galaxy, a nebula, a quasar' };
@@ -792,13 +793,13 @@
   const helper = () => {
     try {
       const h = JSON.parse(ls.get(HELPER_KEY, 'null')), who = h && (own(RETIRED, h.who) ? RETIRED[h.who] : h.who);
-      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' && who !== 'mono' ? { who, name: String(h.name || '').slice(0, 16) } : null;
+      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' ? { who, name: String(h.name || '').slice(0, 16) } : null;
     } catch { return null; }
   };
   // in Tron your helper is Ares (Tron: Ares's rider, as in Tesla's Tron mode), in Pearl Lumen (a beam of light), in
-  // Material the aOS monogram, whatever its name in the other looks
+  // Material the a and spark, whichever you picked; but the a and spark, picked, is your helper in every look
   const LOOK_HELPER = { grid: 'rider', layers: 'beam', material: 'mono' };
-  const lookHelper = () => LOOK_HELPER[LOOK()] || '';
+  const lookHelper = () => { const h = helper(); return h && h.who === 'mono' ? 'mono' : LOOK_HELPER[LOOK()] || ''; };
   const helperName = () => 'aOS';   // called aOS in every look, whichever helper draws it (the owner's ask)
   // the chat's title: its name, or with none, what it is (Mia is Mia, Nova is Nova)
   const title = () => helperName();
@@ -819,7 +820,7 @@
   // Each drawn helper: its host carries the mood (data-mood) and the CSS does the rest. A helper not picked yet
   // takes turns with the others (peek), one every few seconds.
   const cells = new Set();
-  let peekAt = Math.floor(Math.random() * WHO.length), peekT = 0;
+  let peekAt = Math.floor(Math.random() * PEEKS.length), peekT = 0;
   const looksAs = who => lookHelper() || who;
   let WEAR = wearing();   // what the helpers have on (wearing()), looked at again with the weather (refit)
   function drawChar(c, who) {
@@ -838,19 +839,19 @@
   setInterval(() => { if (document.visibilityState === 'visible') refit(); }, 5 * 60e3);
   function addCell(host, o = {}) {   // a helper drawn in host (o.who: always that one)
     const h = helper();
-    const c = { host, mood: 'idle', fixed: !!o.who, peek: WHO[peekIndex()], who: '' };
+    const c = { host, mood: 'idle', fixed: !!o.who, peek: PEEKS[peekIndex()], who: '' };
     drawChar(c, o.who || (h ? h.who : c.peek));
     cells.add(c); setMood(c, 'idle'); peekLoop();
     return c;
   }
-  function peekIndex() { return peekAt % WHO.length; }
+  function peekIndex() { return peekAt % PEEKS.length; }
   function peekLoop() {
     if (peekT || helper()) return;
     peekT = setInterval(() => {
       if (helper()) { clearInterval(peekT); peekT = 0; return; }
       if (document.visibilityState !== 'visible' || still() || lookHelper()) return;
       peekAt++;
-      cells.forEach(c => { if (!c.host.isConnected) { cells.delete(c); return; } if (c.fixed || c.mood !== 'idle' || c.host.closest('.ipsy-wrap:not([hidden])')) return; c.peek = WHO[peekIndex()]; c.peeking = true; drawChar(c, c.peek); });
+      cells.forEach(c => { if (!c.host.isConnected) { cells.delete(c); return; } if (c.fixed || c.mood !== 'idle' || c.host.closest('.ipsy-wrap:not([hidden])')) return; c.peek = PEEKS[peekIndex()]; c.peeking = true; drawChar(c, c.peek); });
     }, 4200);
   }
   // a tool's job, by its name: what the helper acts out while it runs
@@ -972,6 +973,7 @@
 [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
 @media (prefers-color-scheme:dark){[data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD}}
 :root[data-theme="dark"] [data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD} :root[data-theme="light"] [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
+.ipsy-grid.ipsy-grid.ipsy-grid [data-who="mono"]{--mo-a:#FF2A2A;--mo-spark:#FFB3AD}   /* Tron: red light, the spark its hot white-red */
 [data-who="mono"] .h-mring,[data-who="mono"] .h-mstem{fill:none!important;stroke:var(--mo-a)!important;stroke-width:17.2!important;stroke-linecap:round}
 [data-who="mono"] .h-mspark{fill:var(--mo-spark)!important;stroke:none!important}
 [data-who="mono"] .h-shadow{display:none}   /* a symbol, standing on nothing */
@@ -1105,7 +1107,7 @@
 .ipsy-pick{display:grid;gap:10px;padding:12px;border-radius:18px;background:var(--glass,rgba(255,255,255,.6));border:1px solid var(--hair,rgba(16,24,26,.08))}
 .ipsy-vintage .ipsy-pick{background:var(--mc-card-2,#F0E5D0);border:0}
 .ipsy-pick>p{margin:0;font-size:14.5px;line-height:1.4}
-.ipsy-who{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.ipsy-who{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .ipsy-whobtn{border:0;border-radius:16px;padding:2px;background:var(--glass-2,rgba(255,255,255,.7));cursor:pointer;aspect-ratio:1;min-width:0;-webkit-tap-highlight-color:transparent}
 .ipsy-vintage .ipsy-whobtn{background:var(--mc-card,#FBF5E9)}
 .ipsy-whobtn[aria-checked="true"]{box-shadow:inset 0 0 0 2.5px var(--accent,#3B7366)}
@@ -1232,6 +1234,18 @@
 /* the helper's button: in Material it sits in a container, as a FAB, so it never reads as a stray mark over the page */
 .ipsy-material.ipsy-btn:not(.askipsy *),.ipsy-material .ipsy-btn:not(.askipsy *){width:64px;height:64px;border-radius:18px;background:var(--md-container,#E9EEF6);box-shadow:var(--md-elev3)}
 .ipsy-material.ipsy-btn:not(.askipsy *) .ipsy-host,.ipsy-material .ipsy-btn:not(.askipsy *) .ipsy-host{width:78%;height:78%;margin:11%}
+/* aOS's a and spark, picked for another look: on a tile there too, in that look's own card colour */
+.ipsy-btn,.ipsy-whobtn{--mo-tile:#FFFFFF}
+.ipsy-btn.ipsy-vintage{--mo-tile:#FBF5E9}
+.ipsy-btn.ipsy-layers{--mo-tile:#FDF9F0}
+.ipsy-btn.ipsy-grid{--mo-tile:#0D0F11}
+@media (prefers-color-scheme:dark){.ipsy-btn,.ipsy-whobtn{--mo-tile:#1E2526} .ipsy-btn.ipsy-vintage{--mo-tile:#322A25} .ipsy-btn.ipsy-layers{--mo-tile:#0B1320} .ipsy-btn.ipsy-grid{--mo-tile:#0D0F11}}
+:root[data-theme="dark"] .ipsy-btn,:root[data-theme="dark"] .ipsy-whobtn{--mo-tile:#1E2526} :root[data-theme="dark"] .ipsy-btn.ipsy-vintage{--mo-tile:#322A25} :root[data-theme="dark"] .ipsy-btn.ipsy-layers{--mo-tile:#0B1320} :root[data-theme="dark"] .ipsy-btn.ipsy-grid{--mo-tile:#0D0F11}
+:root[data-theme="light"] .ipsy-btn,:root[data-theme="light"] .ipsy-whobtn{--mo-tile:#FFFFFF} :root[data-theme="light"] .ipsy-btn.ipsy-vintage{--mo-tile:#FBF5E9} :root[data-theme="light"] .ipsy-btn.ipsy-layers{--mo-tile:#FDF9F0} :root[data-theme="light"] .ipsy-btn.ipsy-grid{--mo-tile:#0D0F11}
+.ipsy-btn:not(.ipsy-material):not(.askipsy *):has([data-who="mono"]){width:64px;height:64px;border-radius:18px;background:var(--mo-tile);box-shadow:0 1px 3px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.14)}
+.ipsy-btn.ipsy-grid:not(.askipsy *):has([data-who="mono"]){box-shadow:inset 0 0 0 1px var(--tr-line,#FF2A2A)}
+.ipsy-btn:not(.ipsy-material):not(.askipsy *):has([data-who="mono"]) .ipsy-host{width:78%;height:78%;margin:11%}
+.ipsy-glass .ipsy-whobtn[data-who="mono"]{background:var(--mo-tile)}
 .ipsy-send{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--cta,var(--accent,#3B7366));color:var(--cta-ink,#10181A);font-size:20px;font-weight:700;cursor:pointer}
 .ipsy-vintage .ipsy-send{background:var(--cta,#C24C28);color:var(--cta-ink,#FFF8EC)}
 .ipsy-send:disabled{opacity:.45;cursor:default}
