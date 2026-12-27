@@ -36,7 +36,7 @@ jobs:
           node-version: 22
       - run: node aOS/scripts/check-apps.mjs && node .github/scripts/ci-select-test.mjs
       # the family accounts' safety rules and the plan: plain Node, no network
-      - run: node aOS/scripts/find-test.mjs && node aOS/scripts/accounts-api-test.mjs && node aOS/scripts/gmail-api-test.mjs && node home/scripts/ipsy-files-api-test.mjs && node aOS/scripts/pearl-solid-test.mjs && node aOS/scripts/sheet-api-test.mjs && node aOS/scripts/plan-api-test.mjs && node aOS/scripts/push-api-test.mjs && node drinks/scripts/api-test.mjs && node notes/scripts/push-test.mjs && node news/scripts/tick-test.mjs && node news/scripts/stemcell-log-test.mjs
+      - run: node aOS/scripts/find-test.mjs && node aOS/scripts/accounts-api-test.mjs && node aOS/scripts/gmail-api-test.mjs && node home/scripts/ipsy-files-api-test.mjs && node aOS/scripts/sheet-api-test.mjs && node aOS/scripts/plan-api-test.mjs && node aOS/scripts/push-api-test.mjs && node drinks/scripts/api-test.mjs && node notes/scripts/push-test.mjs && node news/scripts/tick-test.mjs && node news/scripts/stemcell-log-test.mjs
       # Meals: the server (the allergy check above all) and its sums
       - run: node meals/scripts/api-test.mjs && node notes/scripts/ipsy-api-test.mjs && node meals/scripts/logic-test.mjs && node notes/scripts/aisles-test.mjs && node news/scripts/ai-test.mjs && node sports/scripts/api-test.mjs
       # each app's own server and logic tests: plain Node, no network
@@ -126,7 +126,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # the Vintage sky in every app, in three shards (the last also the sun and Standard)
+          # the Vintage sky in every app, in three shards (the last also the sun and the other looks)
           - group: sky
             tests: |
               aOS/scripts/sky-test.mjs . 2/3
@@ -143,7 +143,7 @@ jobs:
               home/scripts/ipsy-weather-test.mjs
               weather/scripts/ipsy-test.mjs
               house/scripts/ipsy-test.mjs
-          # the newest release's update screens; every app opens, light and dark, and in Layers and Tron; Calendar's layers, an invite, notifications, designs
+          # the newest release's update screens; every app opens, light and dark, and in Linen and Material; Calendar's layers, an invite, notifications, designs
           - group: release-smoke
             tests: |
               aOS/scripts/release-test.mjs

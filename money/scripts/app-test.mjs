@@ -25,7 +25,7 @@
 //   signed in; without it, Money's own quiet renewal as before; Mail's token refused by Gmail: Money's
 //   own has its turn, and Mail's token is left as it was;
 // - signed out with no data: the empty page asks to connect Gmail;
-// - dark mode, the designs (Vintage, the default, and Standard, from Settings > Design), and nothing
+// - dark mode, the designs (Vintage, the default, and Linen, from Settings > Design), and nothing
 //   tripping the page's Content Security Policy or throwing.
 // Screenshots go to the folder given as the second argument.
 //
@@ -986,7 +986,7 @@ assert.deepEqual(A.errs, []);
 
 // The spouse's phone: signed in, no Gmail.
 await test('the spouse sees nothing until it’s shared, then the same months, and no Gmail', async () => {
-  const B = await phone({ sess: ALEX, look: 'glass', scheme: 'dark' });
+  const B = await phone({ sess: ALEX, look: 'linen', scheme: 'dark' });
   await B.p.waitForFunction(() => window.__money && window.__money.st.server, null, { timeout: 10000 });
   assert.match(await mainText(B.p), /Pat’s phone reads Monarch’s emails/);
   assert.match(await mainText(B.p), /Ask Pat to share Money with you/);
@@ -1010,8 +1010,8 @@ await test('the spouse sees nothing until it’s shared, then the same months, a
   assert.match(s, /Pat’s phone reads Monarch’s emails/); assert.doesNotMatch(s, /Connect Gmail/); assert.doesNotMatch(s, /Who sees Money/i);
   assert.match(s, /Card rewards/i, 'the rates are shared: anyone who sees Money may set them');
   await B.p.click('#setSheet [data-close].iconbtn');
-  await snap(B.p, 'spouse-glass-dark');
-  assert.equal(await B.p.evaluate(() => document.documentElement.dataset.look), 'glass');
+  await snap(B.p, 'spouse-linen-dark');
+  assert.equal(await B.p.evaluate(() => document.documentElement.dataset.look), 'linen');
   assert.deepEqual(B.errs, []);
   await B.ctx.close();
 });
@@ -1051,7 +1051,7 @@ await test('the monthly report: made on the reader’s phone on the 3rd, kept, o
     assert.match(await mainText(R.p), /Sofa Shop/);
     assert.ok(await R.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(R.errs, []); await R.ctx.close();
-    for (const [look, scheme] of [['glass', 'light'], ['layers', 'dark'], ['grid', 'dark'], ['material', 'light'], ['vintage', 'dark']]) {
+    for (const [look, scheme] of [['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['vintage', 'dark']]) {
       const S = await open({ sess: ALEX, look, scheme }, '?report=' + lastYm);
       await S.p.waitForSelector('#main .kpis'); assert.match(await mainText(S.p), /Sofa Shop/); assert.ok(!S.p.url().includes('report='));
       await S.p.waitForTimeout(200); await snap(S.p, 'report-' + look + '-' + scheme); assert.deepEqual(S.errs, [], look); await S.ctx.close();
@@ -1170,10 +1170,10 @@ await test('signed out with nothing yet: asks to connect Gmail', async () => {
   assert.equal(await C.p.locator('#ipsySlot').isHidden(), true, 'no Ipsy signed out: there’s nothing of the family’s to ask about');
   await C.p.click('#setBtn'); await unfold(C.p);
   assert.match(await C.p.locator('#setBody').innerText(), /On this phone only/);
-  // Settings > Design: Standard, at once
-  await C.p.locator('#setBody [data-design="glass"]').click();
-  assert.equal(await C.p.evaluate(() => document.documentElement.dataset.look), 'glass');
-  assert.equal(await C.p.evaluate(() => localStorage.getItem('design.money')), 'glass');
+  // Settings > Design: Linen, at once
+  await C.p.locator('#setBody [data-design="linen"]').click();
+  assert.equal(await C.p.evaluate(() => document.documentElement.dataset.look), 'linen');
+  assert.equal(await C.p.evaluate(() => localStorage.getItem('design.money')), 'linen');
   await snap(C.p, 'empty');
   assert.deepEqual(C.errs, []);
   await C.ctx.close();
@@ -1319,7 +1319,7 @@ await test('Credit cards’ Not counted: charges with no card known put on one o
 await test('a five-figure month: the total, "spent" and "over $1,000" sit inside the ring, smaller, in every look', async () => {
   // a term's tuition this month: over $10,000 spent, and the usual counted only over the smallest charge Monarch sent
   const big = SEED.concat([T(on(0, 1), 9850, 'Maple Grove Academy', { cat: 'Education', emoji: '🎓', min: 1000 })]);
-  for (const [look, scheme] of [['vintage', 'light'], ['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
+  for (const [look, scheme] of [['vintage', 'light'], ['linen', 'dark'], ['linen', 'light'], ['material', 'dark'], ['material', 'light']]) {
     const L = await phone({ data: JSON.stringify({ tx: big }), look, scheme });
     await L.p.waitForSelector('#main .sum .ring .rin b');
     await L.p.evaluate(() => document.fonts.ready);
@@ -1329,7 +1329,7 @@ await test('a five-figure month: the total, "spent" and "over $1,000" sit inside
     assert.deepEqual(await outside(L.p), [], look + ' ' + scheme);
     const fit = await L.p.$eval('#main .sum .ring .rin', r => +r.style.getPropertyValue('--fit') || 1);
     assert.ok(fit >= .6, 'still easy to read: ' + fit);
-    if (look === 'layers' && scheme === 'dark') await snap(L.p, 'big-month-' + look + '-' + scheme);
+    if (look === 'linen' && scheme === 'dark') await snap(L.p, 'big-month-' + look + '-' + scheme);
     await view(L.p, 'cards');
     assert.deepEqual(await outside(L.p), [], 'Cards and rewards, ' + look);
     assert.deepEqual(L.errs, []);
@@ -1337,14 +1337,14 @@ await test('a five-figure month: the total, "spent" and "over $1,000" sit inside
   }
 });
 
-await test('the charts in every look (Pearl, Tron, Material, Standard), light and dark: rings, strips, tiles and the month\u2019s line draw with no errors', async () => {
-  for (const [look, scheme] of [['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['glass', 'light']]) {
+await test('the charts in every look (Linen, Material), light and dark: rings, strips, tiles and the month\u2019s line draw with no errors', async () => {
+  for (const [look, scheme] of [['linen', 'dark'], ['linen', 'light'], ['material', 'dark'], ['material', 'light']]) {
     const L = await phone({ data: JSON.stringify({ tx: SEED }), look, scheme, ls: { 'allison-money-v1-open': JSON.stringify({ save: true, cats: true }) } });
     await L.p.waitForSelector('#main .sum .ring');
     assert.equal(await L.p.evaluate(() => document.documentElement.dataset.look), look);
     await snap(L.p, look + '-' + scheme + '-month');
     assert.deepEqual(await outside(L.p), [], 'the words inside the ring stay in its hole');
-    for (const v of ['activity', 'credit', 'cards', 'repeats']) { await view(L.p, v); if (look === 'layers' && scheme === 'dark') await snap(L.p, look + '-' + scheme + '-' + v); }
+    for (const v of ['activity', 'credit', 'cards', 'repeats']) { await view(L.p, v); if (look === 'linen' && scheme === 'dark') await snap(L.p, look + '-' + scheme + '-' + v); }
     assert.deepEqual(L.errs, []);
     await L.ctx.close();
   }

@@ -126,7 +126,7 @@ await test('Settings > Connected accounts: the account, read-only, and Share wit
   assert.match(text, /Personal[\s\S]*Your own Google calendar, seen only by you\./);
 });
 
-const S = await open(sam, { id: 'u2', name: 'Sam', role: 'member' }, { look: 'glass' });
+const S = await open(sam, { id: 'u2', name: 'Sam', role: 'member' }, { look: 'linen' });
 await test('Sam sees nothing of Pat\'s while it isn\'t shared, and is offered Connect Google Calendar', async () => {
   await until(S.page, () => window.__calendar.st.google && window.__calendar.st.googleState === 'ok');
   assert.deepEqual(await occ(S.page), []);

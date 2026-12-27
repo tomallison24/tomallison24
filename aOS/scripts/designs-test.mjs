@@ -1,8 +1,8 @@
 // Designs in the aOS store, as a person uses them at iPhone size. Every app carries both its
-// designs itself, Vintage (the default) and Standard (Sea glass), picked in its own Settings
+// designs itself, Vintage (the default), Linen and Material, picked in its own Settings
 // (home/design.js), so aOS shows one row per app with no Design menu and no "2 designs" tag;
 // Get always adds the app itself; each app's icon follows aOS's own look (icon-512.png in
-// Vintage, icon-glass-512.png in Sea glass); and searching "vintage" finds every app. The
+// Vintage, icon-linen-512.png in Linen); and searching "vintage" finds every app. The
 // old Vintage apps (mailvintage and the rest) are not offered. An app's own Settings > Design
 // is checked by its own test (meals/scripts/app-test.mjs and the rest).
 // The accounts server is stood in for (the server rules are accounts-api-test.mjs).
@@ -21,7 +21,7 @@ let failed = 0;
 const report = (name, problems) => { if (problems.length) { failed++; console.log('not ok - ' + name + '\n  ' + problems.join('\n  ')); } else console.log('ok - ' + name); };
 
 // a phone on the store; `apps` are the Home Screen apps the account says are installed
-async function open(apps = {}, scheme = 'light', look = 'glass') {   // the Sea glass look unless asked: Standard is then the design that comes first
+async function open(apps = {}, scheme = 'light', look = 'linen') {   // Linen unless asked
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   const user = { id: 'u1', name: 'Sarah', role: 'member', apps };
@@ -57,7 +57,7 @@ const OLD = APPS.filter(a => a !== 'clock').map(a => a + 'vintage');
 }
 
 // 2. an app's page: no Design menu, Get adds the app itself, in both looks
-for (const look of ['vintage', 'glass']) {
+for (const look of ['vintage', 'linen']) {
   const { ctx, p, errs } = await open({}, 'light', look); const pr = [...errs];
   const gets = await p.locator('#list .row [data-get]').evaluateAll(bs => bs.map(b => b.dataset.get + '=' + new URL(b.href).pathname));
   for (const id of APPS) if (!gets.includes(id + '=/' + id + '/')) pr.push(id + ' does not link to /' + id + '/: ' + gets.filter(x => x.startsWith(id)).join(' '));
@@ -71,19 +71,19 @@ for (const look of ['vintage', 'glass']) {
   report(look + ' look: Get adds the app itself, with no Design menu or question', pr); await ctx.close();
 }
 
-// 3. the icons follow aOS's look: the Vintage icon in Vintage, the Sea glass one in Sea glass, and switching swaps them
+// 3. the icons follow aOS's look: the Vintage icon in Vintage, the Linen one in Linen, and switching swaps them
 {
   const { ctx, p, errs } = await open({}, 'light', 'vintage'); const pr = [...errs];
   const icons = () => p.locator('#list .row').evaluateAll(rs => Object.fromEntries(rs.map(r => [r.dataset.app, new URL(r.querySelector('img').src).pathname])));
   let ic = await icons();
   for (const id of APPS) if (ic[id] !== `/${id}/icon-512.png`) pr.push(`Vintage: ${id} shows ${ic[id]}`);
-  await p.evaluate(() => aosLook.set('glass')); await p.waitForTimeout(500);
+  await p.evaluate(() => aosLook.set('linen')); await p.waitForTimeout(500);
   ic = await icons();
-  for (const id of APPS) if (ic[id] !== `/${id}/icon-glass-512.png`) pr.push(`Sea glass: ${id} shows ${ic[id]}`);
+  for (const id of APPS) if (ic[id] !== `/${id}/icon-linen-512.png`) pr.push(`Linen: ${id} shows ${ic[id]}`);
   const missing = [];
-  for (const id of APPS) for (const f of ['icon-512.png', 'icon-glass-512.png']) if (!fs.existsSync(path.join(ROOT, id, f))) missing.push(id + '/' + f);
+  for (const id of APPS) for (const f of ['icon-512.png', 'icon-linen-512.png']) if (!fs.existsSync(path.join(ROOT, id, f))) missing.push(id + '/' + f);
   if (missing.length) pr.push('missing: ' + missing.join(' '));
-  report('each app\'s icon follows aOS\'s look (Vintage or Sea glass)', pr); await ctx.close();
+  report('each app\'s icon follows aOS\'s look (Vintage or Linen)', pr); await ctx.close();
 }
 
 // 4. Installed: an app on the Home Screen says Installed in either look

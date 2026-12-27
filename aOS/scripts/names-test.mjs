@@ -74,7 +74,7 @@ const CYR = /[Ѐ-ӿ]/;
   await p.evaluate(() => AllisonOS.ipsy.setHelper('fox', 'Biscuit'));
   r = await look();
   if (!r.text.includes('Or just tell aOS…') || /Biscuit/.test(r.text)) pr.push('renamed, it is still aOS');
-  for (const [lk, name] of [['grid', 'Tron'], ['layers', 'Pearl'], ['material', 'Material'], ['vintage', 'Vintage']]) {
+  for (const [lk, name] of [['linen', 'Linen'], ['material', 'Material'], ['vintage', 'Vintage']]) {
     await p.evaluate(l => document.documentElement.setAttribute('data-look', l), lk); await p.waitForTimeout(100);
     r = await look();
     if (!r.text.includes('Or just tell aOS…') || /\b(Ares|Lumen)\b/.test(r.text)) pr.push('in ' + name + ', the helper is not called aOS');

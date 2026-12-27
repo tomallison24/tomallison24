@@ -2,7 +2,7 @@
 // tap (with Undo), the Kind and App pickers remembered between adds and across a reload, Entry,
 // Complete and Rejected (the pill floating at the bottom, out of the way while a sheet is open), an
 // item's sheet (what it says, its kind and app, Done, Delete that asks again, Undo), Settings
-// (Design first, Standard and back, Your data, the family account), Vintage and Standard in light and
+// (Design first, Linen and back, Your data, the family account), Vintage and Linen in light and
 // dark, and the family's Google Sheet end to end: the real google-sheet-sync.gs on an in-memory Sheet
 // (drinks/scripts/fake-sheet.mjs), reached through aOS (functions/sheet/api, stood in for here: each
 // phone's session says who's asking). Two phones kept in step, everyone seeing every item, someone
@@ -231,7 +231,7 @@ await test('an item\'s sheet: what it says, its kind and app, Done (and Open aga
   await ctx.close();
 });
 
-await test('Settings: Design first, then Your data and the family account; Standard and back, at once, kept across a reload', async () => {
+await test('Settings: Design first, then Your data and the family account; Linen and back, at once, kept across a reload', async () => {
   const { ctx, page } = await newPage('light');
   const look = () => page.evaluate(() => document.documentElement.dataset.look);
   await page.click('#moreBtn'); await page.waitForSelector('#moreSheet:not([hidden])'); await page.waitForTimeout(300);
@@ -242,12 +242,12 @@ await test('Settings: Design first, then Your data and the family account; Stand
   assert.match(await page.textContent('#acctState'), /On this phone only/);
   assert.equal(await page.getAttribute('#moreBody [data-design="vintage"]', 'aria-checked'), 'true');
   await shot(page, '05-settings');
-  await page.click('#moreBody [data-design="glass"]'); await page.waitForTimeout(250);
-  assert.equal(await look(), 'glass', 'at once');
+  await page.click('#moreBody [data-design="linen"]'); await page.waitForTimeout(250);
+  assert.equal(await look(), 'linen', 'at once');
   assert.ok(await page.isVisible('#moreSheet'), 'Settings stays open');
   await page.reload(); await page.waitForFunction(() => window.__improve); await page.waitForTimeout(300);
-  assert.equal(await look(), 'glass', 'kept');
-  assert.equal(await page.evaluate(() => localStorage.getItem('design.improve')), 'glass');
+  assert.equal(await look(), 'linen', 'kept');
+  assert.equal(await page.evaluate(() => localStorage.getItem('design.improve')), 'linen');
   await page.click('#moreBtn'); await page.waitForSelector('#moreSheet:not([hidden])'); await page.waitForTimeout(200);
   await page.click('#moreBody [data-design="vintage"]'); await page.waitForTimeout(250);
   assert.equal(await look(), 'vintage');
@@ -257,14 +257,14 @@ await test('Settings: Design first, then Your data and the family account; Stand
   await ctx.close();
 });
 
-await test('both designs, light and dark: Vintage\'s cream and Futura, Standard\'s Sea glass; the icon follows', async () => {
+await test('both designs, light and dark: Vintage\'s cream and Futura, Linen\'s Linen; the icon follows', async () => {
   const items = JSON.stringify({ v: 1, items: [
     { id: 'i1', text: 'Calendar: the week starts on the wrong day', kind: 'bug', app: 'calendar', status: 'open', added: '2026-10-30', at: Date.now() - 3e8, doneOn: '', updated: 1 },
     { id: 'i2', text: 'A quick way to share a list', kind: 'idea', app: 'notes', status: 'open', added: '2026-11-01', at: Date.now() - 1e8, doneOn: '', updated: 1 },
     { id: 'i3', text: 'Bigger text in Clock', kind: 'improvement', app: 'clock', status: 'open', added: '2026-11-02', at: Date.now(), doneOn: '', updated: 1 },
   ] });
   for (const scheme of ['light', 'dark']) {
-    for (const design of ['vintage', 'glass']) {
+    for (const design of ['vintage', 'linen']) {
       const { ctx, page } = await newPage(scheme, { 'allison-improve-v1': items, 'design.improve': design });
       const css = (sel, p) => page.$eval(sel, (e, p) => getComputedStyle(e)[p], p);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.look), design);
@@ -274,9 +274,9 @@ await test('both designs, light and dark: Vintage\'s cream and Futura, Standard\
         assert.equal(await css('.rgroup', 'backgroundColor'), scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'cream cards');
         assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-180\.png/);
       } else {
-        assert.equal(await css('body', 'backgroundColor'), scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
+        assert.equal(await css('body', 'backgroundColor'), scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
         assert.doesNotMatch(await css('body', 'fontFamily'), /Futura/);
-        assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/);
+        assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
       }
       assert.equal((await rows(page)).length, 3);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing wider than the phone');

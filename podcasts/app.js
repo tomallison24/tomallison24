@@ -1,6 +1,6 @@
 // podcasts's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass), kept on
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on
 // this phone (../home/design.js, as in Clock).
 (function(){
   'use strict';
@@ -17,7 +17,7 @@
   // release changes all four; sw.js keeps each release's script with its page). A page from another release
   // lacks what this script draws into, and the app would stop with an empty Library (your shows are safe on the
   // phone and in the Sheet): so the app opens again, once, to get the pair; if that can't (offline), it says so.
-  const PAGE = 'podcasts-v37';
+  const PAGE = 'podcasts-v38';
   if ((document.querySelector('meta[name="aos-build"]') || {}).content !== PAGE) {
     let tried = '';
     try { tried = sessionStorage.getItem(KEY + '-page'); sessionStorage.setItem(KEY + '-page', PAGE); } catch(e) {}

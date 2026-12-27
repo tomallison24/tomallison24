@@ -41,7 +41,7 @@ const copy = fs.readFileSync(path.join(ROOT, 'house/automations-data.js'), 'utf8
 const COPY_N = Object.keys(JSON.parse(/const HA_AUTOS = (.*);\n/.exec(copy)[1])).length;
 
 // ha: null for the preview; else { admin } for a stand-in Home Assistant.
-async function phone({ scheme = 'dark', design = 'glass', ha = null } = {}) {
+async function phone({ scheme = 'dark', design = 'linen', ha = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
   await ctx.route('**/*', route => {
     const u = new URL(route.request().url());
@@ -51,7 +51,7 @@ async function phone({ scheme = 'dark', design = 'glass', ha = null } = {}) {
   });
   await ctx.addInitScript(([design, live]) => {
     localStorage.setItem('aos.seen', JSON.stringify({ house: '999' })); localStorage.setItem('aos.signin.asked', '1'); localStorage.setItem('aos.sky', 'day');
-    if (design === 'glass') localStorage.setItem('design.house', 'glass');
+    if (design === 'linen') localStorage.setItem('design.house', 'linen');
     if (live) localStorage.setItem('house.ha', JSON.stringify({ url: 'https://ha.example', token: 'tok' }));
   }, [design, !!ha]);
   const page = await ctx.newPage();
@@ -109,8 +109,8 @@ async function popup(page, ent) {
   return out;
 }
 
-for (const [scheme, design] of [['dark', 'glass'], ['light', 'vintage']]) {
-  const label = `preview, ${design === 'glass' ? 'Standard' : 'Vintage'} ${scheme}`;
+for (const [scheme, design] of [['dark', 'linen'], ['light', 'vintage']]) {
+  const label = `preview, ${design === 'linen' ? 'Linen' : 'Vintage'} ${scheme}`;
   const { ctx, page, errors } = await phone({ scheme, design });
   await test(`${label}: Automations lists every automation in Home's copy by name, in groups, and nothing else`, async () => {
     assert.equal(await page.textContent('#viewName'), 'Automations');

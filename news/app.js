@@ -1,7 +1,6 @@
 // news's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard
-// (Sea glass), kept on this phone (../home/design.js, as in Clock).
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on this phone (../home/design.js, as in Clock).
 (() => {
   'use strict';
 
@@ -24,7 +23,7 @@
     { id: 'science', label: 'Science' }, { id: 'stemcells', label: 'Stem cells' },
   ];
   // The dot before a story's source: in Vintage the Retro colours (--tc-*, set for light and dark by
-  // index.html's Vintage block), in Standard these.
+  // index.html's Vintage block), these if a look has none.
   const TOPIC_COLOURS = {
     uk: 'var(--tc-uk, #FF453A)', world: 'var(--tc-world, #30B0C7)', us: 'var(--tc-us, #0A84FF)', business: 'var(--tc-business, #FF9F0A)',
     tech: 'var(--tc-tech, #5E5CE6)', ai: 'var(--tc-ai, #BF5AF2)', science: 'var(--tc-science, #30D158)', stemcells: 'var(--tc-stemcells, #FF2D92)',
@@ -160,7 +159,7 @@
     if (modes) slide(modes, modes.querySelector('[aria-selected="true"]'), `modes:${topic}`, { jump });
   }
   window.addEventListener('resize', () => slideBar(true));
-  // Futura (Vintage) and the system font (Standard) are different widths: the thumbs are measured again.
+  // The looks have type of different widths: the thumbs are measured again.
   window.addEventListener('aos:design', () => requestAnimationFrame(() => slideBar(true)));
 
   // ---- render ----

@@ -1,4 +1,4 @@
-// aOS 2's Home (aOS/home-tab.js): every app inside aOS. At iPhone size, Vintage and Sea glass, light
+// aOS 2's Home (aOS/home-tab.js): every app inside aOS. At iPhone size, Vintage and Linen, light
 // and dark:
 //   - Home first, in place of Apps: the Ipsy bar, Favorites with the Weather widget (no Calendar card: it's an app to pin),
 //     and every app as an icon in one card four across, A to Z, so one tap opens any app; hold one and
@@ -14,8 +14,6 @@
 //   - pull to refresh at the top of Home; counts on Notes and Orders (what's due); the Weather widget's sky as it is outside
 //   - Thumb arc (Home layout): the fixed four and four favorites on two rings in the corner, every app on the
 //     first screen (a small phone too), the orb going to the Ipsy bar, Edit, the left hand, and Classic again
-//   - Layers' grid (Classic, in Layers): every app as a pebble, the top row your pins, Edit swaps two and
-//     it's kept, Thumb arc still there, and Classic's Favorites again out of Layers
 //   - no dock, nothing floats over Home (Home floats at the bottom on Today); Mail's unread count on
 //     its icon; Today beside the account; Home scrolls in its own box, the page never moves
 //   - Ipsy in aOS runs an app's own tool inside that app (Notes' lists), opening it out of sight
@@ -102,7 +100,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 // ---- the page ----
 const APPS = ['mail', 'calendar', 'clock', 'news', 'sports', 'weather', 'notes', 'podcasts', 'travel', 'places', 'fitness', 'drinks', 'meals', 'orders', 'school', 'money', 'improve', 'house', 'sparkle', 'junction'];
 const b = await chromium.launch();
-for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
+for (const [look, scheme] of [['vintage', 'light'], ['linen', 'dark']]) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', colorScheme: scheme });
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.fulfill({ status: 503, body: '' }));
   await ctx.route('**/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }));
@@ -262,7 +260,7 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
     // the bar takes its colour from #barcap: the app's own while it's open (its top fades into it), aOS's again after
     const bar = () => pg.evaluate(() => getComputedStyle(document.getElementById('barcap')).backgroundColor);
     const homeBar = await bar();
-    await pg.evaluate(() => { localStorage.setItem('design.weather', 'glass'); aosHomeTab.show('weather'); }); await pg.waitForTimeout(2200);
+    await pg.evaluate(() => { localStorage.setItem('design.weather', 'linen'); aosHomeTab.show('weather'); }); await pg.waitForTimeout(2200);
     const inApp = await pg.evaluate(() => { const f = document.querySelector('.frame[data-id="weather"] iframe'), d = f.contentDocument, fade = d.getElementById('aos-topfade');
       return { bar: getComputedStyle(document.getElementById('barcap')).backgroundColor, top: f.contentWindow.AllisonOS.topColor(), fade: !!fade && !fade.hidden && getComputedStyle(fade).backgroundImage.includes(f.contentWindow.AllisonOS.topColor()) }; });
     check(homeBar === await pg.evaluate(() => (b => /,\s*0\)$|transparent/.test(b) ? getComputedStyle(document.documentElement).backgroundColor : b)(getComputedStyle(document.body).backgroundColor)) && inApp.bar === inApp.top && inApp.bar !== homeBar && inApp.fade,
@@ -394,7 +392,7 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   }
 
   // the widgets and "In your apps" (aOS/home-find.js), from what the apps keep on this phone
-  if (look === 'glass') {
+  if (look === 'linen') {
     await pg.evaluate(() => {
       const now = Date.now(), z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
       const ev = (uid, from, t) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:${z(from)}\r\nDTEND:${z(from + 3600e3)}\r\nSUMMARY:${t}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
@@ -449,7 +447,7 @@ for (const [look, scheme] of [['vintage', 'light'], ['glass', 'dark']]) {
   await ctx.close();
 }
 // ---- Thumb arc (Account > Appearance > Home layout): the fixed four and four favorites in the corner your thumb rests on ----
-for (const [w, h, look] of [[390, 844, 'vintage'], [375, 667, 'glass']]) {
+for (const [w, h, look] of [[390, 844, 'vintage'], [375, 667, 'linen']]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: 'block' });
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.fulfill({ status: 503, body: '' }));
   await ctx.route('**/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }));
@@ -508,74 +506,6 @@ for (const [w, h, look] of [[390, 844, 'vintage'], [375, 667, 'glass']]) {
   check(orb.x + orb.width / 2 < w / 2 && meals.x > orb.x, `Left-handed arc: the rings in the bottom left corner ${tag}`);
   await pg.evaluate(() => aosHomeTab.layout('classic')); await pg.waitForTimeout(100);
   check(await pg.isVisible('#favs') && await pg.locator('#harc').isHidden() && (await pg.evaluate(() => [...document.querySelectorAll('#favs .fav')].map(f => f.dataset.open))).slice(0, 2).join() === 'mail,drinks', `Classic again: Mail, pinned there, is back in Favorites ${tag}`);
-  check(!errs.length, `no script errors ${tag}` + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
-  await ctx.close();
-}
-// ---- Layers' grid (Classic, in Layers): every app on one screen as pebbles, the top row yours, nothing moves unless you move it ----
-for (const [w, h, scheme] of [[390, 844, 'light'], [375, 667, 'dark']]) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: 'block', colorScheme: scheme });
-  await ctx.route(/^https?:\/\/(?!localhost)/, r => r.fulfill({ status: 503, body: '' }));
-  await ctx.route('**/api/**', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }));
-  await ctx.addInitScript(apps => { if (window.top !== window || sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
-    const s = { aos: '999' }; for (const a of apps) s[a] = '999';
-    localStorage.setItem('aos.seen', JSON.stringify(s)); localStorage.setItem('aos.signin.asked', '1'); localStorage.setItem('aos.look', 'layers'); localStorage.setItem('aos.layers.intro', 'off');
-    localStorage.setItem('aos.home.picks', '["drinks"]'); }, APPS);
-  const pg = await ctx.newPage(), errs = [], tag = `(${w}x${h}, ${scheme})`;
-  pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(BASE + '/aOS/'); await pg.waitForTimeout(900);
-  const order = () => pg.evaluate(() => [...document.querySelectorAll('#hgrid .gapp')].map(a => a.dataset.gapp));
-  let o = await order();
-  check(await pg.evaluate(() => document.documentElement.dataset.home) === 'grid' && await pg.isVisible('#hgrid') && await pg.locator('#favs').isHidden() && await pg.locator('#spaces').isHidden(), `in Layers, Home is its grid, not Favorites and groups ${tag}`);
-  check(o.length === APPS.length && new Set(o).size === APPS.length && o.slice(0, 4).join() === 'drinks,mail,calendar,weather', `every app once; the top row your pin, then Mail, Calendar and Weather (${o.slice(0, 5)}) ${tag}`);
-  const names = () => pg.evaluate(() => [...document.querySelectorAll('#hgrid .gapp b')].map(b => b.textContent));
-  const abc = a => a.every((n, i) => !i || a[i - 1].localeCompare(n, 'en', { sensitivity: 'base' }) <= 0);
-  check(abc((await names()).slice(4)), `under the top row, every other app A to Z (${(await names()).slice(4, 9)}) ${tag}`);
-  // the apps you use most come up to the top row, after the ones you keep there
-  const pod = o.slice(4).find(id => id !== 'house') || o[8];
-  await pg.evaluate(id => { const d = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5); localStorage.setItem('aos.home.used', JSON.stringify({ [id]: [d - 2, d - 1, d], mail: [d] })); }, pod);
-  await pg.reload(); await pg.waitForTimeout(900); o = await order();
-  check(o.slice(0, 4).join() === ['drinks', pod, 'mail', 'calendar'].join() && abc((await names()).slice(4)), `the most used (${pod}) on the top row after your pin, the rest still A to Z (${o.slice(0, 4)}) ${tag}`);
-  const fit = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#hgrid .orb')].map(e => e.getBoundingClientRect());
-    return { big: rs.every(r => r.width >= 44 && r.height >= 44), on: rs.every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth), sky: !!document.querySelector('#hgsky [data-open="weather"]') && !document.querySelector('#hgsky [data-open="calendar"]'),
-      wide: (() => { const g = document.querySelector('#hgsky'), w = g && g.querySelector('button'); return !!w && Math.abs(w.getBoundingClientRect().width - g.getBoundingClientRect().width) < 1; })() }; });
-  check(fit.big && fit.sky && fit.wide, `buttons 44 pt or more; the weather alone on the sky, the width of the screen, no Calendar card ${tag}`);
-  // each app a pebble in its own colour, its drawing in white at 60% of it (aOS/glyphs.js)
-  const peb = await pg.evaluate(() => [...document.querySelectorAll('#hgrid .orb')].map(o => { const g = o.querySelector('svg.gl'), r = o.getBoundingClientRect();
-    return o.classList.contains('pebble') && !!o.querySelector('svg.peb path') && g && Math.abs(g.getBoundingClientRect().width / r.width - .6) < .02; }));
-  check(peb.length === APPS.length && peb.every(Boolean), `every app is a pebble with its drawing at 60% (${peb.filter(Boolean).length} of ${peb.length}) ${tag}`);
-  // the size of an app's icon on the iPhone's own Home Screen, 60 pt (the owner's ask; they were 69 for a while), and none
-  // past the screen's sides or over another
-  const size = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#hgrid .orb.pebble')].map(e => e.getBoundingClientRect());
-    const edge = Math.min(...[...document.querySelectorAll('#hgrid .orb .edge')].map(e => e.getBoundingClientRect().width));   // the pebble as drawn, not only its box
-    return { edge, w: Math.min(...rs.map(r => r.width)), side: rs.every(r => r.left >= 0 && r.right <= innerWidth), over: rs.some((a, i) => rs.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) }; });
-  check(Math.abs(size.w - 60) < 0.6 && Math.abs(size.edge - 60) < 1.2 && size.side && !size.over, `the icons the size of an iPhone app's, 60 pt, inside the screen and apart (${size.w}, drawn ${size.edge}) ${tag}`);
-  // a Plus or Pro Max: 64 pt, as iOS draws them there
-  await pg.setViewportSize({ width: 430, height: 932 }); await pg.waitForTimeout(200);
-  const plus = await pg.evaluate(() => Math.min(...[...document.querySelectorAll('#hgrid .orb.pebble')].map(e => e.getBoundingClientRect().width)));
-  check(Math.abs(plus - 64) < 0.6, `64 pt on an iPhone Plus or Pro Max (${plus}) ${tag}`);
-  await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(200);
-  await pg.evaluate(() => window.aosHome.unread('mail', 3)); await pg.waitForTimeout(100);
-  check(await pg.textContent('#hgrid [data-gapp="mail"] em') === '3', `Mail's unread count on its button ${tag}`);
-  await pg.locator('#hgrid [data-gapp="mail"]').click(); await pg.waitForTimeout(900);
-  check(await pg.evaluate(() => document.body.classList.contains('in-app') && [...document.querySelectorAll('.frame')].some(f => !f.hidden && f.dataset.id === 'mail')), `one tap opens Mail inside aOS ${tag}`);
-  await pg.evaluate(() => aosHomeTab.show(null)); await pg.waitForTimeout(500);
-  // Edit: a tap keeps an app on the top row (one of your pins), and a second tap lets it go back to its place, A to Z;
-  // nothing opens while editing; kept over a reload
-  o = await order(); const x = o[o.length - 1];
-  await pg.click('#gridEdit'); await pg.locator(`#hgrid [data-gapp="${x}"]`).click(); await pg.waitForTimeout(150);
-  check(await pg.evaluate(() => !document.body.classList.contains('in-app')), `in Edit, a tap doesn't open the app ${tag}`);
-  await pg.click('#gridEdit'); o = await order();
-  check(o.slice(0, 2).join() === 'drinks,' + x && JSON.parse(await pg.evaluate(() => localStorage.getItem('aos.home.picks'))).includes(x), `Edit: ${x} kept on the top row, after your other pin ${tag}`);
-  await pg.reload(); await pg.waitForTimeout(900);
-  check((await order())[1] === x, `the top row is kept over a reload ${tag}`);
-  await pg.click('#gridEdit'); await pg.locator(`#hgrid [data-gapp="${x}"]`).click(); await pg.waitForTimeout(150); await pg.click('#gridEdit'); o = await order();
-  check(!o.slice(0, 4).includes(x) && abc((await names()).slice(4)), `a second tap lets ${x} go back among the rest, A to Z ${tag}`);
-  // Thumb arc still there in Layers; and out of Layers, Classic's Favorites again
-  await pg.evaluate(() => aosHomeTab.layout('arc')); await pg.waitForTimeout(100);
-  check(await pg.evaluate(() => document.documentElement.dataset.home) === 'arc' && await pg.locator('#hgrid').isHidden(), `Thumb arc, picked, in Layers too ${tag}`);
-  await pg.evaluate(() => aosHomeTab.layout('classic')); await pg.waitForTimeout(100);
-  await pg.evaluate(() => aosLook.set('vintage')); await pg.waitForTimeout(200);
-  check(!(await pg.evaluate(() => document.documentElement.dataset.home)) && await pg.isVisible('#favs') && await pg.locator('#hgrid').isHidden(), `out of Layers: Classic's Favorites and groups again ${tag}`);
   check(!errs.length, `no script errors ${tag}` + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
@@ -660,12 +590,12 @@ for (const [w, h, scheme] of [[390, 844, 'light'], [375, 667, 'dark']]) {
     'allison-clock-v1': JSON.stringify({ timers: [], tab: 'world', cities: [], alarms: [], set: { h24: false, secs: false, analog: false, design: 'vintage', home: null }, tsound: 'twinbell', sleep: { set: false } }) });
   check(Object.keys(synced()).length === 0, `a new device with nothing set up sends nothing up (${Object.keys(synced()).join()})`);
   // the iPhone: set up already
-  const phone = await device({ 'wx.places': DENVER, 'wx.here': '{"lat":35.7,"lon":-78.8,"name":"Apex"}', 'design.weather': 'glass', 'home.settings': '{"theme":"dark"}', 'aos.home.picks': '["house"]',
+  const phone = await device({ 'wx.places': DENVER, 'wx.here': '{"lat":35.7,"lon":-78.8,"name":"Apex"}', 'design.weather': 'linen', 'home.settings': '{"theme":"dark"}', 'aos.home.picks': '["house"]',
     'allison-clock-v1': JSON.stringify({ tab: 'timers', cities: [{ id: 'c1', name: 'London', where: 'UK', tz: 'Europe/London' }], alarms: [{ id: 'a1', h: 7, m: 0, days: [1, 2, 3, 4, 5], label: 'Up', on: true, next: Date.now() + 3600e3 }],
       timers: [{ id: 't1', dur: 600, state: 'run', end: Date.now() + 600e3 }], set: { h24: true } }),
     'mail.token': '{"t":"ya29.secret","exp":' + (Date.now() + 3e6) + '}', 'mail.hint': 'tom@gmail.com', 'mail.token.ever': '1', 'allison-calendar-v1-settings': '{"weekStart":1,"weekStartPicked":true,"clock":"24"}' });
   const p = synced();
-  check(p['wx.places'] && JSON.parse(p['wx.places'].v)[0].name === 'Denver' && p['design.weather'].v === 'glass' && JSON.parse(p['home.settings#theme'].v) === 'dark' && p['allison-clock-v1#cities'],
+  check(p['wx.places'] && JSON.parse(p['wx.places'].v)[0].name === 'Denver' && p['design.weather'].v === 'linen' && JSON.parse(p['home.settings#theme'].v) === 'dark' && p['allison-clock-v1#cities'],
     'opening aOS, its settings go to your account: Weather\'s places, designs, light or dark, Clock\'s clocks');
   check(p['mail.hint'].v === 'tom@gmail.com' && p['mail.token.ever'].v === '1' && JSON.parse(p['allison-calendar-v1-settings'].v).weekStart === 1, 'and which Google account Mail uses, that Gmail is connected, Calendar\'s settings');
   check(!p['wx.here'] && !p['mail.token'] && !p['aos.session'] && !Object.keys(p).some(k => /timers|tab$/.test(k)) && !/next/.test(p['allison-clock-v1#alarms'].v),
@@ -674,7 +604,7 @@ for (const [w, h, scheme] of [[390, 844, 'light'], [375, 667, 'dark']]) {
   await back(ipad.pg); await ipad.pg.waitForTimeout(1000);
   const got = await ipad.pg.evaluate(() => ({ places: localStorage.getItem('wx.places'), design: localStorage.getItem('design.weather'), clock: JSON.parse(localStorage.getItem('allison-clock-v1')),
     theme: document.documentElement.dataset.theme, picks: aosHomeTab.favorites()[0] }));
-  check(JSON.parse(got.places)[0].name === 'Denver' && got.design === 'glass' && got.theme === 'dark' && got.picks.id === 'house' && got.picks.why === 'pin',
+  check(JSON.parse(got.places)[0].name === 'Denver' && got.design === 'linen' && got.theme === 'dark' && got.picks.id === 'house' && got.picks.why === 'pin',
     `a new iPad, signed in, opens with them: Weather's places, the designs, dark, the Favorites pinned (${JSON.stringify(got).slice(0, 160)})`);
   check(got.clock.cities[0].name === 'London' && got.clock.alarms[0].label === 'Up' && !('next' in got.clock.alarms[0]) && got.clock.set.h24 === true && got.clock.tab === 'world' && got.clock.timers.length === 0,
     'Clock\'s world clocks, alarms and settings come too; its own timers and tab stay as they were');
@@ -757,8 +687,8 @@ for (const signedIn of [false, true]) {
   await pg.evaluate(() => aosAccount.open()); await pg.waitForSelector('[data-setup]');
   await pg.click('[data-setup]'); await pg.waitForSelector('#setupBox .dlist');
   check(/Step 1 of 3/.test(await pg.textContent('#setupBox')) && await pg.locator('#setupBox [data-sback]').count() === 0 && await pg.locator('#setupBox [data-lang]').count() === 0, 'Run through setup starts with the look, step 1 of 3 (no language)');
-  await pg.click('#setupBox [data-look="glass"]'); await pg.waitForTimeout(600);
-  check(await pg.evaluate(() => localStorage.getItem('aos.look')) === 'glass', 'the look is saved as it is picked');
+  await pg.click('#setupBox [data-look="linen"]'); await pg.waitForTimeout(600);
+  check(await pg.evaluate(() => localStorage.getItem('aos.look')) === 'linen', 'the look is saved as it is picked');
   await pg.click('#setupBox [data-snext]');
   await pg.click('#setupBox [data-t="dark"]');
   check(JSON.parse(await pg.evaluate(() => localStorage.getItem('home.settings'))).theme === 'dark', 'light or dark, saved');
@@ -770,7 +700,7 @@ for (const signedIn of [false, true]) {
   check(/You’re all set/.test(await pg.textContent('#setupBox')) && /Nova · called aOS/.test(await pg.textContent('#setupBox')), 'all set, with what was picked');
   check(await pg.textContent('#helperSub') === 'Nova · called aOS' && await pg.locator('#helperPick .ipsy-whobtn[data-who="nova"][aria-checked="true"]').count() === 1, 'Account\'s Your helper, under it, follows');
   const h = await pg.evaluate(() => ({ h: AllisonOS.ipsy.helper(), who: document.querySelector('#ipsySlot .ipsy-char').dataset.who, label: document.querySelector('#ipsySlot .ipsy-btn').getAttribute('aria-label') }));
-  check(h.h && h.h.who === 'nova' && h.who === 'nova' && h.label === 'Ask aOS', `the helper is yours at once, on Home too, called aOS (${JSON.stringify(h)})`);
+  check(h.h && h.h.who === 'nova' && h.who === 'mono' && h.label === 'Ask aOS', `the helper is kept, and in Linen it wears the a and spark, called aOS (${JSON.stringify(h)})`);
   const old = await pg.evaluate(() => { const was = localStorage.getItem('aos.helper'); localStorage.setItem('aos.helper', '{"who":"otter","name":"Pip"}'); const h = AllisonOS.ipsy.helper(); localStorage.setItem('aos.helper', was); return h; });
   check(old && old.who === 'nova' && old.name === 'Pip', `a retired helper (the otter) is Nova now, its name kept (${JSON.stringify(old)})`);
   await pg.click('#setupBox [data-snext]'); await pg.waitForTimeout(500);

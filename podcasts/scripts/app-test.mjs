@@ -16,7 +16,7 @@
 // Also that nothing trips the page's Content Security Policy.
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look, light and dark
 // (Futura, flat cream or walnut cards, a mustard thumb, an orange primary button, the shapes behind
-// the title, the player and its scrubber; the sky held at day, aos.sky), and Standard (Sea glass);
+// the title, the player and its scrubber; the sky held at day, aos.sky), and Linen;
 // Settings > Design switches between them at once and keeps the choice; and the old Podcasts Vintage
 // address (served from podcasts/, as the deploy does) moves that app's data on the phone, its
 // localStorage and both its databases, over to Podcasts' names, with its feed requests going to
@@ -450,7 +450,7 @@ await test('Vintage, the default design: the Retro look, light and dark: Futura,
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
     const teal = scheme === 'light' ? 'rgb(31, 111, 107)' : 'rgb(79, 179, 171)', orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', MUSTARD = 'rgb(227, 167, 47)';
     assert.equal(await rp.evaluate(() => document.documentElement.dataset.look), 'vintage', 'Vintage with nothing chosen');
-    assert.equal(await rp.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await rp.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match((await q('body', ['fontFamily']))[0], /Futura/, scheme + ': Futura');
     assert.equal(await rp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default', 'the status bar is not translucent (its white clock would vanish on the cream)');
     assert.equal(await rp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#F1DFBB' : '#4A391E', 'the bar colour is the sky’s ground (home/sky.js)');
@@ -499,38 +499,37 @@ await test('Vintage, the default design: the Retro look, light and dark: Futura,
   }
 });
 
-await test('Standard (Sea glass): the Vintage styles off, no sky, the Sea glass ground, icon, status bar and bar colour', async () => {
+await test('Linen: its styles over Vintage, no sky, the Linen ground, icon, status bar and bar colour', async () => {
   for (const scheme of ['light', 'dark']) {
-    const G = await newPage(scheme, { 'design.podcasts': 'glass', [KEY]: seed().replace('"lastRefresh":' + NOW, '"lastRefresh":0') }), gp = G.page;
+    const G = await newPage(scheme, { 'design.podcasts': 'linen', [KEY]: seed().replace('"lastRefresh":' + NOW, '"lastRefresh":0') }), gp = G.page;
     await gp.goto(BASE + '/' + FOLDER + '/'); await gp.waitForFunction(() => window.__podcasts); await gp.click('#libChips [data-act="lib:new"]'); await gp.waitForSelector('#libBody .rgroup'); await gp.waitForTimeout(600);
     const q = (sel, props) => gp.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, the Vintage block off, no sky');
-    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', scheme + ': the Sea glass ground');
+    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its block over Vintage, no sky');
+    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', scheme + ': the Linen ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('#libBody .rgroup', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'not a cream card');
     assert.notEqual((await q('#libChips .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'not a mustard thumb');
-    assert.notEqual((await q('.ambient i:nth-child(1)', ['filter']))[0], 'none', 'the blurred aurora, not the atomic shapes');
-    assert.match(await gp.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/, 'the Sea glass icon');
-    assert.equal(await gp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await gp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-    await shot(gp, '30-glass-home-' + scheme);
+    assert.equal((await q('.ambient i:nth-child(1)', ['display']))[0], 'none', 'no atomic shapes');
+    assert.match(await gp.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/, 'the Linen icon');
+    assert.equal(await gp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await gp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+    await shot(gp, '30-linen-home-' + scheme);
     await gp.click('#libBody .playpill[data-play="alpha|alpha-2"]'); await gp.waitForFunction(() => !document.getElementById('audio').paused);
     await gp.click('#miniOpen'); await gp.waitForSelector('#np:not([hidden])'); await gp.waitForTimeout(900);
-    assert.notEqual((await q('#npBg', ['display']))[0], 'none', 'the blurred artwork glow behind Now Playing');
-    await shot(gp, '31-glass-nowplaying-' + scheme);
+    await shot(gp, '31-linen-nowplaying-' + scheme);
     await gp.click('#np .sheethead [data-close]'); await gp.waitForTimeout(400);
     await openSettings(gp);
-    assert.equal(await gp.getAttribute('#setDesign [data-design="glass"]', 'aria-checked'), 'true', 'Settings > Design shows Standard');
-    await shot(gp, '32-glass-settings-' + scheme);
+    assert.equal(await gp.getAttribute('#setDesign [data-design="linen"]', 'aria-checked'), 'true', 'Settings > Design shows Linen');
+    await shot(gp, '32-linen-settings-' + scheme);
     assert.deepEqual(await gp.evaluate(() => window.__csp || []), []);
     await G.ctx.close();
   }
 });
 
-await test('Settings > Design: the first section; Standard and back at once (the thumbs re-measured), kept across a reload', async () => {
+await test('Settings > Design: the first section; Linen and back at once (the thumbs re-measured), kept across a reload', async () => {
   const P = await newPage('light'), p = P.page;
   const look = () => p.evaluate(() => document.documentElement.dataset.look);
-  // Library's chip thumb covers the chosen chip exactly (Futura and the system font are different widths)
+  // Library's chip thumb covers the chosen chip exactly (Futura and Linen\'s font are different widths)
   const fits = () => p.evaluate(() => { const t = document.querySelector('#libChips .slthumb'), c = document.querySelector('#libChips .chip[aria-pressed="true"]'); return Math.abs(t.offsetWidth - c.offsetWidth) < 1 && Math.abs(parseFloat(getComputedStyle(t).width) - c.offsetWidth) < 1; });
   await p.goto(BASE + '/' + FOLDER + '/'); await p.waitForFunction(() => window.__podcasts); await p.waitForTimeout(600);
   assert.equal(await look(), 'vintage');
@@ -539,15 +538,15 @@ await test('Settings > Design: the first section; Standard and back at once (the
   assert.equal(await p.textContent('#setBody .st-sec:first-child .st-lbl'), 'Design');
   assert.equal(await p.$('#setSheet .hint, #setSheet .st-hint'), null, 'no explanations in Settings');
   assert.equal(await p.getAttribute('#setDesign [data-design="vintage"]', 'aria-checked'), 'true');
-  await p.click('#setDesign [data-design="glass"]'); await p.waitForTimeout(300);
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await p.getAttribute('#setDesign [data-design="glass"]', 'aria-checked'), 'true');
+  await p.click('#setDesign [data-design="linen"]'); await p.waitForTimeout(300);
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await p.getAttribute('#setDesign [data-design="linen"]', 'aria-checked'), 'true');
   assert.equal(await p.isVisible('#setSheet'), true, 'Settings stays open');
-  assert.equal(await p.evaluate(() => localStorage.getItem('design.podcasts')), 'glass');
+  assert.equal(await p.evaluate(() => localStorage.getItem('design.podcasts')), 'linen');
   await p.click('#setSheet .sheethead [data-close]'); await p.waitForTimeout(500);
-  assert.ok(await fits(), 'the chip thumb fits the chosen chip in the system font');
+  assert.ok(await fits(), 'the chip thumb fits the chosen chip in Linen\'s font');
   await p.reload(); await p.waitForFunction(() => window.__podcasts); await p.waitForTimeout(600);
-  assert.equal(await look(), 'glass', 'Standard is kept');
+  assert.equal(await look(), 'linen', 'Linen is kept');
   await openSettings(p);
   // a re-render of the options leaves the rows working
   await p.click('#setBack [data-value="30"]'); await p.waitForTimeout(200);

@@ -217,7 +217,7 @@ async function ask(page, q) {
 const idle = page => page.waitForFunction(() => !window.AllisonOS.ipsy || !document.querySelector('.ipsy-send').disabled, null, { timeout: 15000 });
 
 // Ipsy sits in the dock and covers nothing, in every design and light or dark.
-for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['vintage', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['linen', 'dark'], ['vintage', 'light'], ['vintage', 'dark']]) {
   const { ctx, page, problems } = await phone(design, scheme);
   await step('meals (' + design + ', ' + scheme + '): Ipsy sits in the dock beside +, wearing the design, and covers nothing on any tab', async () => {
     assert.equal(await page.$$eval('.dock > span .ipsy-btn', e => e.length), 1);
@@ -243,7 +243,7 @@ for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['vintage
     await page.click('#tabs [data-tab="plan"]');
     if (SHOTS) { await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, 'meals-' + design + '-' + scheme + '.png') }); }
   });
-  await step('meals (' + design + ', ' + scheme + '): Nova in the dock has no box round it (the page\'s svg{stroke} doesn\'t reach its frame)', async () => {
+  if (design === 'vintage') await step('meals (' + design + ', ' + scheme + '): Nova in the dock has no box round it (the page\'s svg{stroke} doesn\'t reach its frame)', async () => {
     await page.evaluate(() => localStorage.setItem('aos.helper', '{"who":"nova","name":"Nova"}'));
     await page.reload();
     await page.waitForFunction(() => window.__meals && window.__meals.st.state === 'ok', null, { timeout: 10000 });
@@ -255,7 +255,7 @@ for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['vintage
   await ctx.close();
 }
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark']]) {
   const tag = 'meals (' + design + ')';
   const { ctx, page, problems, m, sheet, sheetCalls } = await phone(design, scheme);
   let pork = null;

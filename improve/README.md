@@ -149,19 +149,17 @@ and change an item or mark it done when you ask.
 
 ## Files
 
-- `index.html`: the page (Sea glass, then the Vintage block; Layers and Tron
-  made from Vintage by `aOS/scripts/make-looks.mjs`).
+- `index.html`: the page (its base styles, then the Vintage block; Linen and Material made from Vintage by `aOS/scripts/make-looks.mjs`).
 - `app.js`: everything else: the list, the sheets, Settings and the sync.
 - `google-sheet-sync.gs`: the family Sheet's Apps Script.
-- `sw.js`, `manifest.webmanifest`; `icon.svg` (Vintage) and `icon-glass.svg`
-  (Sea glass) → their pngs by `scripts/make-icons.mjs`; the Layers and Tron
-  icons and `icon-pebble.svg` by `make-looks.mjs`.
+- `sw.js`, `manifest.webmanifest`; `icon.svg` (Vintage) → its pngs by
+  `scripts/make-icons.mjs`; the Linen and Material icons by `make-looks.mjs`.
 
 ## Tests
 
 ```
 node improve/scripts/sheet-test.mjs   # the real script on an in-memory Sheet (drinks/scripts/fake-sheet.mjs)
-node improve/scripts/app-test.mjs     # the page at iPhone size, both designs, and the Sheet sync end to end
+node improve/scripts/app-test.mjs     # the page at iPhone size, every design, and the Sheet sync end to end
 ```
 
 `sheet-test.mjs` checks who gets in, that the family sees every item, that
@@ -169,6 +167,6 @@ nobody but its own person (or the owner) can change or delete one, rows with no
 `by` becoming the owner's, the Who column, and that nothing is dated.
 `app-test.mjs` adds, edits, marks done and deletes items (with Undo), checks
 the pickers are remembered, Open and Done, Settings (Design first, Export, the
-family account), Vintage and Standard in light and dark, and two phones kept in
+family account), Vintage and Linen in light and dark, and two phones kept in
 step through the fake Sheet, answering `**/sheet/api/improve` itself. Both run
 in CI (`.github/workflows/apps-check.yml`).

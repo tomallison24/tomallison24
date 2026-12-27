@@ -53,7 +53,7 @@ icon once and then in aOS, the save moves into aOS (`welcome.js`, `CARRY`).
 ## The code
 
 - `index.html`: the frame (the stats along the top, the junction's panel along the bottom, the start card,
-  the Upgrades and Settings sheets, the toast), in Sea glass with the Vintage block after it; Pearl and Tron
+  the Upgrades and Settings sheets, the toast), its base styles with the Vintage block after them; Linen and Material
   are made from Vintage by `aOS/scripts/make-looks.mjs`.
 - `app.js`: the game. The junction's geometry (every movement's path through the box, and which paths cross
   or merge), the road network, the cars (following, the box rule, lane changes between junctions), the
@@ -62,7 +62,7 @@ icon once and then in aOS, the save moves into aOS (`welcome.js`, `CARRY`).
 
 ## Tests
 
-`node junction/scripts/app-test.mjs` (CI, a browser group): the page at iPhone size in Vintage and Standard,
+`node junction/scripts/app-test.mjs` (CI, a browser group): the page at iPhone size in Vintage and Linen,
 light and dark, with no script errors; Settings and Upgrades as sheets; buying with Undo; a phase turning Auto off,
 and the Auto switch; a long run of the game with every upgrade, where no car stays stuck and no two
 crossing paths are in a box at once; the save and Continue.

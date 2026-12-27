@@ -1,5 +1,5 @@
 // Drives Clock in headless Chromium at iPhone size, as a person would, in each of its two
-// designs (Vintage in Light, Standard in Dark), with the page's clock held at a made-up moment (Wednesday, March 11, 2026,
+// designs (Vintage in Light, Linen in Dark), with the page's clock held at a made-up moment (Wednesday, March 11, 2026,
 // 8:00 AM in New York) and moved on by the test, so it works on any day and at any hour:
 //   - World Clock: a city found and added, its time and how far ahead it is; removed with
 //     Edit, and Undo
@@ -13,7 +13,7 @@
 //   - Nightstand opens and closes; Settings' 24-hour time changes the digits
 //   - the main clock shows a city picked in Settings, and goes back to this phone's time
 //   - each design looks like itself (Vintage: Futura, starburst faces, a mustard tab thumb, the
-//     sky; Standard: Sea glass, no starburst, no sky; Pearl: faces in hairlines of light, thin numbers, rings of
+//     sky; Linen, no starburst, no sky; faces in hairlines, thin numbers, rings of
 //     light for buttons), and Settings > Design switches between
 //     them at once, keeps the choice, and gives iOS the right icon and status bar
 //   - no script errors and nothing the page's Content Security Policy blocks
@@ -92,25 +92,25 @@ const look = page => page.evaluate(() => ({
   bar: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content,
 }));
 const isVintage = l => { assert.equal(l.look, 'vintage'); assert.match(l.font, /Futura/); assert.notEqual(l.rays, 'none', 'starburst faces'); assert.equal(l.thumb, 'rgb(227, 167, 47)', 'a mustard tab thumb'); assert.equal(l.sky, 'day', 'the Vintage sky'); assert.match(l.touch, /^icon-180\.png/); assert.equal(l.bar, 'default'); };
-const isGlass = l => { assert.equal(l.look, 'glass'); assert.doesNotMatch(l.font, /Futura/); assert.equal(l.rays, 'none', 'no starburst in Sea glass'); assert.equal(l.sky, null, 'no sky in Sea glass'); assert.match(l.touch, /^icon-glass-180\.png/); assert.equal(l.bar, 'black-translucent'); };
+const isLinen = l => { assert.equal(l.look, 'linen'); assert.doesNotMatch(l.font, /Futura/); assert.equal(l.rays, 'none', 'no starburst in Linen'); assert.equal(l.sky, null, 'no sky in Linen'); assert.match(l.touch, /^icon-linen-180\.png/); assert.equal(l.bar, 'default'); };
 
-for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
+for (const [scheme, design] of [['light', 'vintage'], ['dark', 'linen']]) {
   const VINTAGE = design === 'vintage';
-  const { ctx, page, errors } = await open(scheme, VINTAGE ? null : { set: { design: 'glass' } });   // a new install opens in Vintage
+  const { ctx, page, errors } = await open(scheme, VINTAGE ? null : { set: { design: 'linen' } });   // a new install opens in Vintage
 
   await step(`${scheme}: opens on World Clock with your own time`, async () => {
     assert.equal(await text(page, '#title'), 'World clock');
     assert.match(await text(page, '#heroT'), /^8:00\s*AM$/);
     assert.equal(await text(page, '#heroD'), 'Wednesday, March 11');
-    assert.equal(await text(page, '#hero small'), 'NEW YORK');
+    assert.equal(await text(page, '#hero small'), VINTAGE ? 'NEW YORK' : 'New York');
     assert.ok(await page.locator('#cityEmpty').isVisible());
   });
 
-  await step(`${scheme}: it opens in the ${VINTAGE ? 'Vintage' : 'Standard'} design`, async () => {
+  await step(`${scheme}: it opens in the ${VINTAGE ? 'Vintage' : 'Linen'} design`, async () => {
     const tabs = await page.evaluate(() => ({ pos: getComputedStyle(document.querySelector('#tabs')).position, bottom: Math.round(innerHeight - document.querySelector('#tabs').getBoundingClientRect().bottom) }));
     assert.equal(tabs.pos, 'fixed', 'the tab bar floats at the bottom');
     assert.ok(tabs.bottom >= 8 && tabs.bottom <= 40, 'the tab bar sits at the bottom (' + tabs.bottom + ')');
-    (VINTAGE ? isVintage : isGlass)(await look(page));
+    (VINTAGE ? isVintage : isLinen)(await look(page));
     await shot(page, scheme + '-world-empty');
   });
 
@@ -152,7 +152,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
     assert.equal(await text(page, '#sub'), 'Next alarm in 2 min');
     await page.clock.fastForward('02:00');
     await page.waitForSelector('#ring', { state: 'visible' });
-    assert.equal(await text(page, '#rKind'), 'ALARM');
+    assert.equal(await text(page, '#rKind'), VINTAGE ? 'ALARM' : 'Alarm');
     assert.equal(await text(page, '#rLabel'), '<b>Gym</b>');
     assert.match(await text(page, '#rTime'), /^8:02\s*AM$/);
     assert.equal(await text(page, '#rSnooze'), 'Snooze 9 min');
@@ -262,7 +262,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
     assert.equal(await text(page, '#sub'), '1 timer running');
     await page.clock.fastForward('00:51');
     await page.waitForSelector('#ring', { state: 'visible' });
-    assert.equal(await text(page, '#rKind'), 'TIMER');
+    assert.equal(await text(page, '#rKind'), VINTAGE ? 'TIMER' : 'Timer');
     assert.equal(await text(page, '#rLabel'), 'Tea');
     assert.equal(await text(page, '#rSnooze'), 'Repeat');
     await page.click('#rSnooze');
@@ -291,19 +291,19 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'glass']]) {
   });
 
   await step(`${scheme}: Settings > Design switches the design at once, and keeps it`, async () => {
-    const other = VINTAGE ? 'glass' : 'vintage';
+    const other = VINTAGE ? 'linen' : 'vintage';
     await page.click('#setBtn');
     assert.equal(await page.locator(`#setDesign [data-design="${design}"]`).getAttribute('aria-checked'), 'true');
     await page.click(`#setDesign [data-design="${other}"]`);
     assert.equal(await page.locator(`#setDesign [data-design="${other}"]`).getAttribute('aria-checked'), 'true');
-    (VINTAGE ? isGlass : isVintage)(await look(page));
+    (VINTAGE ? isLinen : isVintage)(await look(page));
     await shot(page, scheme + '-design-' + other);
     await page.click('#setSheet .sheethead [data-close]');
     assert.equal((await stored(page)).set.design, other);
     await page.reload(); await page.waitForSelector('#hero svg'); await page.clock.runFor(300);
-    (VINTAGE ? isGlass : isVintage)(await look(page));
+    (VINTAGE ? isLinen : isVintage)(await look(page));
     await page.click('#setBtn'); await page.click(`#setDesign [data-design="${design}"]`); await page.click('#setSheet .sheethead [data-close]');
-    (VINTAGE ? isVintage : isGlass)(await look(page));
+    (VINTAGE ? isVintage : isLinen)(await look(page));
   });
 
   await step(`${scheme}: nothing was blocked or broken`, async () => {
@@ -366,28 +366,6 @@ await step('the main clock shows another city, and goes back to this phone\'s ti
   assert.match(await text(page, '#heroT'), /^8:00\s*AM$/);
   assert.equal(await text(page, '#heroD'), 'Wednesday, March 11');
   assert.equal((await stored(page)).set.home, null);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-// Pearl (id 'layers'): every face a hairline ring of light, no starburst; thin numbers; the main button a ring of
-// light, not coral; the tab bar's thumb a ring, not mustard; in light and in dark
-for (const scheme of ['light', 'dark']) await step(scheme + ' Pearl: the faces drawn in light, no starburst or mustard; Start and the tab thumb rings of light', async () => {
-  const { ctx, page, errors } = await open(scheme, { v: 1, set: { design: 'layers' } });
-  const st = await page.evaluate(() => {
-    const cs = (sel, ps) => { const e = document.querySelector(sel); return e ? getComputedStyle(e, ps || null) : null; };
-    return { look: document.documentElement.dataset.look, rays: cs('#hero .face .rays').display, dial: cs('#hero .face .dial').fill, ring: cs('#hero .face .dial').stroke,
-      time: cs('#heroT').fontWeight, thumb: cs('.slthumb') && cs('.slthumb').backgroundColor };
-  });
-  assert.equal(st.look, 'layers');
-  assert.equal(st.rays, 'none', 'no starburst');
-  assert.match(st.dial, /transparent|rgba\(0, 0, 0, 0\)/, 'the dial is a ring, not a cream disc: ' + st.dial);
-  assert.ok(+st.time <= 300, 'thin numbers: ' + st.time);
-  if (st.thumb) assert.match(st.thumb, /transparent|rgba\(0, 0, 0, 0\)/, 'the tab thumb is a ring, not mustard: ' + st.thumb);
-  await page.click('[data-tab="stopwatch"]');
-  const go = await page.evaluate(() => { const e = document.querySelector('.round.go'); const c = getComputedStyle(e); return { bg: c.backgroundColor, sh: c.boxShadow }; });
-  assert.ok(!/rgb\(2\d\d, 1\d\d, \d+\)/.test(go.bg) && /px/.test(go.sh), 'Start is a ring of light, not coral: ' + JSON.stringify(go));
-  await shot(page, 'pearl-' + scheme);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

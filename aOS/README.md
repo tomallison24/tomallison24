@@ -21,48 +21,47 @@ Mid-century modern in the Retro colors, the same as every app's Vintage design
 - an icon to match: a geometric cream "aOS" on teal with a mustard sun
   (`icon.svg`, drawn into the PNGs by `scripts/make-icons.mjs`).
 
-It is its own `<style id="vintage">` block in `index.html`, after the Sea glass
-styles, which are still there underneath.
+It is its own `<style id="vintage">` block in `index.html`, after the base
+(Sea glass) styles, which are still there underneath.
 
 **The sky.** In the Vintage look the page behind the title has Weather Vintage's
 backgrounds with the real sun, as every app's Vintage design does (`../home/sky.js`): by
 day a ground washed with mustard, the sun and rays that turn very slowly; after
 sunset a ground washed with deep teal, the moon and twinkling stars; each over
 cream (Light) or walnut (Dark), and the app's page for an app has a moon behind its
-icon at night. Sea glass has none of it (`sky.js` stands down while
-`data-look="glass"`). `scripts/sky-test.mjs` checks it.
+icon at night. Linen and Material have none of it (`sky.js` stands down
+unless `data-look` is `vintage`). `scripts/sky-test.mjs` checks it.
 
 **Look picker.** Two places, the same choice. In Safari, the first install step
 (**Choose your look**, `home/welcome.js` `playInstall`) comes before the steps for
 adding aOS to the Home Screen, since iOS takes the icon, status bar style and
 address then. Afterward, under your account (the avatar), Appearance > **Look**.
-**Vintage** is the default; **Sea glass** is the original. The choice is kept on
+**Vintage** is the default; **Linen** is warm and minimal; **Material** is Material 3
+as in Google Home. The choice is kept on
 that phone (`localStorage` `aos.look`), not in the family account.
 
 The Home Screen app has storage of its own, apart from Safari's, so the choice made
 in Safari travels two ways: `?look=` on the address in Safari (which is what iOS adds)
 and an `aos_look` cookie. On its first launch, with nothing stored yet, the app takes
-whichever it finds and keeps it; after that its own storage decides. Sea glass also
-means the Sea glass icon (`icon-glass-180.png`, `icon-glass-512.png`: the original
-icons) and the original status bar style (`black-translucent`; Vintage uses `default`).
+whichever it finds and keeps it; after that its own storage decides. Each look has its own
+icon too (`icon-linen-180.png`, `icon-material-180.png`); the status bar style is `default` in all.
 On Android, Chrome installs with the manifest's icon (Vintage's), so there the look is
 picked under the account after it is installed. `look.js` runs
 in `<head>`, after the styles and before the first paint: it sets `data-look` on
-`<html>`, switches the Vintage `<style>` off for Sea glass (`media="not all"`), and
+`<html>`, switches the look's own `<style>` (`linen`, `material`) on over Vintage's, and
 sets the two `theme-color` tints, so there is no flash of the other look. The
 family icon on Today follows it too. `scripts/look-test.mjs` covers it, `join-test.mjs` the install step.
 
-In either look the apps' own icons in the list keep their look, and the Welcome
+In every look the apps' own icons in the list keep their look, and the Welcome
 and update screens the apps share (`home/welcome.js`) are unchanged. The status
 bar is `default`, not `black-translucent`, which always draws the clock white and
 would vanish on the cream.
 
 ## App icons
 
-They follow the look. Every app carries both its designs (Vintage and Standard, picked in its own Settings,
-`home/design.js`), so its folder has both icons: `icon-512.png` (Vintage, mid-century) and `icon-glass-512.png`
-(Sea glass). In the **Vintage** look aOS shows each app's Vintage icon; in the **Sea glass** look, its Sea glass
-one. `icon()` in `app.js` decides, and the list, the Today stories and the family icon repaint when the look is
+They follow the look. Every app carries all its designs (Vintage, Linen and Material, picked in its own Settings,
+`home/design.js`), so its folder has an icon for each: `icon-512.png` (Vintage, mid-century), `icon-linen-512.png`
+(a line drawing on a white tile, with a dark tile at night) and `icon-material-512.png`. aOS shows the one for its own look. `icon()` in `app.js` decides, and the list, the Today stories and the family icon repaint when the look is
 changed under the account; the glow behind each (`HUE`) follows too. This changes only what aOS draws: the icon
 an app gets on the Home Screen follows the design picked in that app. The 14 mid-century icons each
 have a different background colour: teal Mail, mustard Home, orange Orders, olive News, denim Calendar, walnut
@@ -73,7 +72,7 @@ aOS no longer shows them.)
 ## The flow
 
 1. The aOS link opens in Safari: aOS asks for its look first (**Choose your look**:
-   Vintage or Sea glass, see "The look" below), because iOS takes the icon, the
+   Vintage, Linen or Material, see "The look" below), because iOS takes the icon, the
    status bar style and the address when it is added; then it shows how to add it
    to the Home Screen (Safari's steps, animated, with the chosen icon) and nothing else.
 2. aOS opened from the Home Screen: the AllisonOS welcome and its tour, ending
@@ -107,14 +106,13 @@ anyone signed in, so each person only makes their own token. Details and the one
 
 ## The page
 
-An app store in Sea glass: a mist ground with soft colour fields, a sea-glass
-accent, and the Sea glass pastel for the one thing to tap (Get, the selected
+An app store in the look you pick, with one accent for the one thing to tap (Get, the selected
 tab, Install). Rounded squares rather than circles; small pastel squares mark
 headings. A glass dock at the bottom - **Today**, **Apps**, **Search** - with a
 pastel stop that slides between them, and your avatar top right.
 
 - **Today**: first the family card - aOS is curated for the Allison family:
-  the family icon (two adults, two children and a heart, white on Sea glass),
+  the family icon (two adults, two children and a heart),
   "The Allison Family", a greeting by name, and, signed in, everyone in the
   family (`GET /aOS/api/members`, names only). Then postcards laid out as a bento (one tall, two halves, one wide):
   setting up Home, the app of the day, what's new (the aOS mark), meet an app,
@@ -132,8 +130,8 @@ pastel stop that slides between them, and your avatar top right.
   storage, an app that has never signed in asks once, after its walkthrough, with
   the family sign-in sheet ("Not now" isn't asked again). A tap on Installed
   still offers the install steps, in case it's been removed.
-- **Designs**: every app carries both its designs itself, Vintage (the default) and
-  Standard (Sea glass), picked in the app's own **Settings → Design**, so aOS shows one
+- **Designs**: every app carries its designs itself, Vintage (the default), Linen and
+  Material, picked in the app's own **Settings → Design**, so aOS shows one
   row per app, with no Design menu, and **Get** always adds the app itself. The old
   Vintage apps (`mailvintage` and the rest) are not offered; their addresses open the
   app itself (the deploy copies each app there). The Design menu code is gone;

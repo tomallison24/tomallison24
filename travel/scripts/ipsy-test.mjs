@@ -182,8 +182,8 @@ const step = async (name, fn) => { try { await fn(); console.log('ok -', name); 
 const texts = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
 const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass', 'dark'], ['vintage', 'light']]) {
-  const tag = 'travel (' + design + ', ' + scheme + ')', full = design === 'glass' ? scheme === 'light' : scheme === 'dark';
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark'], ['linen', 'dark'], ['vintage', 'light']]) {
+  const tag = 'travel (' + design + ', ' + scheme + ')', full = design === 'linen' ? scheme === 'light' : scheme === 'dark';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block' });
   await ctx.addInitScript(d => { localStorage.setItem('aos.helper', '{"who":"mia","name":"Ipsy"}'); localStorage.setItem('aos.seen', JSON.stringify({ travel: '999' })); localStorage.setItem('aos.sky', 'day'); localStorage.setItem('design.travel', d); }, design);
   const page = await ctx.newPage();
@@ -412,7 +412,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
     await page.waitForFunction(() => document.getElementById('tripPage').hidden);
   });
 
-  if (design === 'glass' && scheme === 'light') await step(tag + ': kept signed in, this hour\'s key run out: Ipsy gets a new one from aOS\'s server and reads Gmail, no sign-in', async () => {
+  if (design === 'linen' && scheme === 'light') await step(tag + ': kept signed in, this hour\'s key run out: Ipsy gets a new one from aOS\'s server and reads Gmail, no sign-in', async () => {
     await ctx.route(BASE + '/aOS/api/gmail/token', route => route.fulfill({ json: { token: 'kept-ipsy', exp: Date.now() + 3500e3, scope: 'https://www.googleapis.com/auth/gmail.readonly', email: 'pat@example.com', until: Date.now() + 20 * 864e5 } }));
     const auths = [], onReq = r => { if (r.url().startsWith('https://gmail.googleapis.com/')) auths.push(r.headers().authorization); };
     page.on('request', onReq);
@@ -513,7 +513,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass
   });
 
   await step(tag + ': picking the other design in Settings changes Ipsy at once', async () => {
-    const other = design === 'glass' ? 'vintage' : 'glass';
+    const other = design === 'linen' ? 'vintage' : 'linen';
     await page.evaluate(d => window.aosDesign.set(d), other);
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), other), true);
     assert.equal(await page.$eval('.ipsy-wrap', (e, d) => e.classList.contains('ipsy-' + d), other), true);

@@ -24,63 +24,40 @@ must say the same thing.
 
 ---
 
-## 1. Five looks, one app
+## 1. Three looks, one app
 
-**Every app has the five looks: Vintage (the default), Standard (Sea glass),
-Pearl, Tron and Material; you write Vintage and Sea glass, and Pearl, Tron and
-Material are generated from Vintage.** Material is Google's Material 3
-Expressive, as the Google Home app wears it: Google's own colour scheme as
-`--md-*` tokens, Google Sans Flex, tonal cards with no edge, fully round
-buttons, and one rulebook for every app (`material()` in
-`aOS/scripts/looks.mjs`); Sparkle Kingdom keeps its own style and takes only
-the colours and the type. Pearl (aOS 2.4) replaced Layers and keeps its id,
-`layers`: every `data-look="layers"`, `<style id="layers">` and `icon-layers-*`
-is Pearl's.
+**Every app has the three looks: Vintage (the default), Linen and Material; you
+write Vintage, and Linen and Material are generated from it.** Linen is warm and
+minimal: warm white with white cards by day, warm near-black at night, thin
+edges instead of shadows, line icons, page titles in Newsreader and everything
+else in Figtree, and one quiet accent, sage by day and mint at night. Material is
+Google's Material 3 Expressive, as the Google Home app wears it: Google's own
+colour scheme, Google Sans Flex, tonal cards with no edge, fully round buttons.
+Both share one rulebook for every app (`material()` in `aOS/scripts/looks.mjs`,
+in `--md-*` tokens), and Linen adds its own touches (`--ln-*`); Sparkle Kingdom
+keeps its own style and takes only the colours and the type. Standard (Sea
+glass), Pearl and Tron were retired: a phone that had one opens in Linen.
 
 - **Why:** a person picks a look once, in aOS (Account > Appearance), and every
   app wears it. One app that can't breaks the suite.
-- **Done:** `home/design.js` loaded in `<head>` with the app's `data-app`; the
-  page's main `<style>` is Sea glass, `<style id="vintage">` follows it, and
-  `<style id="layers">` (Pearl), `<style id="grid">` (Tron) and
-  `<style id="material">` (Material) are written by
-  `node aOS/scripts/make-looks.mjs` from the Vintage block (palettes in
-  `aOS/scripts/looks.mjs`), never by hand. Pearl's light and dust (the strip
-  under the title, the lit top edges of cards at the eye line, 38% down the
-  screen, the dust behind the page) are `home/pearl.js`, which finds the title
-  and the cards itself: an app needs nothing for it but a title in one of the
-  shared heading classes and cards with a ground and rounded corners. It also
-  moves the dust with a scroll at its depth, sweeps one beam along a sheet's
-  top edge as it opens (`.sheet`, `[role="dialog"]`), and lights an app's own
-  hairlines marked `data-pl-line`, and draws pull to refresh in light from the
-  page's own indicator (`#hpull`, `.ptr`: keep its opacity as the pull and
-  `.spin` while loading); in aOS an app powers on as it opens (`aOS/pearl-open.js`); a loading placeholder (`.skel`,
-  `.skeleton`) is traced in light by Pearl's block. Pearl draws in light, not surfaces, in every app but
-  the games (Sparkle and Junction, `GAMES` in `aOS/scripts/looks.mjs`): its block clears the shared surface tokens (`--tile`, `--glass`, `--fill`, `--mc-card`, `--seg-thumb`,
-  ...), so cards, boxes and filled pills go and things sit on the ground parted by hairlines. Sections are told apart
-  by light, also `home/pearl.js`: each section's title (`.sechead`, `.sect`, `.daylbl`, `.dayhead`, `.mhead`, `.vsec-h`,
-  a `.group`'s first `h2`, a `p.label` over an `.rgroup`, or `data-pl-head`) is set into a bright line of light with a
-  short stub before it, in Unbounded Medium, and moves right to sit after its stub; the hairline above it goes. Cards keep their hairlines
-  and stay where the app puts them (a rail with a dot at each card was tried and taken out: too busy). It's one
-  pseudo-element of the title (or of the section around it), so one of them needs a free `::before` or `::after`
-  (`data-pl-norail` keeps it off a part of a page). A group's own title inside it stays put with a line after it, a size
-  smaller, as is a title that would wrap. Picked is a brighter,
-  thicker ring (`--pl-pick`), never a fill; the main button a ring of light, the others a hairline; fields and chips
-  faint rings that brighten in use; sheets and menus keep one solid ground (`--pl-surface`). So an app gets it by using
-  the shared tokens and classes; what an app draws its own way (a coloured disc, a filled badge) needs its own Pearl
-  rule, made in the Vintage block's terms or in the app's own `html:root[data-look="layers"]` rules. With Appearance on System,
-  Pearl follows the sun where you are, not the phone (`welcome.js`). Pearl's
-  icons are one-line drawings in `aOS/scripts/pearl-icons.mjs`: a new app adds
-  its drawing there. Colours come from tokens (`--bg`,
-  `--text`, `--muted`, `--accent`, `--cta`, and the shared `--st-*`), never
-  from colours typed into a rule. No new colours or gradients: Sea glass is the
-  four AllisonOS hues (sea glass `#6FA597`, mist `#8193BC`, shell `#BE918F`,
-  sand `#BC9C68`); Vintage is cream and walnut, mustard, teal and burnt orange.
-  Functional colours (danger, maps, weather) are fine.
+- **Done:** `home/design.js` loaded in `<head>` with the app's `data-app`. The
+  page's main `<style>` is the base every look sits on (still in the Sea glass
+  tokens, never seen by itself), `<style id="vintage">` follows it and stays on
+  in every look, and `<style id="linen">` and `<style id="material">` are written
+  by `node aOS/scripts/make-looks.mjs` from the Vintage block (palettes in
+  `aOS/scripts/looks.mjs`), never by hand. An app gets both by using the shared
+  tokens and classes (`.card`, `.btn`, `.fab`, `.chip`, `.seg`, `.tabs`,
+  `.sheet`). In Linen the serif is for a page's title only, never a sheet's, a
+  row's or a number; a card has a `--ln-edge` hairline and no shadow. Colours
+  come from tokens (`--bg`, `--text`, `--muted`, `--accent`, `--cta`, and the
+  shared `--st-*`), never from colours typed into a rule. Vintage is cream and
+  walnut, mustard, teal and burnt orange. Functional colours (danger, maps,
+  weather) are fine.
 - **Enforced:** CI: `check-apps.mjs` (the blocks are present and up to date)
-  and `aOS/scripts/design-test.mjs` (every app opens in all four). The tokens:
+  and `aOS/scripts/design-test.mjs` (every app opens in all three). The tokens:
   Review.
 
-![Fitness in Vintage, Standard, Pearl and Tron](docs/design/looks.png)
+![Fitness in Vintage, Linen and Material](docs/design/looks.png)
 
 The tokens the shared parts take in each look, read from a real page:
 
@@ -94,13 +71,14 @@ ones.**
 
 - **Why:** the same sizes everywhere is what makes eleven apps feel like one.
 - **Done:** in a sheet: the title 17 semibold; a section label 12 semibold
-  capitals, `.12em` apart, muted (`.16em` in Vintage, `.2em` in Tron); a row's
+  capitals, `.12em` apart, muted (`.16em` in Vintage); a row's
   name 16 semibold, the line under it 13 regular, muted; the line under a
   section 12.5, muted. Rows are at least 52 tall with 16 in from the left;
   groups have corners of 20, a hairline edge and no shadow; 22 between
   sections. Sheets have corners of 28 (34 for the Liquid Glass `.lg` sheets);
   cards 22; pills and round buttons are fully round. The font is the system's
-  (`-apple-system…`), or the look's own in Vintage and Tron, never one loaded
+  (`-apple-system…`), or the look's own (Linen's and Material's are in
+  `home/fonts`), never one loaded
   from another site. These are `home/settings.js`'s numbers: use its classes
   and they're right.
 - **Enforced:** Review (the shared parts carry the numbers; CI: `shared`
@@ -174,7 +152,7 @@ the same kinds of row and the same words.**
     here too (Notes' bell opens this section).
   - Rows: the kinds in rule 5. At most one line under a section (`hint`).
   - **Every section is a dropdown**, so Settings opens as a short list rather than a long page: a row with
-    the section's name, how it stands on the right (Design says the look: Vintage, Standard) and a chevron,
+    the section's name, how it stands on the right (Design says the look: Vintage, Linen) and a chevron,
     closed until tapped, and kept open or closed while the sheet is drawn again. `home/settings.js` does
     it to every labelled section in the sheet named Settings, as it arrives (sections in other sheets,
     an order or a booking, stay open); the app gives a section's word with `S.section(label, rows, { value })`
@@ -296,7 +274,7 @@ Settings > AI helper, and anything marked Private stays out of what it reads.**
   Private (a switch in its editor): the app's tools leave it out of everything
   they read (`AllisonOS.ipsy.privacy`). The + beside the box adds photos, PDFs and text files to a question (up to 4):
   shown above the box with a ×, and the line under them says they go to Claude as they are; they are never kept on
-  the phone. In Tron the helper is the Tron: Ares rider; in Pearl it is a beam of light that changes shape (pulsar, black hole, galaxy, nebula, quasar). In Material it is aOS's lowercase a with a spark clear of it, with no face; that one is also in the picker, and picked, it is the helper in every look, in its own blues (red light in Tron), on a tile in the look's card colour in an app's corner. In every look it is called aOS.
+  the phone. In Material and Linen it is aOS's lowercase a with a spark clear of it, with no face; that one is also in the picker, and picked, it is the helper in every look, in its own blues, on a tile in the look's card colour in an app's corner. In every look it is called aOS.
 - **Enforced:** Review (Undo and the chat's asking are `home/ipsy.js`'s own;
   CI: `order` checks where the AI helper section sits).
 - **Known gaps:** none.
@@ -351,7 +329,7 @@ Motion it stops, and nothing is lost.**
   sliding thumb from `home/slide.js`. Every animation and transition has a
   `@media (prefers-reduced-motion: reduce)` rule that stills it, and glass has
   a `prefers-reduced-transparency` fallback. The sky holds still, Ipsy holds a
-  pose, Tron's light trail stops.
+  pose.
 - **Nothing moves where nobody sees it:** a loop that runs by itself stops while
   its page is hidden, while aOS Home is under an open app (`body.in-app`) and
   while its app's frame is put away; the helper also rests after 20 s with no
@@ -363,7 +341,7 @@ Motion it stops, and nothing is lost.**
 
 ## 11. Light and dark
 
-**Every look works light and dark (Tron is dark only), from tokens, following
+**Every look works light and dark, from tokens, following
 the phone or the person's choice.**
 
 - **Why:** the family reads these apps in bed and in the sun.
@@ -376,7 +354,7 @@ the phone or the person's choice.**
 - **Enforced:** CI: `aOS/scripts/apps-smoke-test.mjs` opens every app light
   and dark. Contrast: Review.
 
-![Vintage and Standard, light and dark](docs/design/light-dark.png)
+![Vintage and Linen, light and dark](docs/design/light-dark.png)
 
 ## 12. Accessibility
 
@@ -384,10 +362,11 @@ the phone or the person's choice.**
 read, and colour is never the only signal.**
 
 - **Why:** small targets and unnamed icons lock people out; colour alone fails
-  in Tron, in the sun and for the colour-blind.
+  in the sun and for the colour-blind.
 - **Done:** real `<button>`s and `<label>`s; icon-only buttons carry an
   `aria-label` (Settings, Done, Back, Close). A row is the target, not the
-  small control in it. On or off reads without colour (the switch's | and o);
+  small control in it. On or off reads without colour (the switch's | and o; in Linen
+  and Material, a small thumb in an outline when off, a large one when on);
   a state is also a word, a mark or a position. Switches are
   `role="switch"` with `aria-checked`; choices `role="radio"`.
 - **Enforced:** CI: `names` (every button on the main screen and in Settings
@@ -407,9 +386,8 @@ drawn once in `icon.svg` and generated for every look; icons inside the app
 are line drawings in the accent colour.**
 
 - **Why:** people find an app by its tint and its glyph, in every look.
-- **Done:** `icon.svg` → `icon-180.png`, `icon-512.png` (Vintage) and
-  `icon-glass.svg` → `icon-glass-*.png` (`scripts/make-icons.mjs`);
-  `icon-layers-*`, `icon-grid-*` and `icon-material-*` from `make-looks.mjs`; `home/design.js`
+- **Done:** `icon.svg` → `icon-180.png`, `icon-512.png` (Vintage,
+  `scripts/make-icons.mjs`); `icon-linen-*` and `icon-material-*` from `make-looks.mjs`; `home/design.js`
   swaps them with the look. A tint no other app uses; detail cut out of the
   glyph, not drawn in another colour. In the app: line icons at about 1.7
   stroke, rounded ends (`home/settings.js`'s `ICONS` for action rows), in
@@ -429,11 +407,11 @@ are line drawings in the accent colour.**
   The other glyphs: Review.
 - **Known gaps:** none.
 
-![Icons in the five looks](docs/design/icons.png)
+![Icons in the three looks](docs/design/icons.png)
 
-![The gear on each app's Settings button, in the five looks](docs/design/gear.png)
+![The gear on each app's Settings button, in the three looks](docs/design/gear.png)
 
-![One refresh, the two arrows, on Travel's and Orders' Gmail buttons and News' Refresh, in the five looks](docs/design/refresh.png)
+![One refresh, the two arrows, on Travel's and Orders' Gmail buttons and News' Refresh, in the three looks](docs/design/refresh.png)
 
 ## 14. Shared parts: use `home/`, never a copy
 

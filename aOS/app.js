@@ -6,21 +6,20 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const pick = (o, k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);   // a message of the list itself, never 'constructor'
   const line = k => `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${W.lines[k] || W.lines.sparkle}</svg>`;
-  // Every app carries both its designs itself (picked in its own Settings, ../home/design.js), so its folder has
-  // its icons: icon-512.png (Vintage), icon-glass-512.png (Sea glass), icon-layers-512.png, icon-grid-512.png, icon-material-512.png. aOS shows
-  // the one for its own look. The app's own icon (what a Home Screen shows) follows the design picked in the app.
+  // Every app carries its designs itself (picked in its own Settings, ../home/design.js), so its folder has its icons:
+  // icon-512.png (Vintage), icon-linen-512.png, icon-material-512.png. aOS shows the one for its own look. The app's own
+  // icon (what a Home Screen shows) follows the design picked in the app.
   const lookNow = () => (window.aosLook ? aosLook.get() : 'vintage');
-  const icon = id => lookNow() === 'layers' && window.aosGlyphs && aosGlyphs[id] ? `../${id}/icon-pebble.svg`   // in Pearl, its pebble (make-looks.mjs)
-    : `../${id}/icon-${lookNow() === 'vintage' ? '' : lookNow() + '-'}512.png`;
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+  const icon = id => `../${id}/icon-${lookNow() === 'vintage' ? '' : lookNow() + (isDark() ? '-dark-' : '-')}512.png`;   // at night, the look's dark tile (home-tab.js retile follows a change)
   const appUrl = id => new URL(`../${id}/`, location.href).href + '?via=aos';
   const T = id => D.TOURS[id] || { tag: '', cards: [] };
   const v = D.shown(), live = D.RELEASES.filter(r => !r.silent);
-  // every app's own colour, the same in Vintage, Sea glass and Layers: a shade of its room's (Family warm clay to amber, Every
+  // every app's own colour, the same in every look: a shade of its room's (Family warm clay to amber, Every
   // day blues, Out and about greens, You rose, Kids violet; School keeps its brick red), as its icon is drawn: a pale tint of it with the drawing in a
-  // deep shade of it (each app's icon.svg; aOS/index.html, --ink-<app>, for Layers' grid). Neighbours on Home differ clearly.
+  // deep shade of it (each app's icon.svg). Neighbours on Home differ clearly.
   const ROOM_HUE = { calendar: '176,102,84', meals: '238,140,60', notes: '234,220,150', house: '240,182,72', orders: '122,71,2', weather: '100,195,226', news: '69,93,118', sports: '32,128,170', mail: '66,105,182', clock: '52,61,114', podcasts: '128,149,214', travel: '18,147,144', places: '117,181,103', fitness: '210,96,136', drinks: '220,162,174', money: '116,47,72', sparkle: '153,112,213', school: '196,72,56', improve: '178,104,166', junction: '104,84,198' };
-  const GRID_HUE = { notes: '77,81,86', podcasts: '164,50,60', places: '206,51,54', meals: '151,13,19', news: '112,127,146', sports: '112,127,146', fitness: '41,45,51', travel: '41,45,51', drinks: '112,127,146', weather: '112,127,146', calendar: '91,108,129', mail: '151,56,53', house: '251,96,73', orders: '228,31,36', sparkle: '220,27,33', money: '120,58,54', school: '200,58,44', improve: '164,50,60', junction: '196,40,46' };   // and in Tron
-  const HUE = new Proxy(ROOM_HUE, { get: (o, id) => (lookNow() === 'grid' && GRID_HUE[id]) || o[id] });
+  const HUE = ROOM_HUE;
   const CAT = { clock: 'Utilities', mail: 'Productivity', calendar: 'Productivity', news: 'News', sports: 'Sports', weather: 'Weather', notes: 'Productivity', podcasts: 'Entertainment', travel: 'Travel', places: 'Travel', orders: 'Shopping', fitness: 'Health & fitness', drinks: 'Health & fitness', meals: 'Food & drink', house: 'Lifestyle', sparkle: 'Games', money: 'Finance', school: 'Education', improve: 'Productivity', junction: 'Games' };
   const SHARED = ['calendar', 'travel', 'notes', 'places', 'meals', 'money', 'improve'];
   const group = id => D.CORE.includes(id) ? 'Core apps' : 'Allison family apps';
@@ -147,7 +146,7 @@
     }, 2900);
   }
   addEventListener('aos:look', () => {
-    for (const host of document.querySelectorAll('[data-ipsy-stage], [data-ipsy-who]')) AllisonOS.ipsy && AllisonOS.ipsy.wear ? AllisonOS.ipsy.wear(host, aosLook.get()) : (host.classList.toggle('ipsy-vintage', aosLook.flat()), host.classList.toggle('ipsy-glass', !aosLook.flat()));
+    for (const host of document.querySelectorAll('[data-ipsy-stage], [data-ipsy-who]')) AllisonOS.ipsy && AllisonOS.ipsy.wear ? AllisonOS.ipsy.wear(host, aosLook.get()) : 0;
   });
   const SHAPE = ['', 'half', 'half', 'wide', '', 'half', 'half'];   // the bento: one tall, two halves, one wide, again
   const intro = fresh && now.intro === 'ipsy';
@@ -309,11 +308,11 @@
     if ((b = ev.target.closest('[data-plan-stop]'))) return setPlan(b, { cancel: true });
     if ((b = ev.target.closest('[data-plan-resume]'))) return setPlan(b, { resume: true });
   }
-  // Look: Vintage (mid-century, the default), Standard (Sea glass), Pearl (id 'layers', the look it replaced) or Tron, kept on this phone (look.js); every app takes it
+  // Look: Vintage (mid-century, the default), Linen or Material, kept on this phone (look.js); every app takes it
   // too. Named and described word for word as in every app's Settings > Design (home/design.js, aosDesign.picker())
-  const LOOKS = [['vintage', 'Vintage', 'Mid-century: cream and walnut, mustard, teal and orange'], ['glass', 'Standard', 'Sea glass: frosted glass in the AllisonOS colors'],
-    ['layers', 'Pearl', 'Light in the dust: lines of light on near-black, carbon on cream by day'], ['grid', 'Tron Special Edition', 'Light cycles: red light on a black grid, as in Tron: Ares'], ['material', 'Material', 'Material 3 Expressive, as in Google Home: tonal cards, round buttons, Google Sans']];
-  const lookOpts = () => LOOKS.map(([id, n, note]) => `<button type="button" role="option" class="dopt" data-look="${id}" aria-selected="${aosLook.get() === id}"><span class="dth ${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="dt"><b>${id === 'grid' ? 'Tron <span class="se">Special Edition</span>' : esc(n)}</b><small>${esc(note)}</small></span><span class="dck" aria-hidden="true">✓</span></button>`).join('');
+  const LOOKS = [['vintage', 'Vintage', 'Mid-century: cream and walnut, mustard, teal and orange'], ['linen', 'Linen', 'Warm and minimal: soft white, thin edges, sage by day and mint at night'],
+    ['material', 'Material', 'Material 3 Expressive, as in Google Home: tonal cards, round buttons, Google Sans']];
+  const lookOpts = () => LOOKS.map(([id, n, note]) => `<button type="button" role="option" class="dopt" data-look="${id}" aria-selected="${aosLook.get() === id}"><span class="dth ${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="dt"><b>${esc(n)}</b><small>${esc(note)}</small></span><span class="dck" aria-hidden="true">✓</span></button>`).join('');
   // Account: your name and Sign out, then every section folded under its heading until it's tapped (fold);
   // a link to Updates or Subscription (a notification, the plan card) opens that one
   // (subId: its line under the heading, kept up to date; anchor: the id a link opens it by, #whats-new, #subscription)
@@ -321,15 +320,14 @@
     <div class="fbody" id="${id}" hidden>${body}</div>`;
   const unfold = (b, on) => { if (!b) return; on = on == null ? b.getAttribute('aria-expanded') !== 'true' : on; b.setAttribute('aria-expanded', String(on)); const x = $(b.getAttribute('aria-controls')); if (x) x.hidden = !on; };
   const THEME_NAME = t => (W.theme.list.find(([v]) => v === t) || [, 'Automatic'])[1];
-  // Tron's intro as aOS opens (tron-intro.js), Vintage's, Sunrise (vintage-intro.js), Sea glass's, Tide (glass-intro.js), and Pearl's, Ignition (layers-intro.js; Pearl keeps Layers' id):
-  // with its sound, silent, or off
+  // Vintage's intro as aOS opens, Sunrise (vintage-intro.js): with its sound, silent, or off
   // Home's layout (aOS/home-tab.js): Classic, or Thumb arc for the right hand or the left
   const HOME_LAYOUTS = [['classic', 'Classic'], ['arc', 'Thumb arc'], ['arc-left', 'Left-handed arc']];
   const homeLayout = () => (window.aosHomeTab && aosHomeTab.layout ? aosHomeTab.layout() : 'classic');
-  const TRON_INTRO = [['sound', 'Sound'], ['silent', 'Silent'], ['off', 'Off']];
+  const INTRO_MODES = [['sound', 'Sound'], ['silent', 'Silent'], ['off', 'Off']];
   const introMode = k => { try { const m = localStorage.getItem(k); return m === 'silent' || m === 'off' ? m : 'sound'; } catch { return 'sound'; } };
-  const tronIntro = () => introMode('aos.tron.intro'), vintageIntro = () => introMode('aos.vintage.intro'), glassIntro = () => introMode('aos.glass.intro'), layersIntro = () => introMode('aos.layers.intro');
-  const looksLine = () => `${aosLook.get() === 'grid' ? 'Dark' : THEME_NAME(W.theme.read())} · ${(LOOKS.find(([id]) => id === aosLook.get()) || LOOKS[0])[1]}`;
+  const vintageIntro = () => introMode('aos.vintage.intro');
+  const looksLine = () => `${THEME_NAME(W.theme.read())} · ${(LOOKS.find(([id]) => id === aosLook.get()) || LOOKS[0])[1]}`;
   // AI helper (home/ipsy.js): the one you picked and its name, or none yet; and Claude, app by app
   const helperLine = () => { const I = AllisonOS.ipsy, h = I && I.helper && I.helper(); if (!h) return 'Not picked yet'; const k = I.helpers.find(x => x.id === h.who); return (k ? (k.named || k.label) : 'Picked') + ' · called aOS'; };
   // Claude, app by app, on this phone (AllisonOS.claude, ../home/account.js): which apps it's turned off for
@@ -340,21 +338,20 @@
     { hint: claudeLine() + '. Turned off, nothing in that app goes to Claude from this phone. Each phone has its own.', hintId: 'claudeSub' }) : ''; };
   const helperDresses = () => { const I = AllisonOS.ipsy; return I && I.dressing ? I.dressing() : true; };
   // Appearance, in the shared Settings rows (../home/settings.js): the Look list, Light or dark and Home layout, then the
-  // intro of the look you're in (each look's own Intro section shows only in that look: index.html, .tronnote and the rest)
-  const INTRO_KEY = { tronIntroPick: 'aos.tron.intro', vintageIntroPick: 'aos.vintage.intro', glassIntroPick: 'aos.glass.intro', layersIntroPick: 'aos.layers.intro' };
+  // Vintage's intro (its section shows only in Vintage: index.html)
+  const INTRO_KEY = { vintageIntroPick: 'aos.vintage.intro' };
   function appearance() {
     const S = AllisonOS.settings;
     const intro = (sec, id, name, mode, play) => S.section('Intro', [
-      S.choice({ id, title: name + ' intro', sub: 'Plays as aOS opens.', options: TRON_INTRO, value: mode }),
+      S.choice({ id, title: name + ' intro', sub: 'Plays as aOS opens.', options: INTRO_MODES, value: mode }),
       S.action({ icon: 'play', title: 'Play the intro', data: { [play]: '1' } }),
     ], { id: sec });
     return `<div class="dlist" id="looks" role="listbox" aria-label="Look">${lookOpts()}</div>`
       + S.section('', [
-        S.choice({ id: 'theme', title: 'Light or dark', html: true, sub: '<span class="tronnote">Tron is always dark, as in the car; your choice comes back with another look.</span>', options: W.theme.list, value: W.theme.read() }),
+        S.choice({ id: 'theme', title: 'Light or dark', options: W.theme.list, value: W.theme.read() }),
         S.choice({ id: 'homeLayout', title: 'Home layout', sub: 'Thumb arc puts Home, Mail, Weather, Calendar and your four favorites where your thumb rests, and every app on one screen.', options: HOME_LAYOUTS, value: homeLayout() }),
       ])
-      + intro('tronIntroSec', 'tronIntroPick', 'Tron', tronIntro(), 'tiplay') + intro('vintageIntroSec', 'vintageIntroPick', 'Sunrise', vintageIntro(), 'viplay')
-      + intro('glassIntroSec', 'glassIntroPick', 'Tide', glassIntro(), 'giplay') + intro('layersIntroSec', 'layersIntroPick', 'Ignition', layersIntro(), 'liplay');
+      + intro('vintageIntroSec', 'vintageIntroPick', 'Sunrise', vintageIntro(), 'viplay');
   }
   function acctPage(at) {
     const S = AllisonOS.settings;
@@ -387,10 +384,7 @@
       if (v != null && INTRO_KEY[seg.id]) { try { localStorage.setItem(INTRO_KEY[seg.id], v); } catch {} }
       if (ev.target.closest('#fHelper [data-claude]')) setTimeout(() => { $('claudeSub').textContent = claudeLine() + '. Turned off, nothing in that app goes to Claude from this phone. Each phone has its own.'; });   // turned by settings.js
       const hwx = ev.target.closest('#helperWx'); if (hwx && AllisonOS.ipsy && AllisonOS.ipsy.dress) AllisonOS.ipsy.dress(S.flip(hwx));
-      if (ev.target.closest('[data-tiplay]') && window.aosTronIntro) aosTronIntro.show({ force: true });
       if (ev.target.closest('[data-viplay]') && window.aosVintageIntro) aosVintageIntro.show({ force: true });
-      if (ev.target.closest('[data-giplay]') && window.aosGlassIntro) aosGlassIntro.show({ force: true });
-      if (ev.target.closest('[data-liplay]') && window.aosLayersIntro) aosLayersIntro.show({ force: true });
       const lk = ev.target.closest('[data-look]');
       if (lk) Promise.resolve(window.aosHomeTab && aosHomeTab.everyLook ? aosHomeTab.everyLook(lk.dataset.look) : aosLook.set(lk.dataset.look, { apps: D.APPS }))
         .then(() => { el.querySelector('#looks').innerHTML = lookOpts(); $('lookSub').textContent = looksLine(); });
@@ -422,7 +416,7 @@
       const head = (q, sub) => `${k === 'done' ? '' : dots}<p class="sstep">${k === 'done' ? 'All set' : `Step ${at + 1} of ${n}`}</p><h2 class="sq">${q}</h2>${sub ? `<p class="note">${sub}</p>` : ''}`;
       let body = '';
       if (k === 'look') body = head('Pick a look', 'Every app wears it. An app\'s own Settings can still have its own.') + `<div class="dlist" role="listbox" aria-label="Look">${lookOpts()}</div>`;
-      if (k === 'theme') body = head('Light or dark?', 'Automatic follows your phone.') + `<div class="seg" id="sTheme">${W.theme.list.map(([t, nm]) => `<button type="button" data-t="${t}" aria-pressed="${t === W.theme.read()}">${nm}</button>`).join('')}</div><p class="lnote tronnote">Tron is always dark, as in the car. Your choice comes back with another look.</p>`;
+      if (k === 'theme') body = head('Light or dark?', 'Automatic follows your phone.') + `<div class="seg" id="sTheme">${W.theme.list.map(([t, nm]) => `<button type="button" data-t="${t}" aria-pressed="${t === W.theme.read()}">${nm}</button>`).join('')}</div>`;
       if (k === 'helper') body = head('Who’s your helper?', 'Ipsy, the helper you chat with in aOS and the apps. Pick one and give it a name.') + '<div id="sHelper"></div>';
       if (k === 'done') body = head('You’re all set', 'Change any of these again in Account.') + `<ul class="sdone"><li>${esc(looksLine())}</li><li>${esc(helperLine())}</li></ul>`;
       box.innerHTML = body + `<div class="row2">${at && k !== 'done' ? '<button type="button" class="soft" data-sback>Back</button>' : ''}<button type="button" class="go" data-snext>${k === 'done' ? 'Done' : k === 'helper' ? 'Finish' : 'Next'}</button></div>`;
@@ -529,29 +523,11 @@
       <circle cx="42.5" cy="22" r="6.2"/><path d="M31 46c0-7.4 5.2-12.6 11.5-12.6S54 38.6 54 46z"/></g>
       <g fill="#FBF5E9" stroke="#1F6F6B" stroke-width="2"><circle cx="26" cy="36" r="4.8"/><path d="M17.5 54c0-5.8 3.8-9.6 8.5-9.6s8.5 3.8 8.5 9.6z"/>
       <circle cx="38" cy="36" r="4.8"/><path d="M29.5 54c0-5.8 3.8-9.6 8.5-9.6s8.5 3.8 8.5 9.6z"/></g></svg>`;
-  const FAMILY_ICON_GLASS = `<svg class="ficon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fam-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9D3C7"/><stop offset=".35" stop-color="#B9C6E0"/><stop offset=".68" stop-color="#E3C5C3"/><stop offset="1" stop-color="#E9D6B4"/></linearGradient></defs>
-      <rect width="64" height="64" rx="18" fill="url(#fam-g)"/><g fill="#fff">
-      <path d="M32 8.6c-1.3-2.1-4.8-1.7-4.8 1.1 0 2.4 4.8 5.1 4.8 5.1s4.8-2.7 4.8-5.1c0-2.8-3.5-3.2-4.8-1.1z"/>
-      <circle cx="21.5" cy="22" r="6.2" opacity=".9"/><path d="M10 46c0-7.4 5.2-12.6 11.5-12.6S33 38.6 33 46z" opacity=".9"/>
-      <circle cx="42.5" cy="22" r="6.2" opacity=".9"/><path d="M31 46c0-7.4 5.2-12.6 11.5-12.6S54 38.6 54 46z" opacity=".9"/></g>
-      <g fill="#fff" stroke="#9FB0C9" stroke-width="1.2"><circle cx="26" cy="36" r="4.8"/><path d="M17.5 54c0-5.8 3.8-9.6 8.5-9.6s8.5 3.8 8.5 9.6z"/>
-      <circle cx="38" cy="36" r="4.8"/><path d="M29.5 54c0-5.8 3.8-9.6 8.5-9.6s8.5 3.8 8.5 9.6z"/></g></svg>`;
-  // Pearl: the family as its app icons are drawn, a line drawing in a hairline pebble, the heart its dot of colour (not the
-  // mid-century one repainted, which stayed Vintage in Pearl); colours from aOS/index.html's Pearl rules (.ficon-pl)
-  const FAMILY_ICON_PEARL = `<svg class="ficon ficon-pl" viewBox="0 0 64 64" aria-hidden="true"><rect class="pt" x="1.5" y="1.5" width="61" height="61" rx="18"/>
-      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="15" cy="26" r="5"/><path d="M7 47c0-7.4 3.6-12.4 8-12.4s8 5 8 12.4"/>
-      <circle cx="49" cy="26" r="5"/><path d="M41 47c0-7.4 3.6-12.4 8-12.4s8 5 8 12.4"/>
-      <circle cx="27.5" cy="35.5" r="3.4"/><path d="M23.5 47c0-4.6 1.8-7.2 4-7.2s4 2.6 4 7.2"/>
-      <circle cx="36.5" cy="35.5" r="3.4"/><path d="M32.5 47c0-4.6 1.8-7.2 4-7.2s4 2.6 4 7.2"/></g>
-      <path class="ph" d="M32 15.2c-1.2-2-4.4-1.6-4.4 1 0 2.2 4.4 4.7 4.4 4.7s4.4-2.5 4.4-4.7c0-2.6-3.2-3-4.4-1z"/></svg>`;
-  // Tron: the mid-century one, repainted (aOS/scripts/looks.mjs)
   const FAMILY_PAINT = {
-    layers: { '#1F6F6B': '#306E61', '#A9D3C7': '#ACD2C8', '#B9C6E0': '#C2C5CA', '#D8572A': '#CF5C59', '#E3A72F': '#D8AB63', '#E3C5C3': '#CBCED3', '#E9D6B4': '#E6D6BF', '#FBF5E9': '#F9FBFE' },
+    linen: { '#1F6F6B': '#3F6244', '#A9D3C7': '#E1EADC', '#B9C6E0': '#F1ECE2', '#D8572A': '#C4683F', '#E3A72F': '#CBDCC6', '#E3C5C3': '#F1ECE2', '#E9D6B4': '#EBDFC6', '#FBF5E9': '#FFFFFF' },
     material: { '#1F6F6B': '#0B57D0', '#A9D3C7': '#D3E3FD', '#B9C6E0': '#D3E3FD', '#D8572A': '#0B57D0', '#E3A72F': '#0B57D0', '#E3C5C3': '#C2E7FF', '#E9D6B4': '#C2E7FF', '#FBF5E9': '#FFFFFF' },   // Material: Google's blue, the sun and the pill gone into the ground
-    grid: { '#1F6F6B': '#973835', '#A9D3C7': '#F2AEA8', '#B9C6E0': '#C4C7CA', '#D8572A': '#E41F24', '#E3A72F': '#FB6049', '#E3C5C3': '#CDD0D3', '#E9D6B4': '#E9AEA3', '#FBF5E9': '#FAFCFE' },
   };
-  const familyIcon = () => { const l = aosLook.get(); return l === 'glass' ? FAMILY_ICON_GLASS : l === 'layers' ? FAMILY_ICON_PEARL : FAMILY_PAINT[l] ? FAMILY_ICON_VINTAGE.replace(/#[0-9A-F]{6}/g, c => FAMILY_PAINT[l][c] || c) : FAMILY_ICON_VINTAGE; };
+  const familyIcon = () => { const l = aosLook.get(); return FAMILY_PAINT[l] ? FAMILY_ICON_VINTAGE.replace(/#[0-9A-F]{6}/g, c => FAMILY_PAINT[l][c] || c) : FAMILY_ICON_VINTAGE; };
   addEventListener('aos:look', () => {   // the picker: the family icon and every app's icon follow the look
     if (state) paintHero(state);
     paintList();

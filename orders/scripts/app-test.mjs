@@ -7,7 +7,7 @@
 // (default: none).
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look (Futura, flat
 // cream or walnut cards, a mustard thumb, an orange add button, atomic shapes behind the title;
-// the sky held at day, aos.sky), and Standard (Sea glass); Settings > Design switches between them
+// the sky held at day, aos.sky), and Linen; Settings > Design switches between them
 // at once and keeps the choice; and the old Orders Vintage address (served from orders/, as the
 // deploy does) moves that app's data on the phone over to Orders' names, IndexedDB copy included.
 // The family's Google Sheet, through aOS (aOS/SHEETS.md): the real google-sheet-sync.gs on an
@@ -141,7 +141,7 @@ for (const scheme of ['light', 'dark']) {
     const q = (sel, props, pseudo) => page.$eval(sel, (e, [props, pseudo]) => { const c = getComputedStyle(e, pseudo || null); return props.map(p => c[p]); }, [props, pseudo]);
     const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
     assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-    assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match((await q('body', ['fontFamily']))[0], /Futura/);
     assert.equal((await q('body', ['backgroundColor']))[0], ground);
     const [bg, shadow, backdrop, radius] = await q('.ocard', ['backgroundColor', 'boxShadow', 'backdropFilter', 'borderRadius']);
@@ -559,29 +559,29 @@ const TOKEN = () => JSON.stringify({ t: 'fake-token', exp: Date.now() + 3600e3, 
 const ORDER = (id, store) => ({ id, store, storeKey: store.toLowerCase().replace(/\W/g, ''), items: [{ name: 'A thing from ' + store }], status: 'shipped', kind: 'package', locks: {}, created: Date.now(), updated: Date.now(), notes: '', steps: { shipped: ymd(day(-1)) } });
 
 for (const scheme of ['light', 'dark']) {
-  await step(scheme + ' Standard: Sea glass, the Vintage block switched off, no sky; the icon, status bar and bar colour follow', async () => {
-    const { ctx, page, errs, open } = await phone(scheme, { design: 'glass', emails: true });
+  await step(scheme + ' Linen, its block over Vintage, no sky; the icon, status bar and bar colour follow', async () => {
+    const { ctx, page, errs, open } = await phone(scheme, { design: 'linen', emails: true });
     await ctx.addInitScript(t => { if (!localStorage.getItem('orders.token')) { localStorage.setItem('orders.token', t); localStorage.setItem('orders.token.ever', '1'); } }, TOKEN());
     await open();
     await page.waitForFunction(() => window.__orders.orders.length >= 5, null, { timeout: 8000 });
     await settled(page);
     const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')));
-    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)');
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('.ocard', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');
     assert.notEqual((await q('#whenChips .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
-    assert.notEqual((await q('.title', ['fontSize']))[0], '44px');
-    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/);
-    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'glass-list-' + scheme + '.png') });
+    assert.match((await q('.title', ['fontFamily']))[0], /Newsreader/);
+    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
+    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'linen-list-' + scheme + '.png') });
     assert.deepEqual(errs, []);
     await ctx.close();
   });
 }
 
-await step('Settings > Design: Vintage, then Standard and back, at once (the filter thumb follows the new widths), kept across a reload', async () => {
+await step('Settings > Design: Vintage, then Linen and back, at once (the filter thumb follows the new widths), kept across a reload', async () => {
   const { ctx, page, errs, open } = await phone('light', { emails: true });
   await ctx.addInitScript(t => { if (!localStorage.getItem('orders.token')) { localStorage.setItem('orders.token', t); localStorage.setItem('orders.token.ever', '1'); } }, TOKEN());
   await open();
@@ -589,21 +589,21 @@ await step('Settings > Design: Vintage, then Standard and back, at once (the fil
   await settled(page);
   const look = () => page.evaluate(() => document.documentElement.dataset.look);
   const box = sel => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.x, w: r.width }; });
-  const thumbFits = async () => { const t = await box('#whenChips .slthumb'), c = await box('#whenChips [aria-pressed="true"]'); return Math.abs(t.x - c.x) < 3 && Math.abs(t.w - c.w) < 3; };
+  const thumbFits = async () => { const t = await box('#whenChips .slthumb'), c = await box('#whenChips [aria-pressed="true"]'); if (!t.w) return page.$eval('#whenChips [aria-pressed="true"]', e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'); return Math.abs(t.x - c.x) < 3 && Math.abs(t.w - c.w) < 3; };
   assert.equal(await look(), 'vintage');
   await page.click('#whenChips [data-when="done"]'); await page.waitForTimeout(700);
   await page.click('#setBtn'); await page.waitForTimeout(500);
   assert.equal(await page.getAttribute('#stDesign [data-design="vintage"]', 'aria-checked'), 'true');
-  assert.equal(await page.getAttribute('#stDesign [data-design="glass"]', 'aria-checked'), 'false');
-  await page.click('#stDesign [data-design="glass"]'); await page.waitForTimeout(300);
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await page.getAttribute('#stDesign [data-design="glass"]', 'aria-checked'), 'true');
+  assert.equal(await page.getAttribute('#stDesign [data-design="linen"]', 'aria-checked'), 'false');
+  await page.click('#stDesign [data-design="linen"]'); await page.waitForTimeout(300);
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await page.getAttribute('#stDesign [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await page.isVisible('#setSheet'), 'Settings stays open');
   await page.click('#setSheet [data-close].okbtn'); await page.waitForTimeout(700);
-  assert.ok(await thumbFits(), 'the thumb fits the chosen filter in the system font');
+  assert.ok(await thumbFits(), 'the thumb fits the chosen filter in Linen\'s font');
   await page.reload(); await page.waitForFunction(() => window.__orders); await page.waitForTimeout(500);
-  assert.equal(await look(), 'glass', 'Standard is kept');
-  assert.equal(await page.evaluate(() => localStorage.getItem('design.orders')), 'glass');
+  assert.equal(await look(), 'linen', 'Linen is kept');
+  assert.equal(await page.evaluate(() => localStorage.getItem('design.orders')), 'linen');
   await page.click('#setBtn'); await page.waitForTimeout(500);
   await page.click('#stDesign [data-design="vintage"]'); await page.waitForTimeout(300);
   assert.equal(await look(), 'vintage');
@@ -658,11 +658,11 @@ await step('a phone with both: Orders\' own orders are kept, the old app\'s are 
   await page.goto(BASE + '/orders/icon.svg');
   await seedPhone(page, {
     'aos.seen': JSON.stringify({ orders: '999', ordersvintage: '999' }),
-    'allison-orders-v1': JSON.stringify({ orders: [ORDER('o-s', 'Standard Shop')], kinds: { package: true } }),
+    'allison-orders-v1': JSON.stringify({ orders: [ORDER('o-s', 'Linen Shop')], kinds: { package: true } }),
     'allison-ordersv-v1': JSON.stringify({ orders: [ORDER('o-v', 'Vintage Shop')], kinds: { package: true } }),
   });
   await open();
-  assert.deepEqual(await page.evaluate(() => window.__orders.orders.map(o => o.store)), ['Standard Shop']);
+  assert.deepEqual(await page.evaluate(() => window.__orders.orders.map(o => o.store)), ['Linen Shop']);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

@@ -2,12 +2,12 @@
 // sky comes up over two flat hills - the sun (the moon and stars after sunset, home/sky.js's day and night) rises,
 // "aOS" and the three bars come up on the teal hill with "Good morning", "Good afternoon" (from noon) or "Good
 // evening" (after sunset) - then the hills fade and the sun glides up into the disc at the top of aOS (.atoms), so
-// the intro hands over to the page with nothing jumping. Like Tron's (tron-intro.js): only aOS (the apps open inside
+// the intro hands over to the page with nothing jumping. Only aOS (the apps open inside
 // it, straight to themselves), once a launch (sessionStorage aos.vintage.shown), Skip ends it, a hard stop ends it
 // whatever happens, and with Reduce Motion it's a short fade.
 //
 // The sound is made here (Web Audio): a soft vibraphone arpeggio over a warm low note; at night, lower, with two high
-// twinkles. As with Tron's, it plays only where the phone lets a page start sound before a tap (an iPhone opening
+// twinkles. It plays only where the phone lets a page start sound before a tap (an iPhone opening
 // aOS doesn't, so it isn't tried there). Account > Appearance > Sunrise intro: Sound (the default), Silent, or Off
 // (localStorage aos.vintage.intro = 'sound' | 'silent' | 'off').
 //
@@ -125,12 +125,12 @@ html[data-sky-tone="dark"] #vintageIntro .vi-skip{background:rgba(244,236,221,.1
     hi.textContent = greeting();
     el.querySelector('.vi-skip').textContent = 'Skip';
     root.appendChild(el);   // on <html>, so it covers aOS from its very first paint (the body may not be there yet)
-    // played again from Account (a dialog): in the top layer, over it. Not as aOS opens (as tron-intro.js says).
+    // played again from Account (a dialog): in the top layer, over it. Not as aOS opens.
     if (force) { el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch {} }
     // the sky can turn to night a moment later (sky.js, once it knows where the phone is): the greeting follows
     const sky = () => { if (el) hi.textContent = greeting(); };
     window.addEventListener('aos:sky', sky);
-    // Its way out comes first, before anything that could fail (as tron-intro.js): Skip, the clock, and a hard stop.
+    // Its way out comes first, before anything that could fail: Skip, the clock, and a hard stop.
     let played = false, end = performance.now() + (still() ? 1600 : 3000);
     const remove = (e, after) => setTimeout(() => { try { e.hidePopover(); } catch {} e.remove(); st.remove(); }, after);
     const close = () => { if (!el) return; const e = el; el = null; window.removeEventListener('aos:sky', sky); e.classList.add('out'); remove(e, 520); };
@@ -150,7 +150,7 @@ html[data-sky-tone="dark"] #vintageIntro .vi-skip{background:rgba(244,236,221,.1
     el.querySelector('.vi-skip').addEventListener('click', close);
     const tick = () => { if (!el) return; if (performance.now() >= end) home(); else setTimeout(tick, 120); };
     setTimeout(tick, 400); setTimeout(close, 6000);
-    // the sound, as tron-intro.js: only while the intro is up, and as aOS opens, only where the phone could start it
+    // the sound: only while the intro is up, and as aOS opens, only where the phone could start it
     const tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;
     const tryPlay = () => { if (played || m !== 'sound' || !el) return; try { if (play()) { played = true; el.dataset.sound = 'playing'; } } catch {} };
     if (m === 'sound' && (force || tapped)) {

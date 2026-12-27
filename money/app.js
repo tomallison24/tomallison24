@@ -35,7 +35,7 @@
 //   aOS (functions/money/api). Settings > Card rewards
 //   (each card's cash back), the online stores and the alerts marked fixed are
 //   shared with whoever sees Money.
-// - Five designs, picked in Settings > Design (../home/design.js).
+// - Three designs, picked in Settings > Design (../home/design.js).
 
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
 if (window.top !== window.self && (() => { try { return window.top.location.origin !== location.origin; } catch { return true; } })()) {

@@ -86,10 +86,12 @@
   //                  log in aOS. An app it doesn't mention: nothing.
   // ===========================================================================
   const RELEASES = [
-    { v: '2.4', date: '2026-11-14', title: 'Light in the dust', look: 'vintage',
+    { v: '2.4', date: '2026-11-14', title: 'Warm and minimal', look: 'vintage',
       added: ['junction', 'sports'],
-      highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
-      notes: ['Money: a monthly report. On the 3rd, last month is summed up and kept: what came in, what went out and what was left over against your savings goal, the biggest expenses, Amazon, subscriptions and where it went. aOS tells everyone who sees Money when it\'s ready; set the goal in Money\'s Settings > Monthly report',
+      highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Linen, warm and minimal, in aOS and every app', 'Linen is sage by day and mint at night, with thin edges and simple line icons', 'Three looks now: Vintage, Linen and Material'],
+      notes: ['Linen, in aOS and every app: warm off-white by day and warm near-black at night, white rounded cards with a thin edge, simple line icons, and titles in Newsreader. One colour marks what matters, sage by day and mint at night. Account > Appearance > Look',
+        'Standard (Sea glass), Pearl and Tron are retired. A phone that had one opens in Linen, with nothing to set; Vintage and Material are as they were. An icon you already added to your Home Screen keeps its picture until you add it again',
+        'Money: a monthly report. On the 3rd, last month is summed up and kept: what came in, what went out and what was left over against your savings goal, the biggest expenses, Amazon, subscriptions and where it went. aOS tells everyone who sees Money when it\'s ready; set the goal in Money\'s Settings > Monthly report',
         'Notes: each grocery has an amount, with \u2212 and + on its row; type "Milk x2" to set it as you add',
         'Calendar: all-day events sit at the top of the day, as on iPhone. In Pearl\'s Week they\'re named above the day\'s line rather than drawn along it, and in Day and Week an event of 24 hours or more is up there too, no longer a bar down the hours; more than four scroll', 
         'Orders: fixes. An order with a delivery window is late only once the window has ended; a new arrival day clears the old window; your tracking number keeps its own link; an order still out for delivery after its day says since when; dates in January about last December are last year\'s; an email Gmail couldn\'t give is tried again; a pasted email opens the right order; and Undo puts an order back exactly',
@@ -184,28 +186,28 @@
         'Orders: Amazon\'s emails stopped naming what you bought in July (they give only a category), so an Amazon order says so: "Kitchen & Dining item", with Add the item\'s name, which opens Edit details with the category ready to type over. An email that does name the item replaces the category',
         'Travel: one parking pass is one card. A pass read once with its lot\'s name and once without had become two, the same booking twice; they\'re one again (the one you checked kept), and every pass is known by its booking reference from now on',
         'Home: a Dyson in Heat has its Heat to target on its card, under the speed, so you change the temperature without opening it',
-        'Your helper can be aOS\'s a and spark in every look, not only in Material: pick it in Account > AI helper. It stays itself in Vintage, Standard and Pearl, and turns red in Tron'],
+        'Your helper can be aOS\'s a and spark in Vintage too: pick it in Account > AI helper'],
       apps: {
-        aos: { highlights: ['New look: Pearl, lines of light in the dust, in aOS and every app', 'A new intro, Ignition: dust gathers into light as aOS opens', 'In Pearl your helper is Lumen, a beam of light that takes the shapes of the cosmos', 'Pearl takes the place of Layers'],
-          tour: [{ sel: '[data-acct]', t: 'Pearl', d: 'Your name, then Appearance: Look. Pearl is new, in place of Layers, for aOS and every app.', g: 'tap' }] },
-        mail: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['A shorter mailbox menu: your tags and Manage tags fold under Tags', 'Company logos beside each email, only when Gmail confirmed who sent it; people keep their initial', 'The point first: each email leads with its subject, with its sign-in code, amount or day beside it. Settings > Inbox turns either off'] },
-        calendar: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['Calendar in Pearl, simpler: a day is a line of light, lit where something is on. Month shows a short strip per event in its calendar\'s colour (a stay of several days runs on as one strip), Week is seven lines from 6am to 11pm with the picked day\'s events under them, Day\'s events are a strip of light and their words, and the lists have a beam for now. Up top just Search and Settings (Today once you\'ve moved away; Calendars is in Settings), and the views are words, with the year a tap on the title'] },
-        clock: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        news: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        weather: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        notes: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        podcasts: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        travel: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        places: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        fitness: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        drinks: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        meals: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        orders: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        school: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        money: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['What you spent is truer: a charge Monarch emails twice counts once, with a line on This month that shows what was left out and puts any back; refunds come off what you spent; and the number is split into bills and loans, and everything else', 'Your helper puts transactions on the card they went on, when you tell it which, with Undo', 'Your helper hides a subscription you stopped from Recurring when you ask (Show brings it back; one that charges again comes back by itself)', 'Recurring is cleaner: your helper checks what Money finds, taking out habits like Amazon or groceries and adding bills whose amount changes, and a yearly charge; Check again at the bottom of Recurring', 'Money knows which card a charge in Monarch\'s summary was on: it reads Bank of America\'s card alerts too and matches each one, even after a tip at a restaurant or a hold at the pump; a charge with no alert goes on your default card, the Robinhood card unless you pick another in Settings > Cards'] },
-        improve: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
-        house: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['Speakers playing together: set the bass, treble, balance and loudness of each one. Tap its name on the card, or pick it under Sound'] },
-        sparkle: { highlights: ['New look: Pearl, lines of light in the dust', 'Light on near-black at night, carbon on cream by day', 'Pick it in Settings > Design, or for every app in aOS'] },
+        aos: { highlights: ['New look: Linen, warm and minimal, in aOS and every app', 'Linen is sage by day and mint at night, with thin edges and simple line icons', 'Three looks now: Vintage, Linen and Material'],
+          tour: [{ sel: '[data-acct]', t: 'Linen', d: 'Your name, then Appearance: Look. Linen is new, for aOS and every app.', g: 'tap' }] },
+        mail: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['A shorter mailbox menu: your tags and Manage tags fold under Tags', 'Company logos beside each email, only when Gmail confirmed who sent it; people keep their initial', 'The point first: each email leads with its subject, with its sign-in code, amount or day beside it. Settings > Inbox turns either off'] },
+        calendar: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['Calendar in Pearl, simpler: a day is a line of light, lit where something is on. Month shows a short strip per event in its calendar\'s colour (a stay of several days runs on as one strip), Week is seven lines from 6am to 11pm with the picked day\'s events under them, Day\'s events are a strip of light and their words, and the lists have a beam for now. Up top just Search and Settings (Today once you\'ve moved away; Calendars is in Settings), and the views are words, with the year a tap on the title'] },
+        clock: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        news: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        weather: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        notes: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        podcasts: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        travel: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        places: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        fitness: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        drinks: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        meals: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        orders: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        school: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        money: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['What you spent is truer: a charge Monarch emails twice counts once, with a line on This month that shows what was left out and puts any back; refunds come off what you spent; and the number is split into bills and loans, and everything else', 'Your helper puts transactions on the card they went on, when you tell it which, with Undo', 'Your helper hides a subscription you stopped from Recurring when you ask (Show brings it back; one that charges again comes back by itself)', 'Recurring is cleaner: your helper checks what Money finds, taking out habits like Amazon or groceries and adding bills whose amount changes, and a yearly charge; Check again at the bottom of Recurring', 'Money knows which card a charge in Monarch\'s summary was on: it reads Bank of America\'s card alerts too and matches each one, even after a tip at a restaurant or a hold at the pump; a charge with no alert goes on your default card, the Robinhood card unless you pick another in Settings > Cards'] },
+        improve: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
+        house: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'], notes: ['Speakers playing together: set the bass, treble, balance and loudness of each one. Tap its name on the card, or pick it under Sound'] },
+        sparkle: { highlights: ['New look: Linen, warm and minimal', 'Sage by day, mint at night', 'Pick it in Settings > Design, or for every app in aOS'] },
       } },
     { v: '2.3', date: '2026-10-31', title: 'Back to school', look: 'vintage', added: ['school', 'improve'],
       highlights: ['New app: School, your child\'s school in one place', 'What\'s on tomorrow, what needs you and what\'s coming up', 'No-school days show in Calendar'],
@@ -808,8 +810,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century with starburst clock faces, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century with starburst clock faces, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -843,8 +845,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -878,8 +880,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -904,7 +906,7 @@
         {
           "i": "star",
           "t": "Pick a design",
-          "d": "Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time."
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -934,7 +936,7 @@
         {
           "i": "star",
           "t": "Pick a design",
-          "d": "Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time."
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -968,8 +970,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1003,8 +1005,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1038,8 +1040,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1073,8 +1075,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1108,8 +1110,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1138,8 +1140,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1173,8 +1175,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1203,8 +1205,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1233,8 +1235,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1268,8 +1270,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1299,7 +1301,7 @@
         {
           "i": "star",
           "t": "Your look",
-          "d": "Vintage, mid-century modern, Standard in Sea glass, Pearl or Tron. Pick one in Settings, and change it any time."
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1329,7 +1331,7 @@
         {
           "i": "star",
           "t": "Your look",
-          "d": "Vintage, mid-century modern, Standard in Sea glass, Pearl or Tron. Pick one in Settings, and change it any time."
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1363,8 +1365,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1398,8 +1400,8 @@
         },
         {
           "i": "star",
-          "t": "Two designs",
-          "d": "Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time."
+          "t": "Three designs",
+          "d": "Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time."
         }
       ]
     },
@@ -1433,8 +1435,8 @@
         },
         {
           "i": "sliders",
-          "t": "Four designs",
-          "d": "Vintage, Standard in Sea glass, Pearl or Tron, for the player picker and Settings. Pick one in Settings > Design."
+          "t": "Three designs",
+          "d": "Vintage, Linen or Material, for the player picker and Settings. Pick one in Settings > Design."
         }
       ]
     }
@@ -1456,38 +1458,7 @@
   // ---- Appearance: System, Light or Dark (home.settings.theme), applied by every app ----
   const THEMES = [['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']];
   const readTheme = () => { try { const t = (JSON.parse(localStorage.getItem('home.settings')) || {}).theme; return ['light', 'dark'].includes(t) ? t : 'auto'; } catch { return 'auto'; } };
-  // Tron is dark only, as the car's screen is: your own choice is kept, and comes back with another look
-  const tron = () => document.documentElement.getAttribute('data-look') === 'grid';
-  // Pearl (data-look 'layers') with System: day and night follow the sun where you are (Weather's place, wx.here, or
-  // its first saved place), not the phone: light from sunrise, dark from sunset. Where's not known yet: the phone's.
-  const pearl = () => document.documentElement.getAttribute('data-look') === 'layers';
-  const sunNight = () => {
-    let p = null;
-    try { p = JSON.parse(localStorage.getItem('wx.here')); if (!p || !Number.isFinite(p.lat)) p = (JSON.parse(localStorage.getItem('wx.places')) || [])[0]; } catch {}
-    if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return null;
-    // the sun's height at this moment (NOAA's low-precision formulas): below -0.83 degrees it has set
-    const rad = Math.PI / 180, d = (Date.now() / 86400000) - 10957.5, g = (357.529 + 0.98560028 * d) * rad, q = 280.459 + 0.98564736 * d;
-    const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * d) * rad;
-    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
-    const gmst = (18.697374558 + 24.06570982441908 * d) % 24, ha = ((gmst * 15 + p.lon) * rad) - ra;
-    const alt = Math.asin(Math.sin(p.lat * rad) * Math.sin(dec) + Math.cos(p.lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
-    return alt < -0.83;
-  };
-  const effective = t => { if (tron()) return 'dark'; if (t !== 'auto' || !pearl()) return t; const n = sunNight(); return n == null ? 'auto' : n ? 'dark' : 'light'; };
-  const applyTheme = t => { const r = document.documentElement; t = effective(t); if (t === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t); forceScheme(t); };
-  // at sunrise or sunset, a page left open turns slowly, the day crossfading into the night (a view transition,
-  // where the browser has them); with Reduce Motion, at once
-  let sunWas = null;
-  setInterval(() => {
-    if (readTheme() !== 'auto' || !pearl() || document.hidden) { sunWas = null; return; }
-    const now = effective('auto'); if (sunWas === null) { sunWas = now; return; }
-    if (now === sunWas) return;
-    sunWas = now;
-    const turn = () => { applyTheme('auto'); dispatchEvent(new CustomEvent('aos:theme', { detail: 'auto' })); };   // aOS's bar follows (home-tab.js)
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return turn();
-    if (!document.getElementById('aos-dusk')) document.head.insertAdjacentHTML('beforeend', '<style id="aos-dusk">::view-transition-old(root),::view-transition-new(root){animation-duration:3.2s;animation-timing-function:ease-in-out}</style>');
-    document.startViewTransition(turn);
-  }, 30000);
+  const applyTheme = t => { const r = document.documentElement; if (t === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t); forceScheme(t); };
   // Some apps' CSS follows only the iPhone's setting (@media (prefers-color-scheme: ...)).
   // A chosen Light or Dark switches those rules on or off to match, so every app follows
   // it; System puts them back. The theme-color metas are matched the same way.
@@ -1592,10 +1563,6 @@
   // double-tap zoom (touch-action: manipulation): two quick taps on a control (a light, the thermostat's
   // +) zoomed the page in on an iPhone, and a zoomed page drifts side to side; taps answer at once too.
   addCss('aos-nosideways', 'html,body{overflow-x:clip;overscroll-behavior-x:none}html{touch-action:manipulation}');
-  // Tron's light trail round the screen (the <style id="grid"> blocks' :root::before and ::after): opened in aOS, the app
-  // draws none of its own, as aOS's runs round the whole screen over an open app (aOS/index.html); its own would sit
-  // under aOS's bar, the inset aOS gives it, leaving the top of the screen without one
-  if (inHome) addCss('aos-intrail', 'html[data-look="grid"]::before,html[data-look="grid"]::after{display:none}');
   // Under an iPhone's solid status bar (aOS's: data-bar="solid" on it, ../home/sky.js), aOS colours
   // the bar with this app's own background (#barcap, aOS/home-tab.js). The top of the app, where
   // "‹ aOS" floats over nothing of the app's own, fades into that same colour, so the bar and the
@@ -1808,7 +1775,7 @@ html[data-theme="dark"] .aos-sd { --s-bg: #000; --s-group: #1C1C1E; --s-text: #f
     { noart: true, t: 'Everything in one place', d: 'The core apps, Weather, Notes, News, Mail, Calendar and Clock, and the Allison family\'s own, Sports, Podcasts, Travel, Places, Fitness, Drinks, Meals, Orders, School, Money, Home and Improve, Sparkle Kingdom for the children, and Junction, a traffic game, all in aOS. And they work together for continuity: your trips, reminders and notes show up in Calendar, a booking opens its email, and Home knows the weather.' },
     { i: 'refresh', t: 'Always up to date', d: 'Updates are pushed automatically, so you always have the latest of everything at your fingertips.' },
     { i: 'sliders', t: 'Made to work for you', d: 'Absolute personalization: add just the apps you want, choose light or dark in each, and set every app up your way, from your places to your favorites.' },
-    ...(tron() ? [] : [{ x: 'theme', noart: true, t: 'Light or dark', d: 'Follow your iPhone, or keep aOS always light or always dark. Each app asks too, the first time it opens.' }]),   // Tron is dark only
+    { x: 'theme', noart: true, t: 'Light or dark', d: 'Follow your iPhone, or keep aOS always light or always dark. Each app asks too, the first time it opens.' },
     { i: 'lock', t: 'Yours alone', d: 'What you set up stays on this phone.' },
     ...(!ios && !standalone() ? [{ x: 'install', noart: true, t: 'Add aOS to this device', name: 'aOS', icon: icon('aos') }] : []),   // iPhone: Safari showed how already
     { i: 'grid', t: 'Choose your apps', d: 'Every AllisonOS app is here. Tap one: it opens in Safari, ready to add to your Home Screen, and shows you around once it is there.' },
@@ -1866,10 +1833,9 @@ html[data-theme="dark"] .aos-sd { --s-bg: #000; --s-group: #1C1C1E; --s-text: #f
   const DIR = id => id === 'aos' ? 'aOS' : id;   // aOS lives at /aOS/
   // an app's icon in its design here (design.<id>, Clock's set.design; aOS: aos.look): icon-512.png is Vintage
   const lookOf = id => { try { return id === 'aos' ? localStorage.getItem('aos.look') : id === 'clock' ? ((JSON.parse(localStorage.getItem('allison-clock-v1')) || {}).set || {}).design : localStorage.getItem('design.' + id); } catch { return null; } };
-  const homeIcon = id => { let l = lookOf(id); if (l === 'neon') l = 'layers'; return url(`../${DIR(id)}/icon-${/^(glass|layers|grid|material)$/.test(l || '') ? l + '-' : ''}512.png`); };   // neon: Night Drive's, which Layers replaced
-  // what the app shows of itself: in Pearl (id 'layers'), its pebble (icon-pebble.svg, made by aOS/scripts/make-looks.mjs); the Home
-  // Screen icon (homeIcon) is only for adding it to the Home Screen, which shows that one
-  const icon = id => { let l = lookOf(id); return (l === 'layers' || l === 'neon') && APPS.includes(id) ? url(`../${DIR(id)}/icon-pebble.svg`) : homeIcon(id); };
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+  const homeIcon = id => { let l = lookOf(id); if (/^(glass|neon|layers|grid)$/.test(l || '')) l = 'linen'; return url(`../${DIR(id)}/icon-${/^(linen|material)$/.test(l || '') ? l + (isDark() ? '-dark-' : '-') : ''}512.png`); };   // a retired look is Linen now (design.js)
+  const icon = homeIcon;   // what the app shows of itself: the same drawing
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="currentColor"/></svg>';
 
   const CSS = `
@@ -2053,15 +2019,9 @@ html[data-theme="dark"] #aos-welcome { --w-bg: #0D1213; --w-text: #fff; --w-mute
 #aos-welcome .c-look b { display: block; font-size: 17px; font-weight: 700; } #aos-welcome .c-look small { display: block; font-size: 13.5px; color: var(--w-muted); }
 #aos-welcome .c-sw { position: relative; flex: 0 0 44px; height: 56px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--w-edge); }
 #aos-welcome .c-sw.vintage { background: #F4ECDD; } #aos-welcome .c-sw.vintage::after { content: ''; position: absolute; right: -12px; top: -12px; width: 30px; height: 30px; border-radius: 50%; background: #E3A72F; }
-#aos-welcome .c-sw.glass { background: radial-gradient(60% 40% at 20% 10%, rgba(169,211,199,.95), transparent 70%), radial-gradient(60% 40% at 90% 60%, rgba(185,198,224,.95), transparent 70%), #EEF2F0; }
-#aos-welcome .c-sw.layers { background: radial-gradient(circle at 50% 50%, transparent 0 9px, #F2FAFF 10px 11px, rgba(150,205,255,.5) 12px, transparent 15px), radial-gradient(80% 70% at 50% 45%, #0B1A37, #02050C 80%); }
+#aos-welcome .c-sw.linen { background: #FAF8F3; } #aos-welcome .c-sw.linen::after { content: ''; position: absolute; left: 7px; right: 7px; top: 14px; height: 18px; border-radius: 5px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9E3D7, 0 24px 0 -5px #CBDCC6; }
 #aos-welcome .c-sw.material { background: #F0F4F9; } #aos-welcome .c-sw.material::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 18px; height: 18px; border-radius: 6px; background: #D3E3FD; box-shadow: 0 -26px 0 -4px #0B57D0; }
-#aos-welcome .c-sw.grid { background: #08090B; } #aos-welcome .c-sw.grid::after { content: ''; position: absolute; right: -10px; top: -10px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #FF2A2A 0 12%, transparent 13% 38%, #FF2A2A 39% 50%, transparent 51% 70%, #E9EDF1 71%); filter: drop-shadow(0 0 4px #FF2A2A); }
-#aos-welcome .c-sw.grid::after { animation: aosSePulse 1.1s ease-in-out infinite alternate; } #aos-welcome .c-sw.grid::before {content:'';position:absolute;left:-60%;bottom:9px;width:60%;height:2px;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent,#FF2A2A 80%,#fff);box-shadow:0 0 6px #FF2A2A;animation:aosSeRide 2.2s cubic-bezier(.5,0,.5,1) infinite}
-#aos-welcome .c-look .se {display:inline-block;margin-left:7px;padding:2px 7px 1px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;line-height:1.5;vertical-align:2px;white-space:nowrap;color:#fff;background:linear-gradient(100deg,#8E0912 0%,#C8101C 38%,#DC2F3A 50%,#C8101C 62%,#8E0912 100%) 0 0/260% 100%;box-shadow:0 0 8px rgba(255,42,42,.6);text-shadow:0 1px 2px rgba(90,0,0,.55);animation:aosSeShine 2.6s linear infinite}
-@keyframes aosSeShine{from{background-position:100% 0}to{background-position:-160% 0}}@keyframes aosSeSpin{to{transform:rotate(1turn)}}@keyframes aosSeRide{to{left:110%}}@keyframes aosSePulse{from{filter:drop-shadow(0 0 2px #FF2A2A)}to{filter:drop-shadow(0 0 9px #FF2A2A)}}
-@media (prefers-reduced-motion: reduce) { #aos-welcome .c-look .se, #aos-welcome .c-sw.grid::before, #aos-welcome .c-sw.grid::after { animation: none; } }
-#aos-welcome .c-seg button[aria-pressed="true"] { background: var(--w-bg); box-shadow: 0 2px 8px rgba(0,0,0,.18), inset 0 0 0 .5px var(--w-edge); }
+@media (prefers-reduced-motion: reduce) { #aos-welcome .c-look .se, #aos-welcome .c-seg button[aria-pressed="true"] { background: var(--w-bg); box-shadow: 0 2px 8px rgba(0,0,0,.18), inset 0 0 0 .5px var(--w-edge); }
 #aos-welcome .c-via { margin: 10px 0 8px; font-size: 13px; line-height: 1.4; color: var(--w-muted); }
 #aos-welcome .c-link { display: block; margin: 16px 0 12px; height: 48px; line-height: 48px; border-radius: 999px; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--w-text); background: var(--w-dot); }
 #aos-welcome .c-notes { text-align: left; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -2133,47 +2093,34 @@ html[data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #241E1A; --w-text: #F4ECDD;
 #aos-welcome.mc::after { left: -30px; bottom: 90px; width: 130px; height: 36px; border-radius: 18px; background: #D8572A; transform: rotate(-18deg); opacity: .85; }
 #aos-welcome.mc .c-panel { box-shadow: inset 0 0 0 1.5px var(--w-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #aos-welcome.mc .w-btn { background: #C24C28 !important; color: #FFF8EC !important; box-shadow: none; }
-/* Pearl (id 'layers', the look it replaced) and Tron (data-look on <html>, home/design.js): the same screens in their colours.
-   Pearl: cream and carbon by day, near-black and light at night; titles in Unbounded Light; no disc, no pill */
-html[data-look="layers"] #aos-welcome.mc.mc { --w-bg: #F3EEE4; --w-text: #1E2126; --w-muted: #6E6960; --w-glass: #FBF8F2; --w-edge: rgba(30,33,38,.12); --w-dot: rgba(30,33,38,.16);
-  --w-pastel: linear-gradient(100deg, #1E2126, #1E2126); --w-glow: rgba(255,255,255,.8); --w-hot: linear-gradient(120deg, #1E2126 0%, #1E2126 55%, #56877B 100%); --w-hot-glow: rgba(255,255,255,.7); --w-hot-glow2: rgba(86,135,123,.35);
-  --w-btn: #1E2126; --w-on-btn: #FBF8F2; --w-sky: radial-gradient(110% 60% at 50% 0%, #FFFDF9 0%, #F4EEE3 55%, #E9E1D3 100%); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
-@media (prefers-color-scheme: dark) { html[data-look="layers"]:not([data-theme="light"]) #aos-welcome.mc.mc { --w-bg: #02050C; --w-text: #E8F0F6; --w-muted: #8C98A8; --w-glass: #0E1520; --w-edge: rgba(220,240,255,.14); --w-dot: rgba(220,240,255,.2);
-  --w-pastel: linear-gradient(100deg, #F2FAFF, #B9D4F0); --w-glow: rgba(150,205,255,.45); --w-hot: linear-gradient(120deg, #F2FAFF 0%, #CFE3F7 50%, #A9D3C7 100%); --w-hot-glow: rgba(150,205,255,.6); --w-hot-glow2: rgba(169,211,199,.5); --w-btn: #F2FAFF; --w-on-btn: #02050C; --w-sky: radial-gradient(110% 50% at 50% 100%, #081631 0%, #040A1A 45%, #000206 100%); } }
-html[data-look="layers"][data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #02050C; --w-text: #E8F0F6; --w-muted: #8C98A8; --w-glass: #0E1520; --w-edge: rgba(220,240,255,.14); --w-dot: rgba(220,240,255,.2);
-  --w-pastel: linear-gradient(100deg, #F2FAFF, #B9D4F0); --w-glow: rgba(150,205,255,.45); --w-hot: linear-gradient(120deg, #F2FAFF 0%, #CFE3F7 50%, #A9D3C7 100%); --w-hot-glow: rgba(150,205,255,.6); --w-hot-glow2: rgba(169,211,199,.5); --w-btn: #F2FAFF; --w-on-btn: #02050C; --w-sky: radial-gradient(110% 50% at 50% 100%, #081631 0%, #040A1A 45%, #000206 100%); }
-html[data-look="layers"] #aos-welcome.mc::before { opacity: 1; background: var(--w-sky); }
-html[data-look="layers"] #aos-welcome.mc::after { display: none; }
-html[data-look="layers"] #aos-welcome.mc .w-btn { background: var(--w-btn) !important; color: var(--w-on-btn) !important; box-shadow: 0 10px 22px -12px rgba(16,24,40,.45); }
-html[data-look="layers"] #aos-welcome.mc :is(h1, h2) { font-family: "Unbounded", "Avenir Next", system-ui, sans-serif; font-weight: 200; letter-spacing: -.025em; font-size-adjust: .43; }
-html[data-look="grid"] #aos-welcome.mc.mc { --w-bg: #F3F5F7; --w-text: #15171B; --w-muted: #50555D; --w-glass: #FFFFFF; --w-edge: rgba(208,16,30,.28); --w-dot: rgba(21,23,27,.18);
-  --w-pastel: linear-gradient(100deg, #D0101E, #D0101E); --w-glow: rgba(208,16,30,.3); --w-hot: linear-gradient(120deg, #D0101E 0%, #D0101E 45%, #2A2E35 100%); --w-hot-glow: rgba(208,16,30,.5); --w-hot-glow2: rgba(42,46,53,.4);
-  --w-line: #D0101E; --w-heat: #D0101E; --w-shine: 0px; font-family: "Exo 2", "Avenir Next", system-ui, sans-serif; }
-@media (prefers-color-scheme: dark) { html[data-look="grid"]:not([data-theme="light"]) #aos-welcome.mc.mc { --w-bg: #08090B; --w-text: #F1F3F5; --w-muted: #A3A8B0; --w-glass: #131519; --w-edge: rgba(255,42,42,.42); --w-dot: rgba(241,243,245,.22);
-  --w-pastel: linear-gradient(100deg, #FF2A2A, #FF2A2A); --w-hot: linear-gradient(120deg, #FF2A2A 0%, #FF2A2A 45%, #E9EDF1 100%); --w-line: #FF2A2A; --w-heat: #FF2A2A; --w-shine: 12px; } }
-html[data-look="grid"][data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #08090B; --w-text: #F1F3F5; --w-muted: #A3A8B0; --w-glass: #131519; --w-edge: rgba(255,42,42,.42); --w-dot: rgba(241,243,245,.22);
-  --w-pastel: linear-gradient(100deg, #FF2A2A, #FF2A2A); --w-hot: linear-gradient(120deg, #FF2A2A 0%, #FF2A2A 45%, #E9EDF1 100%); --w-line: #FF2A2A; --w-heat: #FF2A2A; --w-shine: 12px; }
-html[data-look="grid"] #aos-welcome.mc::before { opacity: 1; background: radial-gradient(circle, var(--w-line) 0 7%, transparent 7.5% 30%, var(--w-line) 31% 35%, transparent 36% 55%, var(--w-line) 56% 63%, transparent 64%); filter: drop-shadow(0 0 var(--w-shine) var(--w-line)); }
-html[data-look="grid"] #aos-welcome.mc::after { height: 6px; border-radius: 0; background: var(--w-heat); box-shadow: 0 0 var(--w-shine) var(--w-heat); opacity: 1; }
-html[data-look="grid"] #aos-welcome.mc .w-btn { background: var(--w-line) !important; color: #FFFFFF !important; box-shadow: 0 0 var(--w-shine) var(--w-line); }
-html[data-look="grid"] #aos-welcome.mc :is(h1, h2) { font-family: "Orbitron", "Exo 2", system-ui, sans-serif; font-weight: 700; letter-spacing: .02em; font-size-adjust: .5; }
 /* Material (Material 3 Expressive, as in Google Home): Google's surfaces and blue, Google Sans Flex, no disc or pill, a fully round button */
-html[data-look="material"] #aos-welcome.mc.mc { --w-bg: #F0F4F9; --w-text: #1F1F1F; --w-muted: #444746; --w-glass: #FFFFFF; --w-edge: transparent; --w-dot: rgba(31,31,31,.2); --w-pastel: linear-gradient(100deg, #0B57D0, #0B57D0); --w-glow: rgba(11,87,208,.25); --w-hot: linear-gradient(120deg, #0B57D0 0%, #0B57D0 55%, #C2E7FF 100%); --w-hot-glow: rgba(11,87,208,.35); --w-hot-glow2: rgba(194,231,255,.6); --w-btn: #0B57D0; --w-on-btn: #FFFFFF; font-family: "Google Sans Flex", "Google Sans", "Roboto", system-ui, -apple-system, sans-serif; }
-@media (prefers-color-scheme: dark) { html[data-look="material"]:not([data-theme="light"]) #aos-welcome.mc.mc { --w-bg: #131314; --w-text: #E3E3E3; --w-muted: #C4C7C5; --w-glass: #1E1F20; --w-edge: transparent; --w-dot: rgba(227,227,227,.24); --w-pastel: linear-gradient(100deg, #A8C7FA, #A8C7FA); --w-glow: rgba(168,199,250,.3); --w-hot: linear-gradient(120deg, #A8C7FA 0%, #A8C7FA 55%, #004A77 100%); --w-hot-glow: rgba(168,199,250,.4); --w-hot-glow2: rgba(0,74,119,.6); --w-btn: #A8C7FA; --w-on-btn: #062E6F; } }
-html[data-look="material"][data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #131314; --w-text: #E3E3E3; --w-muted: #C4C7C5; --w-glass: #1E1F20; --w-edge: transparent; --w-dot: rgba(227,227,227,.24); --w-pastel: linear-gradient(100deg, #A8C7FA, #A8C7FA); --w-glow: rgba(168,199,250,.3); --w-hot: linear-gradient(120deg, #A8C7FA 0%, #A8C7FA 55%, #004A77 100%); --w-hot-glow: rgba(168,199,250,.4); --w-hot-glow2: rgba(0,74,119,.6); --w-btn: #A8C7FA; --w-on-btn: #062E6F; }
-html[data-look="material"] #aos-welcome.mc::before, html[data-look="material"] #aos-welcome.mc::after { display: none; }
-html[data-look="material"] #aos-welcome.mc .c-panel { box-shadow: none; border-radius: 28px; }
-html[data-look="material"] #aos-welcome.mc .w-btn { background: var(--w-btn) !important; color: var(--w-on-btn) !important; border-radius: 999px; box-shadow: none; font-weight: 500; }
-html[data-look="material"] #aos-welcome.mc :is(h1, h2) { font-weight: 500; letter-spacing: -.015em; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc.mc { --w-bg: #F0F4F9; --w-text: #1F1F1F; --w-muted: #444746; --w-glass: #FFFFFF; --w-edge: transparent; --w-dot: rgba(31,31,31,.2); --w-pastel: linear-gradient(100deg, #0B57D0, #0B57D0); --w-glow: rgba(11,87,208,.25); --w-hot: linear-gradient(120deg, #0B57D0 0%, #0B57D0 55%, #C2E7FF 100%); --w-hot-glow: rgba(11,87,208,.35); --w-hot-glow2: rgba(194,231,255,.6); --w-btn: #0B57D0; --w-on-btn: #FFFFFF; font-family: "Google Sans Flex", "Google Sans", "Roboto", system-ui, -apple-system, sans-serif; }
+@media (prefers-color-scheme: dark) { html:is([data-look="material"],[data-look="linen"]):not([data-theme="light"]) #aos-welcome.mc.mc { --w-bg: #131314; --w-text: #E3E3E3; --w-muted: #C4C7C5; --w-glass: #1E1F20; --w-edge: transparent; --w-dot: rgba(227,227,227,.24); --w-pastel: linear-gradient(100deg, #A8C7FA, #A8C7FA); --w-glow: rgba(168,199,250,.3); --w-hot: linear-gradient(120deg, #A8C7FA 0%, #A8C7FA 55%, #004A77 100%); --w-hot-glow: rgba(168,199,250,.4); --w-hot-glow2: rgba(0,74,119,.6); --w-btn: #A8C7FA; --w-on-btn: #062E6F; } }
+html:is([data-look="material"],[data-look="linen"])[data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #131314; --w-text: #E3E3E3; --w-muted: #C4C7C5; --w-glass: #1E1F20; --w-edge: transparent; --w-dot: rgba(227,227,227,.24); --w-pastel: linear-gradient(100deg, #A8C7FA, #A8C7FA); --w-glow: rgba(168,199,250,.3); --w-hot: linear-gradient(120deg, #A8C7FA 0%, #A8C7FA 55%, #004A77 100%); --w-hot-glow: rgba(168,199,250,.4); --w-hot-glow2: rgba(0,74,119,.6); --w-btn: #A8C7FA; --w-on-btn: #062E6F; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc::before, html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc::after { display: none; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc .c-panel { box-shadow: none; border-radius: 28px; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc .w-btn { background: var(--w-btn) !important; color: var(--w-on-btn) !important; border-radius: 999px; box-shadow: none; font-weight: 500; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.mc :is(h1, h2) { font-weight: 500; letter-spacing: -.015em; }
 /* Material's walkthrough: the coach card a solid surface, lifted (not Sea glass's frost); Next a filled button; Skip a text button */
-html[data-look="material"] #aos-welcome { --ms-card: #F0F4F9; --ms-ink: #1F1F1F; --ms-btn: #0B57D0; --ms-on-btn: #FFFFFF; --ms-btn-quiet: #E9EEF6; }
-html[data-look="material"][data-theme="dark"] #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; }
-@media (prefers-color-scheme: dark) { html[data-look="material"]:not([data-theme="light"]) #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; } }
-html[data-look="material"] #aos-welcome .s-card { background: var(--ms-card); color: var(--ms-ink); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); }
-html[data-look="material"] #aos-welcome .s-card h3 { font-weight: 500; letter-spacing: 0; }
-html[data-look="material"] #aos-welcome .s-next { border-radius: 999px; font-weight: 500; background: var(--ms-btn) !important; color: var(--ms-on-btn) !important; box-shadow: none; }
-html[data-look="material"] #aos-welcome .s-card :is(.s-back, .s-prev) { border-radius: 999px; background: var(--ms-btn-quiet) !important; color: var(--ms-ink); box-shadow: none; }
-html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card); color: var(--ms-btn); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); font-weight: 500; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome { --ms-card: #F0F4F9; --ms-ink: #1F1F1F; --ms-btn: #0B57D0; --ms-on-btn: #FFFFFF; --ms-btn-quiet: #E9EEF6; }
+html:is([data-look="material"],[data-look="linen"])[data-theme="dark"] #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; }
+@media (prefers-color-scheme: dark) { html:is([data-look="material"],[data-look="linen"]):not([data-theme="light"]) #aos-welcome { --ms-card: #1E1F20; --ms-ink: #E3E3E3; --ms-btn: #A8C7FA; --ms-on-btn: #062E6F; --ms-btn-quiet: #333537; } }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome .s-card { background: var(--ms-card); color: var(--ms-ink); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15); }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome .s-card h3 { font-weight: 500; letter-spacing: 0; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome .s-next { border-radius: 999px; font-weight: 500; background: var(--ms-btn) !important; color: var(--ms-on-btn) !important; box-shadow: none; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome .s-card :is(.s-back, .s-prev) { border-radius: 999px; background: var(--ms-btn-quiet) !important; color: var(--ms-ink); box-shadow: none; }
+html:is([data-look="material"],[data-look="linen"]) #aos-welcome.spot .w-skip { background: var(--ms-card); color: var(--ms-btn); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15); font-weight: 500; }
+/* Linen: the same screens, warm: off-white and sage by day, near-black and mint at night; a thin edge in place of a shadow; titles in Newsreader */
+html[data-look="linen"] #aos-welcome.mc.mc { --w-bg: #FAF8F3; --w-text: #26231E; --w-muted: #6B655B; --w-glass: #FFFFFF; --w-edge: #E9E3D7; --w-dot: rgba(38,35,30,.18); --w-pastel: linear-gradient(100deg, #CBDCC6, #CBDCC6); --w-glow: rgba(203,220,198,.5); --w-hot: linear-gradient(120deg, #3F6244 0%, #3F6244 55%, #CBDCC6 100%); --w-hot-glow: rgba(203,220,198,.6); --w-hot-glow2: rgba(241,236,226,.6); --w-btn: #CBDCC6; --w-on-btn: #2F4A33; font-family: "Figtree", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { html[data-look="linen"]:not([data-theme="light"]) #aos-welcome.mc.mc { --w-bg: #1B1917; --w-text: #F1ECE3; --w-muted: #B0A89B; --w-glass: #262320; --w-edge: #3A3630; --w-dot: rgba(241,236,227,.24); --w-pastel: linear-gradient(100deg, #A9DDCB, #A9DDCB); --w-glow: rgba(169,221,203,.2); --w-hot: linear-gradient(120deg, #A9DDCB 0%, #A9DDCB 55%, #2A463D 100%); --w-hot-glow: rgba(169,221,203,.3); --w-hot-glow2: rgba(42,70,61,.6); --w-btn: #A9DDCB; --w-on-btn: #143B30; } }
+html[data-look="linen"][data-theme="dark"] #aos-welcome.mc.mc { --w-bg: #1B1917; --w-text: #F1ECE3; --w-muted: #B0A89B; --w-glass: #262320; --w-edge: #3A3630; --w-dot: rgba(241,236,227,.24); --w-pastel: linear-gradient(100deg, #A9DDCB, #A9DDCB); --w-glow: rgba(169,221,203,.2); --w-hot: linear-gradient(120deg, #A9DDCB 0%, #A9DDCB 55%, #2A463D 100%); --w-hot-glow: rgba(169,221,203,.3); --w-hot-glow2: rgba(42,70,61,.6); --w-btn: #A9DDCB; --w-on-btn: #143B30; }
+html[data-look="linen"] #aos-welcome { --ms-card: #FFFFFF; --ms-ink: #26231E; --ms-btn: #CBDCC6; --ms-on-btn: #2F4A33; --ms-btn-quiet: #F1ECE2; --ms-edge: #E9E3D7; --ms-link: #3F6244; }
+@media (prefers-color-scheme: dark) { html[data-look="linen"]:not([data-theme="light"]) #aos-welcome { --ms-card: #262320; --ms-ink: #F1ECE3; --ms-btn: #A9DDCB; --ms-on-btn: #143B30; --ms-btn-quiet: #3A3630; --ms-edge: #3A3630; --ms-link: #A9DDCB; } }
+html[data-look="linen"][data-theme="dark"] #aos-welcome { --ms-card: #262320; --ms-ink: #F1ECE3; --ms-btn: #A9DDCB; --ms-on-btn: #143B30; --ms-btn-quiet: #3A3630; --ms-edge: #3A3630; --ms-link: #A9DDCB; }
+html[data-look="linen"] #aos-welcome.mc .c-panel { box-shadow: inset 0 0 0 1px var(--w-edge); border-radius: 22px; }
+html[data-look="linen"] #aos-welcome.mc :is(h1, h2) { font-family: "Newsreader", "New York", Georgia, serif; font-weight: 400; letter-spacing: -.01em; }
+html[data-look="linen"] #aos-welcome .s-card { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--ms-edge), 0 14px 34px -16px rgba(38,35,30,.4); }
+html[data-look="linen"] #aos-welcome.spot .w-skip { color: var(--ms-link); box-shadow: inset 0 0 0 1px var(--ms-edge); }
 `;
 
   // ---- the overlay ----
@@ -2182,7 +2129,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     addCss('aos-welcome-css', CSS);
     const el = document.createElement('div');
     el.id = 'aos-welcome'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
-    if ((RELEASES.find(r => !r.silent) || {}).look === 'vintage' || /^(layers|grid|material)$/.test(document.documentElement.dataset.look || '')) el.classList.add('mc');   // aOS2's screens: mid-century (in Layers and Tron, theirs)
+    if ((RELEASES.find(r => !r.silent) || {}).look === 'vintage' || /^(linen|material)$/.test(document.documentElement.dataset.look || '')) el.classList.add('mc');   // aOS2's screens: mid-century (in Linen and Material, theirs)
     el.innerHTML = `<button class="w-skip" type="button">Skip</button>${inner}
       <div class="c-fly"></div>
       <div class="c-panel"><div class="c-body"></div><div class="w-dots"></div>
@@ -2200,9 +2147,9 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     el.querySelector('.w-skip').onclick = close;
     return { el, q: s => el.querySelector(s), close, closers };
   }
-  // In Tron, Vintage, Sea glass and Pearl, aOS opens with its intro (aOS/tron-intro.js, vintage-intro.js, glass-intro.js, layers-intro.js) over everything: a welcome waits for it to end, so none of its
+  // In Vintage, aOS opens with its intro (aOS/vintage-intro.js) over everything: a welcome waits for it to end, so none of its
   // opening plays unseen underneath (at most a few seconds, whatever happens to the intro).
-  const introDone = () => new Promise(r => { const t0 = Date.now(), look = () => (document.querySelector('#tronIntro, #vintageIntro, #glassIntro, #layersIntro') && Date.now() - t0 < 8000 ? setTimeout(look, 100) : r()); look(); });
+  const introDone = () => new Promise(r => { const t0 = Date.now(), look = () => (document.querySelector('#vintageIntro') && Date.now() - t0 < 8000 ? setTimeout(look, 100) : r()); look(); });
   const run = (label, inner, onClose, body) => {
     if (open) return open;
     open = introDone().then(() => new Promise(resolve => { const o = mount(label, inner, resolve, onClose); body(o).catch(() => o.close()); }));
@@ -2323,7 +2270,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
       const c = cards[i];
       el.classList.toggle('tall', c.x === 'install' || !!c.tall);
       const extra = c.x === 'theme' ? themeSeg()
-        : c.x === 'look' ? `<div class="c-looks" role="listbox" aria-label="Look">${LOOKS.map(([v, n, d]) => `<button type="button" role="option" class="c-look" data-look="${v}" aria-selected="${v === window.aosLook.get()}"><i class="c-sw ${v}" aria-hidden="true"></i><span><b>${v === 'grid' ? 'Tron <span class="se">Special Edition</span>' : n}</b><small>${d}</small></span></button>`).join('')}</div>`
+        : c.x === 'look' ? `<div class="c-looks" role="listbox" aria-label="Look">${LOOKS.map(([v, n, d]) => `<button type="button" role="option" class="c-look" data-look="${v}" aria-selected="${v === window.aosLook.get()}"><i class="c-sw ${v}" aria-hidden="true"></i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`
         : c.x === 'store' ? `<a class="c-link" href="${url('../aOS/')}">Open aOS</a>`
         : c.x === 'notes' ? `<ul class="c-notes" data-ipsy="as-is">${c.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${c.more ? `<a class="c-link" href="${url('../aOS/#whats-new')}">${c.more}</a>` : ''}` : '';
       body.innerHTML = `${c.noart ? '' : `<div class="c-art">${lineSvg(c.i)}</div>`}<h2>${c.h || esc(c.t)}</h2>${c.x === 'install' ? steps(c.name) : c.dh ? `<p>${c.dh}</p>` : c.d ? `<p>${esc(c.d)}</p>` : ''}${extra}`;
@@ -2418,7 +2365,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '#viewBtn', t: 'News by topic', d: 'Browse the latest headlines from free sources across World, UK, US, Business, Tech, AI, Science and more. Tap the pill to pick a topic.', g: 'tap' },
     { sel: ['#feed > .lead', '#feed .list > .row'], t: 'Tap to read', d: 'Stories are newest first and each shows only once. Tap one to read the full article on the publisher’s site.', g: 'tap' },
     { sel: ['#feed .sum-btn', '#feed'], t: 'Summarize a story', d: 'Tap the sparkle on a story for a two-sentence summary and the key takeaways, then ask questions about the article. Summaries are for signed-in family.', g: 'tap' },
-    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
     { sel: '#refresh', t: 'Always fresh', d: 'News checks for new stories on its own. Tap here to check now.', g: 'tap' },
   ] };
   SPOTS.sports = { stops: [
@@ -2426,7 +2373,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: ['#sp-scores', '#feed'], t: 'Scores, one line a game', d: 'Scores has today\'s games, live first, with where to watch on US TV; Tables has a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
     { sel: '#viewBtn', t: 'Fixtures by date', d: 'Fixtures has every game coming up in the next two weeks, a day at a time. The pill at its top narrows it to your teams, your filters or one league.', g: 'tap' },
     { sel: '#viewBtn', t: 'The sport headlines', d: 'Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways.', g: 'tap' },
-    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Standard, in Sea glass, and more. Pick one in Settings, and change it any time.', g: 'tap' },
+    { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.weather = { ready: '#card', wait: 6000, stops: [
     { sel: ['#vbar', '#hero .w3-place'], t: 'Your places', d: 'It opens to where you are. Save up to 12 cities, then pick one from the pill at the bottom, or swipe the forecast sideways. Add a city is in its menu too.', g: 'tap' },
@@ -2511,7 +2458,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: ['#addApp', '#addKind'], t: 'Which app', d: 'Pick its kind and the app it’s about, or General. Improve keeps them for the next one.', g: 'tap' },
     { sel: '#showTabs', t: 'Entry, Complete, Rejected', d: 'Entry has everything still to do, newest first; Complete what’s been done, and Rejected what was turned down, with why. Tap one to change it, mark it done or delete it.', g: 'tap' },
     { sel: '#moreBtn', t: 'Shared with the family', d: 'Signed in, the list is kept in the family\'s Google Sheet: everyone can add to it, and it can all be worked through in one go. Sign in here.', g: 'tap' },
-    { sel: '#moreBtn', t: 'Your look', d: 'Vintage, mid-century modern, Standard in Sea glass, Pearl or Tron. Pick one in Settings, and change it any time.', g: 'tap' },
+    { sel: '#moreBtn', t: 'Your look', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.money = { stops: [
     { sel: ['#main [data-act="connect"]', '#main .empty'], t: 'This month at a glance', d: 'Connect Gmail and Money reads Monarch’s alert emails: what you’ve spent, the pace for the month, and each category against your usual.', g: 'tap' },
@@ -2532,7 +2479,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: '#tabs [data-tab="alarms"]', t: 'Alarms', d: 'Set alarms that repeat on the days you pick, each with a label, a sound and snooze. Sleep | Wake up keeps your bedtime and wake-up time.', g: 'tap' },
     { sel: ['#tabs [data-tab="stopwatch"]', '#tabs [data-tab="timers"]'], t: 'Stopwatch and timers', d: 'A stopwatch with laps, the fastest and slowest marked, and as many timers as you like at once. Recent timers are one tap.', g: 'tap' },
     { sel: '#nightBtn', t: 'Nightstand', d: 'A dark bedside clock that keeps the screen on, so your alarm rings in the morning. Alarms ring only while Clock is open.', g: 'tap' },
-    { sel: '#setBtn', t: 'Two designs', d: 'Vintage, mid-century with starburst clock faces, or Standard, in Sea glass. Pick one in Settings, and change it any time.', g: 'tap' },
+    { sel: '#setBtn', t: 'Three designs', d: 'Vintage, mid-century with starburst clock faces, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.house = { stops: [
     { sel: ['#v-fav .runpanel', '#v-fav .fnp', '#v-fav'], t: 'Favorites first', d: 'It opens on what you use most: what’s playing, what’s running now, the weather, thermostats, cameras and lamps.' },
@@ -2549,7 +2496,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: ['#daybar', '#sClock'], t: 'Rush hours', d: 'A day runs through quiet nights and two rush hours, morning and evening, that build up, peak for a few hours, then ease off. The bar shows the day\'s traffic.' },
     { sel: ['#jPhases:not([hidden])', '#jpanel'], t: 'Take over the lights', d: 'Every junction has lights that run on their own. In a surge, tap a phase to take over, and turn Auto back on when it passes.', g: 'tap' },
     { sel: '#jShop', t: 'Build your roads', d: 'Spend coins on turn arrows, turn lanes and smart sensors, then new junctions down the road and upgrades for the whole city.', g: 'tap' },
-    { sel: '#moreBtn', t: 'Your look', d: 'Vintage, mid-century modern, Standard in Sea glass, Pearl or Tron. Pick one in Settings, and change it any time.', g: 'tap' },
+    { sel: '#moreBtn', t: 'Your look', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };
   SPOTS.sparkle = { stops: [
     { sel: ['#players .pcard', '#players'], t: 'A kingdom to explore', d: 'She rides her unicorn across floating islands. Reading a signpost, mending a bridge and opening a crystal door is how she gets around.' },
@@ -2557,11 +2504,11 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
     { sel: ['#players .pcard', '#players'], t: 'Just hard enough', d: 'Every skill moves up or down by itself to keep her mostly right and a little stretched. Words she misses come back on later days.' },
     { sel: ['#players .pcard', '#players'], t: 'Earned by learning', d: 'Coins buy gowns, tiaras and things for her unicorn, and her unicorn grows as she learns.' },
     { sel: '#grownBtn', t: 'For grown-ups', d: 'Press and hold Grown-ups for Settings: each child\'s progress, words to practice together, play time and the letter sounds you record.', g: 'hold' },
-    { sel: '#grownBtn', t: 'Four designs', d: 'Vintage, Standard in Sea glass, Pearl or Tron, for the player picker and Settings. Pick one in Settings > Design.', g: 'hold' },
+    { sel: '#grownBtn', t: 'Three designs', d: 'Vintage, Linen or Material, for the player picker and Settings. Pick one in Settings > Design.', g: 'hold' },
   ] };
   // Every app carries both designs (../home/design.js): its tour ends at the button for its Settings.
   const DESIGN_AT = { mail: ['#gear', '#screen .signin [data-act="signin"]'], house: '#gear', calendar: '#setBtn', orders: '#setBtn', podcasts: '#setBtn', travel: '#setBtn', meals: '#setBtn', drinks: '#moreBtn', school: '#moreBtn', junction: '#moreBtn', money: '#setBtn', fitness: '#setBtn', news: '#setBtn', weather: '#foot [data-action="location"]', notes: ['#setBtn', '#remSetBtn'], places: '#setBtn' };
-  for (const [id, sel] of Object.entries(DESIGN_AT)) if (SPOTS[id]) SPOTS[id].stops.push({ sel, t: 'Two designs', d: 'Vintage, mid-century modern, or Standard, in Sea glass. Pick one in Settings, and change it any time.', g: 'tap' });
+  for (const [id, sel] of Object.entries(DESIGN_AT)) if (SPOTS[id]) SPOTS[id].stops.push({ sel, t: 'Three designs', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' });
   let spotEnd = null;
   const onScreen = e => {
     if (!e || !e.isConnected || e.closest('#aos-welcome')) return false;
@@ -2589,7 +2536,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
   // opts.stops: just these (an update's walkthrough of what changed), with no Light or dark at the end
   function spotTour(o, id, opts = {}) {
     const { el, q, close } = o, S = opts.stops ? {} : SPOTS[id], name = NAMES[id];
-    const list = opts.stops ? opts.stops.slice() : [...S.stops, ...(DARK_ONLY.includes(id) || tron() ? [] : [{ theme: true, t: 'Light or dark', d: `Follow your ${ios ? 'iPhone' : 'device'}, or keep ${name} always light or always dark. Try it: ${name} changes behind this.` }])];
+    const list = opts.stops ? opts.stops.slice() : [...S.stops, ...(DARK_ONLY.includes(id) ? [] : [{ theme: true, t: 'Light or dark', d: `Follow your ${ios ? 'iPhone' : 'device'}, or keep ${name} always light or always dark. Try it: ${name} changes behind this.` }])];
     el.insertAdjacentHTML('beforeend', `<div class="s-hole"></div><div class="s-ripple"></div><div class="s-hand"></div>
       <div class="s-card" role="group" aria-live="polite"><h3></h3><p></p><div class="s-x"></div>
         <div class="s-row"><div class="w-dots"></div><button class="s-back" type="button" aria-label="Back" hidden>‹</button><button class="s-next" type="button">Next</button></div></div>`);
@@ -2765,8 +2712,8 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
   // no Not now: the only way out is the view's ✕, back to aOS's tiles. So that view
   // never shows the app itself, and coming back to aOS later lands on aOS.
   // aOS has a choice to make first, since iOS takes its icon, status bar and address when it is
-  // added: Vintage or Sea glass (aOS/look.js), and the Home Screen icon shown follows it.
-  const LOOKS = [['vintage', 'Vintage', 'Mid-century: cream and walnut, mustard, teal and orange'], ['glass', 'Standard', 'Sea glass: frosted glass in the AllisonOS colors'], ['layers', 'Pearl', 'Light in the dust: lines of light on near-black, carbon on cream by day'], ['grid', 'Tron Special Edition', 'Light cycles: red light on a black grid, as in Tron: Ares'], ['material', 'Material', 'Material 3 Expressive, as in Google Home: tonal cards, round buttons, Google Sans']];   // word for word home/design.js's picker
+  // added: its look (aOS/look.js), and the Home Screen icon shown follows it.
+  const LOOKS = [['vintage', 'Vintage', 'Mid-century: cream and walnut, mustard, teal and orange'], ['linen', 'Linen', 'Warm and minimal: soft white, thin edges, sage by day and mint at night'], ['material', 'Material', 'Material 3 Expressive, as in Google Home: tonal cards, round buttons, Google Sans']];   // word for word home/design.js's picker
   const lookIcon = look => url(`../aOS/icon-${look === 'vintage' ? '' : look + '-'}512.png`);
   function playInstall(id = APP) {
     const k = 'aos.later.' + id, stay = ios && viaAOS() && id !== 'aos';   // Chrome has no in-app view to close: Not now
@@ -2792,7 +2739,7 @@ html[data-look="material"] #aos-welcome.spot .w-skip { background: var(--ms-card
       <div class="c-word">${letters(name)}</div><div class="a-by">aOS<sup>${esc(v)}</sup></div><div class="a-tag">${esc(T.tag || '')}</div></div></div>`;
     // no install card: Safari showed how, and this plays once it's on the Home Screen. Light or dark
     // last: each app on the Home Screen keeps its own settings, so each one asks.
-    const cards = [...T.cards, ...(DARK_ONLY.includes(id) || tron() ? [] : [{ x: 'theme', noart: true, t: 'Light or dark', d: `Follow your iPhone, or keep ${name} always light or always dark.` }])];
+    const cards = [...T.cards, ...(DARK_ONLY.includes(id) ? [] : [{ x: 'theme', noart: true, t: 'Light or dark', d: `Follow your iPhone, or keep ${name} always light or always dark.` }])];
     return run(`Welcome to ${name}`, head, () => { markSeen(id, latest()); if (spotEnd) spotEnd(); }, async o => {
       await sceneApp(o, id);
       if (await spotsReady(id)) await spotTour(o, id); else await tour(o, cards);   // the live tour, or its cards if it can't find its way
@@ -3115,9 +3062,9 @@ html[data-theme="light"] #aos-off { --o-bg: #EEF2F0; --o-text: #10181A; --o-mute
 .aos-fback svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 html[data-theme="dark"] .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.18)}
 @media (prefers-color-scheme: dark){html:not([data-theme="light"]) .aos-fback{color:#fff;background:rgba(44,44,48,.8);box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 0 0 .5px rgba(255,255,255,.18)}}
-html[data-look]:not([data-look="glass"]) .aos-fback{color:var(--text,#2B2522);background:var(--mc-card,#FBF3E2);-webkit-backdrop-filter:none;backdrop-filter:none;
+html[data-look] .aos-fback{color:var(--text,#2B2522);background:var(--mc-card,#FBF3E2);-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:inset 0 0 0 1.5px var(--mc-edge,rgba(43,37,34,.22)),0 4px 14px rgba(43,37,34,.18)}
-html[data-look="material"]:not([data-look="glass"]) .aos-fback{border-radius:16px;background:var(--md-primary-container);color:var(--md-on-primary-container);box-shadow:var(--md-elev3)}
+html:is([data-look="material"],[data-look="linen"]) .aos-fback{border-radius:16px;background:var(--md-primary-container);color:var(--md-on-primary-container);box-shadow:var(--md-elev3)}
 @keyframes aos-fb-in{from{transform:scale(.6);opacity:0}}
 @media (prefers-reduced-motion: reduce){.aos-fback{animation:none;transition:none}}`;
   function floatBack() {

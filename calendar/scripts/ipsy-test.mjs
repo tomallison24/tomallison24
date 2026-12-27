@@ -108,7 +108,7 @@ let failed = 0;
 const step = async (name, fn) => { try { await fn(); console.log('ok -', name); } catch (e) { failed++; console.log('FAIL -', name, '\n  ', e.message.split('\n').slice(0, 10).join('\n   ')); } };
 const texts = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark'], ['glass', 'dark'], ['vintage', 'light']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark'], ['linen', 'dark'], ['vintage', 'light']]) {
   const tag = 'calendar (' + design + ', ' + scheme + ')';
   const files = FIRST(), calls = [];
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ, locale: 'en-US',

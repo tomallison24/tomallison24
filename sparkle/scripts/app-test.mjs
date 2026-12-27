@@ -8,8 +8,8 @@
 // timer badge, the starting levels, the design), everything kept after a reload, and the family
 // account through the real functions/sparkle/api route (on an in-memory Workers KV with a real
 // session): a second phone gets the same player, coins and all.
-// An iPad sideways gets its own layout (scenario 10). Both designs (../home/design.js): Vintage, the default (the sky held at day, aos.sky), and Standard
-// (Sea glass), light and dark; nothing may trip the page's Content Security Policy.
+// An iPad sideways gets its own layout (scenario 10). Both designs (../home/design.js): Vintage, the default (the sky held at day, aos.sky), and Linen
+// (Linen), light and dark; nothing may trip the page's Content Security Policy.
 // The phone's voice is stood in for (it would take seconds a sentence here): every sentence ends at once.
 //
 // Needs Playwright with Chromium (npm i -g playwright):
@@ -192,7 +192,7 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
   ava.skills.math = { level: 6, hist: [], streak: 0, misses: 0, answers: 30, placed: true, warm: null, best: 6 };
   ava.skills.wand = { level: 2, hist: [], streak: 0, misses: 0, answers: 12, placed: true, warm: null, best: 2 };
   ava.review = { 'read/w:dog': { due: '2000-01-01', step: 0, days: 0, last: '1999-12-31', missed: 2 } };
-  const { ctx, p, errs } = await phone({ look: 'glass', scheme: 'dark', seed: seedOf(ava) }); const pr = [];
+  const { ctx, p, errs } = await phone({ look: 'linen', scheme: 'dark', seed: seedOf(ava) }); const pr = [];
   await p.click('[data-player="p1"]'); await p.waitForTimeout(300);
   await sp(p, () => { window.sparkle.startRound('read'); });
   let st = await state(p);
@@ -229,7 +229,7 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
   if (st.screen !== 'reward') pr.push('Star Meadow\'s round did not end');
   const q = await sp(p, () => window.sparkle.save.players.p1.quest);
   pr.push(...errs, ...(await sp(p, () => window.__csp || [])).map(c => 'blocked by its policy: ' + c));
-  report('a placed reader: review comes back, a round all right moves her up (and a sticker), the bridge and the Gem Mine, the crystal door and Star Meadow (Sea glass, dark)', pr); await ctx.close();
+  report('a placed reader: review comes back, a round all right moves her up (and a sticker), the bridge and the Gem Mine, the crystal door and Star Meadow (Linen, dark)', pr); await ctx.close();
 }
 
 // 4. the castle: trying on, asking the price, buying, not enough coins
@@ -281,8 +281,8 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
   if (!(await sp(p, () => window.sparkle.save.settings.off.includes('math')))) pr.push('switching Gem Mine off did not close it');
   await p.click('#sLands [data-land="math"]');
   if (await sp(p, () => window.sparkle.save.settings.off.includes('math'))) pr.push('switching Gem Mine on again did not open it');
-  await p.click('#sDesign [data-design="glass"]'); await p.waitForTimeout(200);
-  if (await p.evaluate(() => document.documentElement.dataset.look) !== 'glass') pr.push('Design > Standard did not switch to Sea glass');
+  await p.click('#sDesign [data-design="linen"]'); await p.waitForTimeout(200);
+  if (await p.evaluate(() => document.documentElement.dataset.look) !== 'linen') pr.push('Design > Linen did not switch to Linen');
   await p.click('[data-rep="p1"]'); await p.waitForTimeout(200);
   const rep = await p.locator('.sheet').innerText();
   for (const want of ['Reading', '5 of 12', 'Letter sounds'.slice(0, 0), 'Practice together', 'pig']) if (want && !rep.includes(want)) pr.push('the report does not show ' + want);
@@ -314,7 +314,7 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
   const c1 = await coins(one.p);
   const kept = JSON.parse(m.get('sparkle:O1') || 'null');
   if (!kept || !kept.save.players.p1) pr.push('the account has no copy after a round');
-  const two = await phone({ signed: true, look: 'glass' });
+  const two = await phone({ signed: true, look: 'linen' });
   await two.p.waitForTimeout(800);
   if (!(await two.p.locator('[data-player="p1"]').count())) pr.push('the second phone does not show Ava');
   else if (await coins(two.p) !== c1) pr.push('the second phone has ' + await coins(two.p) + ' coins, not ' + c1);
@@ -373,13 +373,13 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
 }
 
 // 8. the story: a chapter after a round in a land, a page at a time; the land's colour on the map; a present at
-// chapter 5; her rank going up; the castle's Stories shelf to hear one again (Sea glass)
+// chapter 5; her rank going up; the castle's Stories shelf to hear one again (Linen)
 {
   const ava = JSON.parse(JSON.stringify(AVA)); ava.rounds = 8;
   ava.landRounds = { read: { seed: 8 } }; ava.chapters = { read: 4 };
   const sk = lv => ({ level: lv, hist: [], streak: 0, misses: 0, answers: 30, placed: true, best: lv });
   Object.assign(ava.skills, { read: sk(8), math: sk(6), wand: sk(3) });   // 8 + 6 + 3 + 4 others at 1 = 21: a Princess
-  const { ctx, p, errs } = await phone({ look: 'glass', seed: seedOf(ava) }); const pr = [];
+  const { ctx, p, errs } = await phone({ look: 'linen', seed: seedOf(ava) }); const pr = [];
   await p.click('[data-player="p1"]'); await p.waitForTimeout(300);
   const tint = await p.locator('.kingdom [data-tint="read"]').count(), mine = await p.locator('.kingdom [data-tint="math"]').count();
   if (!tint || !mine) pr.push('Story Tower and the Gem Mine are not greyed by the fog on the map');
@@ -439,7 +439,7 @@ const seedOf = (...ps) => ({ v: 1, players: Object.fromEntries(ps.map(x => [x.id
   await p.click('[data-item="tiara-rainbow"]'); await p.click('[data-item="tiara-rainbow"]');
   if ((await coins(p)) !== c0 || (await sp(p, () => window.sparkle.save.players.p1.owned.includes('tiara-rainbow')))) pr.push('a story present could be bought');
   pr.push(...errs, ...(await sp(p, () => window.__csp || [])).map(c => 'blocked by its policy: ' + c));
-  report('the story: a chapter after rounds in a land, its colour on the map, a present at chapter 5, her rank, the Stories shelf, the rooms to decorate (Sea glass)', pr); await ctx.close();
+  report('the story: a chapter after rounds in a land, its colour on the map, a present at chapter 5, her rank, the Stories shelf, the rooms to decorate (Linen)', pr); await ctx.close();
 }
 
 // 9. how to play: before a game that's new to her, her friend explains and a hand plays one (for no coins), then

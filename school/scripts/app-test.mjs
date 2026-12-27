@@ -474,30 +474,23 @@ await test('Mail signed in to the same Gmail account: School reads with it, and 
   await ctx.close();
 });
 
-await test('both designs, light and dark: Vintage by default, Standard (Sea glass) when picked', async () => {
+await test('both designs, light and dark: Vintage by default, Linen when picked', async () => {
   for (const scheme of ['light', 'dark']) {
     const V = await newPage(scheme, seeded());
     await open(V.page);
     assert.equal(await V.page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-    assert.equal(await V.page.evaluate(() => document.getElementById('vintage').media), 'all');
+    assert.notEqual(await V.page.evaluate(() => document.getElementById('vintage').media), 'not all');
     assert.match(await V.page.$eval('body', e => getComputedStyle(e).fontFamily), /Futura/);
     assert.equal(await V.page.$eval('.rgroup.focus', e => getComputedStyle(e).borderRadius), '20px');
     await shot(V.page, 'vintage-' + scheme);
     await V.ctx.close();
-    const G = await newPage(scheme, seeded({ 'design.school': 'glass' }));
+    const G = await newPage(scheme, seeded({ 'design.school': 'linen' }));
     await open(G.page);
-    assert.equal(await G.page.evaluate(() => document.documentElement.dataset.look), 'glass');
-    assert.equal(await G.page.evaluate(() => document.getElementById('vintage').media), 'not all');
-    assert.equal(await G.page.$eval('.rgroup.focus', e => getComputedStyle(e).borderRadius), '22px');
-    await shot(G.page, 'glass-' + scheme);
+    assert.equal(await G.page.evaluate(() => document.documentElement.dataset.look), 'linen');
+    assert.equal(await G.page.evaluate(() => document.getElementById('linen').media), 'all');
+    assert.doesNotMatch(await G.page.$eval('body', e => getComputedStyle(e).fontFamily), /Futura/);
+    await shot(G.page, 'linen-' + scheme);
     await G.ctx.close();
-    // Pearl, made from Vintage: the pill and Coming up's calendar in light
-    const L = await newPage(scheme, seeded({ 'design.school': 'layers', 'allison-school-v1-view': 'coming' }));
-    await open(L.page);
-    assert.equal(await L.page.evaluate(() => document.documentElement.dataset.look), 'layers');
-    assert.equal(await L.page.isVisible('#vBar'), true);
-    await shot(L.page, 'pearl-' + scheme);
-    await L.ctx.close();
   }
 });
 

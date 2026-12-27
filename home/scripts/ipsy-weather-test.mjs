@@ -4,7 +4,7 @@
 //     freeze: a woolly hat too; a warm sunny day: a sun hat and sunglasses, but not after dark;
 //   - no forecast, or one over 12 hours old: dressed as usual; an older one (2 hours): the hour for now;
 //   - a new forecast from another app or frame (a storage event): dressed again at once;
-//   - Tron: Ares keeps his suit, with an umbrella in the rain; the picker's helpers are as they are;
+//   - the picker's helpers are as they are;
 //   - turned off (aOS > Account > Your helper, or Ipsy's helper.dress_for_weather; aos.helper.weather): as usual, in
 //     this page and in another app or frame at once; on again, dressed again.
 //
@@ -77,20 +77,13 @@ const dressAs = async (p, cache) => p.evaluate(([c, NOW]) => { if (c == null) lo
   pr.push(...errs); report('after dark no sun hat; a forecast from another app or frame dresses it at once; turned off there, as usual at once', pr); await ctx.close();
 }
 
-// 3. Tron: Ares keeps his suit, an umbrella in the rain; the picker's helpers as they are
+// 3. the picker's helpers are as they are, whatever the weather
 {
   const { ctx, p, errs } = await blank(13); const pr = [];
-  await p.evaluate(() => { document.documentElement.dataset.look = 'grid'; });
-  await p.waitForFunction(() => document.querySelector('#h .ipsy-char').dataset.who === 'rider');
-  let got = await dressAs(p, wx('pouring', 30));
-  if (got.who !== 'rider' || got.wear !== 'umbrella' || got.clip || got.beanie) pr.push('Ares in cold rain: ' + JSON.stringify(got));
-  got = await dressAs(p, wx('sunny', 85));
-  if (got.wear !== '' || got.hat) pr.push('Ares in the sun: ' + JSON.stringify(got));
-  await p.evaluate(() => { document.documentElement.dataset.look = 'vintage'; });
   await dressAs(p, wx('rainy', 40));
   const picker = await p.evaluate(() => { const d = document.createElement('div'); document.body.appendChild(d); AllisonOS.ipsy.picker(d, () => {}); const all = [...d.querySelectorAll('.ipsy-whobtn .ipsy-char')]; return { all: all.length, dressed: all.filter(s => s.dataset.wear).length }; });
   if (picker.all !== 6 || picker.dressed) pr.push('the picker: ' + JSON.stringify(picker));
-  pr.push(...errs); report('Tron: Ares keeps his suit, with an umbrella in the rain; the picker\'s helpers as they are', pr); await ctx.close();
+  pr.push(...errs); report('the picker\'s helpers are as they are', pr); await ctx.close();
 }
 
 // 4. aOS Home: the helper in the Ipsy bar is dressed for the forecast Weather kept

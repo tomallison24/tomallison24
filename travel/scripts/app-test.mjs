@@ -6,7 +6,7 @@
 // the second argument (default: none).
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look (the sky held at day,
 // aos.sky): Futura, flat cream (walnut) cards, a mustard thumb, an orange add button, atomic shapes
-// behind the title; and Standard (Sea glass). Settings > Design switches between them at once and
+// behind the title; and Linen. Settings > Design switches between them at once and
 // keeps the choice; and the old Travel Vintage address (served from travel/, as the deploy does)
 // moves that app's data on the phone over to Travel's names, and still reaches Travel's route.
 // The family's Google Sheet, through aOS (the real script on fake-sheet.mjs, answering **/sheet/api/travel
@@ -306,7 +306,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal((await q('.hero .line', ['borderTopStyle']))[0], 'dashed', 'a dashed flight path');
     assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#F1DFBB' : '#4A391E', 'the theme colour is the sky\'s ground (home/sky.js)');
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default', 'the status bar is not translucent on the cream');
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media === 'all'), 'Vintage by default');
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'vintage' && document.getElementById('vintage').media !== 'not all'), 'Vintage by default');
   });
 
   await step(scheme + ': a trip page is a day-by-day timeline with search links', async () => {
@@ -891,26 +891,26 @@ const thumbUnder = page => page.evaluate(() => [['.tabs', '.tab[aria-selected="t
 const token = JSON.stringify({ t: 'fake-token', exp: Date.now() + 3600e3, scope: 'https://www.googleapis.com/auth/gmail.readonly' });
 const mine = (id, name) => ({ type: 'hotel', status: 'confirmed', conf: id.toUpperCase(), name, city: 'Boston', checkIn: iso(day(20)), checkOut: iso(day(22)), guess: false, edited: true, id, created: 1, updated: 1, notes: '' });   // typed in, so a re-read of Gmail leaves it alone
 
-// Standard: Sea glass, the Vintage block switched off, no sky; the icon and status bar follow
+// Linen, its block over Vintage, no sky; the icon and status bar follow
 for (const scheme of ['light', 'dark']) {
-  await step(scheme + ' Standard: Sea glass, no Vintage styles, no sky, the glass icon and a translucent status bar', async () => {
-    const { ctx, page, errs } = await phone(scheme, { design: 'glass', seed: { 'aos.seen': JSON.stringify({ travel: '999' }), 'allison-travel-v1': JSON.stringify({ bookings: [mine('h-std', 'Courtyard Boston Downtown')], trips: [] }) } });
+  await step(scheme + ' Linen, no Vintage styles, no sky, the Linen icon and a plain status bar', async () => {
+    const { ctx, page, errs } = await phone(scheme, { design: 'linen', seed: { 'aos.seen': JSON.stringify({ travel: '999' }), 'allison-travel-v1': JSON.stringify({ bookings: [mine('h-std', 'Courtyard Boston Downtown')], trips: [] }) } });
     await page.waitForSelector('.trip');
-    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, #vintage off, no data-sky');
-    assert.equal((await css(page, 'body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
+    assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, #linen on, no data-sky');
+    assert.equal((await css(page, 'body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
     assert.doesNotMatch((await css(page, 'body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await css(page, '.trip', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');
     assert.notEqual((await css(page, '.tabs .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
-    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
-    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'glass-trips-' + scheme + '.png') });
+    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);
+    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'linen-trips-' + scheme + '.png') });
     assert.deepEqual(errs, []);
     await ctx.close();
   });
 }
 
-// Settings > Design: the first section; Vintage, then Standard and back, at once, kept across a reload
+// Settings > Design: the first section; Vintage, then Linen and back, at once, kept across a reload
 await step('Settings > Design switches both ways at once and is kept', async () => {
   const { ctx, page, errs } = await phone('light');
   const look = () => page.evaluate(() => document.documentElement.dataset.look);
@@ -918,17 +918,17 @@ await step('Settings > Design switches both ways at once and is kept', async () 
   assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-180\.png/, 'with the Vintage icon');
   await page.click('#setBtn'); await page.waitForTimeout(400);
   assert.equal(await page.$eval('#stBody .st-sec:first-child .st-lbl', b => b.textContent), 'Design', 'Design is the first section');
-  assert.ok(await page.isVisible('#stDesign [data-design="glass"]'));
+  assert.ok(await page.isVisible('#stDesign [data-design="linen"]'));
   assert.equal(await page.getAttribute('#stDesign [data-design="vintage"]', 'aria-checked'), 'true');
-  await page.click('#stDesign [data-design="glass"]'); await page.waitForTimeout(250);
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await page.getAttribute('#stDesign [data-design="glass"]', 'aria-checked'), 'true');
+  await page.click('#stDesign [data-design="linen"]'); await page.waitForTimeout(250);
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await page.getAttribute('#stDesign [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await page.isVisible('#setSheet'), 'Settings stays open');
   await page.click('#setSheet [data-close].okbtn'); await page.waitForTimeout(400);
-  assert.ok(await thumbUnder(page), 'the thumbs are measured again for the system font');
+  assert.ok(await thumbUnder(page), 'the thumbs are measured again for Linen\'s font');
   await page.reload(); await page.waitForFunction(() => window.__travel);
-  assert.equal(await look(), 'glass', 'Standard is kept');
-  assert.equal(await page.evaluate(() => localStorage.getItem('design.travel')), 'glass');
+  assert.equal(await look(), 'linen', 'Linen is kept');
+  assert.equal(await page.evaluate(() => localStorage.getItem('design.travel')), 'linen');
   await page.click('#setBtn'); await page.waitForTimeout(400);
   await page.click('#stDesign [data-design="vintage"]'); await page.waitForTimeout(250);
   assert.equal(await look(), 'vintage', 'Vintage at once');

@@ -1,6 +1,6 @@
 // Sports' own script (the page's Content-Security-Policy allows only this site's own files, script-src 'self').
 // Sport used to be a topic in News; it is an app of its own now: five pages in the floating menu (My teams, Scores,
-// Fixtures by date, Tables and the sport headlines). Five designs, picked in Settings > Design (../home/design.js).
+// Fixtures by date, Tables and the sport headlines). Three designs, picked in Settings > Design (../home/design.js).
 (() => {
   'use strict';
 
@@ -276,7 +276,7 @@
   const slide = (window.AllisonOS && window.AllisonOS.slide) || (() => {});
   const slideSeg = jump => slide(segEl, segEl.querySelector('[aria-selected="true"]'), 'sheet-seg', { jump });
   window.addEventListener('resize', () => { if (sheetOpen) slideSeg(true); });
-  // Futura (Vintage) and the system font (Standard) are different widths: the thumbs are measured again.
+  // The looks have type of different widths: the thumbs are measured again.
   window.addEventListener('aos:design', () => requestAnimationFrame(() => { if (sheetOpen) slideSeg(true); }));
 
   // ---- render ----

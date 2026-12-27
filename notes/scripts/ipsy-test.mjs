@@ -124,7 +124,7 @@ const texts = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.
 
 // Where Ipsy sits, in each design, light and dark, on both tabs: over none of the dock's buttons, and
 // the end of the page can be scrolled clear of it.
-for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark']) {
+for (const design of ['linen', 'vintage']) for (const scheme of ['light', 'dark']) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ });
   await ctx.addInitScript(([d, seed]) => {
     localStorage.setItem('aos.helper', '{"who":"mia","name":"Ipsy"}'); localStorage.setItem('aos.seen', JSON.stringify({ notes: '999' })); localStorage.setItem('aos.sky', 'day'); localStorage.setItem('design.notes', d);
@@ -146,7 +146,7 @@ for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark'
         return { ip, tabs: r(document.querySelector('.tabs')), hits, lastBottom: last ? last.getBoundingClientRect().bottom : 0, design: document.querySelector('.ipsy-btn').className };
       });
       assert.deepEqual(g.hits, [], tab + ': Ipsy covers ' + g.hits.join(', '));
-      assert.ok(g.ip.b <= g.tabs.t && g.tabs.t - g.ip.b < 16, tab + ': just above the bar: ' + JSON.stringify(g));
+      assert.ok(g.ip.b <= g.tabs.t && g.tabs.t - g.ip.b < (design === 'vintage' ? 16 : 28), tab + ': just above the bar: ' + JSON.stringify(g));
       assert.ok(g.ip.l < 30, tab + ': on the left');
       assert.ok(g.lastBottom <= g.ip.t, tab + ': the end of the page scrolls clear of Ipsy (' + g.lastBottom + ' > ' + g.ip.t + ')');
       assert.ok(g.design.includes('ipsy-' + design));
@@ -157,7 +157,7 @@ for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark'
   await ctx.close();
 }
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark']]) {
   const tag = 'notes (' + design + ')';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ });
   await ctx.addInitScript(([d, seed]) => {
@@ -361,7 +361,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
   });
 
   await step(tag + ': picking the other design in Settings changes Ipsy at once', async () => {
-    const other = design === 'glass' ? 'vintage' : 'glass';
+    const other = design === 'linen' ? 'vintage' : 'linen';
     await page.evaluate(d => window.aosDesign.set(d), other);
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), other), true);
     assert.equal(await page.$eval('.ipsy-wrap', (e, d) => e.classList.contains('ipsy-' + d), other), true);

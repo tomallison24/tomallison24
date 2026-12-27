@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(process.argv[2] || new URL('../..', import.meta.url).pathname);
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Settings</title><body>
-<script>window.aosDesign = { looks: [{ id: 'vintage', name: 'Vintage' }, { id: 'glass', name: 'Standard' }, { id: 'grid', name: 'Tron Special Edition' }], look: 'vintage', get() { return this.look; } };</script>
+<script>window.aosDesign = { looks: [{ id: 'vintage', name: 'Vintage' }, { id: 'linen', name: 'Linen' }, { id: 'material', name: 'Material' }], look: 'vintage', get() { return this.look; } };</script>
 <script src="/home/settings.js"></script>
 <div role="dialog" aria-labelledby="stT"><h2 id="stT">Settings</h2><div id="body"></div></div>
 <div role="dialog" aria-labelledby="bkT"><h2 id="bkT">Booking</h2><div id="other"></div></div>
@@ -90,9 +90,9 @@ const state = page => page.evaluate(() => ({
   check('tapped open: its rows work, and it stays open when the sheet is drawn again', q);
 
   const r = [];
-  await page.evaluate(() => { aosDesign.look = 'grid'; dispatchEvent(new CustomEvent('aos:design', { detail: 'grid' })); });
+  await page.evaluate(() => { aosDesign.look = 'material'; dispatchEvent(new CustomEvent('aos:design', { detail: 'material' })); });
   s = await state(page);
-  if (by('Design').value !== 'Tron') r.push('Design\'s row doesn\'t follow the look: ' + by('Design').value);
+  if (by('Design').value !== 'Material') r.push('Design\'s row doesn\'t follow the look: ' + by('Design').value);
   await page.evaluate(() => AllisonOS.settings.reveal('tAuto'));
   await page.click('summary:has-text("Your data")');   // closed again, for the reveal below
   if (!(await page.isVisible('#tAuto'))) r.push('S.reveal doesn\'t open the dropdown its row is in');

@@ -161,7 +161,7 @@ const toastText = page => page.evaluate(() => (document.querySelector('#toast') 
   const tagged = await page.$$eval('.list .subj, .pills .subj', els => els.map(e => e.textContent));
   await page.click('#boxbtn'); await page.waitForTimeout(700);
   ok('folded, Tags says which tag you\'re on', await page.textContent('#boxmenu .mfold .now') === 'Monarch');
-  if (process.env.SHOTS) for (const [look, scheme] of [['vintage', 'light'], ['vintage', 'dark'], ['glass', 'light'], ['glass', 'dark'], ['layers', 'dark'], ['grid', 'dark'], ['material', 'light'], ['material', 'dark']]) {
+  if (process.env.SHOTS) for (const [look, scheme] of [['vintage', 'light'], ['vintage', 'dark'], ['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['material', 'dark']]) {
     await page.emulateMedia({ colorScheme: scheme }); await page.evaluate(l => localStorage.setItem('design.mail', l), look); await page.reload(); await page.waitForTimeout(1200);
     await openFold(page); await page.locator('#boxmenu [data-act="chip"]', { hasText: 'Monarch' }).click(); await page.waitForTimeout(900);
     await page.click('#boxbtn'); await page.waitForTimeout(700); await page.screenshot({ path: path.join(process.env.SHOTS, `menu-${look}-${scheme}-0.png`) });

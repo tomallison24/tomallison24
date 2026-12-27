@@ -1,10 +1,10 @@
 // home/design.js, shared by every app (Clock has its own clock/design.js), at iPhone size:
 //   - every app loads it in <head> with its own data-app, and the old Vintage app's id, keys and
 //     databases (data-was, data-keys, data-dbs), with a <style id="vintage"> to switch;
-//   - every app opens in Vintage, and in Standard, Layers (light and dark) or Tron when design.<app> says so, with
-//     the matching blocks (Layers and Tron keep Vintage on under their own), icon, status bar and
-//     bar colour (Layers': the top of its sky, by the time of day), an app still set to Night Drive (gone) in Layers, and no script errors any way; a change aOS makes (design.<app> written while the app
-//     is open) is followed at once, and Settings > Design offers all five;
+//   - every app opens in Vintage, and in Linen or Material when design.<app> says so, with
+//     the matching blocks (Linen and Material keep Vintage on under their own), icon, status bar and
+//     bar colour, an app still set to a retired look in Linen, and no script errors any way; a change aOS makes (design.<app> written while the app
+//     is open) is followed at once, and Settings > Design offers all three;
 //   - at an old Vintage address (the deploy copies the app there, news.yml), the old app's data is
 //     moved over once: localStorage by prefix, what it had seen, and its IndexedDB databases, store by
 //     store; never when the app already has data of its own on the phone.
@@ -15,8 +15,6 @@
 import { createRequire } from 'module'; import { execSync } from 'child_process'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const require = createRequire(execSync('npm root -g').toString().trim() + '/'); const { chromium } = require('playwright');
 const ROOT = path.resolve(process.argv[2] || new URL('../..', import.meta.url).pathname);
-const { SKIES } = await import(new URL('./looks.mjs', import.meta.url));
-const SKY_TOP = Object.fromEntries(Object.keys(SKIES.light).map(t => [t, [SKIES.light[t][3], SKIES.dark[t][3]]]));   // Layers' bar colours, by the time of day
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
@@ -65,26 +63,22 @@ const BORN = ['sparkle', 'money', 'school', 'improve', 'junction', 'sports'];
 }
 
 // 2. every app in each design, light and dark: the right look, icon, status bar and bar colour, no script errors
-const NAME = { vintage: 'Vintage', glass: 'Standard', layers: 'Layers', grid: 'Tron', material: 'Material' };
-for (const [design, scheme] of [['vintage', 'light'], ['glass', 'dark'], ['layers', 'light'], ['layers', 'dark'], ['grid', 'dark'], ['material', 'light'], ['material', 'dark']]) {
+const NAME = { vintage: 'Vintage', linen: 'Linen', material: 'Material' };
+for (const [design, scheme] of [['vintage', 'light'], ['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['material', 'dark']]) {
   const pr = [];
   for (const id of APPS) {
     const seed = { 'aos.seen': JSON.stringify({ [id]: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day' };
     if (design !== 'vintage') seed['design.' + id] = design;
     const { ctx, p, errs } = await phone(scheme, seed);
     await p.goto(BASE + '/' + id + '/'); await p.waitForTimeout(700);
-    const st = await p.evaluate(() => ({ look: document.documentElement.dataset.look, media: (document.getElementById('vintage') || {}).media, own: ['layers', 'grid', 'material'].map(k => (document.getElementById(k) || {}).media).join(), tod: document.documentElement.dataset.tod,
+    const st = await p.evaluate(() => ({ look: document.documentElement.dataset.look, media: (document.getElementById('vintage') || {}).media, own: ['linen', 'material'].map(k => (document.getElementById(k) || {}).media).join(),
       tint: [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join(),
       icon: (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '', bar: (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content }));
-    const glass = design === 'glass';
     if (st.look !== design) pr.push(`${id}: data-look ${st.look}`);
-    if (st.media !== (glass ? 'not all' : 'all')) pr.push(`${id}: the Vintage styles are "${st.media}"`);
-    if (st.own !== ['layers', 'grid', 'material'].map(k => k === design ? 'all' : 'not all').join()) pr.push(`${id}: the Layers, Tron and Material blocks are "${st.own}"`);
-    if (!/^(morning|afternoon|evening|night)$/.test(st.tod || '')) pr.push(`${id}: no time of day for Layers' sky (data-tod ${st.tod})`);
-    if (design === 'layers' && !st.tint.split(',').every(c => SKY_TOP[st.tod].includes(c.toUpperCase()))) pr.push(`${id}: Layers' bar colours ${st.tint} are not the top of its ${st.tod} sky`);
+    if (st.media === 'not all' || st.media === undefined) pr.push(`${id}: the Vintage styles are "${st.media}"`);
+    if (st.own !== ['linen', 'material'].map(k => k === design ? 'all' : 'not all').join()) pr.push(`${id}: the Linen and Material blocks are "${st.own}"`);
     if (!new RegExp(`/icon-${design === 'vintage' ? '' : design + '-'}180\\.png`).test(st.icon)) pr.push(`${id}: icon ${st.icon}`);
-    const own = (/name="apple-mobile-web-app-status-bar-style" content="([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, id, 'index.html'), 'utf8')) || [])[1];   // Standard keeps the page's own (Mail's is default)
-    if (st.bar !== (glass ? own : 'default')) pr.push(`${id}: status bar ${st.bar}`);
+    if (st.bar !== 'default') pr.push(`${id}: status bar ${st.bar}`);
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) pr.push(`${id}: the page scrolls sideways`);
     pr.push(...errs.map(e => id + ': ' + e));
     await ctx.close();
@@ -93,19 +87,19 @@ for (const [design, scheme] of [['vintage', 'light'], ['glass', 'dark'], ['layer
 }
 
 // 2b. aOS picks a look for every app (aOS/look.js writes design.<app>): an app open in another frame follows at once;
-// and its Settings > Design rows offer all five
+// and its Settings > Design rows offer all three
 {
   const pr = [];
   const { ctx, p, errs } = await phone('light', { 'aos.seen': JSON.stringify({ meals: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day' });
   await p.goto(BASE + '/meals/'); await p.waitForTimeout(500);
   const other = await ctx.newPage(); await other.goto(BASE + '/meals/'); await other.waitForTimeout(300);
-  await other.evaluate(() => localStorage.setItem('design.meals', 'layers'));   // what aOS's Appearance does
+  await other.evaluate(() => localStorage.setItem('design.meals', 'linen'));   // what aOS's Appearance does
   await p.waitForTimeout(300);
-  if (await p.evaluate(() => document.documentElement.dataset.look + '/' + document.getElementById('layers').media) !== 'layers/all') pr.push('an open app did not follow a look written elsewhere: ' + await p.evaluate(() => document.documentElement.dataset.look));
+  if (await p.evaluate(() => document.documentElement.dataset.look + '/' + document.getElementById('linen').media) !== 'linen/all') pr.push('an open app did not follow a look written elsewhere: ' + await p.evaluate(() => document.documentElement.dataset.look));
   const rows = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = aosDesign.picker(); return [...d.querySelectorAll('[data-design]')].map(b => b.dataset.design).join(); });
-  if (rows !== 'vintage,glass,layers,grid,material') pr.push('Settings > Design offers ' + rows);
+  if (rows !== 'vintage,linen,material') pr.push('Settings > Design offers ' + rows);
   pr.push(...errs);
-  report('a look aOS writes is followed at once by an open app; Settings > Design offers all five', pr); await ctx.close();
+  report('a look aOS writes is followed at once by an open app; Settings > Design offers all three', pr); await ctx.close();
 }
 
 // 2c. Folk is gone: an app still set to it from before opens in Vintage
@@ -113,21 +107,23 @@ for (const [design, scheme] of [['vintage', 'light'], ['glass', 'dark'], ['layer
   const pr = [];
   const { ctx, p, errs } = await phone('light', { 'aos.seen': JSON.stringify({ notes: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day', 'design.notes': 'folk' });
   await p.goto(BASE + '/notes/'); await p.waitForTimeout(500);
-  const st = await p.evaluate(() => document.documentElement.dataset.look + '/' + document.getElementById('vintage').media + '/' + !!document.getElementById('folk'));
+  const st = await p.evaluate(() => document.documentElement.dataset.look + '/' + (document.getElementById('vintage').media || 'all') + '/' + !!document.getElementById('folk'));
   if (st !== 'vintage/all/false') pr.push('an app set to Folk opened as ' + st);
   pr.push(...errs);
   report('an app still set to Folk (gone) opens in Vintage', pr); await ctx.close();
 }
 
-// 2d. Night Drive is gone: Layers replaced it, so an app still set to it opens in Layers, and keeps Layers from then on
+// 2d. Sea glass, Pearl (its id was layers), Tron (grid) and Night Drive (neon) are gone: an app still set to one opens in Linen, and keeps it
 {
   const pr = [];
-  const { ctx, p, errs } = await phone('dark', { 'aos.seen': JSON.stringify({ drinks: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day', 'design.drinks': 'neon' });
-  await p.goto(BASE + '/drinks/'); await p.waitForTimeout(500);
-  const st = await p.evaluate(() => [document.documentElement.dataset.look, document.getElementById('layers').media, !!document.getElementById('neon'), localStorage.getItem('design.drinks')].join('/'));
-  if (st !== 'layers/all/false/layers') pr.push('an app set to Night Drive opened as ' + st);
-  pr.push(...errs);
-  report('an app still set to Night Drive (gone) opens in Layers, and is kept so', pr); await ctx.close();
+  for (const old of ['glass', 'layers', 'grid', 'neon']) {
+    const { ctx, p, errs } = await phone('dark', { 'aos.seen': JSON.stringify({ drinks: '999' }), 'aos.signin.asked': '1', 'aos.sky': 'day', 'design.drinks': old });
+    await p.goto(BASE + '/drinks/'); await p.waitForTimeout(500);
+    const st = await p.evaluate(o => [document.documentElement.dataset.look, document.getElementById('linen').media, !!document.getElementById(o), localStorage.getItem('design.drinks')].join('/'), old);
+    if (st !== 'linen/all/false/linen') pr.push(`an app set to ${old} opened as ${st}`);
+    pr.push(...errs); await ctx.close();
+  }
+  report('an app still set to a retired look opens in Linen, and is kept so', pr);
 }
 
 // 3. the move at an old address: localStorage by prefix, what it had seen, IndexedDB store by store; once only

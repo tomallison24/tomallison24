@@ -5,7 +5,7 @@
 // page, the filter sheet, what News kept on the phone coming over once, Calendar's Sports layer
 // and the links into the app.
 // Also light and dark, both hand-written designs (Vintage, the default, in the Retro look with
-// the sky held at day; Standard, Sea glass), Settings > Design, Pearl's chips, and that nothing
+// the sky held at day; Linen), Settings > Design, and that nothing
 // trips the page's Content Security Policy. Screenshots go to the folder given as the second
 // argument.
 //
@@ -40,7 +40,7 @@ const BASE = 'http://localhost:' + server.address().port;
 const browser = await chromium.launch();
 const errors = [], requested = [];
 // store: JSON values, merged over the usual seed; raw: the whole seed instead, as strings (a phone
-// as it was); design: 'glass' for Standard; at: the address opened.
+// as it was); design: 'linen' for Linen; at: the address opened.
 async function newPage(scheme, store = {}, { raw = null, design = null, at = '/sports/' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, timezoneId: 'America/New_York', locale: 'en-US', serviceWorkers: 'block' });
   await ctx.route('**/site.api.espn.com/**', r => { const m = new URL(r.request().url()).pathname.match(/sports\/(.+)\/scoreboard/); return m ? r.fulfill({ json: espnFor(m[1]) }) : r.fulfill({ status: 503, json: {} }); });
@@ -90,25 +90,24 @@ async function retroLook(page, scheme) {
   assert.equal((await q(page, '.vbar .vb-ic', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'a mustard disc round the view icon');
   assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '44px');
   assert.equal((await q(page, '.chip.pill', ['backdropFilter']))[0], 'none');
-  assert.ok(await visible(page, '.logo.vintage-logo') && !(await visible(page, '.logo.glass-logo')), 'the Vintage icon by the title');
+  assert.ok(await visible(page, '.logo'), 'the Vintage icon by the title');
   assert.doesNotMatch(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /glass/, 'the Vintage Home Screen icon');
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
 }
-// Standard (Sea glass): the Vintage block switched off, no sky, the glass look, icon and status bar.
-async function glassLook(page, scheme) {
+// Linen: its block over Vintage, no sky, the Linen icon and status bar.
+async function linenLook(page, scheme) {
   const light = scheme === 'light';
-  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, the Vintage styles off, no sky');
-  assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
+  assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
   assert.doesNotMatch((await q(page, 'body', ['fontFamily']))[0], /Futura/);
-  assert.equal((await q(page, '.ambient', ['display']))[0], 'none', 'no atomic shapes');
-  assert.equal((await q(page, '.backdrop', ['display']))[0], 'block', 'the drifting colour fields');
-  assert.notEqual((await q(page, '.chip.pill', ['backdropFilter']))[0], 'none', 'frosted glass chips');
+  assert.equal(await page.$$eval('.ambient > *', els => els.filter(e => getComputedStyle(e).display !== 'none').length), 0, 'no atomic shapes');
+  assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting colour fields');
   assert.notEqual((await q(page, '.chip.team.on', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
-  assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '34px');
-  assert.ok(await visible(page, '.logo.glass-logo') && !(await visible(page, '.logo.vintage-logo')), 'the Sea glass icon by the title');
-  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/, 'the Sea glass Home Screen icon');
-  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-  assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), light ? '#EEF2F0' : '#0D1213');
+  assert.match((await q(page, '.masthead h1', ['fontFamily']))[0], /Newsreader/, 'the title in the serif');
+  assert.ok(await visible(page, '.logo'), 'the icon by the title');
+  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/, 'the Linen Home Screen icon');
+  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+  assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), light ? '#FAF8F3' : '#1B1917');
 }
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
@@ -459,17 +458,17 @@ await test('dark mode', async () => {
   await d.ctx.close();
 });
 
-await test('Standard (Sea glass), light and dark: the glass look, no sky, the glass icon and status bar', async () => {
+await test('Linen, light and dark: no sky, the Linen icon and status bar', async () => {
   for (const scheme of ['light', 'dark']) {
-    const g = await newPage(scheme, {}, { design: 'glass' });
-    await glassLook(g.page, scheme);
-    await shot(g.page, 'scores-glass-' + scheme);
+    const g = await newPage(scheme, {}, { design: 'linen' });
+    await linenLook(g.page, scheme);
+    await shot(g.page, 'scores-linen-' + scheme);
     assert.deepEqual(await g.page.evaluate(() => window.__csp || []), []);
     await g.ctx.close();
   }
 });
 
-await test('Settings > Design: Vintage, then Standard and back, at once, kept across a reload', async () => {
+await test('Settings > Design: Vintage, then Linen and back, at once, kept across a reload', async () => {
   const s = await newPage('light');
   const look = () => s.page.evaluate(() => document.documentElement.dataset.look);
   const checked = d => s.page.getAttribute(`#set-body [data-design="${d}"]`, 'aria-checked');
@@ -478,18 +477,18 @@ await test('Settings > Design: Vintage, then Standard and back, at once, kept ac
   await s.page.waitForSelector('#set-sheet.open:not([hidden])');
   assert.equal((await s.page.locator('#set-body .st-sec:first-child .st-lbl').innerText()).trim().toLowerCase(), 'design', 'Design is the first section');
   assert.equal(await s.page.locator('#set-body .st-hint, #set-body .sheet-note').count(), 0, 'no note under Design');
-  assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('glass'), 'false');
+  assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('linen'), 'false');
   await shot(s.page, 'settings-vintage');
-  await s.page.click('#set-body [data-design="glass"]');
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await checked('glass'), 'true');
+  await s.page.click('#set-body [data-design="linen"]');
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await checked('linen'), 'true');
   assert.ok(await s.page.isVisible('#set-sheet'), 'the sheet stays open');
-  assert.equal(await s.page.evaluate(() => localStorage.getItem('design.sports')), 'glass');
-  await shot(s.page, 'settings-glass');
+  assert.equal(await s.page.evaluate(() => localStorage.getItem('design.sports')), 'linen');
+  await shot(s.page, 'settings-linen');
   await s.page.keyboard.press('Escape');
   await s.page.waitForSelector('#set-sheet', { state: 'hidden' });
   await s.page.reload(); await s.page.waitForSelector('.sect');
-  await glassLook(s.page, 'light');
+  await linenLook(s.page, 'light');
   await s.page.click('#setBtn');
   await s.page.waitForSelector('#set-sheet.open:not([hidden])');
   await s.page.click('#set-body [data-design="vintage"]');
@@ -570,26 +569,6 @@ await test('Calendar\'s Sports layer: nothing when you follow nothing; a team\'s
   assert.equal((await s.page.locator('#match-title').innerText()).trim(), 'Premier League');
   assert.equal(await s.page.evaluate(() => localStorage.getItem('sports.view')), '"news"', 'not remembered');
   await s.ctx.close();
-});
-
-await test('Pearl: the team picked reads in light at night and in carbon by day, never fainter than the others (it was dark ink on the dark ground)', async () => {
-  const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
-  for (const scheme of ['dark', 'light']) {
-    const s = await newPage(scheme, {}, { design: 'layers' });
-    assert.equal(await s.page.evaluate(() => document.documentElement.dataset.look), 'layers');
-    assert.equal(await s.page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), scheme === 'dark');
-    for (const pick of ['[data-quick-clear]', '[data-sport]']) {
-      await s.page.locator('.teamchips ' + pick).first().click();
-      await s.page.waitForSelector('.teamchips ' + pick + '[aria-pressed="true"]');
-      const [on] = await q(s.page, '.teamchips .chip.team[aria-pressed="true"]', ['color']);
-      const [off] = await q(s.page, '.teamchips .chip.team[aria-pressed="false"]', ['color']);
-      if (scheme === 'dark') assert.ok(lum(on) > 0.6, `the chosen chip, in light at night: ${on}`);
-      else assert.ok(lum(on) < 0.4, `the chosen chip, in carbon by day: ${on}`);
-      assert.ok(scheme === 'dark' ? lum(on) >= lum(off) - 0.02 : lum(on) <= lum(off) + 0.02, `the chosen chip is not fainter than the others (${on} / ${off})`);
-    }
-    await shot(s.page, 'pearl-chips-' + scheme);
-    await s.ctx.close();
-  }
 });
 
 await test('nothing trips the Content Security Policy, and no script errors', async () => {

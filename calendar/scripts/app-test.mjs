@@ -9,7 +9,7 @@
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look (the sky held at day,
 // aos.sky): Futura, flat cream (walnut) cards, a mustard thumb, a burnt-orange new-event button and
 // today, the Family calendar in mustard and seven Retro colours for the calendars and layers; and
-// Standard (Sea glass), with iCloud's and Notes' own colours. Settings > Design switches between them
+// Linen, with iCloud's and Notes' own colours. Settings > Design switches between them
 // at once and keeps the choice; the old Calendar Vintage address (served from calendar/, as the
 // deploy does) moves that app's data on the phone over to Calendar's names, and calls only
 // /calendar/api/ and /aOS/api/.
@@ -65,7 +65,7 @@ const calls = [], apis = new Set();
 
 const browser = await chromium.launch();
 const violations = [], errors = [];
-// design: 'glass' for Standard (nothing kept is Vintage); seed: what the phone had (else Calendar's walkthrough seen)
+// design: 'linen' for Linen (nothing kept is Vintage); seed: what the phone had (else Calendar's walkthrough seen)
 async function newPage(scheme, { design = null, seed = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, timezoneId: TZ, locale: 'en-US', geolocation: { latitude: 39.74, longitude: -104.99 }, permissions: ['geolocation'] });
   await ctx.addInitScript(([design, seed]) => {
@@ -127,7 +127,7 @@ async function retroLook(page, scheme) {
   const cream = scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', ground = scheme === 'light' ? 'rgb(241, 223, 187)' : 'rgb(74, 57, 30)';
   const orange = scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)';
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'vintage');
-  assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'all');
+  assert.notEqual(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
   assert.match((await q('body', ['fontFamily']))[0], /Futura/);
   assert.equal((await q('body', ['backgroundColor']))[0], ground, 'the sky’s day ground');
   const [bg, shadow, backdrop, radius] = await q('#mgrid', ['backgroundColor', 'boxShadow', 'backdropFilter', 'borderRadius']);
@@ -146,22 +146,22 @@ async function retroLook(page, scheme) {
   const pal = await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return ['--cal', '--hol', '--nt', '--tr', '--ml', '--fit', '--drk'].map(k => c.getPropertyValue(k).trim().toLowerCase()); });
   assert.equal(new Set(pal).size, 7, 'seven different colours: ' + pal);
   assert.equal(pal[0], '#e3a72f', 'the Family calendar is mustard');
-  assert.ok(!pal.some(c => /^#(ff2968|1f9d55|8b5cf6|18a58a|7b6cf6|f2780c|b0457a)$/.test(c)), 'none of the Sea glass colours: ' + pal);
+  assert.ok(!pal.some(c => /^#(ff2968|1f9d55|8b5cf6|18a58a|7b6cf6|f2780c|b0457a)$/.test(c)), 'none of the Linen colours: ' + pal);
   assert.deepEqual(await colours(page), { family: 'var(--cal)', note: 'var(--nt)' }, 'not iCloud’s or the Notes list’s own colour');
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
   assert.ok(!/glass/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')), 'the Vintage icon');
 }
-// Standard: Sea glass, the Vintage block switched off, no sky; the icon and the status bar follow.
-async function glassLook(page, scheme) {
+// Linen, its block over Vintage, no sky; the icon and the status bar follow.
+async function linenLook(page, scheme) {
   const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, the Vintage styles off, no sky');
-  assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
-  assert.ok(!/Futura/.test((await q('body', ['fontFamily']))[0]), 'the system font');
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
+  assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
+  assert.ok(!/Futura/.test((await q('body', ['fontFamily']))[0]), 'Linen\'s font');
   assert.notEqual((await q('#vbIcon', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
-  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
-  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-  assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-  assert.deepEqual(await colours(page), { family: '#FF2968', note: '#F59E0B' }, 'iCloud’s colour for the calendar, the Notes list’s own');
+  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);
+  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+  assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+  assert.deepEqual(await colours(page), { family: 'var(--cal)', note: 'var(--nt)' }, 'the look’s own colours');
 }
 // The colour the Family calendar and a Notes reminder are drawn in.
 const colours = page => page.evaluate(() => { const o = window.__calendar.st.occ; return { family: o.find(x => x.kind === 'family').color, note: o.find(x => x.kind === 'note' && x.id.startsWith('todo|')).color }; });
@@ -498,72 +498,17 @@ await test('it keeps Calendar’s storage and cache, and talks only to Calendar�
   assert.deepEqual(caches, [/const CACHE = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'calendar/sw.js'), 'utf8'))[1]]);   // calendar/sw.js's own
 });
 
-await test('Standard (Sea glass), light and dark: no Vintage, iCloud’s and Notes’ own colours', async () => {
+await test('Linen, light and dark: no Vintage, iCloud’s and Notes’ own colours', async () => {
   for (const scheme of ['light', 'dark']) {
-    const g = await newPage(scheme, { design: 'glass' });
+    const g = await newPage(scheme, { design: 'linen' });
     await g.page.goto(BASE + '/calendar/');
     await g.page.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok' && window.__calendar.st.items.size > 0);
     await g.page.waitForTimeout(400);
-    await glassLook(g.page, scheme);
-    await shot(g.page, '13-glass-month-' + scheme);
+    await linenLook(g.page, scheme);
+    await shot(g.page, '13-linen-month-' + scheme);
     violations.push(...(await g.page.evaluate(() => window.__csp || [])));
     await g.ctx.close();
   }
-});
-
-// Pearl (id 'layers'): the simpler Calendar drawn in lines of light (app.js pearlDay, pearlWeek; index.html's Pearl rules).
-await test('Pearl: a strip of light per event in Month, seven lines in Week, a beam for now, and only search and Settings up top', async () => {
-  for (const scheme of ['dark', 'light']) {
-    const g = await newPage(scheme, { design: 'layers' }), p = g.page;
-    await p.goto(BASE + '/calendar/');
-    await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok' && window.__calendar.st.items.size > 0 && document.documentElement.dataset.look === 'layers');
-    await p.waitForTimeout(400);
-    const shown = sel => p.$eval(sel, e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0);
-    // the header: search and Settings; Calendars lives in Settings; Today only once you've moved away; the line under
-    // the title has back and forward; Year is a tap on the title, not in the view picker
-    assert.equal(await shown('#calBtn'), false, 'no Calendars button'); assert.equal(await shown('#todayBtn'), false, 'no Today while on today');
-    assert.ok(await shown('#searchBtn') && await shown('#setBtn'));
-    assert.ok(await shown('#plPrev') && await shown('#plNext'), 'back and forward under the title');
-    assert.equal(await p.textContent('#plSub'), await p.textContent('#titleSub'));
-    await p.click('#viewBtn'); await p.waitForSelector('#viewMenu:not([hidden])');
-    assert.equal(await shown('#viewMenu [data-view="year"]'), false, 'no Year in the view picker');
-    assert.equal(await shown('#viewMenu [data-view="week"]'), true);
-    await p.click('#viewBtn'); await p.waitForSelector('#viewMenu', { state: 'hidden' });
-    // Month: no words in the grid, a strip per event (three at most, then +n), a stay of several days joined from day to day
-    assert.equal(await p.$$eval('#mgrid .mev', l => l.length), 0, 'no event names in the grid');
-    const td = await p.evaluate(() => { const c = document.querySelector('.pday.today'); return { bars: c.querySelectorAll('.pbar').length, more: (c.querySelector('.pmore') || {}).textContent || '', n: window.__calendar.eventsOn(window.__calendar.st.sel).length }; });
-    assert.equal(td.bars, Math.min(3, td.n), 'today: ' + JSON.stringify(td)); assert.equal(td.more, td.n > 3 ? '+' + (td.n - 3) : '');
-    assert.equal(await p.$eval('.pday.today .pbar', e => getComputedStyle(e).height), '2px', 'a hairline strip');
-    await p.evaluate(d => window.__calendar.goTo(d), TOMORROW);
-    assert.equal(await shown('#todayBtn'), true, 'Today shows once another day is picked');
-    const join = await p.evaluate(d => { const cells = [...document.querySelectorAll('#mgrid .pday')], i = cells.findIndex(c => c.dataset.day === d); return { lastInRow: i % 7 === 6, jr: !!cells[i].querySelector('.pbar.jr') }; }, TOMORROW);
-    if (!join.lastInRow) assert.ok(join.jr, 'Grandma’s visit runs on into the next day as one strip');
-    await p.evaluate(d => window.__calendar.goTo(d), TODAY);
-    // today's list: one beam for now, among the events
-    assert.equal(await p.$$eval('.rgroup.pline .pnow', l => l.length), 1, 'a beam for now');
-    // Week: seven lines from 6am to 11pm, lit where something is on, and the picked day's events under them
-    await pickView(p, 'week'); await p.waitForSelector('.pweek');
-    assert.equal(await p.$$eval('.pweek .pwrow', l => l.length), 7); assert.equal(await p.$('#timeview'), null, 'no time grid');
-    const timed = await p.evaluate(d => window.__calendar.eventsOn(d).filter(x => !x.allDay).length, TODAY);
-    assert.equal(await p.$$eval('.pwrow.today .pseg', l => l.length), timed, 'a lit stretch for each timed event today');
-    const allDay = await p.evaluate(() => { const r = document.querySelector('.pwrow.today'), a = r.querySelector('.pall'); return { t: a.querySelector('.pt').textContent, first: window.__calendar.eventsOn(r.dataset.wday).find(x => x.allDay).title, above: a.getBoundingClientRect().bottom <= r.querySelector('.ptrack').getBoundingClientRect().top + 1 }; });
-    assert.equal(allDay.t, allDay.first, 'today’s all-day things, by name'); assert.ok(allDay.above, 'above the line, not along it');
-    const other = await p.$eval('.pwrow:not(.sel)', e => e.dataset.wday);
-    await p.click('.pwrow[data-wday="' + other + '"]');
-    assert.equal(await p.evaluate(() => [window.__calendar.st.view, window.__calendar.st.sel].join(' ')), 'week ' + other, 'a tap picks the day');
-    assert.ok(await p.$('.pwrow.sel[data-wday="' + other + '"]') && await p.$('.pweek + .dayhead'), 'its events under the week');
-    await p.click('.pwrow[data-wday="' + other + '"]');
-    assert.equal(await p.evaluate(() => window.__calendar.st.view), 'day', 'a second tap opens its Day view');
-    // Day: the time grid stays, its events a strip of light and their words, not filled blocks
-    await p.evaluate(d => window.__calendar.goTo(d), TODAY); await p.waitForSelector('#timeview .tev');
-    assert.equal(await p.$eval('.tev', e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
-    assert.equal(await p.$eval('.tev', e => getComputedStyle(e, '::before').width), '3px');
-    await shot(p, '14-pearl-day-' + scheme);
-    violations.push(...(await p.evaluate(() => window.__csp || [])));
-    await g.ctx.close();
-  }
-  // the other looks keep their own views
-  assert.ok(await page.$('#mgrid .mev') && !(await page.$('#mgrid .pday')), 'Vintage keeps its month grid');
 });
 
 await test('an event with times that lasts a day or more is at the top of its days, not a bar down their hours', async () => {
@@ -606,11 +551,11 @@ await test('all-day events past four rows scroll, and up to four show whole', as
   for (let i = 2; i <= 4 - holidays; i++) add(i);
   assert.deepEqual(await measure('day', 'vintage'), { rows: 4, whole: 4, scrolls: false, lastIn: true, wide: true });
   for (let i = 2; i <= 7; i++) add(i);
-  for (const [v, l] of [['day', 'vintage'], ['week', 'vintage'], ['day', 'glass'], ['day', 'layers'], ['day', 'grid'], ['day', 'material']]) { const { rows, ...m } = await measure(v, l); assert.ok(rows >= 7); assert.deepEqual(m, { whole: 4, scrolls: true, lastIn: true, wide: true }, v + ' ' + l); }
+  for (const [v, l] of [['day', 'vintage'], ['week', 'vintage'], ['day', 'linen'], ['day', 'material']]) { const { rows, ...m } = await measure(v, l); assert.ok(rows >= 7); assert.deepEqual(m, { whole: 4, scrolls: true, lastIn: true, wide: true }, v + ' ' + l); }
   for (let i = 1; i <= 7; i++) files.delete('ad' + i + '.ics');
 });
 
-await test('Settings > Design: Vintage, then Standard and back, at once and kept across a reload', async () => {
+await test('Settings > Design: Vintage, then Linen and back, at once and kept across a reload', async () => {
   const { ctx: c, page: p } = await newPage('light');
   await p.goto(BASE + '/calendar/');
   await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok' && window.__calendar.st.items.size > 0);
@@ -622,22 +567,22 @@ await test('Settings > Design: Vintage, then Standard and back, at once and kept
   await p.click('#setBtn'); await p.waitForSelector('#setSheet:not([hidden])');
   assert.equal(await p.textContent('#stBody .st-sec:first-child .st-lbl'), 'Design', 'Design is the first section');
   assert.equal(await p.getAttribute('#stBody [data-design="vintage"]', 'aria-checked'), 'true');
-  assert.equal(await p.getAttribute('#stBody [data-design="glass"]', 'aria-checked'), 'false');
+  assert.equal(await p.getAttribute('#stBody [data-design="linen"]', 'aria-checked'), 'false');
   assert.ok(!(await p.textContent('#stBody')).includes('Just on this phone'), 'no explanation under Design');
   await shot(p, '14-settings-vintage');
-  await p.click('#stBody [data-design="glass"]'); await p.waitForTimeout(250);
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await p.getAttribute('#stBody [data-design="glass"]', 'aria-checked'), 'true');
+  await p.click('#stBody [data-design="linen"]'); await p.waitForTimeout(250);
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await p.getAttribute('#stBody [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await p.isVisible('#setSheet'), 'Settings stays open');
-  assert.deepEqual(await colours(p), { family: '#FF2968', note: '#F59E0B' }, 'drawn again in Standard’s colours');
-  assert.equal(await p.$eval('#stFamily', e => e.style.getPropertyValue('--c')), '#FF2968');
-  await shot(p, '15-settings-glass');
+  assert.deepEqual(await colours(p), { family: 'var(--cal)', note: 'var(--nt)' }, 'the look’s own colours');
+  assert.equal(await p.$eval('#stFamily', e => e.style.getPropertyValue('--c')), 'var(--cal)');
+  await shot(p, '15-settings-linen');
   await p.click('#setSheet .sheethead [data-close]');
   await p.waitForTimeout(300);
-  assert.ok(await under(), 'the view picker centred in the system font');
+  assert.ok(await under(), 'the view picker centred in Linen\'s font');
   await p.reload(); await p.waitForFunction(() => window.__calendar && window.__calendar.st.api === 'ok');
-  assert.equal(await look(), 'glass', 'Standard is kept');
-  assert.equal(await p.evaluate(() => localStorage.getItem('design.calendar')), 'glass');
+  assert.equal(await look(), 'linen', 'Linen is kept');
+  assert.equal(await p.evaluate(() => localStorage.getItem('design.calendar')), 'linen');
   await p.click('#setBtn'); await p.waitForSelector('#setSheet:not([hidden])');
   await p.click('#stBody [data-design="vintage"]'); await p.waitForTimeout(250);
   assert.equal(await look(), 'vintage', 'Vintage at once');

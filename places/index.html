@@ -5,12 +5,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Places</title>
-<meta name="description" content="Places you want to go and places you've been, with your own ratings, on a map, in a mid-century Vintage design or Sea glass.">
+<meta name="description" content="Places you want to go and places you've been, with your own ratings, on a map, in a Vintage, Linen or Material design.">
 <meta name="theme-color" content="#EEF2F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1213" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<!-- design.js sets it for the design: black-translucent in Standard; default in Vintage, where black-translucent's white clock would vanish on the cream -->
+<!-- design.js sets it for the design: default, as black-translucent's white clock would vanish on a light page -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Places">
 <link rel="apple-touch-icon" href="icon-180.png?v=5">
@@ -25,9 +25,9 @@
   OpenStreetMap (Photon for search, Overpass for opening hours, phone and
   website); the map is CARTO's, drawn by Leaflet (vendor/). Directions open
   in Apple Maps. See README.md.
-  Two designs, picked in Settings > Design (the gear, ../home/design.js, as in
+  Three designs, picked in Settings > Design (the gear, ../home/design.js, as in
   Clock): Vintage (mid-century modern, the default: the <style id="vintage">
-  block) and Standard (Sea glass: that block switched off, the frosted glass
+  block) and the base style under it (that block switched off, the frosted glass
   above it). The old Places Vintage address opens this same app.
 -->
 <style>
@@ -244,9 +244,6 @@ input[type="date"]{border:0;border-radius:999px;padding:7px 13px;background:var(
    position they already have. */
 :where(#setBtn, #locBtn, #fitBtn, .chip, [data-tab]){position:relative}
 :where(#setBtn, #locBtn, #fitBtn, .chip, [data-tab])::after{content:"";position:absolute;inset:min(0px,calc(50% - 22px)) min(0px,calc(50% - 22px))}
-/* Pearl (id 'layers'): the header stays at the top as the list scrolls; its fields and chips are rings there, so it
-   takes Pearl's solid bar ground and what scrolls under it doesn't show through */
-html:root[data-look="layers"] #app > header.top{background:var(--pl-frost)}
 </style>
 <style id="vintage">
 /* ======================================================================
@@ -258,7 +255,7 @@ html:root[data-look="layers"] #app > header.top{background:var(--pl-frost)}
    (walnut in dark mode) with mustard, teal, burnt orange and olive; atomic
    shapes behind the title; Futura (iOS's own, so nothing to download) for
    every word. Last in the sheet so it wins over the glass above; Settings >
-   Design switches it off for the Standard (Sea glass) design
+   Design switches it off for Linen and Material
    (../home/design.js). Only colours, shapes and type change: every tap, pin,
    sheet and search works the same in both.
    ====================================================================== */
@@ -317,7 +314,7 @@ body{font-family:"Futura","Futura-Medium","Avenir Next","Jost",system-ui,sans-se
    header (behind its controls), which stays put as the list scrolls, so in the list the header is
    solid ground (the list slides under it, never through the title); on the map it is clear, and
    the shapes sit over the map in the first 100px, which the map keeps clear of pins (app.js: 26px
-   more than in Standard). The Sea glass aurora after .app is off. */
+   more than in the others). The base's aurora after .app is off. */
 body:not(.mapmode) .top{background:var(--bg)}
 body > .ambient{display:none}
 .top > .ambient{display:block}
@@ -425,181 +422,165 @@ path.osm-dot{stroke:#FBF5E9}
 .bizacts button:first-child{background:var(--cta);color:var(--cta-ink);box-shadow:none}
 .bizacts button:first-child:active{background:var(--cta)}
 </style>
-<style id="layers" media="not all">
-/* Pearl: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
-:root{--mc-card:#FDF9F0;--mc-card-2:#ECE7DF;--mc-edge:rgba(28,30,34,.14);--mc-ink:#1C1E22;--mc-mustard:#D2AC72;--mc-teal:#3B6C61;--mc-orange:#C46661;--mc-olive:#6183C1;--mc-on-mustard:#1C1E22;--bg:#F4EFE7;--text:#1C1E22;--muted:#404347;--faint:#575A5E;--accent:#3B6C61;--on-accent:#FFFAF2;--accent-text:#3B6C61;--sel-ink:#1C1E22;--cta:#AF5A56;--cta-ink:#FFFAF2;--icon:#3B6C61;--danger:#A65450;--danger-text:#8E4643;--star:#A2824F;--want:#3B6C61;--been:#D2AC72;--me:#3B6C61;--glass:#FDF9F0;--gb-edge:rgba(28,30,34,.14);--hair:rgba(28,30,34,.14);--fill:rgba(28,30,34,.06);--lift:rgba(28,30,34,.10);--lift-strong:rgba(28,30,34,.22);--seg-thumb:#D2AC72;--bar-solid:#FDF9F0;--tile:#FDF9F0;--tile-edge:rgba(28,30,34,.05);--lgs-top:#FDF9F0;--lgs-bottom:#FDF9F0;--lgs-edge:rgba(28,30,34,.12);--lgs-row:#ECE7DF;--lgs-field:#F4EFE7;--lgs-scrim:rgba(28,30,34,.30)}
+<style id="linen" media="not all">
+/* Linen: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
+:root{--mc-card:#FFFFFF;--mc-card-2:#F4EFE5;--mc-edge:rgba(37,35,30,.14);--mc-ink:#25231E;--mc-mustard:#D9BF8D;--mc-teal:#486C4D;--mc-orange:#C35831;--mc-olive:#629168;--mc-on-mustard:#25231E;--bg:#FBF9F5;--text:#25231E;--muted:#484540;--faint:#5E5B56;--accent:#486C4D;--on-accent:#FFFFFF;--accent-text:#486C4D;--sel-ink:#25231E;--cta:#AE4D2A;--cta-ink:#FFFFFF;--icon:#486C4D;--danger:#A44725;--danger-text:#8C3A1B;--star:#AA9468;--want:#486C4D;--been:#D9BF8D;--me:#486C4D;--glass:#FFFFFF;--gb-edge:rgba(37,35,30,.14);--hair:rgba(37,35,30,.14);--fill:rgba(37,35,30,.06);--lift:rgba(37,35,30,.10);--lift-strong:rgba(37,35,30,.22);--seg-thumb:#D9BF8D;--bar-solid:#FFFFFF;--tile:#FFFFFF;--tile-edge:rgba(37,35,30,.05);--lgs-top:#FFFFFF;--lgs-bottom:#FFFFFF;--lgs-edge:rgba(37,35,30,.12);--lgs-row:#F4EFE5;--lgs-field:#FBF9F5;--lgs-scrim:rgba(37,35,30,.30)}
 @media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]){--mc-card:#0B1320;--mc-card-2:#121B27;--mc-edge:rgba(233,236,240,.14);--mc-ink:#E9ECF0;--mc-teal:#8ACCBC;--mc-olive:#B3CDFC;--bg:#020712;--text:#E9ECF0;--muted:#C1C5CA;--faint:#9EA2A8;--accent:#95D6C6;--on-accent:#01050E;--accent-text:#95D6C6;--sel-ink:#060E19;--cta:#CA6C68;--cta-ink:#F6F9FD;--icon:#E5BC75;--danger:#EF8A84;--danger-text:#FCABA6;--star:#E5BC75;--want:#8ACCBC;--been:#E5BC75;--me:#8ACCBC;--glass:#0B1320;--gb-edge:rgba(233,236,240,.14);--hair:rgba(233,236,240,.14);--fill:rgba(233,236,240,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#070F1B;--tile:#0B1320;--tile-edge:rgba(233,236,240,.05);--lgs-top:#0B1320;--lgs-bottom:#0B1320;--lgs-edge:rgba(233,236,240,.14);--lgs-row:#121B27;--lgs-field:#020712;--lgs-scrim:rgba(0,0,2,.5)}
+:root:not([data-theme="light"]){--mc-card:#272420;--mc-card-2:#312E2A;--mc-edge:rgba(243,237,230,.14);--mc-ink:#F3EDE6;--mc-teal:#96D5C1;--mc-olive:#84D3B5;--bg:#1A1814;--text:#F3EDE6;--muted:#CBC5BE;--faint:#A7A29B;--accent:#A2E0CB;--on-accent:#171411;--accent-text:#A2E0CB;--sel-ink:#211E1B;--cta:#BF6D41;--cta-ink:#FEF8F1;--icon:#E0BE7A;--danger:#E38B5C;--danger-text:#F1AB87;--star:#E0BE7A;--want:#96D5C1;--been:#E0BE7A;--me:#96D5C1;--glass:#272420;--gb-edge:rgba(243,237,230,.14);--hair:rgba(243,237,230,.14);--fill:rgba(243,237,230,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#22201C;--tile:#272420;--tile-edge:rgba(243,237,230,.05);--lgs-top:#272420;--lgs-bottom:#272420;--lgs-edge:rgba(243,237,230,.14);--lgs-row:#312E2A;--lgs-field:#1A1814;--lgs-scrim:rgba(7,5,3,.5)}
 }
-:root[data-theme="dark"]{--mc-card:#0B1320;--mc-card-2:#121B27;--mc-edge:rgba(233,236,240,.14);--mc-ink:#E9ECF0;--mc-teal:#8ACCBC;--mc-olive:#B3CDFC;--bg:#020712;--text:#E9ECF0;--muted:#C1C5CA;--faint:#9EA2A8;--accent:#95D6C6;--on-accent:#01050E;--accent-text:#95D6C6;--sel-ink:#060E19;--cta:#CA6C68;--cta-ink:#F6F9FD;--icon:#E5BC75;--danger:#EF8A84;--danger-text:#FCABA6;--star:#E5BC75;--want:#8ACCBC;--been:#E5BC75;--me:#8ACCBC;--glass:#0B1320;--gb-edge:rgba(233,236,240,.14);--hair:rgba(233,236,240,.14);--fill:rgba(233,236,240,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#070F1B;--tile:#0B1320;--tile-edge:rgba(233,236,240,.05);--lgs-top:#0B1320;--lgs-bottom:#0B1320;--lgs-edge:rgba(233,236,240,.14);--lgs-row:#121B27;--lgs-field:#020712;--lgs-scrim:rgba(0,0,2,.5)}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+:root[data-theme="dark"]{--mc-card:#272420;--mc-card-2:#312E2A;--mc-edge:rgba(243,237,230,.14);--mc-ink:#F3EDE6;--mc-teal:#96D5C1;--mc-olive:#84D3B5;--bg:#1A1814;--text:#F3EDE6;--muted:#CBC5BE;--faint:#A7A29B;--accent:#A2E0CB;--on-accent:#171411;--accent-text:#A2E0CB;--sel-ink:#211E1B;--cta:#BF6D41;--cta-ink:#FEF8F1;--icon:#E0BE7A;--danger:#E38B5C;--danger-text:#F1AB87;--star:#E0BE7A;--want:#96D5C1;--been:#E0BE7A;--me:#96D5C1;--glass:#272420;--gb-edge:rgba(243,237,230,.14);--hair:rgba(243,237,230,.14);--fill:rgba(243,237,230,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#22201C;--tile:#272420;--tile-edge:rgba(243,237,230,.05);--lgs-top:#272420;--lgs-bottom:#272420;--lgs-edge:rgba(243,237,230,.14);--lgs-row:#312E2A;--lgs-field:#1A1814;--lgs-scrim:rgba(7,5,3,.5)}
+body{font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 .title::after{background:none}
-.fab{box-shadow:0 8px 18px -8px rgba(28,30,34,.55)}
-.pin{box-shadow:0 3px 8px rgba(28,30,34,.35)}
+.fab{box-shadow:0 8px 18px -8px rgba(37,35,30,.55)}
+.pin{box-shadow:0 3px 8px rgba(37,35,30,.35)}
 @media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]) path.osm-fun{fill:#B3CDFC}
-:root:not([data-theme="light"]) path.osm-shops{fill:#C6B18F}
+:root:not([data-theme="light"]) path.osm-fun{fill:#84D3B5}
+:root:not([data-theme="light"]) path.osm-shops{fill:#C3B291}
 }
-:root[data-theme="dark"] path.osm-fun{fill:#B3CDFC}
-:root[data-theme="dark"] path.osm-shops{fill:#C6B18F}
-path.osm-dot{stroke:#FDF9F0}
-/* Pearl (id 'layers'): light in the dust. By day a cream ground and carbon hairlines; at night near-black blue and
-   cool white light. Titles in Unbounded Light (SIL Open Font License, ../home/fonts), glowing a little at night. Vintage's
-   disc, dot and pill go: the light and the dust (../home/pearl.js, drawn behind everything) are the only shapes. */
-@font-face{font-family:"Unbounded";font-style:normal;font-weight:200;font-display:swap;src:url("../home/fonts/unbounded-200-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Unbounded";font-style:normal;font-weight:500;font-display:swap;src:url("../home/fonts/unbounded-500-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}   /* Medium: the section titles set into their line of light (../home/pearl.js) */
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Unbounded","Avenir Next","Helvetica Neue",system-ui,sans-serif;font-style:normal;font-weight:200;letter-spacing:-.025em;font-size-adjust:.43}   /* Unbounded is wide: a little smaller, so titles fit as they did */
-:root{--pl-ground:radial-gradient(110% 60% at 50% 0%,#FFFDF9 0%,#F4EEE3 55%,#E9E1D3 100%);--pl-top:#F7F3EC;--pl-line:#1E2126;--pl-glow:rgba(255,255,255,.9);--pl-ring:0 0 0 1.2px #1E2126,0 10px 22px -14px rgba(70,56,32,.55);--pl-fab:#FFFDF8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-ground:radial-gradient(110% 50% at 50% 100%,#081631 0%,#040A1A 45%,#000206 100%);--pl-top:#02050C;--pl-line:#F2FAFF;--pl-glow:rgba(150,205,255,.55);--pl-ring:inset 0 0 0 1.2px rgba(242,250,255,.85),0 0 18px -2px rgba(150,200,255,.55);--pl-fab:#0A1220}}
-:root[data-theme="dark"]{--pl-ground:radial-gradient(110% 50% at 50% 100%,#081631 0%,#040A1A 45%,#000206 100%);--pl-top:#02050C;--pl-line:#F2FAFF;--pl-glow:rgba(150,205,255,.55);--pl-ring:inset 0 0 0 1.2px rgba(242,250,255,.85),0 0 18px -2px rgba(150,200,255,.55);--pl-fab:#0A1220}
-:root{background:var(--pl-ground);background-color:var(--pl-top);min-height:100%}
-:root :is(body,#app.app){background:transparent}
+:root[data-theme="dark"] path.osm-fun{fill:#84D3B5}
+:root[data-theme="dark"] path.osm-shops{fill:#C3B291}
+path.osm-dot{stroke:#FFFFFF}
+/* Linen: warm and minimal. Warm white with white cards in a thin edge by day, warm near-black at night; one accent, sage by
+   day and mint at night. Newsreader for a page's title, Figtree for every other word (both SIL Open Font License,
+   ../home/fonts). Vintage's disc, dot and pill behind the title go, and the three little bars under it. */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url("../home/fonts/figtree-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:400;font-display:swap;src:url("../home/fonts/newsreader-400-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html:root[data-look="linen"]{--md-primary:#3F6244;--md-on-primary:#FFFFFF;--md-primary-container:#CBDCC6;--md-on-primary-container:#2F4A33;--md-secondary-container:#E1EADC;--md-on-secondary-container:#2F4A33;--md-ground:#FAF8F3;--md-surface:#FFFFFF;--md-low:#FFFFFF;--md-container:#F1ECE2;--md-highest:#E9E3D7;--md-sheet:#FAF8F3;--md-sheet-card:#FFFFFF;--md-on-surface:#26231E;--md-on-surface-variant:#5F594F;--md-outline:#8F877A;--md-outline-variant:#DDD5C7;--md-error:#A3441A;--md-error-container:#FBE9DE;--md-inverse-surface:#33302A;--md-inverse-on-surface:#FAF8F3;--md-inverse-primary:#CBDCC6;--md-scrim:rgba(38,35,30,.32);--md-fill:#3F6244;--md-elev1:0 1px 2px rgba(60,50,30,.10);--md-elev2:0 1px 2px rgba(60,50,30,.06),0 4px 14px rgba(60,50,30,.09);--md-elev3:0 1px 3px rgba(60,50,30,.10),0 6px 18px rgba(60,50,30,.13);--ln-edge:#E9E3D7;--ln-fill:#CBDCC6;--ln-on-fill:#2F4A33}
+@media (prefers-color-scheme:dark){html:root[data-look="linen"]:not([data-theme="light"]){--md-primary:#A9DDCB;--md-on-primary:#143B30;--md-primary-container:#A9DDCB;--md-on-primary-container:#143B30;--md-secondary-container:#2A463D;--md-on-secondary-container:#D3EFE5;--md-ground:#1B1917;--md-surface:#262320;--md-low:#2C2925;--md-container:#322E2A;--md-highest:#3A3630;--md-sheet:#211E1B;--md-sheet-card:#2C2925;--md-on-surface:#F1ECE3;--md-on-surface-variant:#BDB5A8;--md-outline:#8D8579;--md-outline-variant:#48433C;--md-error:#F5AE87;--md-error-container:#43291D;--md-inverse-surface:#F1ECE3;--md-inverse-on-surface:#26231E;--md-inverse-primary:#3F6244;--md-scrim:rgba(0,0,0,.55);--md-fill:#38705E;--md-elev1:0 1px 2px rgba(0,0,0,.3);--md-elev2:0 4px 14px rgba(0,0,0,.35);--md-elev3:0 6px 20px rgba(0,0,0,.42);--ln-edge:#3A3630;--ln-fill:#A9DDCB;--ln-on-fill:#143B30}}
+html:root[data-look="linen"][data-theme="dark"]{--md-primary:#A9DDCB;--md-on-primary:#143B30;--md-primary-container:#A9DDCB;--md-on-primary-container:#143B30;--md-secondary-container:#2A463D;--md-on-secondary-container:#D3EFE5;--md-ground:#1B1917;--md-surface:#262320;--md-low:#2C2925;--md-container:#322E2A;--md-highest:#3A3630;--md-sheet:#211E1B;--md-sheet-card:#2C2925;--md-on-surface:#F1ECE3;--md-on-surface-variant:#BDB5A8;--md-outline:#8D8579;--md-outline-variant:#48433C;--md-error:#F5AE87;--md-error-container:#43291D;--md-inverse-surface:#F1ECE3;--md-inverse-on-surface:#26231E;--md-inverse-primary:#3F6244;--md-scrim:rgba(0,0,0,.55);--md-fill:#38705E;--md-elev1:0 1px 2px rgba(0,0,0,.3);--md-elev2:0 4px 14px rgba(0,0,0,.35);--md-elev3:0 6px 20px rgba(0,0,0,.42);--ln-edge:#3A3630;--ln-fill:#A9DDCB;--ln-on-fill:#143B30}
+:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Newsreader","New York","Iowan Old Style",Georgia,serif;font-style:normal;font-weight:400;letter-spacing:-.018em;font-synthesis:none}
+html:root[data-look="linen"] body{font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 :root :is(.ambient i,.aurora b,.atoms b):nth-child(1),:root :is(.ambient i,.aurora b,.atoms b):nth-child(2),:root :is(.ambient i,.aurora b,.atoms b):nth-child(3),:root .aos-sky-cap{display:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-title-glow:0 0 22px rgba(160,205,255,.32)}}
-:root[data-theme="dark"]{--pl-title-glow:0 0 22px rgba(160,205,255,.32)}
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){text-shadow:var(--pl-title-glow,none)}
-:is(.fab,.okbtn){box-shadow:var(--pl-ring);background:var(--pl-fab) !important;color:var(--pl-line) !important}   /* the main button: a ring of light on glass, not a fill */
-:is(.fab,.okbtn) svg{stroke:currentColor}
-/* loading, drawn in light: a placeholder is only its own faint outline, a line of light running round it */
-@property --pl-a{syntax:"<angle>";inherits:false;initial-value:0deg}
-:is(.skel,.skeleton){background:none !important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pl-line) 14%,transparent) !important;animation:none !important;position:relative}
-:is(.skel,.skeleton)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--pl-a),transparent 0 70%,color-mix(in srgb,var(--pl-line) 60%,transparent) 90%,var(--pl-line) 96%,transparent 97%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:var(--pl-trace-glow,none);animation:pl-trace 2.8s linear infinite;animation-delay:calc(var(--i,0) * -.35s)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-trace-glow:drop-shadow(0 0 3px rgba(150,205,255,.8))}}
-:root[data-theme="dark"]{--pl-trace-glow:drop-shadow(0 0 3px rgba(150,205,255,.8))}
-@keyframes pl-trace{to{--pl-a:360deg}}
-@media (prefers-reduced-motion:reduce){:is(.skel,.skeleton)::after{animation:none;opacity:.4}}
-/* ---- the rulebook, for every app but the games (GAMES, kept game style): light, not surfaces (decided with the owner) ----
-   No cards, boxes, pills or bars: their grounds and edges go, and things sit on Pearl's ground, parted by hairlines.
-   Picked means brighter: a ring, a little thicker, never a fill. The main button is a ring of light, the others a
-   hairline, a destructive one a red hairline. Fields and chips are faint rings, brighter while in use. No shadows.
-   Sheets keep their own solid ground (--sheet), and the bars and floating buttons along the bottom are solid too (--pl-frost,
-   --pl-fab): over the page, anything see-through let what scrolled behind them show through. html:root outranks the Vintage block's dark rules. */
-html:root[data-look="layers"]{--pl-faint:color-mix(in srgb,var(--pl-line) 20%,transparent);--pl-hairline:color-mix(in srgb,var(--pl-line) 12%,transparent);--pl-pick:inset 0 0 0 1.6px var(--pl-line);
-  --tile:transparent;--tile-edge:transparent;--glass:transparent;--glass-2:transparent;--fill:transparent;--seg-thumb:transparent;
-  --lg-bg:transparent;--lg-rim:0 0 #0000;--bar-solid:var(--pl-frost);--bar-top:var(--pl-frost);--bar-bottom:var(--pl-frost);--bar-rim:transparent;
-  --pl-frost:var(--pl-top);
-  --lift:transparent;--lift-strong:transparent;--hi:transparent;--gb-shine:linear-gradient(transparent,transparent);--gb-edge:var(--pl-faint);
-  --cta:color-mix(in srgb,var(--pl-line) 4%,transparent);--cta-ink:var(--pl-line);--hair:var(--pl-hairline);--hair-2:var(--pl-hairline);
-  --mc-card:transparent;--mc-card-2:transparent;--mc-edge:transparent;--lgs-field:transparent;--icon:var(--pl-line);--pl-surface:#FBF8F2}
-@media (prefers-color-scheme:dark){html:root[data-look="layers"]:not([data-theme="light"]){--pl-pick-glow:0 0 10px -1px rgba(150,205,255,.7);--pl-in-glow:0 0 14px -3px rgba(150,205,255,.55)}}
-html:root[data-look="layers"][data-theme="dark"]{--pl-pick-glow:0 0 10px -1px rgba(150,205,255,.7);--pl-in-glow:0 0 14px -3px rgba(150,205,255,.55)}
-html:root[data-look="layers"]{--pl-pick-glow:0 0 #0000;--pl-in-glow:0 0 #0000}
-@media (prefers-color-scheme:dark){html:root[data-look="layers"]:not([data-theme="light"]){--pl-surface:#050B18}}
-html:root[data-look="layers"][data-theme="dark"]{--pl-surface:#050B18}
-/* the one solid surface: sheets, menus and the toasts over the page, on Pearl's own ground so their words stay readable;
-   the floating pickers that open from a bar (News, Drinks, Fitness, Money and School's topic or view menu, News' pill
-   menu, Podcasts' tags) too, with a faint ring round them: they took the cleared card colour and were see-through */
-html:root[data-look="layers"] :is(.sheet,.dmenu,.menu,.popover,.toast,.st-sheet,.viewmenu,.pmenu,.tagmenu){background:var(--pl-surface) !important}
-html:root[data-look="layers"] :is(.viewmenu,.pmenu,.tagmenu){-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:inset 0 0 0 1px var(--pl-faint),0 18px 40px -18px rgba(0,0,0,.55) !important}
-/* everything else that floats over the page or a map took a cleared colour too and went see-through: on the same solid
-   ground, with a faint ring (the Updated pill; Podcasts' player bar; Mail's selection bar and toast; Places' map hint;
-   Calendar's time while dragging; the caption on aOS's stories; Weather's radar bar) */
-html:root[data-look="layers"] :is(.updpill,.mbar,#selbar,#toast,.maphint,.dragtime,.story .foot,.rd-bar,.rd-note.small){background:var(--pl-surface) !important;color:var(--text) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important}
-/* ...and the round buttons that float (aOS's back and close over a page, Places' map buttons, Weather's radar zoom and
-   play), on the floating buttons' solid ground; Podcasts' show header, once scrolled, a solid bar like the others */
-html:root[data-look="layers"] :is(.page > .back,.page > .close,.mapbtns .iconbtn,.rd-zoom button,.rd-play){background:var(--pl-fab) !important;color:var(--pl-line) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important}
-html:root[data-look="layers"] .pushhead::before{background:var(--pl-frost) !important}
-html:root[data-look="layers"] :is(.seg,.segmented,.modes,.rgroup,.card,.empty,.notice,.group,.sum,.kpis,.addbox,.stats,.chartcard,.lead,.list,.box){-webkit-backdrop-filter:none;backdrop-filter:none}
-/* picked: a ring, a little thicker, glowing at night (the sliding thumb, or the button itself where nothing slides) */
-html:root[data-look="layers"] .slthumb{background:transparent !important;box-shadow:var(--pl-pick),var(--pl-pick-glow) !important}
-html:root[data-look="layers"] :is(.seg:not(.slides) button[aria-pressed="true"],.seg button[aria-checked="true"],.tabs:not(.slides) .tab[aria-selected="true"],.chip.on,.chip.pill.on,.pillbtn[aria-pressed="true"],.chip2[aria-pressed="true"],.frow .unit button[aria-pressed="true"]){background:transparent !important;color:var(--pl-line) !important;box-shadow:var(--pl-pick),var(--pl-pick-glow) !important}
-html:root[data-look="layers"] :is(.seg,.slides) :is(button,.tab)[aria-pressed="true"],html:root[data-look="layers"] :is(.tabs) .tab[aria-selected="true"]{color:var(--pl-line)}
-/* a selector whose buttons are themselves the .seg (News's News | Scores | Table, its topics): the chosen one in light, not
-   Vintage's ink for its mustard thumb (dark on the night ground); its own ring where no thumb slides under it */
-html:root[data-look="layers"] .seg[aria-selected="true"]{color:var(--pl-line) !important}
-html:root[data-look="layers"] :not(.slides) > .seg[aria-selected="true"]{background:transparent !important;box-shadow:var(--pl-pick),var(--pl-pick-glow) !important}
-/* bars that float over the page (tab bars, the dock): frosted Pearl ground so what scrolls under them can't show through, no outline */
-html:root[data-look="layers"] :is(.tabbar,.tabs,.dock,.vbar,.tagbtn){box-shadow:none}
-html:root[data-look="layers"] .tagbtn{background:var(--pl-frost) !important;color:var(--pl-line) !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-/* chips and the choices in a row: each a faint ring, its words in the page's ink */
-html:root[data-look="layers"] :is(.chip,.fchip,.opt,.pillbtn,.morebtn){background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--pl-faint)}
-/* buttons: the main one a ring of light; the rest a hairline; destructive a red hairline */
-html:root[data-look="layers"] :is(.btn.main,.btn.cta,.btn.primary,.ctabtn,.send,.banner button,.round.go,.mini.go,.bizacts button:first-child){background:var(--cta) !important;color:var(--pl-line) !important;box-shadow:var(--pl-ring) !important}
-html:root[data-look="layers"] .btn:not(.main):not(.cta):not(.primary):not(.danger):not(.warn){background:transparent;color:var(--pl-line);box-shadow:inset 0 0 0 1px var(--pl-faint)}
-html:root[data-look="layers"] :is(.btn.danger,.btn.warn){background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger,#C0443A) 70%,transparent)}
-/* fields: a faint ring, brighter and a little thicker while you type; a search box is the ring, its input inside isn't */
-html:root[data-look="layers"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field){background:transparent;box-shadow:inset 0 0 0 1px var(--pl-faint)}
-html:root[data-look="layers"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):focus{box-shadow:var(--pl-pick),var(--pl-in-glow);outline:none}
-html:root[data-look="layers"] :is(.search,.sbox,.askipsy,.st-field){background:transparent !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important}
-html:root[data-look="layers"] :is(.search,.sbox,.askipsy):focus-within,html:root[data-look="layers"] .st-field:focus{box-shadow:var(--pl-pick),var(--pl-in-glow) !important}
-html:root[data-look="layers"] :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
-/* bars an app draws over the page itself (a view picker, a dock of views, a tab bar in a dock): frosted ground, a faint ring;
-   its icons rings, the picked one's thumb the pick ring */
-html:root[data-look="layers"] :is(.vbar,.vtop)::before{background:var(--pl-frost) !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important;-webkit-backdrop-filter:blur(18px) !important;backdrop-filter:blur(18px) !important}
-html:root[data-look="layers"] .dock>.tabs{background:var(--pl-frost);box-shadow:inset 0 0 0 1px var(--pl-faint);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-html:root[data-look="layers"] :is(.vbar,.vtop)>button,html:root[data-look="layers"] .vbar .vb-chev svg{color:var(--pl-line) !important}
-html:root[data-look="layers"] :is(.vbar .vb-ic,.vtop .vt-ic){background:transparent !important;color:var(--pl-line) !important;box-shadow:inset 0 0 0 1px var(--pl-faint)}
-html:root[data-look="layers"] :is(.tabs,.seg,.slides) :is(.tab,button) svg{color:var(--muted)}
-html:root[data-look="layers"] :is(.tabs,.seg,.slides) :is(.tab[aria-selected="true"],button[aria-pressed="true"],button[aria-selected="true"]) svg{color:var(--pl-line) !important}
-html:root[data-look="layers"] .vt-thumb{background:transparent !important;box-shadow:var(--pl-pick),var(--pl-pick-glow) !important}
-/* a banner: no ground, a faint ring */
-html:root[data-look="layers"] .banner{background:transparent !important;box-shadow:inset 0 0 0 1px var(--pl-faint) !important}
-/* today, in a calendar or a list of days: its number in a ring of light, the brightest thing there; no tinted cell */
-html:root[data-look="layers"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh.today b,.ygrid .today){background:transparent !important;color:var(--pl-line) !important;box-shadow:var(--pl-pick),var(--pl-pick-glow) !important}
-html:root[data-look="layers"] .mday.today{background:transparent}
-/* blocks one under another (what were cards: an email, a trip, an order, a group of rows) parted by a very thin, discreet
-   hairline of light that fades at its ends, drawn half way across the gap between them (border-image: nothing moves) */
-html:root[data-look="layers"]{--pl-sep:color-mix(in srgb,var(--pl-line) 24%,transparent)}
-html:root[data-look="layers"] :is(.card,.rgroup,.group,.box,.obox,.ocard,.tripwrap,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.tl,.addbox,.wstrip,.dg,.lroom,.agw) + :is(.card,.rgroup,.group,.box,.obox,.ocard,.tripwrap,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.tl,.addbox,.wstrip,.dg,.lroom,.agw),html:root[data-look="layers"] ul.list.pills > li + li,html:root[data-look="layers"] .grid .col > .sw + .sw{border-image:linear-gradient(90deg,transparent,var(--pl-sep) 14%,var(--pl-sep) 86%,transparent) 1 / 1px 0 0 0 / var(--pl-sep-out,6px) 0 0 0 !important}
-html:root[data-look="layers"] ul.list.pills > li,html:root[data-look="layers"] .grid .col > .sw{--pl-sep-out:5px}
-/* and a section: the same hairline above each section's title (or the block that starts with one), across the gap from
-   what came before it; not above the first thing on a screen */
-html:root[data-look="layers"] :is(.sechead,.sect,.group,.daylbl,.evhead,.mhead,.vsec-h):not(:first-child),html:root[data-look="layers"] :is(div,section,li):has(> :is(.sechead,.vsec-h):first-child):not(:first-child){border-image:linear-gradient(90deg,transparent,var(--pl-sep) 14%,var(--pl-sep) 86%,transparent) 1 / 1px 0 0 0 / var(--pl-sec-out,9px) 0 0 0 !important}
-/* sections, drawn by ../home/pearl.js (which finds them and measures into these): each section's title set into a
-   bright line of light, a stub before it; the hairline above it goes. One pseudo-element of the title paints it */
-html:root[data-look="layers"] :is([data-pl-sec],[data-pl-wrap]):not(#pl-none){border-image:none !important}
-html:root[data-look="layers"] [data-pl-pos]{position:relative}
-html:root[data-look="layers"] [data-pl-shift]{padding-left:var(--pl-pad) !important}
-html:root[data-look="layers"] [data-pl-draw="b"]::before,html:root[data-look="layers"] [data-pl-draw="a"]::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--pl-x) !important;top:var(--pl-y) !important;width:var(--pl-w) !important;height:var(--pl-h) !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:var(--pl-bg) !important;box-shadow:none !important;opacity:1 !important;transform:none !important;filter:none !important;-webkit-mask:none !important;mask:none !important;animation:none !important;transition:none !important;pointer-events:none !important;z-index:1 !important}
-@media (prefers-color-scheme:dark){html:root[data-look="layers"]:not([data-theme="light"]){--pl-sec-glow:0 0 8px rgba(150,205,255,.75),0 0 20px rgba(150,205,255,.45)}}
-html:root[data-look="layers"][data-theme="dark"]{--pl-sec-glow:0 0 8px rgba(150,205,255,.75),0 0 20px rgba(150,205,255,.45)}
-html:root[data-look="layers"]{--pl-sec-glow:0 0 #0000}
-html:root[data-look="layers"] [data-pl-title]{font-family:"Unbounded","Avenir Next","Helvetica Neue",system-ui,sans-serif !important;font-weight:500 !important;font-size:15px !important;letter-spacing:.14em !important;font-size-adjust:none;color:var(--pl-line) !important;text-shadow:var(--pl-sec-glow) !important;opacity:1 !important}
-html:root[data-look="layers"] :is([data-pl-title="fit"],[data-pl-title="sub"]){font-size:12.5px !important;letter-spacing:.08em !important}
-/* a text button (Edit, Done) in the light's own colour, not an accent */
-html:root[data-look="layers"] .textbtn:not(.danger){color:var(--pl-line)}
-</style>
-<style id="grid" media="not all">
-/* Tron: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
-:root{--mc-card:#FAFCFE;--mc-card-2:#ECEEF0;--mc-edge:rgba(23,27,32,.14);--mc-ink:#171B20;--mc-mustard:#FB6049;--mc-teal:#973835;--mc-orange:#E41F24;--mc-olive:#707F92;--mc-on-mustard:#171B20;--bg:#F3F5F7;--text:#171B20;--muted:#3D4146;--faint:#565A5F;--accent:#973835;--on-accent:#FCFDFF;--accent-text:#973835;--sel-ink:#171B20;--cta:#CC171E;--cta-ink:#FCFDFF;--icon:#973835;--danger:#C11019;--danger-text:#A50310;--star:#C6301D;--want:#973835;--been:#FB6049;--me:#973835;--glass:#FAFCFE;--gb-edge:rgba(23,27,32,.14);--hair:rgba(23,27,32,.14);--fill:rgba(23,27,32,.06);--lift:rgba(23,27,32,.10);--lift-strong:rgba(23,27,32,.22);--seg-thumb:#FB6049;--bar-solid:#FAFCFE;--tile:#FAFCFE;--tile-edge:rgba(23,27,32,.05);--lgs-top:#FAFCFE;--lgs-bottom:#FAFCFE;--lgs-edge:rgba(23,27,32,.12);--lgs-row:#ECEEF0;--lgs-field:#F3F5F7;--lgs-scrim:rgba(23,27,32,.30)}
-@media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]){--mc-card:#0D0F11;--mc-card-2:#131518;--mc-edge:rgba(238,240,242,.14);--mc-ink:#EEF0F2;--mc-teal:#FFA39B;--mc-olive:#C9DBF3;--bg:#050608;--text:#EEF0F2;--muted:#C8CACD;--faint:#A5A8AB;--accent:#FCB5AE;--on-accent:#040506;--accent-text:#FCB5AE;--sel-ink:#090B0D;--cta:#DF0018;--cta-ink:#F8FAFC;--icon:#FF8F7F;--danger:#F9534A;--danger-text:#FC867B;--star:#FF8F7F;--want:#FFA39B;--been:#FF8F7F;--me:#FFA39B;--glass:#0D0F11;--gb-edge:rgba(238,240,242,.14);--hair:rgba(238,240,242,.14);--fill:rgba(238,240,242,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#0A0C0E;--tile:#0D0F11;--tile-edge:rgba(238,240,242,.05);--lgs-top:#0D0F11;--lgs-bottom:#0D0F11;--lgs-edge:rgba(238,240,242,.14);--lgs-row:#131518;--lgs-field:#050608;--lgs-scrim:rgba(0,0,0,.5)}
-}
-:root[data-theme="dark"]{--mc-card:#0D0F11;--mc-card-2:#131518;--mc-edge:rgba(238,240,242,.14);--mc-ink:#EEF0F2;--mc-teal:#FFA39B;--mc-olive:#C9DBF3;--bg:#050608;--text:#EEF0F2;--muted:#C8CACD;--faint:#A5A8AB;--accent:#FCB5AE;--on-accent:#040506;--accent-text:#FCB5AE;--sel-ink:#090B0D;--cta:#DF0018;--cta-ink:#F8FAFC;--icon:#FF8F7F;--danger:#F9534A;--danger-text:#FC867B;--star:#FF8F7F;--want:#FFA39B;--been:#FF8F7F;--me:#FFA39B;--glass:#0D0F11;--gb-edge:rgba(238,240,242,.14);--hair:rgba(238,240,242,.14);--fill:rgba(238,240,242,.07);--lift:rgba(0,0,0,.22);--lift-strong:rgba(0,0,0,.4);--bar-solid:#0A0C0E;--tile:#0D0F11;--tile-edge:rgba(238,240,242,.05);--lgs-top:#0D0F11;--lgs-bottom:#0D0F11;--lgs-edge:rgba(238,240,242,.14);--lgs-row:#131518;--lgs-field:#050608;--lgs-scrim:rgba(0,0,0,.5)}
-body{font-family:"Exo 2","Avenir Next","Helvetica Neue",system-ui,sans-serif}
-.title::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='6'%3E%3Crect width='28' height='6' rx='3' fill='%23973835'/%3E%3Crect x='34' width='14' height='6' rx='3' fill='%23FB6049'/%3E%3Crect x='54' width='8' height='6' rx='3' fill='%23E41F24'/%3E%3C/svg%3E") no-repeat}
-.fab{box-shadow:0 8px 18px -8px rgba(23,27,32,.55)}
-.pin{box-shadow:0 3px 8px rgba(23,27,32,.35)}
-@media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]) path.osm-fun{fill:#C9DBF3}
-:root:not([data-theme="light"]) path.osm-shops{fill:#FA7666}
-}
-:root[data-theme="dark"] path.osm-fun{fill:#C9DBF3}
-:root[data-theme="dark"] path.osm-shops{fill:#FA7666}
-path.osm-dot{stroke:#FAFCFE}
-/* Tron: light cycles, after the Tron: Ares mode in Tesla's cars - dark only, as the car's screen goes, with red
-   only for what's lit: a red light trail that runs around the screen behind everything (it shows in the margins, never
-   over a card or an icon), a light racing along it, a faint grid floor under the title, and a glow on what's lit.
-   Orbitron headings, Exo 2 for the rest (SIL Open Font License, ../home/fonts). Vintage's disc,
-   dot and pill behind the title go: the car's screen is calm. */
-@font-face{font-family:"Orbitron";font-style:normal;font-weight:700;font-display:swap;src:url("../home/fonts/orbitron-700-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Exo 2";font-style:normal;font-weight:400 700;font-display:swap;src:url("../home/fonts/exo-2-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@property --tr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Orbitron","Exo 2","Avenir Next",system-ui,sans-serif;font-weight:700;letter-spacing:.02em;font-size-adjust:.5}
-:root{--tr-line:#FF2A2A;--tr-hot:#E9EDF1;--tr-glow:1;--tr-grid:rgba(255,42,42,.16);color-scheme:dark}
-:root :is(.ambient i,.aurora b,.atoms b):nth-child(1),:root :is(.ambient i,.aurora b,.atoms b):nth-child(2),:root :is(.ambient i,.aurora b,.atoms b):nth-child(3){display:none}
-:is(.ambient,.aurora,.atoms)::after{content:'';position:absolute;left:-30%;right:-30%;top:62%;height:110px;pointer-events:none;
-  background:linear-gradient(90deg,var(--tr-grid) 1px,transparent 1px) 50% 0/24px 100%,linear-gradient(var(--tr-grid) 1px,transparent 1px) 0 0/100% 14px;
-  transform:perspective(140px) rotateX(58deg);transform-origin:top;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
-:root :is(body,#app.app){background:transparent}   /* the page's ground is <html>'s, so the trail (behind everything) shows */
-:root::before,:root::after{content:'';position:fixed;inset:max(3px,env(safe-area-inset-top)) 4px 4px 4px;z-index:-1;pointer-events:none;border-radius:30px 30px var(--tr-foot) var(--tr-foot);--tr-foot:max(30px,calc(env(safe-area-inset-bottom) + 14px))}
-:root::before{box-shadow:inset 0 0 0 1.5px rgba(255,42,42,.32),inset 0 0 14px rgba(255,42,42,.12),0 0 10px rgba(255,42,42,.18)}
-:root::after{padding:2px;background:conic-gradient(from var(--tr-a),transparent 0 78%,rgba(255,42,42,.35) 90%,#FF2A2A 97%,#FFE1E1 98.4%,transparent 98.6%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  filter:drop-shadow(0 0 4px #FF2A2A);animation:trRun 7s linear infinite}
-@keyframes trRun{to{--tr-a:360deg}}
-@media (prefers-reduced-motion:reduce){:root::after{animation:none;opacity:0}}
-:is(.fab,.okbtn){box-shadow:0 0 calc(var(--tr-glow) * 16px) color-mix(in srgb,var(--tr-line) 70%,transparent)}
+/* ---- the rulebook, the same in every app (Sparkle Kingdom aside) ---- */
+html:root[data-look="linen"]{--bg:var(--md-ground);--accent:var(--md-primary);--accent-text:var(--md-primary);--accent-ink:var(--md-primary);--on-accent:var(--md-on-primary);--icon:var(--md-primary);
+  --cta:var(--md-primary);--cta-ink:var(--md-on-primary);--seg-thumb:var(--md-secondary-container);--sel-ink:var(--md-on-secondary-container);--mc-mustard:var(--md-secondary-container);--mc-on-mustard:var(--md-on-secondary-container);--mc-orange:var(--md-fill);--today:var(--md-primary);--today-text:var(--md-primary);--mc-walnut:var(--md-container);
+  --mc-card:var(--md-surface);--mc-card-2:var(--md-container);--glass:var(--md-surface);--glass-2:var(--md-container);--tile:var(--md-surface);--pill:var(--md-container);
+  --mc-edge:transparent;--gb-edge:transparent;--tile-edge:transparent;--bar-rim:transparent;--lg-rim:0 0 #0000;--lgs-edge:transparent;--lgs-rim:transparent;--gb-shadow:none;
+  --hair:var(--md-outline-variant);--hair-2:color-mix(in srgb,var(--md-outline-variant) 55%,transparent);--fill:color-mix(in srgb,var(--md-on-surface) 8%,transparent);
+  --sheet:var(--md-sheet);--toast:var(--md-inverse-surface);--scrim:var(--md-scrim);--lgs-scrim:var(--md-scrim);--grab:color-mix(in srgb,var(--md-on-surface-variant) 40%,transparent);--ring:var(--md-outline);
+  --bar-top:var(--md-ground);--bar-bottom:var(--md-ground);--bar-solid:var(--md-ground);--lg-bg:var(--md-container);--lgs-top:var(--md-sheet);--lgs-bottom:var(--md-sheet);--lgs-field:var(--md-container);
+  --danger:var(--md-error);--danger-text:var(--md-error);--danger-ink:var(--md-error);
+  --md-state:color-mix(in srgb,var(--md-on-surface) 10%,transparent);--md-ease:cubic-bezier(.2,0,0,1)}
+/* no capitals or tracking anywhere: Material's labels are sentence case (the Special Edition badge aside) */
+html:root[data-look="linen"] body :where(*):not(.se){text-transform:none !important;letter-spacing:normal !important}
+/* a sheet is one step up, so what sits on it is a step up again */
+html:root[data-look="linen"] :is(.sheet,.st-sheet){--mc-card:var(--md-sheet-card);--glass:var(--md-sheet-card);--tile:var(--md-sheet-card)}
+/* section titles: Material's label, in the primary colour, as Android's Settings has them; no capitals or tracking */
+html:root[data-look="linen"] :is(.sechead,.label,.sect h3,.vsec-h):not(.opt .label){font-size:14px;font-weight:500;letter-spacing:.006em;text-transform:none;color:var(--md-primary)}
+html:root[data-look="linen"] :is(.sechead,.label) span{letter-spacing:0}
+/* cards: a tonal surface, 20 round (large increased), no edge, no shadow */
+html:root[data-look="linen"] :is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner){border-radius:20px;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:root[data-look="linen"] :is(.sheet,.st-sheet) :is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner){border-radius:16px}
+/* buttons: fully round; while pressed the corners square off a little (Expressive's shape change). Filled is the
+   primary; the quiet one outlined; a destructive one outlined in the error colour */
+html:root[data-look="linen"] :is(.btn,.ctabtn,.okbtn,.send,.textbtn,.banner button){border-radius:999px;font-weight:500;letter-spacing:.006em;text-transform:none;transition:border-radius .2s var(--md-ease),background-color .2s,transform .18s}
+html:root[data-look="linen"] :is(.btn,.ctabtn,.okbtn):active{border-radius:14px;filter:none}
+html:root[data-look="linen"] .btn:not(.quiet):not(.cta):not(.ctabtn):not(.okbtn):not(.fab):not(.danger):not(.warn):not(.primary):not(.go){box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+html:root[data-look="linen"] .btn.quiet:not(.danger){background:transparent;color:var(--md-primary);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+html:root[data-look="linen"] :is(.btn.danger,.btn.warn,.btn.quiet.danger){background:transparent;color:var(--md-error);box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+html:root[data-look="linen"] .textbtn:not(.danger){color:var(--md-primary)}
+html:root[data-look="linen"] .empty > .btn{display:flex;width:fit-content;margin-left:auto;margin-right:auto}
+/* the floating action button: a rounded square in the primary container, lifted */
+html:root[data-look="linen"] .fab{border-radius:16px;background:var(--md-primary-container) !important;color:var(--md-on-primary-container) !important;box-shadow:var(--md-elev3) !important;transition:border-radius .2s var(--md-ease),transform .18s}
+html:root[data-look="linen"] .fab.small{border-radius:12px}
+html:root[data-look="linen"] .fab:active{border-radius:28px}
+html:root[data-look="linen"] .fab svg{stroke:currentColor}
+/* icon buttons: no container; a state layer while pressed */
+html:root[data-look="linen"] .iconbtn{background:transparent;box-shadow:none;color:var(--md-on-surface-variant)}
+html:root[data-look="linen"] .iconbtn:active{background:var(--md-state);color:var(--md-on-surface)}
+html:root[data-look="linen"] .iconbtn[aria-pressed="true"]{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}
+/* search: a full pill in a higher surface, no edge */
+html:root[data-look="linen"] :is(.search,.sbox,.askipsy){background:var(--md-container) !important;box-shadow:none !important;border-color:transparent !important;border-radius:999px}
+html:root[data-look="linen"] :is(.search,.sbox,.askipsy):focus-within{box-shadow:inset 0 0 0 2px var(--md-primary) !important}
+/* chips: 8 round with a thin outline; picked, the secondary container and no outline */
+html:root[data-look="linen"] :is(.chip,.fchip,.opt,.pillbtn,.morebtn){border-radius:8px;background:transparent;color:var(--md-on-surface-variant);font-weight:500;box-shadow:inset 0 0 0 1px var(--md-outline-variant);border-color:transparent}
+/* a button drawn as a pill (Tag, Back, Change, Use it) is an outlined button, fully round, not a chip */
+html:root[data-look="linen"] :is(.pillbtn,.morebtn){border-radius:999px}
+/* a card or a group of rows in a sheet: the sheet's own card colour, not a grey wash */
+html:root[data-look="linen"] :is(.sheet,.st-sheet) :is(.card,.rgroup):not(.hero){background:var(--md-sheet-card)}
+/* a link drawn as a button is a button: no underline */
+html:root[data-look="linen"] a:is(.btn,.ctabtn,.okbtn){text-decoration:none}
+/* a choice that is a row of a list (a card of options, as News' sources), not a chip: a list item, parted by a divider */
+html:root[data-look="linen"] .card > .opt{border-radius:0 !important;box-shadow:none !important;background:transparent !important;color:var(--md-on-surface) !important;font-weight:400}
+html:root[data-look="linen"] .card > .opt + .opt{box-shadow:inset 0 1px 0 var(--md-outline-variant) !important}
+html:root[data-look="linen"] .card > .opt .label{color:inherit}
+/* picked: the secondary container under it (the sliding thumb, or the button itself where nothing slides) */
+html:root[data-look="linen"] :is(.slthumb,.vt-thumb){background:var(--md-secondary-container) !important;box-shadow:none !important;border-radius:999px}
+html:root[data-look="linen"] :is(.seg:not(.slides) button[aria-pressed="true"],.seg button[aria-checked="true"],.tabs:not(.slides) .tab[aria-selected="true"],.chip.on,.chip[aria-pressed="true"],.chip[aria-selected="true"],.fchip[aria-pressed="true"],.opt[aria-checked="true"],.opt[aria-pressed="true"],.pillbtn[aria-pressed="true"],.frow .unit button[aria-pressed="true"]),html:root[data-look="linen"] :not(.slides) > .seg[aria-selected="true"]{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important;box-shadow:none !important}
+html:root[data-look="linen"] :is(.seg,.slides,.tabs) :is(button,.tab)[aria-pressed="true"],html:root[data-look="linen"] :is(.seg,.slides,.tabs) :is(button,.tab)[aria-selected="true"],html:root[data-look="linen"] :is(.seg,.slides,.tabs) :is(button,.tab)[aria-checked="true"],html:root[data-look="linen"] .seg[aria-selected="true"]{color:var(--md-on-secondary-container) !important}
+html:root[data-look="linen"] :is(.tabs,.seg,.slides) :is(.tab[aria-selected="true"],button[aria-pressed="true"],button[aria-selected="true"]) svg{color:var(--md-on-secondary-container) !important}
+/* the selectors: a tonal track, fully round */
+html:root[data-look="linen"] :is(.seg,.segmented,.modes):not(button){background:var(--md-container);border-color:transparent;box-shadow:none;border-radius:24px}
+html:root[data-look="linen"] :is(.seg,.segmented,.modes) > button{border-radius:20px}
+/* bars that float over the page (tab bars, a dock's tabs, a view picker): Expressive's floating toolbar, a pill in a
+   higher surface, lifted */
+html:root[data-look="linen"] :is(.tabs,.tabbar,.dock > .tabs){background:var(--md-container) !important;box-shadow:var(--md-elev2) !important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
+html:root[data-look="linen"] .tabs:has(> .seg){background:transparent !important;box-shadow:none !important}   /* a strip of tabs in the header (Meals), not a floating bar */
+html:root[data-look="linen"] .tabs :is(button,.tab){font-weight:500}
+html:root[data-look="linen"] .tabs :is(button,.tab):not([aria-selected="true"]):not([aria-pressed="true"]){color:var(--md-on-surface-variant) !important}
+html:root[data-look="linen"] .tagbtn{background:var(--md-container) !important;color:var(--md-on-surface) !important;box-shadow:var(--md-elev2) !important;font-weight:500}
+html:root[data-look="linen"] .tagbtn .tb-ic{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+html:root[data-look="linen"] .tagbtn .tb-chev{color:var(--md-on-surface-variant) !important}
+html:root[data-look="linen"] :is(.vbar,.vtop)::before{background:var(--md-container) !important;box-shadow:var(--md-elev2) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:root[data-look="linen"] :is(.vbar,.vtop) > button{color:var(--md-on-surface) !important;text-transform:none;letter-spacing:.006em;font-weight:500}
+html:root[data-look="linen"] :is(.vbar .vb-ic,.vtop .vt-ic){background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+html:root[data-look="linen"] .vbar .vb-chev svg{color:var(--md-on-surface-variant) !important}
+/* sheets: 28 round at the top, a short handle; menus 16 round, lifted; the toast is a snackbar on the inverse surface */
+html:root[data-look="linen"] .sheet:not(.page){border-radius:28px 28px 0 0;box-shadow:none;background:var(--md-sheet) !important}
+html:root[data-look="linen"] :is(.sheet.page,.sheet.np,#cook,#sky)::before,html:root[data-look="linen"] :is(#sky,.ring)::after{display:none}   /* Vintage's sun, dot and pill, wherever a page draws them itself */
+html:root[data-look="linen"] .grab{width:32px;height:4px}
+html:root[data-look="linen"] :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu){border-radius:16px;background:var(--md-low) !important;box-shadow:var(--md-elev2) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html:root[data-look="linen"] :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu) button{border-radius:12px}
+html:root[data-look="linen"] :is(.viewmenu,.pmenu) .ic{background:var(--md-secondary-container) !important;color:var(--md-on-secondary-container) !important}
+html:root[data-look="linen"] :is(.toast,#toast){background:var(--md-inverse-surface) !important;color:var(--md-inverse-on-surface) !important;border-radius:12px;box-shadow:var(--md-elev3) !important}
+html:root[data-look="linen"] :is(.toast,#toast) :is(button,a){color:var(--md-inverse-primary) !important}
+/* fields: outlined, 4 round as Material's text fields; the outline thicker and primary while you type */
+html:root[data-look="linen"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body){border-radius:4px;box-shadow:inset 0 0 0 1px var(--md-outline);border-color:transparent;background:transparent}
+html:root[data-look="linen"] :is(input,textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body):focus{box-shadow:inset 0 0 0 2px var(--md-primary);outline:none}
+html:root[data-look="linen"] :is(.search,.sbox,.askipsy) :is(input,textarea){box-shadow:none;background:transparent}
+/* a field written into a row of a form is the row's value (a list item, as Android's settings): no box; the row underlines
+   in the primary while you type */
+html:root[data-look="linen"] .frow:focus-within{box-shadow:inset 0 -2px 0 var(--md-primary)}
+/* sliders: Material 3 Expressive's, a thin bar for a handle on a tonal track */
+html:root[data-look="linen"] input[type="range"]{accent-color:var(--md-primary)}
+html:root[data-look="linen"] input[type="range"]::-webkit-slider-thumb{width:4px !important;height:32px !important;border-radius:2px !important;background:var(--md-primary) !important;box-shadow:none !important;border:0 !important}
+html:root[data-look="linen"] input[type="range"]::-moz-range-thumb{width:4px;height:32px;border-radius:2px;background:var(--md-primary);box-shadow:none;border:0}
+/* today, in a calendar or a list of days: its number on the primary */
+html:root[data-look="linen"] :is(.mday.today .n,.drow.today .dn b,.tghead .dh.today b,.ygrid .today){background:var(--md-primary) !important;color:var(--md-on-primary) !important;box-shadow:none !important}
+@media (prefers-reduced-motion:reduce){html:root[data-look="linen"] :is(.btn,.ctabtn,.okbtn,.fab){transition:none}}
+html:root[data-look="linen"] .leaflet-tile-pane{filter:none !important}
+html:root[data-look="linen"] .bizpop .leaflet-popup-content-wrapper{border-radius:16px;background:var(--md-low);box-shadow:var(--md-elev2)}
+html:root[data-look="linen"] .bizpop .leaflet-popup-tip{background:var(--md-low);box-shadow:none}
+html:root[data-look="linen"] .bizacts button{border-radius:999px;box-shadow:inset 0 0 0 1px var(--md-outline-variant);color:var(--md-primary)}
+html:root[data-look="linen"]{--md-font:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
+/* ---- Linen's own ---- */
+/* a filled button is the pastel, its words dark on it */
+html:root[data-look="linen"]{--cta:var(--ln-fill);--cta-ink:var(--ln-on-fill);--mc-edge:var(--ln-edge);--gb-edge:var(--ln-edge);--tile-edge:var(--ln-edge)}
+html:root[data-look="linen"] :is(.btn.cta,.btn.primary,.btn.go,.ctabtn,.okbtn){background:var(--ln-fill) !important;color:var(--ln-on-fill) !important}
+/* section titles are plain words in the ink, not in the accent */
+html:root[data-look="linen"] :is(.sechead,.label,.sect h3,.vsec-h):not(.opt .label){color:var(--md-on-surface);font-size:15px;font-weight:600}
+/* cards: white, a thin edge, 18 round */
+html:root[data-look="linen"] :is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner){border-radius:18px;box-shadow:inset 0 0 0 1px var(--ln-edge)}
+html:root[data-look="linen"] :is(.sheet,.st-sheet) :is(.card,.rgroup,.group,.box,.obox,.ocard,.trip,.tcard,.upcard,.lead,.chartcard,.kpis,.sum,.notice,.stats,.addbox,.banner){border-radius:16px}
+/* chips and pills are round; what floats is white with the same edge and a soft shadow */
+html:root[data-look="linen"] :is(.chip,.fchip,.opt){border-radius:999px}
+html:root[data-look="linen"] .fab{border-radius:999px}
+html:root[data-look="linen"] .fab:active{border-radius:999px;filter:brightness(.96)}
+html:root[data-look="linen"] :is(.btn,.ctabtn,.okbtn):active{border-radius:999px;filter:brightness(.96)}
+html:root[data-look="linen"] :is(.tabs,.tabbar,.dock > .tabs,.tagbtn){background:var(--md-low) !important;box-shadow:inset 0 0 0 1px var(--ln-edge),var(--md-elev2) !important}
+html:root[data-look="linen"] .tabs:has(> .seg){background:transparent !important;box-shadow:none !important}
+html:root[data-look="linen"] :is(.vbar,.vtop)::before{background:var(--md-low) !important;box-shadow:inset 0 0 0 1px var(--ln-edge),var(--md-elev2) !important}
+html:root[data-look="linen"] :is(.dmenu,.menu,.popover,.viewmenu,.pmenu,.tagmenu){box-shadow:inset 0 0 0 1px var(--ln-edge),var(--md-elev2) !important}
+html:root[data-look="linen"] :is(.search,.sbox,.askipsy):not(:focus-within){background:var(--md-surface) !important;box-shadow:inset 0 0 0 1px var(--ln-edge) !important}
+/* the serif is the page's title's alone: a sheet's title and a card's are Figtree */
+html:root[data-look="linen"] :is(.sheethead h2,.sheet h2,.hx-title){font-family:var(--md-font);font-weight:600;letter-spacing:-.005em}
+/* fields: 12 round */
+html:root[data-look="linen"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),textarea,select):not(.search *):not(.sbox *):not(.askipsy *):not(.st-field):not(.plain):not(.triphead input):not(.frow *):not(.paper *):not(.tagedit *):not(.quickadd *):not(.cf input):not(#c-body){border-radius:12px;box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+/* sliders: a small round handle */
+html:root[data-look="linen"] input[type="range"]::-webkit-slider-thumb{width:20px !important;height:20px !important;border-radius:50% !important}
+html:root[data-look="linen"] input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%}
+/* every app's icon is a white tile with a line drawing: the same thin edge as a card's */
+html:root[data-look="linen"] img[src*="icon-linen"]{box-shadow:0 0 0 1px var(--ln-edge) !important}
 </style>
 <style id="material" media="not all">
 /* Material: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
@@ -731,9 +712,9 @@ html:root[data-look="material"] .bizpop .leaflet-popup-content-wrapper{border-ra
 html:root[data-look="material"] .bizpop .leaflet-popup-tip{background:var(--md-low);box-shadow:none}
 html:root[data-look="material"] .bizacts button{border-radius:999px;box-shadow:inset 0 0 0 1px var(--md-outline-variant);color:var(--md-primary)}
 </style>
-<script src="../home/design.js" data-app="places" data-was="placesvintage" data-keys="allison-placesv-=allison-places-"></script>   <!-- Vintage or Standard, from Settings: before the page is drawn -->
+<script src="../home/design.js" data-app="places" data-was="placesvintage" data-keys="allison-placesv-=allison-places-"></script>   <!-- the look, from Settings: before the page is drawn -->
 <script src="../home/names.js"></script>   <!-- your helper's name where the words say Ipsy: before the page is drawn -->
-<script src="../home/sky.js"></script>   <!-- the Vintage sky: day and night backgrounds, shared by every Vintage design (off in Standard) -->
+<script src="../home/sky.js"></script>   <!-- the Vintage sky: day and night backgrounds, shared by every Vintage design (off in the other looks) -->
 </head>
 <body>
 <div class="app" id="app">
@@ -759,7 +740,7 @@ html:root[data-look="material"] .bizacts button{border-radius:999px;box-shadow:i
   </header>
   <main class="list" id="list"></main>
 </div>
-<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>   <!-- Standard's Sea glass aurora, behind everything -->
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>   <!-- the base's aurora, off in every look -->
 <div id="map" hidden></div>
 <div class="mapbtns" id="mapBtns" hidden>
   <button class="iconbtn glass" id="locBtn" type="button" aria-label="Show where I am"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>

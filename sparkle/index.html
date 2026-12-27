@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0D1213" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<!-- design.js sets it for the design: black-translucent in Standard; default in Vintage, where black-translucent's white clock would vanish on the cream -->
+<!-- design.js sets it for the design: default, as black-translucent's white clock would vanish on a light page -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sparkle">
 <meta name="referrer" content="no-referrer">
@@ -30,11 +30,10 @@
   app.js (the screens). The server is ../sparkle/api/ (functions/sparkle/api): each family
   account's players, and the letter sounds a grown-up recorded.
 
-  Four designs, picked in Settings > Design or for every app in aOS (../home/design.js): Vintage
-  (mid-century, the default: the <style id="vintage"> block), Standard (Sea glass), and Layers and
-  Tron (generated from Vintage by aOS/scripts/make-looks.mjs). They dress the frame - the
+  Three designs, picked in Settings > Design or for every app in aOS (../home/design.js): Vintage
+  (mid-century, the default: the <style id="vintage"> block), Linen and Material (generated from Vintage by aOS/scripts/make-looks.mjs). They dress the frame - the
   player picker, Settings and its sheets; the kingdom and the game itself are the same
-  storybook art in both.
+  storybook art in each.
 -->
 <style>
 :root{
@@ -686,9 +685,9 @@ svg{display:block}
    Mid-century modern, in the Retro colours: the frame only (the player picker,
    Settings and its sheets) - cream and walnut, mustard, teal and burnt
    orange, Futura, flat shapes, the atomic shapes behind the title (the sky:
-   ../home/sky.js). The kingdom and the game are the same storybook art in both
-   designs. Settings > Design switches this off for the
-   Standard (Sea glass) design (../home/design.js).
+   ../home/sky.js). The kingdom and the game are the same storybook art in every
+   design. Settings > Design puts Linen or Material
+   over it (../home/design.js).
    ====================================================================== */
 :root{
   --mc-card:#FBF5E9; --mc-teal:#1F6F6B; --mc-orange:#D8572A; --mc-mustard:#E3A72F;
@@ -726,73 +725,29 @@ svg{display:block}
 .seg button[aria-pressed="true"]{background:var(--mc-teal);color:#FFF8EC}
 .bar .bt i,.chart i{background:var(--mc-teal)}
 </style>
-<style id="layers" media="not all">
-/* Pearl: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
-:root{--mc-card:#FDF9F0;--mc-teal:#3B6C61;--mc-orange:#C46661;--mc-mustard:#D2AC72;--bg:#F4EFE7;--text:#1C1E22;--muted:#404347;--faint:#575A5E;--accent:#3B6C61;--on-accent:#FFFAF2;--accent-text:#3B6C61;--cta:#AF5A56;--cta-ink:#FFFAF2;--danger-text:#8E4643;--sheet:#FDF9F0;--hair:rgba(28,30,34,.14);--hair-2:rgba(28,30,34,.08);--fill:rgba(28,30,34,.06);--scrim:rgba(28,30,34,.35);--tile:#FDF9F0;--tile-edge:rgba(28,30,34,.05);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+<style id="linen" media="not all">
+/* Linen: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
+:root{--mc-card:#FFFFFF;--mc-teal:#486C4D;--mc-orange:#C35831;--mc-mustard:#D9BF8D;--bg:#FBF9F5;--text:#25231E;--muted:#484540;--faint:#5E5B56;--accent:#486C4D;--on-accent:#FFFFFF;--accent-text:#486C4D;--cta:#AE4D2A;--cta-ink:#FFFFFF;--danger-text:#8C3A1B;--sheet:#FFFFFF;--hair:rgba(37,35,30,.14);--hair-2:rgba(37,35,30,.08);--fill:rgba(37,35,30,.06);--scrim:rgba(37,35,30,.35);--tile:#FFFFFF;--tile-edge:rgba(37,35,30,.05);--font:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]){--mc-card:#0B1320;--mc-teal:#8ACCBC;--bg:#020712;--text:#E9ECF0;--muted:#C1C5CA;--faint:#9EA2A8;--accent:#95D6C6;--on-accent:#01050E;--accent-text:#95D6C6;--cta:#CA6C68;--cta-ink:#F6F9FD;--danger-text:#FCABA6;--sheet:#0B1320;--hair:rgba(233,236,240,.14);--hair-2:rgba(233,236,240,.09);--fill:rgba(233,236,240,.07);--scrim:rgba(0,0,2,.55);--tile:#0B1320;--tile-edge:rgba(233,236,240,.05)}
+:root:not([data-theme="light"]){--mc-card:#272420;--mc-teal:#96D5C1;--bg:#1A1814;--text:#F3EDE6;--muted:#CBC5BE;--faint:#A7A29B;--accent:#A2E0CB;--on-accent:#171411;--accent-text:#A2E0CB;--cta:#BF6D41;--cta-ink:#FEF8F1;--danger-text:#F1AB87;--sheet:#272420;--hair:rgba(243,237,230,.14);--hair-2:rgba(243,237,230,.09);--fill:rgba(243,237,230,.07);--scrim:rgba(7,5,3,.55);--tile:#272420;--tile-edge:rgba(243,237,230,.05)}
 }
-:root[data-theme="dark"]{--mc-card:#0B1320;--mc-teal:#8ACCBC;--bg:#020712;--text:#E9ECF0;--muted:#C1C5CA;--faint:#9EA2A8;--accent:#95D6C6;--on-accent:#01050E;--accent-text:#95D6C6;--cta:#CA6C68;--cta-ink:#F6F9FD;--danger-text:#FCABA6;--sheet:#0B1320;--hair:rgba(233,236,240,.14);--hair-2:rgba(233,236,240,.09);--fill:rgba(233,236,240,.07);--scrim:rgba(0,0,2,.55);--tile:#0B1320;--tile-edge:rgba(233,236,240,.05)}
-.pcard.add .plus{color:#1C1E22}
-.seg button[aria-pressed="true"]{color:#FFFAF2}
-/* Pearl (id 'layers'): light in the dust. By day a cream ground and carbon hairlines; at night near-black blue and
-   cool white light. Titles in Unbounded Light (SIL Open Font License, ../home/fonts), glowing a little at night. Vintage's
-   disc, dot and pill go: the light and the dust (../home/pearl.js, drawn behind everything) are the only shapes. */
-@font-face{font-family:"Unbounded";font-style:normal;font-weight:200;font-display:swap;src:url("../home/fonts/unbounded-200-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Unbounded";font-style:normal;font-weight:500;font-display:swap;src:url("../home/fonts/unbounded-500-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}   /* Medium: the section titles set into their line of light (../home/pearl.js) */
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Unbounded","Avenir Next","Helvetica Neue",system-ui,sans-serif;font-style:normal;font-weight:200;letter-spacing:-.025em;font-size-adjust:.43}   /* Unbounded is wide: a little smaller, so titles fit as they did */
-:root{--pl-ground:radial-gradient(110% 60% at 50% 0%,#FFFDF9 0%,#F4EEE3 55%,#E9E1D3 100%);--pl-top:#F7F3EC;--pl-line:#1E2126;--pl-glow:rgba(255,255,255,.9);--pl-ring:0 0 0 1.2px #1E2126,0 10px 22px -14px rgba(70,56,32,.55);--pl-fab:#FFFDF8}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-ground:radial-gradient(110% 50% at 50% 100%,#081631 0%,#040A1A 45%,#000206 100%);--pl-top:#02050C;--pl-line:#F2FAFF;--pl-glow:rgba(150,205,255,.55);--pl-ring:inset 0 0 0 1.2px rgba(242,250,255,.85),0 0 18px -2px rgba(150,200,255,.55);--pl-fab:#0A1220}}
-:root[data-theme="dark"]{--pl-ground:radial-gradient(110% 50% at 50% 100%,#081631 0%,#040A1A 45%,#000206 100%);--pl-top:#02050C;--pl-line:#F2FAFF;--pl-glow:rgba(150,205,255,.55);--pl-ring:inset 0 0 0 1.2px rgba(242,250,255,.85),0 0 18px -2px rgba(150,200,255,.55);--pl-fab:#0A1220}
-:root{background:var(--pl-ground);background-color:var(--pl-top);min-height:100%}
-:root :is(body,#app.app){background:transparent}
+:root[data-theme="dark"]{--mc-card:#272420;--mc-teal:#96D5C1;--bg:#1A1814;--text:#F3EDE6;--muted:#CBC5BE;--faint:#A7A29B;--accent:#A2E0CB;--on-accent:#171411;--accent-text:#A2E0CB;--cta:#BF6D41;--cta-ink:#FEF8F1;--danger-text:#F1AB87;--sheet:#272420;--hair:rgba(243,237,230,.14);--hair-2:rgba(243,237,230,.09);--fill:rgba(243,237,230,.07);--scrim:rgba(7,5,3,.55);--tile:#272420;--tile-edge:rgba(243,237,230,.05)}
+.pcard.add .plus{color:#25231E}
+.seg button[aria-pressed="true"]{color:#FFFFFF}
+/* Linen: warm and minimal. Warm white with white cards in a thin edge by day, warm near-black at night; one accent, sage by
+   day and mint at night. Newsreader for a page's title, Figtree for every other word (both SIL Open Font License,
+   ../home/fonts). Vintage's disc, dot and pill behind the title go, and the three little bars under it. */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url("../home/fonts/figtree-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:400;font-display:swap;src:url("../home/fonts/newsreader-400-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html:root[data-look="linen"]{--md-primary:#3F6244;--md-on-primary:#FFFFFF;--md-primary-container:#CBDCC6;--md-on-primary-container:#2F4A33;--md-secondary-container:#E1EADC;--md-on-secondary-container:#2F4A33;--md-ground:#FAF8F3;--md-surface:#FFFFFF;--md-low:#FFFFFF;--md-container:#F1ECE2;--md-highest:#E9E3D7;--md-sheet:#FAF8F3;--md-sheet-card:#FFFFFF;--md-on-surface:#26231E;--md-on-surface-variant:#5F594F;--md-outline:#8F877A;--md-outline-variant:#DDD5C7;--md-error:#A3441A;--md-error-container:#FBE9DE;--md-inverse-surface:#33302A;--md-inverse-on-surface:#FAF8F3;--md-inverse-primary:#CBDCC6;--md-scrim:rgba(38,35,30,.32);--md-fill:#3F6244;--md-elev1:0 1px 2px rgba(60,50,30,.10);--md-elev2:0 1px 2px rgba(60,50,30,.06),0 4px 14px rgba(60,50,30,.09);--md-elev3:0 1px 3px rgba(60,50,30,.10),0 6px 18px rgba(60,50,30,.13);--ln-edge:#E9E3D7;--ln-fill:#CBDCC6;--ln-on-fill:#2F4A33}
+@media (prefers-color-scheme:dark){html:root[data-look="linen"]:not([data-theme="light"]){--md-primary:#A9DDCB;--md-on-primary:#143B30;--md-primary-container:#A9DDCB;--md-on-primary-container:#143B30;--md-secondary-container:#2A463D;--md-on-secondary-container:#D3EFE5;--md-ground:#1B1917;--md-surface:#262320;--md-low:#2C2925;--md-container:#322E2A;--md-highest:#3A3630;--md-sheet:#211E1B;--md-sheet-card:#2C2925;--md-on-surface:#F1ECE3;--md-on-surface-variant:#BDB5A8;--md-outline:#8D8579;--md-outline-variant:#48433C;--md-error:#F5AE87;--md-error-container:#43291D;--md-inverse-surface:#F1ECE3;--md-inverse-on-surface:#26231E;--md-inverse-primary:#3F6244;--md-scrim:rgba(0,0,0,.55);--md-fill:#38705E;--md-elev1:0 1px 2px rgba(0,0,0,.3);--md-elev2:0 4px 14px rgba(0,0,0,.35);--md-elev3:0 6px 20px rgba(0,0,0,.42);--ln-edge:#3A3630;--ln-fill:#A9DDCB;--ln-on-fill:#143B30}}
+html:root[data-look="linen"][data-theme="dark"]{--md-primary:#A9DDCB;--md-on-primary:#143B30;--md-primary-container:#A9DDCB;--md-on-primary-container:#143B30;--md-secondary-container:#2A463D;--md-on-secondary-container:#D3EFE5;--md-ground:#1B1917;--md-surface:#262320;--md-low:#2C2925;--md-container:#322E2A;--md-highest:#3A3630;--md-sheet:#211E1B;--md-sheet-card:#2C2925;--md-on-surface:#F1ECE3;--md-on-surface-variant:#BDB5A8;--md-outline:#8D8579;--md-outline-variant:#48433C;--md-error:#F5AE87;--md-error-container:#43291D;--md-inverse-surface:#F1ECE3;--md-inverse-on-surface:#26231E;--md-inverse-primary:#3F6244;--md-scrim:rgba(0,0,0,.55);--md-fill:#38705E;--md-elev1:0 1px 2px rgba(0,0,0,.3);--md-elev2:0 4px 14px rgba(0,0,0,.35);--md-elev3:0 6px 20px rgba(0,0,0,.42);--ln-edge:#3A3630;--ln-fill:#A9DDCB;--ln-on-fill:#143B30}
+:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Newsreader","New York","Iowan Old Style",Georgia,serif;font-style:normal;font-weight:400;letter-spacing:-.018em;font-synthesis:none}
+html:root[data-look="linen"] body{font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 :root :is(.ambient i,.aurora b,.atoms b):nth-child(1),:root :is(.ambient i,.aurora b,.atoms b):nth-child(2),:root :is(.ambient i,.aurora b,.atoms b):nth-child(3),:root .aos-sky-cap{display:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-title-glow:0 0 22px rgba(160,205,255,.32)}}
-:root[data-theme="dark"]{--pl-title-glow:0 0 22px rgba(160,205,255,.32)}
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){text-shadow:var(--pl-title-glow,none)}
-:is(.fab,.okbtn){box-shadow:var(--pl-ring);background:var(--pl-fab) !important;color:var(--pl-line) !important}   /* the main button: a ring of light on glass, not a fill */
-:is(.fab,.okbtn) svg{stroke:currentColor}
-/* loading, drawn in light: a placeholder is only its own faint outline, a line of light running round it */
-@property --pl-a{syntax:"<angle>";inherits:false;initial-value:0deg}
-:is(.skel,.skeleton){background:none !important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pl-line) 14%,transparent) !important;animation:none !important;position:relative}
-:is(.skel,.skeleton)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--pl-a),transparent 0 70%,color-mix(in srgb,var(--pl-line) 60%,transparent) 90%,var(--pl-line) 96%,transparent 97%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:var(--pl-trace-glow,none);animation:pl-trace 2.8s linear infinite;animation-delay:calc(var(--i,0) * -.35s)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pl-trace-glow:drop-shadow(0 0 3px rgba(150,205,255,.8))}}
-:root[data-theme="dark"]{--pl-trace-glow:drop-shadow(0 0 3px rgba(150,205,255,.8))}
-@keyframes pl-trace{to{--pl-a:360deg}}
-@media (prefers-reduced-motion:reduce){:is(.skel,.skeleton)::after{animation:none;opacity:.4}}
-</style>
-<style id="grid" media="not all">
-/* Tron: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */
-:root{--mc-card:#FAFCFE;--mc-teal:#973835;--mc-orange:#E41F24;--mc-mustard:#FB6049;--bg:#F3F5F7;--text:#171B20;--muted:#3D4146;--faint:#565A5F;--accent:#973835;--on-accent:#FCFDFF;--accent-text:#973835;--cta:#CC171E;--cta-ink:#FCFDFF;--danger-text:#A50310;--sheet:#FAFCFE;--hair:rgba(23,27,32,.14);--hair-2:rgba(23,27,32,.08);--fill:rgba(23,27,32,.06);--scrim:rgba(23,27,32,.35);--tile:#FAFCFE;--tile-edge:rgba(23,27,32,.05);--font:"Exo 2","Avenir Next","Helvetica Neue",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){
-:root:not([data-theme="light"]){--mc-card:#0D0F11;--mc-teal:#FFA39B;--bg:#050608;--text:#EEF0F2;--muted:#C8CACD;--faint:#A5A8AB;--accent:#FCB5AE;--on-accent:#040506;--accent-text:#FCB5AE;--cta:#DF0018;--cta-ink:#F8FAFC;--danger-text:#FC867B;--sheet:#0D0F11;--hair:rgba(238,240,242,.14);--hair-2:rgba(238,240,242,.09);--fill:rgba(238,240,242,.07);--scrim:rgba(0,0,0,.55);--tile:#0D0F11;--tile-edge:rgba(238,240,242,.05)}
-}
-:root[data-theme="dark"]{--mc-card:#0D0F11;--mc-teal:#FFA39B;--bg:#050608;--text:#EEF0F2;--muted:#C8CACD;--faint:#A5A8AB;--accent:#FCB5AE;--on-accent:#040506;--accent-text:#FCB5AE;--cta:#DF0018;--cta-ink:#F8FAFC;--danger-text:#FC867B;--sheet:#0D0F11;--hair:rgba(238,240,242,.14);--hair-2:rgba(238,240,242,.09);--fill:rgba(238,240,242,.07);--scrim:rgba(0,0,0,.55);--tile:#0D0F11;--tile-edge:rgba(238,240,242,.05)}
-.pcard.add .plus{color:#171B20}
-.seg button[aria-pressed="true"]{color:#FCFDFF}
-/* Tron: light cycles, after the Tron: Ares mode in Tesla's cars - dark only, as the car's screen goes, with red
-   only for what's lit: a red light trail that runs around the screen behind everything (it shows in the margins, never
-   over a card or an icon), a light racing along it, a faint grid floor under the title, and a glow on what's lit.
-   Orbitron headings, Exo 2 for the rest (SIL Open Font License, ../home/fonts). Vintage's disc,
-   dot and pill behind the title go: the car's screen is calm. */
-@font-face{font-family:"Orbitron";font-style:normal;font-weight:700;font-display:swap;src:url("../home/fonts/orbitron-700-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Exo 2";font-style:normal;font-weight:400 700;font-display:swap;src:url("../home/fonts/exo-2-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@property --tr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-:is(.title,.head h1,.top h1,header h1,.masthead h1,.hx-title,.sheethead h2,.ptitle){font-family:"Orbitron","Exo 2","Avenir Next",system-ui,sans-serif;font-weight:700;letter-spacing:.02em;font-size-adjust:.5}
-:root{--tr-line:#FF2A2A;--tr-hot:#E9EDF1;--tr-glow:1;--tr-grid:rgba(255,42,42,.16);color-scheme:dark}
-:root :is(.ambient i,.aurora b,.atoms b):nth-child(1),:root :is(.ambient i,.aurora b,.atoms b):nth-child(2),:root :is(.ambient i,.aurora b,.atoms b):nth-child(3){display:none}
-:is(.ambient,.aurora,.atoms)::after{content:'';position:absolute;left:-30%;right:-30%;top:62%;height:110px;pointer-events:none;
-  background:linear-gradient(90deg,var(--tr-grid) 1px,transparent 1px) 50% 0/24px 100%,linear-gradient(var(--tr-grid) 1px,transparent 1px) 0 0/100% 14px;
-  transform:perspective(140px) rotateX(58deg);transform-origin:top;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
-:root :is(body,#app.app){background:transparent}   /* the page's ground is <html>'s, so the trail (behind everything) shows */
-:root::before,:root::after{content:'';position:fixed;inset:max(3px,env(safe-area-inset-top)) 4px 4px 4px;z-index:-1;pointer-events:none;border-radius:30px 30px var(--tr-foot) var(--tr-foot);--tr-foot:max(30px,calc(env(safe-area-inset-bottom) + 14px))}
-:root::before{box-shadow:inset 0 0 0 1.5px rgba(255,42,42,.32),inset 0 0 14px rgba(255,42,42,.12),0 0 10px rgba(255,42,42,.18)}
-:root::after{padding:2px;background:conic-gradient(from var(--tr-a),transparent 0 78%,rgba(255,42,42,.35) 90%,#FF2A2A 97%,#FFE1E1 98.4%,transparent 98.6%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  filter:drop-shadow(0 0 4px #FF2A2A);animation:trRun 7s linear infinite}
-@keyframes trRun{to{--tr-a:360deg}}
-@media (prefers-reduced-motion:reduce){:root::after{animation:none;opacity:0}}
-:is(.fab,.okbtn){box-shadow:0 0 calc(var(--tr-glow) * 16px) color-mix(in srgb,var(--tr-line) 70%,transparent)}
+html:root[data-look="linen"]{--cta:var(--md-primary);--cta-ink:var(--md-on-primary)}
+html:root[data-look="linen"] .game{font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
+html:root[data-look="linen"]{--md-font:"Figtree",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 </style>
 <style id="material" media="not all">
 /* Material: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand */

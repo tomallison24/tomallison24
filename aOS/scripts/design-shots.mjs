@@ -1,6 +1,6 @@
 // The pictures in the aOS design charter (DESIGN.md), drawn from the apps themselves into docs/design/.
 // Each is cropped to the part that shows its rule, at iPhone size (390 points wide); a rule about the
-// looks shows Vintage, Standard, Pearl, Tron and Material side by side. A "Don't" is drawn from a small snippet
+// looks shows Vintage, Linen and Material side by side. A "Don't" is drawn from a small snippet
 // of the old pattern here, never from an app, so it stays the same after every app is fixed.
 //
 // Run it again whenever an app or a shared part (home/settings.js, home/design.js, home/welcome.js)
@@ -9,8 +9,8 @@
 // Needs Playwright with Chromium (npm i -g playwright). Optional: ImageMagick's convert, which makes
 // each picture smaller (256 colours); without it they're written as Chromium draws them.
 //
-// The pictures hold still: the clock is fixed (Wednesday, October 14, 2026, at 2 PM in Denver: Layers'
-// afternoon sky), the Vintage sky is held at day, Reduce Motion is on, and every app has seen its
+// The pictures hold still: the clock is fixed (Wednesday, October 14, 2026, at 2 PM in Denver), the Vintage sky is held at day,
+// Reduce Motion is on, and every app has seen its
 // walkthrough. The apps are offline (their server routes answer 503), so nothing here is anyone's data.
 import { createRequire } from 'module';
 import { execSync, execFileSync } from 'child_process';
@@ -44,15 +44,15 @@ const browser = await chromium.launch();
 
 const NOW = new Date('2026-10-14T14:00:00-06:00');   // a Wednesday afternoon in Denver
 const TZ = 'America/Denver';
-const LOOKS = [['vintage', 'Vintage'], ['glass', 'Standard'], ['layers', 'Pearl'], ['grid', 'Tron'], ['material', 'Material']];   // Pearl keeps Layers' id
+const LOOKS = [['vintage', 'Vintage'], ['linen', 'Linen'], ['material', 'Material']];
 const MAGICK = (() => { try { execFileSync('convert', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 const made = [];
 
 // ---- a phone, open on an app ----
-// look: the app's design (Tron is dark only); seed: localStorage to start with; h: the screen's height
+// look: the app's design; seed: localStorage to start with; h: the screen's height
 async function phone(app, { look = 'vintage', scheme = 'light', seed = {}, h = 844, dpr = 2 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: h }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true,
-    colorScheme: look === 'grid' ? 'dark' : scheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: TZ, serviceWorkers: 'block' });
+    colorScheme: scheme, reducedMotion: 'reduce', locale: 'en-US', timezoneId: TZ, serviceWorkers: 'block' });
   await ctx.route('**/*', route => {
     const u = new URL(route.request().url());
     if (u.origin !== BASE) return route.abort('internetdisconnected');
@@ -212,12 +212,12 @@ if (want('light-dark')) {
 // the tokens each look gives the shared parts (home/settings.js's --st-*), read from a real page
 if (want('tokens')) {
   const cols = [];
-  for (const [look, name] of LOOKS) for (const scheme of look === 'grid' ? ['dark'] : ['light', 'dark']) {
+  for (const [look, name] of LOOKS) for (const scheme of ['light', 'dark']) {
     const p = await phone('travel', { look, scheme });
     const v = await p.evaluate(() => { const c = getComputedStyle(document.documentElement), g = n => c.getPropertyValue(n).trim();
       return { Ground: getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.body).backgroundColor : g('--bg'), Card: g('--st-card'), Text: g('--st-text'), Muted: g('--st-muted'), Accent: g('--st-accent'), 'Switch on': g('--st-on'), Danger: g('--st-danger') }; });
     for (const k in v) v[k] = v[k].replace(/^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)\s*(?:,\s*([\d.]+))?\)$/, (m, r, g, b, a) => '#' + [r, g, b].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase() + (a != null && a !== '1' ? ' ' + Math.round(a * 100) + '%' : ''));
-    cols.push({ name: name + (look === 'grid' ? '' : scheme === 'light' ? ' light' : ' dark'), v });
+    cols.push({ name: name + (scheme === 'light' ? ' light' : ' dark'), v });
     await done(p);
   }
   const keys = Object.keys(cols[0].v);
@@ -234,13 +234,13 @@ if (want('tokens')) {
 
 // 2. Type, spacing and corners: the parts of a Settings sheet, measured
 if (want('anatomy')) {
-  const p = await phone('travel', { look: 'glass' });
+  const p = await phone('travel', { look: 'linen' });
   await settings(p);
   await rows(p, S => S.section('Design', S.info({ title: 'Vintage', sub: 'Mid-century: cream and walnut, mustard, teal and orange.' }))
     + S.section('Trips', [S.toggle({ title: 'Family calendar', sub: 'Shares bookings with the Family calendar, both ways.', on: true }), S.info({ title: 'Live flight status', sub: 'Working: 3 lookups this month, of 50.' })], { hint: 'One line under a section, at most.', value: '3 trips', open: true }));
   const lines = await annotate(p, [
     { sel: '#stLbl', text: 'Sheet title: 17, semibold' },
-    { sel: '#setSheet .okbtn', text: 'The way out: the ✓, 44 × 44, in the accent (Vintage, Pearl, Tron) or the pastel (Standard)', at: 'right', radius: 22 },
+    { sel: '#setSheet .okbtn', text: 'The way out: the ✓, 44 × 44, in the accent', at: 'right', radius: 22 },
     { sel: '#stBody .st-lbl', i: 1, text: 'Section: a dropdown row, its name 16 semibold, how it stands on the right, a chevron; closed until tapped' },
     { sel: '#stBody .st-group', i: 1, text: 'Open: its group under it, corners 20, a hairline edge, no shadow', at: 'right', radius: 20 },
     { sel: '#stBody .st-title', i: 1, text: 'Row name: 16, semibold' },
@@ -326,7 +326,7 @@ await CONTROL('action', S => S.section('Your data', [
 if (want('danger')) {
   const items = [];
   for (const armed of [false, true]) {
-    const p = await phone('travel', { look: 'glass' });
+    const p = await phone('travel', { look: 'linen' });
     await settings(p);
     await rows(p, S => S.section('Your data', [S.action({ icon: 'upload', title: 'Back up everything', sub: 'One file with every booking.' }), S.danger({ id: 'xDel', title: 'Delete all data', sub: 'Every booking on this phone. Back up first.' })]));
     if (armed) await p.evaluate(() => AllisonOS.settings.armed(document.getElementById('xDel')));
@@ -359,7 +359,7 @@ if (want('dont-switch')) {
 }
 // colour never alone: the switch in grey, on and off, larger
 if (want('switch-marks')) {
-  const p = await phone('travel', { look: 'glass', dpr: 3 });
+  const p = await phone('travel', { look: 'vintage', dpr: 3 });
   await settings(p);
   await rows(p, S => S.section('', [S.toggle({ title: 'On', on: true }), S.toggle({ title: 'Off', on: false })]));
   await p.evaluate(() => { document.querySelector('#stBody').style.filter = 'grayscale(1)'; });
@@ -441,7 +441,7 @@ if (want('toast')) {
 
 // 9. Accessibility: the tap targets in a sheet
 if (want('targets')) {
-  const p = await phone('travel', { look: 'glass' });
+  const p = await phone('travel', { look: 'linen' });
   await settings(p);
   await rows(p, S => S.section('Trips', [S.toggle({ title: 'Family calendar', sub: 'Shares bookings with the Family calendar, both ways.', on: true }), S.action({ icon: 'refresh', title: 'Check now', sub: 'Last checked 5 minutes ago.' })]));
   const lines = await annotate(p, [
@@ -455,8 +455,8 @@ if (want('targets')) {
 
 // 10. Icons: each app's in the four looks (icon-*.png, drawn from icon.svg by make-icons and make-looks)
 if (want('icons')) {
-  const apps = APPS.filter(a => fs.existsSync(path.join(ROOT, a, 'icon-glass-180.png'))).slice(0, 8);
-  const file = { vintage: 'icon-180.png', glass: 'icon-glass-180.png', layers: 'icon-layers-180.png', grid: 'icon-grid-180.png', material: 'icon-material-180.png' };
+  const apps = APPS.filter(a => fs.existsSync(path.join(ROOT, a, 'icon-linen-180.png'))).slice(0, 8);
+  const file = { vintage: 'icon-180.png', linen: 'icon-linen-180.png', material: 'icon-material-180.png' };
   const pg = await browser.newPage({ viewport: { width: 900, height: 400 }, deviceScaleFactor: 2 });
   await pg.setContent(`<!doctype html><style>body{margin:0;font:600 12px/1.2 -apple-system,system-ui,sans-serif;color:#7A8086}
     table{border-spacing:12px 10px;padding:4px}th{text-align:left;font-weight:700;padding-right:6px}img{display:block;width:58px;height:58px;border-radius:13px}</style>

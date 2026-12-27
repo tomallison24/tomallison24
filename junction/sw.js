@@ -1,8 +1,8 @@
 // Offline shell for Junction: the whole game works offline once it has opened. Same-origin files load
 // network-first, so a new deploy shows up on the next open and the cache is only the fallback. The game's
 // save lives in this phone's storage and never passes through here.
-const CACHE = 'junction-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg?v=1', 'icon-glass.svg?v=1', 'icon-180.png?v=1', 'icon-512.png?v=1', 'icon-glass-180.png?v=1', 'icon-glass-512.png?v=1', '../home/settings.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/names.js'];
+const CACHE = 'junction-v2';
+const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon.svg?v=1', 'icon-180.png?v=1', 'icon-512.png?v=1', '../home/settings.js', '../home/welcome.js', '../home/design.js', '../home/sky.js', '../home/names.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

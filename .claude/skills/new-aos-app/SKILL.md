@@ -24,8 +24,8 @@ The id is short, lowercase, one word (`drinks`); its display name goes in
   - `viewport-fit=cover`, `apple-mobile-web-app-capable`,
     `apple-mobile-web-app-status-bar-style` `black-translucent`,
     `apple-mobile-web-app-title`, `apple-touch-icon` (`icon-180.png`), two
-    `theme-color` metas (light `#EEF2F0`, dark `#0D1213`: the Sea glass
-    grounds), the manifest link, and `<html lang="en-US">`.
+    `theme-color` metas (light `#EEF2F0`, dark `#0D1213`: the base
+    grounds; design.js sets the look's), the manifest link, and `<html lang="en-US">`.
   - A strict Content-Security-Policy meta: `default-src 'none'`,
     `script-src 'self'` (no inline, eval or outside scripts), `base-uri 'none'`,
     `form-action 'none'`, and `connect-src` / `img-src` / `media-src` only for
@@ -46,7 +46,7 @@ The id is short, lowercase, one word (`drinks`); its display name goes in
   512 (`any maskable`) icon.
 - `icon.svg`, rendered to `icon-180.png` and `icon-512.png` by
   `scripts/make-icons.mjs` (copy Fitness's). Every app has **one colour of its
-  own, the same in every look** (Tron aside): a shade of its room's on aOS Home
+  own, the same in every look**: a shade of its room's on aOS Home
   (Family warm clay to amber, Every day blues, Out and about greens, You rose,
   Kids violet, though School keeps its brick red), clearly different from the apps beside it. The icon is a
   tinted tile: a full-bleed pale tint of that colour, one glyph in a deep shade
@@ -72,25 +72,22 @@ The id is short, lowercase, one word (`drinks`); its display name goes in
 | `home/welcome.js` `OS_TOUR` | the sentence listing every app by name |
 | `home/welcome.js` `DARK_ONLY` | only if it is drawn for dark only |
 | `home/welcome.js` `RELEASES` | a line in the top entry, and the app's id in its `added` so aOS's Today leads with it (see `CLAUDE.md`, "The release log") |
-| `aOS/app.js` | `ROOM_HUE` (its own colour, an RGB triple: see the icon above), `CAT` (category), `NEEDS` (what a new person must do: `ok` or `once`), and `SHARED` only if it shares with the family. Then `node aOS/scripts/make-looks.mjs` adds its drawing to `aOS/glyphs.js` and writes its `icon-pebble.svg`, its icon everywhere in Layers (it needs the icon's note naming its own colour and tint, as the others have) |
+| `aOS/app.js` | `ROOM_HUE` (its own colour, an RGB triple: see the icon above), `CAT` (category), `NEEDS` (what a new person must do: `ok` or `once`), and `SHARED` only if it shares with the family. Then `node aOS/scripts/make-looks.mjs` writes its Linen and Material icons (it needs the icon's note naming its own colour and tint, as the others have) |
 | `functions/aOS/api/[[route]].js` `APPS` | the same list, same order, as welcome.js (else "Installed" returns 400) |
 | `.github/workflows/news.yml` | `'<id>/**'` in the push paths, and the folder in the `cp -r … _site/` line (else it is never published) |
 
-**Every app has five designs**, as one app: **Vintage** (mid-century modern in the Retro
-colours, the default), **Standard** (Sea glass), **Pearl** (its id is `layers`, the look it
-replaced), **Tron** and **Material** (Material 3 Expressive, as in Google Home), picked in aOS for
+**Every app has three designs**, as one app: **Vintage** (mid-century modern in the Retro
+colours, the default), **Linen** (warm and minimal: warm white or warm near-black, thin edges, sage by
+day and mint at night) and **Material** (Material 3 Expressive, as in Google Home), picked in aOS for
 every app at once or in the app's own **Settings → Design** (Meals, `meals/`, is the pattern; Clock
-started it with its own `clock/design.js`). You write two of them: Pearl, Tron and Material are
-generated from Vintage by `node aOS/scripts/make-looks.mjs` (their `<style id="layers">`,
-`<style id="grid">` and `<style id="material">` blocks after the Vintage one, and `icon-grid*` and `icon-material*` from `icon.svg`;
-Material's rulebook styles the shared classes, `.card`, `.btn`, `.fab`, `.chip`, `.seg`, `.tabs`, `.sheet`, so use those names; Pearl's
-icons, `icon-layers*` and `icon-pebble.svg`, come from the app's one-line drawing in
-`aOS/scripts/pearl-icons.mjs`, so a new app adds one there. Pearl paints its ground on `<html>`
-and draws its dust behind the page (`home/pearl.js`), so the page's `body` or `#app.app` should be
-its ground, not a full-screen wrapper of its own):
-- The Sea glass styles are the page's main `<style>`; the Vintage look is a second
-  `<style id="vintage">` right after it (cream and walnut, mustard, teal, burnt orange, flat
-  cards, atomic shapes in `.ambient`, Futura).
+started it with its own `clock/design.js`). You write one of them: Linen and Material are generated
+from Vintage by `node aOS/scripts/make-looks.mjs` (their `<style id="linen">` and
+`<style id="material">` blocks after the Vintage one, and `icon-linen*` and `icon-material*` from
+`icon.svg`). One rulebook styles the shared classes in both, `.card`, `.btn`, `.fab`, `.chip`, `.seg`,
+`.tabs`, `.sheet`, so use those names:
+- The page's main `<style>` is the base (the Sea glass tokens, once a look of its own); the Vintage
+  look is a second `<style id="vintage">` right after it (cream and walnut, mustard, teal, burnt
+  orange, flat cards, atomic shapes in `.ambient`, Futura), on in every look.
 - In `<head>`, after the styles: `<script src="../home/design.js" data-app="<id>"></script>`, then
   `<script src="../home/sky.js"></script>` (the shared day and night sky, Vintage only: colour the
   disc, the first shape of `.ambient`, `var(--sky-disc, var(--mc-mustard))` and keep text off it).
@@ -98,14 +95,13 @@ its ground, not a full-screen wrapper of its own):
 - Settings: a **Design** section first, `aosDesign.picker()` in the app's group box and
   `aosDesign.bind(<container>)`; script that draws colours itself reads `aosDesign.get()` (or
   `data-look` on `<html>`) and redraws on the window's `aos:design` event.
-- Icons: `icon.svg` → `icon-*.png` is the Vintage one, `icon-glass.svg` → `icon-glass-*.png` the
-  Sea glass one, the same tinted tile in the same colours on a glassy gradient, no mark
-  (`scripts/make-icons.mjs` draws both); link the Vintage ones in the page and the
+- Icons: `icon.svg` → `icon-*.png` is the Vintage one (`scripts/make-icons.mjs`), and make-looks draws
+  the Linen and Material ones from it; link the Vintage ones in the page and the
   manifest (colours `#241E1A`); design.js swaps them. aOS shows the one for its own look.
 - Server calls go to `../<id>/api/`, not `api/`.
 - **Your helper's name**: in `<head>`, right after design.js, `<script src="../home/names.js"></script>`
   (in `sw.js` SHELL too): the words that say Ipsy say the name the person gave their helper.
-- Tests: the app's browser test covers both designs and Settings → Design (seed
+- Tests: the app's browser test covers Vintage and Linen and Settings → Design (seed
   `localStorage['design.<id>']` and hold the sky still with `aos.sky = 'day'`), and
   `aOS/scripts/sky-test.mjs` lists the app. `check-apps.mjs` checks the wiring.
 
@@ -127,7 +123,7 @@ The full rules, with pictures, are the design charter, `DESIGN.md` at the top of
   Calendar's layers are) or a shared file, never another app's storage. What
   another app adds is extra, and says so ("If you use Notes, …"), never an
   error. `aOS/scripts/standalone-test.mjs` checks every app alone.
-- **Look: Sea glass** (the Standard design; Vintage goes on top of it, above), the AllisonOS colors, in Fitness's tokens: grounds
+- **The base styles** (every look goes on top of them, above): the AllisonOS colors, in Fitness's tokens: grounds
   `--bg` `#EEF2F0` / `#0D1213`; the accent `#3B7366` light / `#A9D3C7` dark
   for `--accent`, `--accent-text`, `--icon` and the like (4.5:1 or more on
   the ground); `--on-accent` (white light, `#10181A` dark) for text on a solid
@@ -146,7 +142,7 @@ The full rules, with pictures, are the design charter, `DESIGN.md` at the top of
   switch. Script that picks colors itself (a canvas, map tiles) reads
   `document.documentElement.dataset.theme` (or `home.settings`.theme before
   welcome.js has run), falls back to `matchMedia` for Automatic, and redraws
-  on the window's `aos:theme` event (as `house/bg.js` and Places do).
+  on the window's `aos:theme` event (as Places does).
 - **Motion**: honour `prefers-reduced-motion` (and
   `prefers-reduced-transparency` for glass).
 - **Settings, the same in every app** (`../home/settings.js`: load it before `app.js` and list it in

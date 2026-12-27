@@ -1,7 +1,7 @@
 // Drives Junction in headless Chromium at iPhone size (390 x 844): the start card over a working junction,
 // a new game, the stats along the top, the junction's panel, Settings (Design first, the game's own, Your
 // data with a danger row that asks again), Upgrades as a sheet (buying with Undo, a junction that asks first),
-// a tap on a phase turning Auto off and the lights staying put, each junction's own Auto switch, the save and Continue, Vintage and Standard in light
+// a tap on a phase turning Auto off and the lights staying put, each junction's own Auto switch, the save and Continue, Vintage and Linen in light
 // and dark, and a long run of the game with every upgrade bought: no car stays stuck, no two crossing paths
 // are in a junction's box at once, coins come in and traffic grows. Nothing trips the page's Content Security
 // Policy. Screenshots go to the folder given as the second argument.
@@ -198,8 +198,8 @@ await check('a long game with every upgrade: no car stays stuck, no crossing pat
   await ctx.close();
 });
 
-await check('Vintage and Standard, light and dark: the frame takes the look, the toast and sheets read', async () => {
-  for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark']) {
+await check('Vintage and Linen, light and dark: the frame takes the look, the toast and sheets read', async () => {
+  for (const design of ['vintage', 'linen']) for (const scheme of ['light', 'dark']) {
     const { ctx, p } = await phone({ design, scheme });
     await p.click('#bNew');
     const look = await p.evaluate(() => document.documentElement.dataset.look);
