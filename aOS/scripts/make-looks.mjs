@@ -51,12 +51,13 @@ for (const app of pages) {
 
 // ---- the icons ----
 // Linen: a line drawing in ink on a white tile (linen-icons.mjs), light on a warm dark tile at night. Material: below.
+// The drawing is about 60% of the tile, as a glyph is on an iPhone app's icon (it was a third).
 // Masks (black and white) are left as they are.
 const SIZE = /viewBox="0 0 (\d+) (\d+)"/;
 const linenIcon = (app, dark) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <!-- Linen: generated from aOS/scripts/linen-icons.mjs by aOS/scripts/make-looks.mjs - don't edit by hand -->
   <rect width="512" height="512" fill="${dark ? '#262320' : '#FFFFFF'}"/>
-  <g transform="translate(130 130) scale(10.5)" fill="none" stroke="${dark ? '#F1ECE3' : '#26231E'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${LINES[app].replace('class="a"', `fill="${dark ? '#A9DDCB' : '#CBDCC6'}"`)}</g>
+  <g transform="translate(22 22) scale(19.5)" fill="none" stroke="${dark ? '#F1ECE3' : '#26231E'}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${LINES[app].replace('class="a"', `fill="${dark ? '#A9DDCB' : '#CBDCC6'}"`)}</g>
 </svg>
 `;
 // Material's app tiles: Google's tonal colour families (container, then its ink), an app's family by its drawing's hue

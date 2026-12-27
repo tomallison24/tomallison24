@@ -350,15 +350,15 @@ ${darkBoth('--mk0:#A8C7FA;--mk1:#6DD58C;--mk2:#D7AEFB;--mk3:#FFB870;--mk4:#FFB0C
 `,
   // News and Sports: the app's own Material icon by the title (the Vintage block shows icon.svg); a quiet button is
   // outlined in Material's outline, 1 thick
-  news: (M, look) => `${M} img.logo{content:url(icon-${look}.svg?v=1);box-shadow:none}
-@media (prefers-color-scheme:dark){${M}:not([data-theme="light"]) img.logo{content:url(icon-${look}-dark.svg?v=1)}}
-${M}[data-theme="dark"] img.logo{content:url(icon-${look}-dark.svg?v=1)}
+  news: (M, look) => `${M} img.logo{content:url(icon-${look}.svg?v=${look === 'linen' ? 2 : 1});box-shadow:none}
+@media (prefers-color-scheme:dark){${M}:not([data-theme="light"]) img.logo{content:url(icon-${look}-dark.svg?v=${look === 'linen' ? 2 : 1})}}
+${M}[data-theme="dark"] img.logo{content:url(icon-${look}-dark.svg?v=${look === 'linen' ? 2 : 1})}
 ${M} :is(.sum-btn,.ai-open,.text-btn){box-shadow:inset 0 0 0 1px var(--md-outline-variant) !important}
 ${M} .sum-btn{background:transparent !important}
 `,
-  sports: (M, look) => `${M} img.logo{content:url(icon-${look}.svg?v=1);box-shadow:none}
-@media (prefers-color-scheme:dark){${M}:not([data-theme="light"]) img.logo{content:url(icon-${look}-dark.svg?v=1)}}
-${M}[data-theme="dark"] img.logo{content:url(icon-${look}-dark.svg?v=1)}
+  sports: (M, look) => `${M} img.logo{content:url(icon-${look}.svg?v=${look === 'linen' ? 2 : 1});box-shadow:none}
+@media (prefers-color-scheme:dark){${M}:not([data-theme="light"]) img.logo{content:url(icon-${look}-dark.svg?v=${look === 'linen' ? 2 : 1})}}
+${M}[data-theme="dark"] img.logo{content:url(icon-${look}-dark.svg?v=${look === 'linen' ? 2 : 1})}
 ${M} :is(.sum-btn,.ai-open,.text-btn){box-shadow:inset 0 0 0 1px var(--md-outline-variant) !important}
 ${M} .sum-btn{background:transparent !important}
 `,
