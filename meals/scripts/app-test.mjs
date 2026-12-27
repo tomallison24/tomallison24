@@ -11,7 +11,7 @@
 // whose rows, plans read back from it, a plan taken back), and no script errors or
 // sideways scrolling in light and dark. Seeds localStorage['aos.seen'] so the walkthrough stays away.
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look (the sky held at day,
-// aos.sky), and Standard (Sea glass); Settings > Design switches between them at once and keeps the
+// aos.sky), and Linen; Settings > Design switches between them at once and keeps the
 // choice; and the old Meals Vintage address (served from meals/, as the deploy does) moves that app's
 // data on the phone over to Meals' names.
 //
@@ -663,31 +663,31 @@ const SHEET_STEP = async () => {
     await ctx.close();
   }
 }
-{ // Standard: Sea glass, the Vintage block switched off, no sky; the icon and status bar follow
+{ // Linen, its block over Vintage, no sky; the icon and status bar follow
   for (const scheme of ['light', 'dark']) {
-    const { ctx, page, errs } = await phone(scheme, { design: 'glass' });
+    const { ctx, page, errs } = await phone(scheme, { design: 'linen' });
     await page.waitForSelector('#main .card.planner', { timeout: 5000 });
     const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    ok(scheme + ' Standard: data-look is glass, the Vintage styles are off, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')));
-    ok(scheme + ' Standard: the Sea glass ground and the system font', (await q('body', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)') && !/Futura/.test((await q('body', ['fontFamily']))[0]));
-    ok(scheme + ' Standard: the Sea glass icon, a translucent status bar, the Sea glass bar colour', /icon-glass-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
-      && (await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'black-translucent'
-      && (await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#EEF2F0' : '#0D1213'));
-    await shot(page, 'glass-ipsy-' + scheme);
-    ok(scheme + ' Standard: no script errors', !errs.length, errs.join(' | '));
+    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    ok(scheme + ' Linen: the Linen ground and Linen\'s font', (await q('body', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)') && !/Futura/.test((await q('body', ['fontFamily']))[0]));
+    ok(scheme + ' Linen: the Linen icon, a plain status bar, the Linen bar colour', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
+      && (await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'
+      && (await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#FAF8F3' : '#1B1917'));
+    await shot(page, 'linen-ipsy-' + scheme);
+    ok(scheme + ' Linen: no script errors', !errs.length, errs.join(' | '));
     await ctx.close();
   }
 }
-{ // Settings > Design: Vintage, then Standard and back, at once, kept across a reload
+{ // Settings > Design: Vintage, then Linen and back, at once, kept across a reload
   const { ctx, page, errs } = await phone();
   const look = () => page.evaluate(() => document.documentElement.dataset.look);
   ok('Design: Vintage by default, with the Vintage icon', await look() === 'vintage' && /\/?icon-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')) && !/glass/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')));
   await page.click('#setBtn'); await page.waitForTimeout(400);
-  ok('Design: Settings shows Vintage picked', (await page.getAttribute('#setBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await page.getAttribute('#setBody [data-design="glass"]', 'aria-checked')) === 'false');
-  await page.click('#setBody [data-design="glass"]'); await page.waitForTimeout(200);
-  ok('Design: Standard at once', await look() === 'glass' && (await page.getAttribute('#setBody [data-design="glass"]', 'aria-checked')) === 'true' && await page.isVisible('#setSheet'));
+  ok('Design: Settings shows Vintage picked', (await page.getAttribute('#setBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await page.getAttribute('#setBody [data-design="linen"]', 'aria-checked')) === 'false');
+  await page.click('#setBody [data-design="linen"]'); await page.waitForTimeout(200);
+  ok('Design: Linen at once', await look() === 'linen' && (await page.getAttribute('#setBody [data-design="linen"]', 'aria-checked')) === 'true' && await page.isVisible('#setSheet'));
   await page.reload(); await page.waitForTimeout(800);
-  ok('Design: Standard is kept', await look() === 'glass' && (await page.evaluate(() => localStorage.getItem('design.meals'))) === 'glass');
+  ok('Design: Linen is kept', await look() === 'linen' && (await page.evaluate(() => localStorage.getItem('design.meals'))) === 'linen');
   await page.click('#setBtn'); await page.waitForTimeout(400);
   await page.click('#setBody [data-design="vintage"]'); await page.waitForTimeout(200);
   await page.reload(); await page.waitForTimeout(800);

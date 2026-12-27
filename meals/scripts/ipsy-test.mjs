@@ -217,7 +217,7 @@ async function ask(page, q) {
 const idle = page => page.waitForFunction(() => !window.AllisonOS.ipsy || !document.querySelector('.ipsy-send').disabled, null, { timeout: 15000 });
 
 // Ipsy sits in the dock and covers nothing, in every design and light or dark.
-for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['vintage', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['linen', 'dark'], ['vintage', 'light'], ['vintage', 'dark']]) {
   const { ctx, page, problems } = await phone(design, scheme);
   await step('meals (' + design + ', ' + scheme + '): Ipsy sits in the dock beside +, wearing the design, and covers nothing on any tab', async () => {
     assert.equal(await page.$$eval('.dock > span .ipsy-btn', e => e.length), 1);
@@ -255,7 +255,7 @@ for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['vintage
   await ctx.close();
 }
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark']]) {
   const tag = 'meals (' + design + ')';
   const { ctx, page, problems, m, sheet, sheetCalls } = await phone(design, scheme);
   let pork = null;

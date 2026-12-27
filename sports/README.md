@@ -1,8 +1,8 @@
 # Sports
 
 Your teams, live scores, fixtures by date, league tables and the sport headlines as a home-screen web
-app, light and dark, in the same designs as every aOS app (Vintage, the default, Standard and the
-three made from Vintage), picked in **Settings → Design**. Sport was a topic in News until aOS 2.4;
+app, light and dark, in the same designs as every aOS app (Vintage, the default, Linen and
+Material), picked in **Settings → Design**. Sport was a topic in News until aOS 2.4;
 this is that page, with a Fixtures view and its own headlines, helper and Calendar layer.
 
 - **Data:** scores, standings and match details come from ESPN's public feeds, read on the phone while
@@ -226,7 +226,7 @@ node sports/scripts/table-test.mjs   # the table, on ESPN's real Premier League 
 node sports/scripts/match-test.mjs   # match pages, football and rugby, on real answers (trimmed)
 node sports/scripts/ipsy-test.mjs    # the helper, with stand-ins for Claude, ESPN and the summaries
 node sports/scripts/api-test.mjs     # the server route, in plain Node
-node sports/scripts/make-icons.mjs   # draws icon-*.png and icon-glass-*.png from their SVGs
+node sports/scripts/make-icons.mjs   # draws icon-*.png from icon.svg
 ```
 
 ## Run locally

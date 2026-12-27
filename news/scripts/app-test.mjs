@@ -3,7 +3,7 @@
 // cells' time range and sources, a story's summary sheet through /news/api/, light and dark, and that
 // nothing trips the page's Content Security Policy. Both hand-written designs (../home/design.js):
 // Vintage, the default, drawn in the Retro look (Futura, flat cream or walnut cards, a mustard thumb,
-// the atomic shapes behind the title; the sky held at day, aos.sky), and Standard (Sea glass);
+// the atomic shapes behind the title; the sky held at day, aos.sky), and Linen;
 // Settings > Design switches between them at once and keeps the choice; and the old News Vintage
 // address (served from news/, as the deploy does) moves that app's data on the phone over to News'
 // names, and reads the headlines and summaries from /news/. A phone that had Sport open, or a copy of
@@ -67,7 +67,7 @@ function newsJson(withSport) {
 const browser = await chromium.launch();
 const errors = [], requested = [];
 // store: JSON values, merged over the usual seed; raw: the whole seed instead, as strings (a phone
-// as it was); design: 'glass' for Standard; at: the address opened; old: the headlines as before the split.
+// as it was); design: 'linen' for Linen; at: the address opened; old: the headlines as before the split.
 async function newPage(scheme, store = {}, { raw = null, design = null, at = '/news/', old = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, timezoneId: 'America/New_York', locale: 'en-US', serviceWorkers: 'block' });
   await ctx.clock.setFixedTime(new Date(NOW));
@@ -116,19 +116,19 @@ async function retroLook(page, scheme) {
   assert.doesNotMatch(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /glass/, 'the Vintage Home Screen icon');
   assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
 }
-// Standard (Sea glass): the Vintage block switched off, no sky, the glass look, icon and status bar.
-async function glassLook(page, scheme) {
+// Linen: its block over Vintage, no sky, the Linen icon and status bar.
+async function linenLook(page, scheme) {
   const light = scheme === 'light';
-  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), 'data-look glass, the Vintage styles off, no sky');
-  assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
+  assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
   assert.doesNotMatch((await q(page, 'body', ['fontFamily']))[0], /Futura/);
   assert.equal((await q(page, '.ambient', ['display']))[0], 'none', 'no atomic shapes');
-  assert.equal((await q(page, '.backdrop', ['display']))[0], 'block', 'the drifting colour fields');
+  assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting colour fields');
   assert.equal((await q(page, '.masthead h1', ['fontSize']))[0], '34px');
-  assert.ok(await visible(page, '.logo.glass-logo') && !(await visible(page, '.logo.vintage-logo')), 'the Sea glass icon by the title');
-  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/, 'the Sea glass Home Screen icon');
-  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-  assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), light ? '#EEF2F0' : '#0D1213');
+  assert.ok(await visible(page, '.logo.vintage-logo') && !(await visible(page, '.logo.glass-logo')), 'the icon by the title');
+  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/, 'the Linen Home Screen icon');
+  assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+  assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), light ? '#FAF8F3' : '#1B1917');
 }
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
@@ -222,17 +222,17 @@ await test('dark mode', async () => {
   await d.ctx.close();
 });
 
-await test('Standard (Sea glass), light and dark: the glass look, no sky, the glass icon and status bar', async () => {
+await test('Linen, light and dark: no sky, the Linen icon and status bar', async () => {
   for (const scheme of ['light', 'dark']) {
-    const g = await newPage(scheme, {}, { design: 'glass' });
-    await glassLook(g.page, scheme);
-    await shot(g.page, 'latest-glass-' + scheme);
+    const g = await newPage(scheme, {}, { design: 'linen' });
+    await linenLook(g.page, scheme);
+    await shot(g.page, 'latest-linen-' + scheme);
     assert.deepEqual(await g.page.evaluate(() => window.__csp || []), []);
     await g.ctx.close();
   }
 });
 
-await test('Settings > Design: Vintage, then Standard and back, at once, kept across a reload', async () => {
+await test('Settings > Design: Vintage, then Linen and back, at once, kept across a reload', async () => {
   const s = await newPage('light');
   const look = () => s.page.evaluate(() => document.documentElement.dataset.look);
   const checked = d => s.page.getAttribute(`#set-body [data-design="${d}"]`, 'aria-checked');
@@ -241,16 +241,16 @@ await test('Settings > Design: Vintage, then Standard and back, at once, kept ac
   await s.page.waitForSelector('#set-sheet.open:not([hidden])');
   assert.equal((await s.page.locator('#set-body .st-sec:first-child .st-lbl').innerText()).trim().toLowerCase(), 'design', 'Design is the first section');
   assert.equal(await s.page.locator('#set-body .st-hint, #set-body .sheet-note').count(), 0, 'no note under Design');
-  assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('glass'), 'false');
-  await s.page.click('#set-body [data-design="glass"]');
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await checked('glass'), 'true');
+  assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('linen'), 'false');
+  await s.page.click('#set-body [data-design="linen"]');
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await checked('linen'), 'true');
   assert.ok(await s.page.isVisible('#set-sheet'), 'the sheet stays open');
-  assert.equal(await s.page.evaluate(() => localStorage.getItem('design.news')), 'glass');
+  assert.equal(await s.page.evaluate(() => localStorage.getItem('design.news')), 'linen');
   await s.page.keyboard.press('Escape');
   await s.page.waitForSelector('#set-sheet', { state: 'hidden' });
   await s.page.reload(); await s.page.waitForSelector('#feed .row, #feed .lead');
-  await glassLook(s.page, 'light');
+  await linenLook(s.page, 'light');
   await s.page.click('#setBtn');
   await s.page.waitForSelector('#set-sheet.open:not([hidden])');
   await s.page.click('#set-body [data-design="vintage"]');

@@ -124,7 +124,7 @@ const texts = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.
 
 // Where Ipsy sits, in each design, light and dark, on both tabs: over none of the dock's buttons, and
 // the end of the page can be scrolled clear of it.
-for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark']) {
+for (const design of ['linen', 'vintage']) for (const scheme of ['light', 'dark']) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ });
   await ctx.addInitScript(([d, seed]) => {
     localStorage.setItem('aos.helper', '{"who":"mia","name":"Ipsy"}'); localStorage.setItem('aos.seen', JSON.stringify({ notes: '999' })); localStorage.setItem('aos.sky', 'day'); localStorage.setItem('design.notes', d);
@@ -157,7 +157,7 @@ for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark'
   await ctx.close();
 }
 
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark']]) {
   const tag = 'notes (' + design + ')';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ });
   await ctx.addInitScript(([d, seed]) => {
@@ -361,7 +361,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
   });
 
   await step(tag + ': picking the other design in Settings changes Ipsy at once', async () => {
-    const other = design === 'glass' ? 'vintage' : 'glass';
+    const other = design === 'linen' ? 'vintage' : 'linen';
     await page.evaluate(d => window.aosDesign.set(d), other);
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), other), true);
     assert.equal(await page.$eval('.ipsy-wrap', (e, d) => e.classList.contains('ipsy-' + d), other), true);

@@ -29,8 +29,8 @@
   The game is app.js: the roads, the cars and the lights are drawn on one canvas in the map's own
   colours, lit by the game's clock (day, dusk, night with street lamps and headlights), the same in
   every look. The looks dress the frame - the stats, the junction's controls, the start card and the
-  sheets: Vintage (the default: the <style id="vintage"> block), the base style under it (that block
-  switched off), and Linen and Material, made from Vintage by aOS/scripts/make-looks.mjs.
+  sheets: Vintage (the
+  default: the <style id="vintage"> block over the base styles), and Linen and Material, made from Vintage by aOS/scripts/make-looks.mjs.
   Saved on this phone only (localStorage junction.*): coins, upgrades and junctions, and the settings.
 -->
 <style>
@@ -258,7 +258,6 @@ html,body{height:100%;overflow:hidden}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
-/* Pearl keeps the game's own filled buttons; this red carries their pale words (the mapped one was 3.4 to 1 at night) */
 </style>
 <style id="vintage">
 /* ======================================================================
@@ -268,8 +267,8 @@ html,body{height:100%;overflow:hidden}
    a cream ground and cards (walnut in dark mode) with mustard, teal and
    burnt orange; atomic shapes behind the title that scroll away; Futura
    (iOS's own, so nothing to download) for every word. Last in the sheet so
-   it wins over the glass above; Settings > Design switches it off for the
-   Standard (Sea glass) design (../home/design.js). Only colours, shapes and
+   it wins over the glass above; Settings > Design puts Linen or Material
+   over it (../home/design.js). Only colours, shapes and
    type change: every tap and sheet works the same in both.
    ====================================================================== */
 :root{

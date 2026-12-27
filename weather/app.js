@@ -1,9 +1,9 @@
 // weather's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design (the sheet the place name opens): Vintage (the default) and Standard
-// (Sea glass), kept on this phone (../home/design.js, as in Clock). Vintage draws in the Retro
-// colours (CSS variables from index.html's #vintage block) with a sky of flat shapes; Standard,
-// Weather's own glowing colours and gradient skies. Everything else is the same in both.
+// Three designs, picked in Settings > Design (the sheet the place name opens): Vintage (the default), Linen
+// and Material, kept on this phone (../home/design.js, as in Clock). Vintage draws in the Retro
+// colours (CSS variables from index.html's #vintage block) with a sky of flat shapes; the other two
+// take their tokens. Everything else is the same in each.
 'use strict';
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
 if (window.top !== window.self && (() => { try { return window.top.location.origin !== location.origin; } catch { return true; } })()) {
@@ -100,13 +100,12 @@ const V = {
     lightning: 'storm', 'lightning-rainy': 'storm', snowy: 'snow', 'snowy-rainy': 'snow', exceptional: 'alert'
   }
 };
-// The design's sky for a condition (a gradient in Standard, a colour group in Vintage) and its
-// icon colours: a glowing tint in Standard, flat Retro ink in Vintage.
+// The sky for a condition (a colour group) and its icon colours.
 const skies = () => V.groups;
 const tintOf = c => (V.retroTints[c] || 'var(--wv-ink)');
 const glowing = (tint, blur, alpha) => `color:${tint};`;
 const SUN = () => 'var(--wv-sun)';
-// The hour and day sheets' hero: the sky's gradient in Standard; its colour group's disc in Vintage.
+// The hour and day sheets' hero: its colour group's disc.
 const heroBg = sky => `data-c="${sky}" style="--k:0"`;
 
 // ---- Sun: the sunrise equation, so day/night is astronomical everywhere ----
@@ -627,7 +626,7 @@ function w3Hero(m) {
   else if (today.r != null) chips.push(chip('umbrella-outline', !wet(m, today.r) ? 'Dry today' : m.rKind === 'pop' ? `${today.r}% chance` : `${today.r} ${a.precipitation_unit || ''}`));
 
   const gps = S.loc && S.loc.mode === 'gps';
-  // Drawn by render(): in Standard the gradient fills the whole screen; in Vintage the disc sits behind the
+  // Drawn by render(): the disc sits behind the
   // top of the page and takes its colour from <html data-c> (the #vintage style block).
   heroSky = `<div class="w3-sky"></div>${fx}`;
   return `
@@ -1218,7 +1217,7 @@ function renderShell(inner, keepSky) {
   app.innerHTML = inner;
 }
 // Vintage: the disc and shapes of the sky sit behind the hero, wherever the alerts above it leave it, and
-// scroll away with the page. (In Standard the sky fills the screen, where its style sheet puts it.)
+// scroll away with the page.
 function placeSky() {
   const c = document.getElementById('card');
   if (!c || skyEl.hidden) return;
@@ -1592,7 +1591,7 @@ function syncUnits() {
   for (const b of units.querySelectorAll('[role="radio"]')) b.setAttribute('aria-checked', String(b.dataset.value === S.units));
 }
 
-// Settings > Design, the first section: Vintage, Standard, Layers or Tron, at once and just on this phone
+// Settings > Design, the first section: Vintage, Linen or Material, at once and just on this phone
 // (../home/design.js). The screen and any open sheet are drawn again in the design picked, and the view
 // buttons' and the places pill's sliding thumbs measured again (Futura and the system font are different widths).
 if (window.aosDesign) aosDesign.bind(document.getElementById('designBox'));

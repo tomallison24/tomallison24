@@ -13,8 +13,8 @@
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look in
 // light and dark (the sky held at day, aos.sky: Futura, the cream or walnut ground,
 // flat cards and sheets, a mustard thumb, orange buttons, the shapes behind the
-// title, teal and mustard pins, Retro dots for the businesses), and Standard (Sea
-// glass: the Vintage block off, no sky, the aurora, Places' own pin and dot
+// title, teal and mustard pins, Retro dots for the businesses), and Linen (Sea
+// linen: its block over Vintage, no sky, Places' own pin and dot
 // colours); Settings > Design switches between them at once (the dots recoloured
 // too) and keeps the choice; and the old Places Vintage address (served from
 // places/, as the deploy does) moves that app's data on the phone over to Places'
@@ -386,7 +386,7 @@ for (const scheme of ['light', 'dark']) {
   ok(lbl('Vintage: the Vintage icon, the theme colour is the sky\'s ground, the status bar is not translucent'), /(^|\/)icon-180\.png/.test(await rp.getAttribute('link[rel="apple-touch-icon"]', 'href'))
     && (await rp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#F1DFBB' : '#4A391E')
     && (await rp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default');
-  ok(lbl('Vintage: the shapes are in the header, the Sea glass aurora is off'), await rp.evaluate(() => getComputedStyle(document.querySelector('.top > .ambient')).display === 'block' && getComputedStyle(document.querySelector('body > .ambient')).display === 'none'));
+  ok(lbl('Vintage: the shapes are in the header, the Linen aurora is off'), await rp.evaluate(() => getComputedStyle(document.querySelector('.top > .ambient')).display === 'block' && getComputedStyle(document.querySelector('body > .ambient')).display === 'none'));
   // the map, which Places opens on
   ok(lbl('Retro: Futura, and the ' + (scheme === 'light' ? 'cream' : 'walnut') + ' ground'), /Futura/.test((await q(rp, 'body', ['fontFamily']))[0]) && (await q(rp, 'body', ['backgroundColor']))[0] === ground);
   ok(lbl('Retro: a mustard sun, a teal dot and an orange pill behind the title'), (await q(rp, '.ambient i:nth-child(1)', ['backgroundColor']))[0] === (MUSTARD) && (await q(rp, '.ambient i:nth-child(2)', ['backgroundColor']))[0] === teal && (await q(rp, '.ambient i:nth-child(3)', ['backgroundColor']))[0] === ORANGE);
@@ -439,7 +439,7 @@ for (const scheme of ['light', 'dark']) {
   await rc.close();
 }
 
-// ---- Standard (Sea glass), and Settings > Design ----
+// ---- Linen, and Settings > Design ----
 const seedPlaces = ([planned, today, design, extra]) => {
   if (sessionStorage.getItem('seeded')) return;   // once per page, so a reload keeps what the page changed
   sessionStorage.setItem('seeded', '1');
@@ -469,46 +469,46 @@ async function phone(scheme, { design = null, extra = null, at = '/places/' } = 
 const look = pg => pg.evaluate(() => document.documentElement.dataset.look);
 const fill = (pg, cls) => pg.$$eval('path.' + cls, d => d.map(x => getComputedStyle(x).fill)[0]);
 for (const scheme of ['light', 'dark']) {
-  const { c, pg, errs } = await phone(scheme, { design: 'glass' });
-  const lbl = s => scheme + ' Standard: ' + s;
-  ok(lbl('data-look is glass, the Vintage styles are off, no sky'), await pg.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')));
-  ok(lbl('the Sea glass ground and the system font'), (await q(pg, 'body', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)') && !/Futura/.test((await q(pg, 'body', ['fontFamily']))[0]));
-  ok(lbl('the Sea glass icon, a translucent status bar, the Sea glass bar colour'), /icon-glass-180\.png/.test(await pg.getAttribute('link[rel="apple-touch-icon"]', 'href'))
-    && (await pg.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'black-translucent'
-    && (await pg.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#EEF2F0' : '#0D1213'));
+  const { c, pg, errs } = await phone(scheme, { design: 'linen' });
+  const lbl = s => scheme + ' Linen: ' + s;
+  ok(lbl('data-look is linen, its styles over Vintage, no sky'), await pg.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+  ok(lbl('the Linen ground and Linen\'s font'), (await q(pg, 'body', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)') && !/Futura/.test((await q(pg, 'body', ['fontFamily']))[0]));
+  ok(lbl('the Linen icon, a plain status bar, the Linen bar colour'), /icon-linen-180\.png/.test(await pg.getAttribute('link[rel="apple-touch-icon"]', 'href'))
+    && (await pg.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'
+    && (await pg.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#FAF8F3' : '#1B1917'));
   ok(lbl('the aurora behind everything, no atomic shapes in the header'), await pg.evaluate(() => getComputedStyle(document.querySelector('body > .ambient')).display === 'block' && getComputedStyle(document.querySelector('body > .ambient')).position === 'fixed' && getComputedStyle(document.querySelector('.top > .ambient')).display === 'none'));
   ok(lbl('a 34px title, no bars under it; glass buttons'), (await q(pg, '.title', ['fontSize']))[0] === '34px' && ['none', ''].includes((await q(pg, '.title', ['content'], '::after'))[0]) && !['none', ''].includes((await q(pg, '#setBtn', ['backdropFilter']))[0]) && !['none', ''].includes((await q(pg, '#views', ['backdropFilter']))[0]));
   ok(lbl('pins for Want to go are blue'), (await q(pg, '.pin.want', ['backgroundColor']))[0] === 'rgb(10, 132, 255)');
   await pg.click('#fitBtn'); await pg.waitForTimeout(2500);
   ok(lbl('business dots in Places\' own colours: coral for food, violet for things to do'), (await fill(pg, 'osm-food')) === 'rgb(255, 107, 87)' && (await fill(pg, 'osm-fun')) === 'rgb(142, 108, 255)', (await fill(pg, 'osm-food')) + ' / ' + (await fill(pg, 'osm-fun')));
   ok(lbl('the map is clear of the header'), await pg.evaluate(() => { const t = document.querySelector('.top').getBoundingClientRect().bottom; return [...document.querySelectorAll('.pin')].every(p => p.getBoundingClientRect().top >= t - 30); }));
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '30-glass-map-' + scheme + '.png') });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '30-linen-map-' + scheme + '.png') });
   await pg.click('#views [data-view="list"]'); await pg.waitForTimeout(500);
   ok(lbl('in the list the header is clear glass over the aurora, not solid ground'), (await q(pg, '.top', ['backgroundColor']))[0] === 'rgba(0, 0, 0, 0)' && (await q(pg, '#list .group', ['borderRadius']))[0] === '24px');
   ok(lbl('no sideways scroll'), await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '31-glass-list-' + scheme + '.png') });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '31-linen-list-' + scheme + '.png') });
   ok(lbl('no errors on the page'), errs.length === 0, errs.join(' | '));
   await c.close();
 }
-{ // Settings > Design: Vintage, then Standard and back, at once (what the script drew too), kept across a reload
+{ // Settings > Design: Vintage, then Linen and back, at once (what the script drew too), kept across a reload
   const { c, pg, errs } = await phone('light');
   await pg.click('#fitBtn'); await pg.waitForTimeout(2500);
   ok('Design: Vintage by default, with the Vintage icon and Retro dots', await look(pg) === 'vintage' && !/glass/.test(await pg.getAttribute('link[rel="apple-touch-icon"]', 'href')) && (await fill(pg, 'osm-food')) === 'rgb(216, 87, 42)');
   await pg.click('#setBtn'); await pg.waitForTimeout(400);
   ok('Design: the gear opens Settings, Design first, Vintage picked', await pg.isVisible('#setSheet') && (await pg.textContent('#setBody .st-sec:first-child .st-lbl')) === 'Design'
-    && (await pg.getAttribute('#setBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await pg.getAttribute('#setBody [data-design="glass"]', 'aria-checked')) === 'false');
+    && (await pg.getAttribute('#setBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await pg.getAttribute('#setBody [data-design="linen"]', 'aria-checked')) === 'false');
   const w0 = await pg.$eval('#seg .slthumb', e => e.getBoundingClientRect().width);
-  await pg.click('#setBody [data-design="glass"]'); await pg.waitForTimeout(300);
-  ok('Design: Standard at once, Settings still open', await look(pg) === 'glass' && (await pg.getAttribute('#setBody [data-design="glass"]', 'aria-checked')) === 'true' && await pg.isVisible('#setSheet')
-    && (await pg.evaluate(() => document.getElementById('vintage').media)) === 'not all' && (await pg.evaluate(() => localStorage.getItem('design.places'))) === 'glass');
+  await pg.click('#setBody [data-design="linen"]'); await pg.waitForTimeout(300);
+  ok('Design: Linen at once, Settings still open', await look(pg) === 'linen' && (await pg.getAttribute('#setBody [data-design="linen"]', 'aria-checked')) === 'true' && await pg.isVisible('#setSheet')
+    && (await pg.evaluate(() => document.getElementById('linen').media)) === 'all' && (await pg.evaluate(() => localStorage.getItem('design.places'))) === 'linen');
   ok('Design: the business dots take Places\' own colours at once', (await fill(pg, 'osm-food')) === 'rgb(255, 107, 87)' && (await fill(pg, 'osm-fun')) === 'rgb(142, 108, 255)', (await fill(pg, 'osm-food')) + ' / ' + (await fill(pg, 'osm-fun')));
   const tab = await pg.$eval('#seg [aria-pressed="true"]', e => e.getBoundingClientRect().width), w1 = await pg.$eval('#seg .slthumb', e => e.getBoundingClientRect().width);
   ok('Design: the tab thumb is measured again for the new font', Math.abs(w1 - tab) < 2, w0 + ' -> ' + w1 + ' (tab ' + tab + ')');
-  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '32-settings-glass.png') });
+  if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, '32-settings-linen.png') });
   await pg.reload(); await pg.waitForTimeout(1200);
-  ok('Design: Standard is kept', await look(pg) === 'glass' && (await pg.evaluate(() => localStorage.getItem('design.places'))) === 'glass');
+  ok('Design: Linen is kept', await look(pg) === 'linen' && (await pg.evaluate(() => localStorage.getItem('design.places'))) === 'linen');
   await pg.click('#setBtn'); await pg.waitForTimeout(400);
-  ok('Design: Settings shows Standard picked', (await pg.getAttribute('#setBody [data-design="glass"]', 'aria-checked')) === 'true');
+  ok('Design: Settings shows Linen picked', (await pg.getAttribute('#setBody [data-design="linen"]', 'aria-checked')) === 'true');
   await pg.click('#setBody [data-design="vintage"]'); await pg.waitForTimeout(300);
   ok('Design: back to Vintage at once', await look(pg) === 'vintage' && (await pg.evaluate(() => document.getElementById('vintage').media)) === 'all');
   await pg.click('#setSheet [data-close].iconbtn'); await pg.waitForTimeout(200);

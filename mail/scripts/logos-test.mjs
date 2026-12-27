@@ -132,7 +132,7 @@ await test('signed out of aOS: nothing asked, letters', async () => {
   assert.deepEqual(B.errs, []); await B.ctx.close();
 });
 await test('every design, light and dark: no errors, nothing off the side', async () => {
-  await Promise.all([['vintage', 'dark'], ['glass', 'light'], ['glass', 'dark'], ['layers', 'dark'], ['layers', 'light'], ['grid', 'dark'], ['material', 'light'], ['material', 'dark']].map(async ([look, scheme]) => {
+  await Promise.all([['vintage', 'dark'], ['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['material', 'dark']].map(async ([look, scheme]) => {
     const L = await phone({ look, scheme });
     await at(L.p, 5).locator('img').waitFor(); await L.p.waitForTimeout(900);
     const faint = await L.p.$$eval('#screen .fact', els => els.map(e => {   // the words on their pill, 4.5 to 1

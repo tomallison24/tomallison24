@@ -54,7 +54,7 @@ const test = async (name, fn) => { await fn(); n++; console.log('ok -', name); }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // One phone: its storage seeded once, aOS's and Fitness's server routes stood in for.
-async function phone({ seed = null, session = SESSION, state = { storage: true, setup: true }, steps = null, sheet = null, noSheet = false, design = 'glass' } = {}) {
+async function phone({ seed = null, session = SESSION, state = { storage: true, setup: true }, steps = null, sheet = null, noSheet = false, design = 'linen' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: TZ, locale: 'en-US' });
   const calls = [];
   await ctx.route('**/aOS/api/**', r => { calls.push({ url: r.request().url(), body: r.request().postData(), auth: r.request().headers().authorization }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().url().endsWith('/state') ? state : { ok: true, token: 'new.token', user: SESSION.user }) }); });

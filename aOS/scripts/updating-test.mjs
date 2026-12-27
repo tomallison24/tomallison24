@@ -90,13 +90,13 @@ const report = (name, problems) => { if (problems.length) { failed++; console.lo
   // settings from another device wait until the update is done, then the app opens again with them
   await openApp('notes');
   await inApp('notes', () => { window.__mark = 1; AllisonOS.updating('gmail', true); });
-  PREFS = { 'design.notes': { v: 'glass', at: 2 } };
+  PREFS = { 'design.notes': { v: 'linen', at: 2 } };
   await home(); await p.waitForTimeout(1500);   // back on Home: the settings sync
   const held = { design: await p.evaluate(() => localStorage.getItem('design.notes')), same: await inApp('notes', () => window.__mark === 1) };
   if (held.design !== 'vintage' || !held.same) pr.push('settings came down over an app in the middle of an update: ' + JSON.stringify(held));
   await inApp('notes', () => AllisonOS.updating('gmail', false));
   await p.waitForFunction(() => { const w = document.querySelector('#stage .frame[data-id="notes"] iframe').contentWindow;
-    return localStorage.getItem('design.notes') === 'glass' && w.location.pathname === '/notes/' && w.__mark === undefined && w.document.readyState === 'complete'; }, null, { timeout: 10000 })
+    return localStorage.getItem('design.notes') === 'linen' && w.location.pathname === '/notes/' && w.__mark === undefined && w.document.readyState === 'complete'; }, null, { timeout: 10000 })
     .catch(async () => pr.push('done, the app did not open again with its settings: ' + await p.evaluate(() => localStorage.getItem('design.notes'))));
 
   // shown again after another app: it hears so (not when it first opens)

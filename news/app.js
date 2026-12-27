@@ -23,7 +23,7 @@
     { id: 'science', label: 'Science' }, { id: 'stemcells', label: 'Stem cells' },
   ];
   // The dot before a story's source: in Vintage the Retro colours (--tc-*, set for light and dark by
-  // index.html's Vintage block), in Standard these.
+  // index.html's Vintage block), these if a look has none.
   const TOPIC_COLOURS = {
     uk: 'var(--tc-uk, #FF453A)', world: 'var(--tc-world, #30B0C7)', us: 'var(--tc-us, #0A84FF)', business: 'var(--tc-business, #FF9F0A)',
     tech: 'var(--tc-tech, #5E5CE6)', ai: 'var(--tc-ai, #BF5AF2)', science: 'var(--tc-science, #30D158)', stemcells: 'var(--tc-stemcells, #FF2D92)',

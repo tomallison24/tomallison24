@@ -178,7 +178,7 @@
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const normTag = s => s.trim().replace(/^#+/,'').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-_]/g,'');
   const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
-  // A tag's colour is picked from its name (one of ten, by a sum of its letters). Standard draws it as a hue of the
+  // A tag's colour is picked from its name (one of ten, by a sum of its letters). The base draws it as a hue of the
   // colour wheel (--h); Vintage as one of ten Retro colours, the tokens --tc0..9 in index.html's #vintage block
   // (teal, orange, plum, olive, rose, mustard, light teal, walnut, denim, brick), which follow Light and Dark. Both
   // are set, so a tag is right in either design with no redraw.

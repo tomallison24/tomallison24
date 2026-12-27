@@ -1,7 +1,7 @@
 # School
 
-Your child's school in one place, as a home-screen web app in the four aOS designs (Vintage, the
-default; Standard, in Sea glass; Layers and Tron). Schools that use **ParentSquare** send everything
+Your child's school in one place, as a home-screen web app in the three aOS designs (Vintage, the
+default; Linen and Material). Schools that use **ParentSquare** send everything
 by email: daily digests that mix the class's news with the whole school's, newsletters, event
 reminders, sign-ups, messages from the teacher, receipts and report cards. School reads those emails
 and puts them on one page, most urgent first.
@@ -149,9 +149,9 @@ the email's text part, or its HTML when there's none. Then, when the page draws:
 
 ```
 node school/scripts/sort-test.mjs      # the reading: digests, kinds, whose, dates, school days, sections, Calendar's layer
-node school/scripts/app-test.mjs       # the page at iPhone size: the sections, a post, Mark done and Undo, Remind me, the weather, Ipsy's tools, Settings, both designs
+node school/scripts/app-test.mjs       # the page at iPhone size: the sections, a post, Mark done and Undo, Remind me, the weather, Ipsy's tools, Settings, every design
 ```
 
 Every fixture in `scripts/fixtures.mjs` is made up, shaped like the real emails. Icons:
-`node school/scripts/make-icons.mjs` (Vintage and Sea glass), then `node aOS/scripts/make-looks.mjs`
-(Layers and Tron).
+`node school/scripts/make-icons.mjs` (Vintage), then `node aOS/scripts/make-looks.mjs`
+(Linen and Material).

@@ -2,7 +2,7 @@
 // or what is already stored can become part of the page, and an old setup
 // link (from before aOS kept the Sheet) is refused and changes nothing. In Vintage (the
 // default design) and, for what is drawn differently (a list's colour), in
-// Standard too.
+// Linen too.
 //
 //   node notes/scripts/security-test.mjs [repo root]
 //
@@ -61,13 +61,13 @@ const fresh = async () => {
 };
 
 // 1. Already stored on the phone (from before this fix), in both designs: Vintage draws the seven list colours as
-// Retro tokens, Standard as the hex itself.
-for (const [design, want] of [['vintage', '--lc:var(--lc0);--lci:var(--lci0)'], ['glass', '--lc:#3B82F6']]) {
+// Retro tokens, Linen as the hex itself.
+for (const [design, want] of [['vintage', '--lc:var(--lc0);--lci:var(--lci0)'], ['linen', '--lc:#3B82F6']]) {
   const page = await fresh();
   const e = evil('stored');
   await page.evaluate(([seed, e, design]) => { localStorage.setItem('allison-notes-v1', JSON.stringify({ notes: e.notes, lists: seed.lists.concat(e.lists), todos: e.todos })); localStorage.setItem('design.notes', design); }, [seed, e, design]);
   await showReminders(page);
-  const D = design === 'glass' ? ' (Standard)' : ' (Vintage)';
+  const D = design === 'linen' ? ' (Linen)' : ' (Vintage)';
   ok('stored data: nothing runs' + D, !(await pwned(page)), await pwned(page));
   const chip = await page.$$eval('#listChips [data-list]', bs => bs.map(b => b.dataset.list));
   ok('stored data: the odd list id is kept as plain text' + D, chip.includes(e.lists[0].id), JSON.stringify(chip));

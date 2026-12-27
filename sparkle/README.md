@@ -153,9 +153,9 @@ sits beside its shelf. An iPad in Split View gets whichever layout its half fits
 
 ## Two designs
 
-Vintage (the default) and Standard (Sea glass), in Settings > Design, dress the frame:
+Vintage (the default), Linen and Material, in Settings > Design, dress the frame:
 the player picker and Settings and its sheets. The kingdom and the game are the same storybook
-art in both.
+art in each.
 
 ## Data
 
@@ -181,6 +181,5 @@ A child is never asked to sign in.
 - `node sparkle/scripts/api-test.mjs`: the server route on an in-memory KV, and the natural voices
   against a stand-in for Google.
 - `node sparkle/scripts/app-test.mjs [repo] [screenshots]`: the whole game in Chromium at iPhone
-  size, in both designs, through to a second phone signed in to the same account.
-- `node sparkle/scripts/make-icons.mjs`: draws the icons from `icon.svg` (Vintage) and
-  `icon-glass.svg` (Sea glass).
+  size, in every design, through to a second phone signed in to the same account.
+- `node sparkle/scripts/make-icons.mjs`: draws the icons from `icon.svg` (Vintage).

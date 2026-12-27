@@ -15,7 +15,7 @@
 // sessions), which asks the same Sheet. No phone talks to Google itself.
 // Also dark mode, and that nothing trips the page's Content Security Policy.
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look
-// (the sky held at day, aos.sky), and Standard (Sea glass); More > Design switches
+// (the sky held at day, aos.sky), and Linen; More > Design switches
 // between them at once and keeps the choice; and the old Drinks Vintage address
 // (served from drinks/, as the deploy does) moves that app's data on the phone over
 // to Drinks' names, and syncs with Drinks' Sheet.
@@ -848,27 +848,27 @@ await test('Vintage, the default: drawn in the Retro look, light and dark: Futur
   }
 });
 
-await test('Standard: Sea glass, the Vintage styles off, no sky; the icon, status bar and bar colour follow', async () => {
+await test('Linen, its styles over Vintage, no sky; the icon, status bar and bar colour follow', async () => {
   for (const scheme of ['light', 'dark']) {
-    const G = await newPage(scheme, { 'allison-drinks-v1': seedLog(), 'design.drinks': 'glass' });
+    const G = await newPage(scheme, { 'allison-drinks-v1': seedLog(), 'design.drinks': 'linen' });
     const gp = G.page;
     await gp.goto(BASE + '/drinks/'); await gp.waitForFunction(() => window.__drinks); await gp.waitForTimeout(700);
     const q = (sel, props) => gp.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': glass, the Vintage block off, no sky');
-    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', scheme + ': the Sea glass ground');
-    assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/, 'the system font');
+    assert.ok(await gp.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
+    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', scheme + ': the Linen ground');
+    assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/, 'Linen\'s font');
     assert.notEqual((await q('.rgroup.week', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'no cream card');
     assert.notEqual((await q('#fab', ['backgroundColor']))[0], ORANGE(scheme), 'no orange +');
-    assert.match(await gp.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/, 'the Sea glass icon');
-    assert.equal(await gp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await gp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-    await shot(gp, '22-glass-week-' + scheme);
+    assert.match(await gp.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/, 'the Linen icon');
+    assert.equal(await gp.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await gp.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+    await shot(gp, '22-linen-week-' + scheme);
     assert.deepEqual(await gp.evaluate(() => window.__csp || []), []);
     await G.ctx.close();
   }
 });
 
-await test('More > Design: the first section; Standard and back, at once, kept across a reload; the Week / Month thumb follows the new font', async () => {
+await test('More > Design: the first section; Linen and back, at once, kept across a reload; the Week / Month thumb follows the new font', async () => {
   const P = await newPage('light', { 'allison-drinks-v1': seedLog() });
   const pp = P.page, look = () => pp.evaluate(() => document.documentElement.dataset.look);
   await pp.goto(BASE + '/drinks/'); await pp.waitForFunction(() => window.__drinks); await pp.waitForTimeout(500);
@@ -876,28 +876,28 @@ await test('More > Design: the first section; Standard and back, at once, kept a
   await pp.click('#moreBtn'); await pp.waitForSelector('#moreSheet:not([hidden])'); await pp.waitForTimeout(300);
   assert.equal(await pp.$eval('#moreBody .st-sec:first-child .st-lbl', b => b.textContent), 'Design', 'Design is the first section');
   assert.equal(await pp.getAttribute('#moreBody [data-design="vintage"]', 'aria-checked'), 'true');
-  assert.equal(await pp.getAttribute('#moreBody [data-design="glass"]', 'aria-checked'), 'false');
+  assert.equal(await pp.getAttribute('#moreBody [data-design="linen"]', 'aria-checked'), 'false');
   await shot(pp, '23-more-design-vintage');
-  await pp.click('#moreBody [data-design="glass"]'); await pp.waitForTimeout(200);
-  assert.equal(await look(), 'glass', 'at once');
-  assert.equal(await pp.getAttribute('#moreBody [data-design="glass"]', 'aria-checked'), 'true');
+  await pp.click('#moreBody [data-design="linen"]'); await pp.waitForTimeout(200);
+  assert.equal(await look(), 'linen', 'at once');
+  assert.equal(await pp.getAttribute('#moreBody [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await pp.isVisible('#moreSheet'), 'More stays open');
   // More is drawn again on every sync; the rows still answer and say which is picked
   await pp.evaluate(() => window.__drinks.sync()); await pp.waitForTimeout(300);
-  assert.equal(await pp.getAttribute('#moreBody [data-design="glass"]', 'aria-checked'), 'true');
+  assert.equal(await pp.getAttribute('#moreBody [data-design="linen"]', 'aria-checked'), 'true');
   await pp.reload(); await pp.waitForFunction(() => window.__drinks); await pp.waitForTimeout(500);
-  assert.equal(await look(), 'glass', 'kept');
-  assert.equal(await pp.evaluate(() => localStorage.getItem('design.drinks')), 'glass');
+  assert.equal(await look(), 'linen', 'kept');
+  assert.equal(await pp.evaluate(() => localStorage.getItem('design.drinks')), 'linen');
   // the Week / Month thumb sits under the pressed button in either font
   await pp.click('#sumBtn'); await pp.waitForSelector('#trends:not([hidden])'); await pp.waitForTimeout(700);
   const thumbFits = () => pp.evaluate(() => { const s = document.querySelector('#trBody .seg'), t = s.querySelector('.slthumb').getBoundingClientRect(), b = s.querySelector('[aria-pressed="true"]').getBoundingClientRect(); return Math.abs(t.left - b.left) < 2 && Math.abs(t.width - b.width) < 2; });
-  assert.ok(await thumbFits(), 'the thumb fits in Standard');
+  assert.ok(await thumbFits(), 'the thumb fits in Linen');
   await pp.evaluate(() => window.aosDesign.set('vintage')); await pp.waitForTimeout(400);
   assert.ok(await thumbFits(), 'and again in Vintage, at once');
   await pp.click('#trBack');
   await pp.click('#moreBtn'); await pp.waitForSelector('#moreSheet:not([hidden])'); await pp.waitForTimeout(300);
-  await pp.click('#moreBody [data-design="glass"]'); await pp.waitForTimeout(200);
-  await shot(pp, '24-more-design-glass');
+  await pp.click('#moreBody [data-design="linen"]'); await pp.waitForTimeout(200);
+  await shot(pp, '24-more-design-linen');
   await pp.click('#moreBody [data-design="vintage"]'); await pp.waitForTimeout(200);
   await pp.reload(); await pp.waitForFunction(() => window.__drinks); await pp.waitForTimeout(500);
   assert.equal(await look(), 'vintage', 'back to Vintage, kept');

@@ -324,7 +324,7 @@ const step = async (name, fn) => { try { await fn(); console.log('ok -', name); 
 // 2. In the app
 // =====================================================================================
 const SESSION = { token: 'tok-test', user: { id: 'u1', name: 'Tom', role: 'owner' }, at: 1 };
-async function phone({ width = 390, design = 'glass', scheme = 'light', session = SESSION, ipsy = false, synced = false, extra = {} } = {}) {
+async function phone({ width = 390, design = 'linen', scheme = 'light', session = SESSION, ipsy = false, synced = false, extra = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', timezoneId: TZ, locale: 'en-US' });
   await ctx.addInitScript(([d, seed, session, ipsy, synced, extra]) => {
     localStorage.setItem('aos.helper', '{"who":"mia","name":"Ipsy"}'); localStorage.setItem('aos.seen', JSON.stringify({ fitness: '999' })); localStorage.setItem('aos.sky', 'day'); localStorage.setItem('design.fitness', d);
@@ -410,7 +410,7 @@ await step('signed out: no Ipsy button, even turned on', async () => {
   await ctx.close();
 });
 
-for (const width of [320, 375, 390, 430]) for (const design of ['glass', 'vintage']) for (const scheme of ['light', 'dark']) {
+for (const width of [320, 375, 390, 430]) for (const design of ['linen', 'vintage']) for (const scheme of ['light', 'dark']) {
   await step(`placed (${width} px, ${design}, ${scheme}): just above the bottom row on the left, over neither the view picker nor the +, the page scrolling clear of it`, async () => {
     const { ctx, page, problems } = await phone({ width, design, scheme, ipsy: true });
     await page.waitForSelector('.dock .ipsy-btn');

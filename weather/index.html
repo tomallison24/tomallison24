@@ -37,7 +37,7 @@
   replaced when the string changes, for the same reason as on the dashboard:
   a repaint must not restart the animations.
 
-  Two designs, picked in Settings > Design (the sheet the place name opens; ../home/design.js,
+  Three designs, picked in Settings > Design (the sheet the place name opens; ../home/design.js,
   as in Clock): Vintage (mid-century modern, the default: the <style
   id="vintage"> block, with a sky of flat shapes app.js draws from the
   forecast) and the base style under it (that block switched off, the card's
@@ -481,8 +481,6 @@
   .sheet h2 button.ok { color: var(--cta-ink); background: var(--cta); }
   .st-raw > .list { margin: 0; border-radius: 0; background: none; box-shadow: none; }
   .st-raw:has(> .list:empty) { display: none; }
-/* Standard is drawn for dark only (the sky is always behind it), so Settings' rows take their dark colours whatever the
-   phone is set to: in Light they were pale cards under white words */
 </style>
 <style id="vintage">
 /* ======================================================================

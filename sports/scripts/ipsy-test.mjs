@@ -174,7 +174,7 @@ async function open(design, scheme, store = {}) {
 }
 
 // ---- Ipsy covers none of Sports' controls, in each design, light and dark ----
-for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark']) {
+for (const design of ['vintage', 'linen']) for (const scheme of ['light', 'dark']) {
   const tag = 'sports (' + design + ', ' + scheme + ')';
   await step(tag + ': Ipsy floats bottom left, wearing the design, and covers no control', async () => {
     const { ctx, page, problems } = await open(design, scheme, { 'sports.picks': ['kw:Zzyzx'] });   // a filter with no games: Scores offers Reset filters
@@ -206,7 +206,7 @@ for (const design of ['vintage', 'glass']) for (const scheme of ['light', 'dark'
 }
 
 // ---- the whole conversation, in two of them ----
-for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['vintage', 'dark']]) {
   const tag = 'sports (' + design + ', ' + scheme + ')';
   const { ctx, page, sent, summarized, problems } = await open(design, scheme);
 
@@ -307,7 +307,7 @@ for (const [design, scheme] of [['glass', 'light'], ['vintage', 'dark']]) {
     assert.equal(await page.$$eval('.ipsy-undo', e => e.length), 0, 'no Undo after the app was closed');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('.ipsy-wrap').hidden);
-    const other = design === 'glass' ? 'vintage' : 'glass';
+    const other = design === 'linen' ? 'vintage' : 'linen';
     await page.evaluate(d => window.aosDesign.set(d), other);
     assert.equal(await page.$eval('.ipsy-btn', (e, d) => e.classList.contains('ipsy-' + d), other), true);
     assert.equal(await page.$eval('.ipsy-wrap', (e, d) => e.classList.contains('ipsy-' + d), other), true);

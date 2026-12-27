@@ -101,14 +101,14 @@ const base = id => id.replace(/vintage$/, '');
   report('a month after the release: no New in aOS, and a different mix each day', pr);
 }
 
-// 3. Sea glass too, and a postcard opens its page with its app
+// 3. Linen too, and a postcard opens its page with its app
 {
-  const { ctx, p, errs } = await open(after(1), 'glass'); const pr = [...errs];
+  const { ctx, p, errs } = await open(after(1), 'linen'); const pr = [...errs];
   common(await cards(p), pr);
   await p.click('#stories .story:not(.plain)'); await p.waitForSelector('.page.on .approw');
   if (intro && await p.locator('.page.on .ipsy-forms .ipsy-mini .ipsy-char').count() !== 5) pr.push('Meet Ipsy\'s page doesn\'t show its five helpers');
   if (!await p.locator('.page.on .approw [data-get]').count()) pr.push('the postcard\'s page has no Get');
-  report('Sea glass: Today\'s postcards, and one opens its page', pr); await ctx.close();
+  report('Linen: Today\'s postcards, and one opens its page', pr); await ctx.close();
 }
 
 await b.close(); server.close();

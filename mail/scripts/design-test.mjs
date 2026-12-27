@@ -2,14 +2,14 @@
 // every request off this machine is aborted, and Gmail is a stand-in answered in the test.
 //  1. Vintage, the default, in the Retro look, light and dark (the sky held at day, aos.sky):
 //     signed out (the Connect Gmail card) and with a mailbox (the list, the walnut pill, compose);
-//  2. Standard (Sea glass): the Vintage block off, no sky, the Sea glass ground, icon and bar colour;
+//  2. Linen: the Vintage block off, no sky, the Linen ground, icon and bar colour;
 //  3. Settings > Design (the first section of the Settings sheet) switches both ways at once, keeps
 //     the sheet open, is not part of the tick's save, and is kept across a reload;
 //  4. the old Mail Vintage address (/mailvintage/, which the deploy serves from mail/): that app's
 //     mailv.* data moves to mail.* once and shows in the app, what it had seen carries over, nothing
 //     old is deleted; and on a phone that had both, Mail's own data is kept.
 //  5. Manage Tags: each auto-tag's switch is the shared one (home/settings.js's S.sw), named for its tag,
-//     in Vintage and Tron.
+//     in Vintage and Linen.
 // Needs Playwright with Chromium (npm i -g playwright); runs from anywhere:
 //   node mail/scripts/design-test.mjs
 import { createRequire } from 'module';
@@ -135,37 +135,37 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
   }
 }
 
-{ // 2. Standard: Sea glass, the Vintage block switched off, no sky; the icon and bar colour follow
+{ // 2. Linen, its block over Vintage, no sky; the icon and bar colour follow
   for (const scheme of ['light', 'dark']) {
-    const { ctx, page, errs, q } = await phone(scheme, { design: 'glass', signed: true });
+    const { ctx, page, errs, q } = await phone(scheme, { design: 'linen', signed: true });
     await page.waitForSelector('#screen li[data-id]', { timeout: 8000 });
-    ok(scheme + ' Standard: data-look is glass, the Vintage styles are off, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')));
-    ok(scheme + ' Standard: the Sea glass ground and the system font', (await q('html', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)') && !/Futura/.test((await q('body', ['fontFamily']))[0]), (await q('html', ['backgroundColor']))[0]);
-    ok(scheme + ' Standard: glass, not cream: the list and the pill are not the Vintage colours', !['rgb(251, 245, 233)', 'rgb(50, 42, 37)'].includes((await q('#screen ul.list.pills > li', ['backgroundColor']))[0]) && (await q('.vbar', ['backgroundColor'], '::before'))[0] !== 'rgb(74, 52, 38)');
-    ok(scheme + ' Standard: the aurora, not the atomic shapes', (await q('.aurora b:nth-child(4)', ['display']))[0] !== 'none' && (await q('header h1', ['fontSize']))[0] !== '44px');
-    ok(scheme + ' Standard: the Sea glass icon, the status bar as Mail\'s (default), the Sea glass bar colour', /icon-glass-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
+    ok(scheme + ' Linen: data-look is linen, its styles over Vintage, no sky', await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')));
+    ok(scheme + ' Linen: the Linen ground and Linen\'s font', (await q('html', ['backgroundColor']))[0] === (scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)') && !/Futura/.test((await q('body', ['fontFamily']))[0]), (await q('html', ['backgroundColor']))[0]);
+    ok(scheme + ' Linen: glass, not cream: the list and the pill are not the Vintage colours', !['rgb(251, 245, 233)', 'rgb(50, 42, 37)'].includes((await q('#screen ul.list.pills > li', ['backgroundColor']))[0]) && (await q('.vbar', ['backgroundColor'], '::before'))[0] !== 'rgb(74, 52, 38)');
+    ok(scheme + ' Linen: the aurora, not the atomic shapes', (await q('.aurora b:nth-child(4)', ['display']))[0] !== 'none' && (await q('header h1', ['fontSize']))[0] !== '44px');
+    ok(scheme + ' Linen: the Linen icon, the status bar as Mail\'s (default), the Linen bar colour', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'))
       && (await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'
-      && (await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#EEF2F0' : '#0D1213'));
-    await shot(page, 'glass-inbox-' + scheme);
+      && (await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#FAF8F3' : '#1B1917'));
+    await shot(page, 'linen-inbox-' + scheme);
     await page.click('#gear'); await page.waitForTimeout(700);
-    ok(scheme + ' Standard: Settings shows Standard picked', (await page.getAttribute('#stBody [data-design="glass"]', 'aria-checked')) === 'true');
-    await shot(page, 'glass-settings-' + scheme);
-    ok(scheme + ' Standard: no script errors', !errs.length, errs.join(' | '));
+    ok(scheme + ' Linen: Settings shows Linen picked', (await page.getAttribute('#stBody [data-design="linen"]', 'aria-checked')) === 'true');
+    await shot(page, 'linen-settings-' + scheme);
+    ok(scheme + ' Linen: no script errors', !errs.length, errs.join(' | '));
     await ctx.close();
   }
 }
 
-{ // 3. Settings > Design: Vintage, then Standard and back, at once, kept across a reload
+{ // 3. Settings > Design: Vintage, then Linen and back, at once, kept across a reload
   const { ctx, page, errs } = await phone('light', { signed: true });
   await page.waitForSelector('#screen li[data-id]', { timeout: 8000 });
   ok('Design: Vintage by default, with the Vintage icon', await look(page) === 'vintage' && !/glass/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')));
   await page.click('#gear'); await page.waitForTimeout(600);
-  ok('Design: Settings shows Vintage picked', (await page.getAttribute('#stBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await page.getAttribute('#stBody [data-design="glass"]', 'aria-checked')) === 'false');
+  ok('Design: Settings shows Vintage picked', (await page.getAttribute('#stBody [data-design="vintage"]', 'aria-checked')) === 'true' && (await page.getAttribute('#stBody [data-design="linen"]', 'aria-checked')) === 'false');
   await page.fill('#lab', 'Offers');   // a change waiting for the tick
-  await page.click('#stBody [data-design="glass"]'); await page.waitForTimeout(300);
-  ok('Design: Standard at once, the sheet still open', await look(page) === 'glass' && (await page.getAttribute('#stBody [data-design="glass"]', 'aria-checked')) === 'true'
+  await page.click('#stBody [data-design="linen"]'); await page.waitForTimeout(300);
+  ok('Design: Linen at once, the sheet still open', await look(page) === 'linen' && (await page.getAttribute('#stBody [data-design="linen"]', 'aria-checked')) === 'true'
     && (await page.getAttribute('#stBody [data-design="vintage"]', 'aria-checked')) === 'false' && await page.isVisible('#sheet .sset'));
-  ok('Design: the icon and the Vintage styles follow at once', /icon-glass-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')) && await page.evaluate(() => document.getElementById('vintage').media === 'not all'));
+  ok('Design: the icon and the Vintage styles follow at once', /icon-linen-180\.png/.test(await page.getAttribute('link[rel="apple-touch-icon"]', 'href')) && await page.evaluate(() => document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all'));
   ok('Design: not part of the tick\'s save (what was typed waits, nothing saved)', (await page.inputValue('#lab')) === 'Offers' && (await page.evaluate(() => localStorage.getItem('mail.label'))) === null);
   ok('Design: All | Unread\'s thumb sits under the chosen half again', await page.evaluate(() => {
     const t = document.querySelector('#seg .slthumb'), on = document.querySelector('#seg [aria-checked="true"]');
@@ -175,7 +175,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
   }));
   await page.click('#sheet [data-act="sheet-close"]', { position: { x: 20, y: 20 } }); await page.waitForTimeout(500);
   await page.reload(); await page.waitForTimeout(900);
-  ok('Design: Standard is kept', await look(page) === 'glass' && (await page.evaluate(() => localStorage.getItem('design.mail'))) === 'glass');
+  ok('Design: Linen is kept', await look(page) === 'linen' && (await page.evaluate(() => localStorage.getItem('design.mail'))) === 'linen');
   await page.click('#gear'); await page.waitForTimeout(600);
   await page.click('#stBody [data-design="vintage"]'); await page.waitForTimeout(300);
   ok('Design: back to Vintage at once', await look(page) === 'vintage' && await page.evaluate(() => document.getElementById('vintage').media === 'all' && document.documentElement.dataset.sky === 'day'));
@@ -214,7 +214,7 @@ const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, na
 }
 
 { // 5. Manage Tags: each auto-tag's switch is the shared one (home/settings.js's S.sw), named for what it tags
-  for (const design of ['vintage', 'grid']) {
+  for (const design of ['vintage', 'linen']) {
     const { ctx, page, errs } = await phone('light', { design, signed: true });
     await page.waitForSelector('#screen li[data-id]', { timeout: 8000 });
     await page.click('#boxbtn'); await page.waitForTimeout(300);

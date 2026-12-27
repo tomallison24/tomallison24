@@ -25,7 +25,7 @@
   OpenStreetMap (Photon for search, Overpass for opening hours, phone and
   website); the map is CARTO's, drawn by Leaflet (vendor/). Directions open
   in Apple Maps. See README.md.
-  Two designs, picked in Settings > Design (the gear, ../home/design.js, as in
+  Three designs, picked in Settings > Design (the gear, ../home/design.js, as in
   Clock): Vintage (mid-century modern, the default: the <style id="vintage">
   block) and the base style under it (that block switched off, the frosted glass
   above it). The old Places Vintage address opens this same app.
@@ -314,7 +314,7 @@ body{font-family:"Futura","Futura-Medium","Avenir Next","Jost",system-ui,sans-se
    header (behind its controls), which stays put as the list scrolls, so in the list the header is
    solid ground (the list slides under it, never through the title); on the map it is clear, and
    the shapes sit over the map in the first 100px, which the map keeps clear of pins (app.js: 26px
-   more than in Standard). The Sea glass aurora after .app is off. */
+   more than in the others). The base's aurora after .app is off. */
 body:not(.mapmode) .top{background:var(--bg)}
 body > .ambient{display:none}
 .top > .ambient{display:block}
@@ -740,7 +740,7 @@ html:root[data-look="material"] .bizacts button{border-radius:999px;box-shadow:i
   </header>
   <main class="list" id="list"></main>
 </div>
-<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>   <!-- Standard's Sea glass aurora, behind everything -->
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>   <!-- the base's aurora, off in every look -->
 <div id="map" hidden></div>
 <div class="mapbtns" id="mapBtns" hidden>
   <button class="iconbtn glass" id="locBtn" type="button" aria-label="Show where I am"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>

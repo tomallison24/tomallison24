@@ -28,8 +28,8 @@
 // - Signed in to the family account and logging in Drinks, Analysis also shows
 //   your standard drinks and alcohol-free days over the same two windows,
 //   read from your own Drinks log (drinks/api/summary; only you can read it).
-// - Two designs, picked in Settings (the gear) > Design: Vintage (the default) and
-//   Standard (Sea glass), kept on this phone (../home/design.js, as in Clock).
+// - Three designs, picked in Settings (the gear) > Design: Vintage (the default) and
+//   Linen and Material, kept on this phone (../home/design.js, as in Clock).
 // - Meds, a page of its own (the third view): what you take, set up once, and
 //   each day's checklist to tick off, with how often you took each over 7 and
 //   30 days. Signed in only, so a lost phone can be erased (aOS -> Lost a phone?).

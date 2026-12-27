@@ -4,12 +4,10 @@
 // views, the hour and day sheets, Settings (Design, then the search, add a city, units, the places pill, and the Trip place from your Travel layer, signed in), the alerts, the
 // radar's forecast frames through Weather's own helper (../weather/api/hrrr), and that nothing trips the
 // page's Content Security Policy; that its storage is wx.*.
-// Pearl is checked too: Horizon, with no cards - the weather in lines of light, the next hours one line of light with
-// the rain and its chance under it, the week as lines, none of Vintage's shapes (app.js plHero, plHours, plDays).
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look: Futura, flat cream
 // (walnut) cards, a mustard thumb, an orange main button, a flat disc and atomic shapes for the sky instead
-// of a gradient, with text that reads on every colour it lands on; and Standard (Sea glass): the gradient
-// skies and glowing icons, no Vintage styles. Settings > Design (its first section)
+// of a gradient, with text that reads on every colour it lands on; and Linen: its own
+// ground whatever the weather, none of Vintage's shapes. Settings > Design (its first section)
 // switches between them at once, redraws what is open and keeps the choice; and the old Weather Vintage
 // address (served from weather/, as the deploy does) moves that app's data on the phone over to Weather's
 // names, once. Seeds localStorage['aos.seen'] so the walkthrough stays away, and aos.sky (as every Vintage
@@ -72,7 +70,7 @@ const rgb = (r, g, b) => `rgb(${r}, ${g}, ${b})`;
 
 const DISC = scheme => ({ sun: rgb(227, 167, 47), night: scheme === 'light' ? rgb(251, 245, 233) : rgb(233, 221, 196), cloud: rgb(143, 207, 199), rain: rgb(111, 189, 180), storm: rgb(232, 128, 90), snow: rgb(168, 211, 202), fog: rgb(185, 196, 106), wind: rgb(163, 176, 74), alert: rgb(238, 138, 104) });
 const SKY_GROUPS = ['sun', 'night', 'cloud', 'rain', 'storm', 'snow', 'fog', 'wind', 'alert'];
-// design: 'glass' or 'vintage' is put in design.weather before every load (null: whatever is kept, else Vintage);
+// design: 'linen' or 'vintage' is put in design.weather before every load (null: whatever is kept, else Vintage);
 // seed: localStorage to start with, once (then aos.seen is the seed's own).
 const newPage = async (scheme, { weather = {}, geo = true, seed, route, design = null, touch = false } = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, serviceWorkers: 'block', hasTouch: touch,
@@ -417,59 +415,45 @@ for (const scheme of ['light', 'dark']) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  // Standard: Sea glass, the Vintage block switched off: the gradient sky over the whole screen, glowing icons, glass chips
-  const { ctx, page, problems } = await newPage(scheme, { design: 'glass', weather: { alerts: 'odd' } });
+  // Linen: the whole forecast on Linen's own ground whatever the weather, plain cards, an alert's words, the icon and bars
+  const { ctx, page, problems } = await newPage(scheme, { design: 'linen', weather: { alerts: 'odd' } });
   await page.goto(BASE + '/weather/');
   await ready(page);
   const q = (sel, props) => page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-  await step(scheme + ' Standard: Sea glass: no Vintage styles, no sky.js, a gradient sky over the whole screen', async () => {
-    const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, media: document.getElementById('vintage').media, sky: document.documentElement.hasAttribute('data-sky'),
-      c: document.documentElement.dataset.c, body: document.body.style.background, top: document.getElementById('sky').style.top, skyjs: !!document.querySelector('script[src*="sky.js"]') }));
-    assert.equal(st.look, 'glass'); assert.equal(st.media, 'not all'); assert.equal(st.sky, false); assert.equal(st.skyjs, false);
-    assert.equal(st.c, undefined, 'no colour group on <html>'); assert.match(st.body, /linear-gradient/, 'the sky\'s colours under it'); assert.equal(st.top, '', 'the sky is not moved to the hero');
-    assert.equal((await q('html', ['backgroundColor']))[0], rgb(13, 18, 19), 'the Sea glass ground');
+  await step(scheme + ' Linen: its ground whatever the weather, no gradient sky, no Vintage dot or pill, plain cards', async () => {
+    const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, media: document.getElementById('linen').media, sky: document.documentElement.hasAttribute('data-sky'), body: document.body.style.background,
+      pill: getComputedStyle(document.querySelector('#sky'), '::before').display, dot: getComputedStyle(document.querySelector('#sky'), '::after').display, days: (document.querySelector('#days').textContent.match(/\d+°/g) || []).length }));
+    assert.equal(st.look, 'linen'); assert.equal(st.media, 'all'); assert.equal(st.sky, false);
+    assert.equal((await q('html', ['backgroundColor']))[0], scheme === 'light' ? rgb(250, 248, 243) : rgb(27, 25, 23), 'the Linen ground');
+    assert.doesNotMatch(st.body, /gradient/); assert.equal(st.pill, 'none', 'no pill'); assert.equal(st.dot, 'none', 'no dot');
+    assert.ok(st.days >= 14, 'a high and a low for each of 7 days: ' + st.days);
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
-    assert.equal((await q('#sky', ['position']))[0], 'fixed');
-    assert.match((await q('.w3-sky', ['backgroundImage']))[0], /linear-gradient/);
-    assert.equal((await q('#hero .w3-chip', ['backgroundColor']))[0], 'rgba(255, 255, 255, 0.16)', 'glass chips');
-    assert.equal((await q('#hero .w3-temp', ['fontWeight', 'textShadow']))[0], '200');
-    assert.match((await q('#hero .w3-temp', ['textShadow']))[0], /24px/);
-    assert.equal((await q('#hero .w3-card, #card', ['color']))[0], rgb(255, 255, 255));
-    assert.match(await page.$eval('#hero .w3-ico svg', e => e.style.filter), /drop-shadow/, 'a glowing icon');
-    assert.match(await page.$eval('.hx-col[data-hour] .hx-ico svg', e => e.style.filter), /drop-shadow/);
-    assert.equal((await q('#hours', ['backgroundColor']))[0], 'rgba(255, 255, 255, 0.05)', 'a faint tile');
-    assert.equal(await page.$eval('#alerts .alert .dot', e => getComputedStyle(e).color), rgb(255, 69, 58), 'severe is red');
   });
-  await step(scheme + ' Standard: an alert with no name is a "Weather alert", and an end that is not a date is left out', async () => {
+  await step(scheme + ' Linen: an alert with no name is a "Weather alert", and an end that is not a date is left out', async () => {
     assert.deepEqual(await texts(page, '#alerts .alert b'), ['Flood Watch', 'Wind Advisory', 'Weather alert']);
     const smalls = await texts(page, '#alerts .alert small');
     assert.match(smalls[0], /^Until /); assert.equal(smalls[2], 'Minor', 'its severity instead of "Until Invalid Date"');
     assert.ok(!smalls.some(s => /Invalid|undefined/.test(s)));
     assert.equal(await page.$eval('#alerts .alert:nth-child(3) b', e => e.getAttribute('translate')), null, 'the stand-in word can be translated; NWS names are not');
   });
-  await step(scheme + ' Standard: the Sea glass icon, a translucent status bar, the Sea glass bar colour', async () => {
-    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
-    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), '#0D1213');
+  await step(scheme + ' Linen: the Linen icon, a plain status bar, the Linen bar colour', async () => {
+    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);
+    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
   });
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'glass-main-' + scheme + '.png') });
-  await step(scheme + ' Standard: humidity bars, the hour and the day in Weather\'s own colours', async () => {
-    await page.click('#vsw [data-view="humidity"]');
-    assert.match((await q('#hxTray .hx-bar', ['backgroundImage']))[0], /linear-gradient/, 'glowing bars');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'linen-main-' + scheme + '.png') });
+  await step(scheme + ' Linen: humidity, an hour and a day open', async () => {
+    await page.click('#vsw [data-view="humidity"]'); assert.ok(await page.locator('#hxTray .hx-bar').count(), 'humidity bars');
     await page.click('#vsw [data-view="now"]');
     await page.locator('#hxTray .hx-col[data-hour]').nth(2).click();
     await page.waitForSelector('#hourWrap.open .hd-hero');
-    assert.match((await q('#hourBody .hd-hero', ['backgroundImage']))[0], /linear-gradient/);
-    assert.equal(await page.$eval('#hourBody .hd-hero', e => e.dataset.c), undefined);
     await page.keyboard.press('Escape');
     await page.click('#days .dc[data-day="1"]');
     await page.waitForSelector('#dayWrap.open .dd-chart');
-    assert.equal((await q('#dayBody .dd-chart .dd-pt', ['fill']))[0], rgb(255, 255, 255), 'the high and low are marked in white');
-    assert.equal(await page.$eval('#dayBody .dd-key span:nth-child(2) i', e => getComputedStyle(e).backgroundColor), rgb(90, 200, 250), 'rain is light blue');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'glass-day-' + scheme + '.png') });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'linen-day-' + scheme + '.png') });
     await page.keyboard.press('Escape');
   });
-  await step(scheme + ' Standard: no script errors', async () => assert.deepEqual(problems, []));
+  await step(scheme + ' Linen: no script errors', async () => assert.deepEqual(problems, []));
   await ctx.close();
 }
 
@@ -495,7 +479,7 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['material', 'light'], ['material', 'dark'], ['layers', 'light'], ['layers', 'dark'], ['grid', 'dark']]) {
+for (const [design, scheme] of [['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['material', 'dark']]) {
   // The places pill in each of the other looks: on screen and inside it, its menu opening above it and inside the
   // screen too, and its names reading on the menu
   const seed = { 'aos.seen': JSON.stringify({ weather: '999' }), 'wx.places': JSON.stringify([{ lat: 36.2, lon: -79.3, name: 'Columville', sub: 'North Carolina, United States' }]) };
@@ -522,50 +506,8 @@ for (const [design, scheme] of [['glass', 'light'], ['glass', 'dark'], ['materia
   await ctx.close();
 }
 
-for (const scheme of ['light', 'dark']) {
-  // Pearl (id 'layers'): the weather in lines of light - none of Vintage's disc, pill, dot or flat shapes, Pearl's ground
-  // whatever the weather, line icons in the hero, the hours and the days, and the thumb a ring of light, not mustard
-  const { ctx, page, problems } = await newPage(scheme, { design: 'layers' });
-  await page.goto(BASE + '/weather/');
-  await page.waitForSelector('#hxTray [data-hour]', { timeout: 10000 });   // Horizon: the hours are one line of light, not columns
-  await step(scheme + ' Pearl: Horizon - no cards; the weather in light, the next hours one line of light with the rain and its chance under it, the week as lines', async () => {
-    const st = await page.evaluate(() => {
-      const cs = (sel, ps) => { const e = document.querySelector(sel); return e ? getComputedStyle(e, ps || null) : null; };
-      return { look: document.documentElement.dataset.look, disc: cs('.w3-sky') && cs('.w3-sky').display, pill: cs('#sky', '::before').display, dot: cs('#sky', '::after').display,
-        ground: getComputedStyle(document.documentElement).backgroundImage, hero: !!document.querySelector('.pl-hero .w3-ico svg.i.pl'), say: (document.querySelector('.pl-say') || {}).textContent || '',
-        card: cs('.w3-hours').backgroundColor, line: !!document.querySelector('#hxTray .pl-hline'), hours: document.querySelectorAll('#hxTray [data-hour]').length,
-        rain: [...document.querySelectorAll('#hxTray .pl-r')].map(t => t.textContent), week: document.querySelectorAll('.pl-week [data-day]').length,
-        hairs: document.querySelectorAll('[data-pl-line]').length, thumb: cs('.vsw .slthumb').backgroundColor };
-    });
-    assert.equal(st.look, 'layers');
-    assert.ok(st.disc == null || st.disc === 'none', 'no Vintage disc'); assert.equal(st.pill, 'none', 'no pill'); assert.equal(st.dot, 'none', 'no dot');
-    assert.match(st.ground, /radial-gradient/, 'Pearl\'s ground, not the weather\'s tint');
-    assert.match(st.card, /rgba\(0, 0, 0, 0\)|transparent/, 'no card behind the hours: ' + st.card);
-    assert.ok(st.hero, 'the weather in light over the temperature');
-    assert.match(st.say, /rain|Dry/i, 'a line on what the rain will do: ' + st.say);
-    assert.ok(st.line && st.hours >= 12, 'the next hours as one line of light, each hour tappable: ' + JSON.stringify(st));
-    assert.ok(st.rain.length > 0 && st.rain.every(t => /^\d+(\.\d+)?(%|in|mm)$/.test(t)), 'the chance of rain under the hours: ' + st.rain.join());
-    assert.equal(st.week, 7, 'the week as seven lines of light');
-    assert.ok(st.hairs >= 2, 'hairlines part the sections');
-    assert.match(st.thumb, /rgba\(0, 0, 0, 0\)|transparent/, 'the thumb is a ring of light, not a fill');
-    // an hour opens its sheet, and a day its own
-    await page.locator('#hxTray [data-hour]').nth(2).click();
-    await page.waitForSelector('#hourWrap.open .hd-hero', { timeout: 3000 });
-    await page.waitForFunction(() => window.aosPearl && aosPearl.stats().sheets >= 1, null, { timeout: 3000 });   // its top edge lit as it opens
-    const hdBg = await page.$eval('#hourWrap .hd-hero', e => getComputedStyle(e).backgroundColor);
-    assert.match(hdBg, /rgba\(0, 0, 0, 0\)|transparent/, 'the hour sheet is drawn in light, not a coloured block: ' + hdBg);
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#hourWrap.open'), null, { timeout: 3000 });
-    await page.click('.pl-week [data-day="1"]');
-    await page.waitForSelector('#dayWrap.open .dd-chart', { timeout: 3000 });
-    await page.keyboard.press('Escape');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pearl-' + scheme + '.png'), fullPage: true });
-  });
-  await step(scheme + ' Pearl: no script errors', async () => assert.deepEqual(problems, []));
-  await ctx.close();
-}
-
 {
-  // Settings > Design, the first section of Settings: Vintage, then Standard and back, at once, kept across a reload
+  // Settings > Design, the first section of Settings: Vintage, then Linen and back, at once, kept across a reload
   const { ctx, page, problems } = await newPage('light');
   await page.goto(BASE + '/weather/');
   await ready(page);
@@ -580,31 +522,29 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await page.getAttribute('meta[name="theme-color"][media*="dark"]', 'content'), '#241E1A');
     assert.equal(await page.evaluate(() => !!document.querySelector('script[src*="sky.js"]') || document.documentElement.hasAttribute('data-sky')), false, 'its own sky, not sky.js\'s');
   });
-  await step('Design: Settings (the Places button) shows Vintage picked; Standard at once, redrawn, the sheet still open', async () => {
+  await step('Design: Settings (the Places button) shows Vintage picked; Linen at once, redrawn, the sheet still open', async () => {
     await page.click('#foot [data-action="location"]');
     await page.waitForSelector('#sheetWrap.open #designBox [data-design]');
-    assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('glass'), 'false');
+    assert.equal(await checked('vintage'), 'true'); assert.equal(await checked('linen'), 'false');
     assert.equal(await page.$('#designNote'), null, 'no note under Design');
     assert.equal(await page.$$eval('#sheetWrap .sheet-body > p.note', ps => ps.length), 0, 'no paragraph on where the forecast comes from');
     if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, 'settings-vintage.png') }); }
-    await page.click('#designBox [data-design="glass"]');
-    assert.equal(await look(), 'glass'); assert.equal(await checked('glass'), 'true'); assert.equal(await checked('vintage'), 'false');
+    await page.click('#designBox [data-design="linen"]');
+    assert.equal(await look(), 'linen'); assert.equal(await checked('linen'), 'true'); assert.equal(await checked('vintage'), 'false');
     assert.ok(await page.isVisible('#sheetWrap .sheet'));
-    const st = await page.evaluate(() => ({ c: document.documentElement.dataset.c, body: document.body.style.background, top: document.getElementById('sky').style.top, sky: document.querySelector('.w3-sky').style.background, ico: document.querySelector('#hero .w3-ico svg').style.filter }));
-    assert.equal(st.c, undefined); assert.match(st.body, /linear-gradient/); assert.equal(st.top, ''); assert.match(st.sky, /linear-gradient/); assert.match(st.ico, /drop-shadow/);
-    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), rgb(250, 248, 243), 'Linen\'s ground at once');
+    assert.doesNotMatch(await page.evaluate(() => document.body.style.background), /gradient/);
+    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
     assert.equal(await page.getAttribute('#units [data-value="us"]', 'aria-checked'), 'true', 'the units still as picked');
-    if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, 'settings-glass.png') }); }
+    if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, 'settings-linen.png') }); }
   });
-  await step('Design: Standard is kept across a reload', async () => {
+  await step('Design: Linen is kept across a reload', async () => {
     await page.reload(); await ready(page);
-    assert.equal(await look(), 'glass'); assert.equal(await page.evaluate(() => localStorage.getItem('design.weather')), 'glass');
-    assert.match(await page.evaluate(() => document.body.style.background), /linear-gradient/);
+    assert.equal(await look(), 'linen'); assert.equal(await page.evaluate(() => localStorage.getItem('design.weather')), 'linen');
   });
   await step('Design: an open hour sheet is drawn again in the design picked; back to Vintage, kept', async () => {
     await page.locator('#hxTray .hx-col[data-hour]').nth(1).click();
     await page.waitForSelector('#hourWrap.open .hd-hero');
-    assert.match(await page.$eval('#hourBody .hd-hero', e => getComputedStyle(e).backgroundImage), /linear-gradient/);
     await page.evaluate(() => aosDesign.set('vintage'));
     assert.equal(await look(), 'vintage');
     const st = await page.evaluate(() => ({ hero: document.querySelector('#hourBody .hd-hero').dataset.c, bg: getComputedStyle(document.querySelector('#hourBody .hd-hero')).backgroundImage, c: document.documentElement.dataset.c, body: document.body.style.background, ico: document.querySelector('#hero .w3-ico svg').style.filter }));

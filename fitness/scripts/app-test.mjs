@@ -11,7 +11,7 @@
 // Security Policy. Screenshots go to the folder given as the second argument.
 // Both designs (../home/design.js): Vintage, the default, drawn in the Retro look (Futura, flat cream
 // or walnut cards, a mustard thumb, an orange add button, the shapes behind the title; the sky held at
-// day, aos.sky), and Standard (Sea glass); Settings > Design switches between them at once and keeps
+// day, aos.sky), and Linen; Settings > Design switches between them at once and keeps
 // the choice; and the old Fitness Vintage address (served from fitness/, as the deploy does) moves that
 // app's data on the phone over to Fitness' names, once.
 //
@@ -726,27 +726,27 @@ await test('dark mode renders', async () => {
   await dark.ctx.close();
 });
 
-await test('Standard: Sea glass, the Vintage block switched off, no sky; the icon, status bar and bar colour follow', async () => {
+await test('Linen, its block over Vintage, no sky; the icon, status bar and bar colour follow', async () => {
   for (const scheme of ['light', 'dark']) {
-    const g = await newPage(scheme, SEED, { 'allison-fitness-v1-view': 'analysis' }, { design: 'glass' });
+    const g = await newPage(scheme, SEED, { 'allison-fitness-v1-view': 'analysis' }, { design: 'linen' });
     await g.page.goto(BASE + '/fitness/'); await g.page.waitForFunction(() => window.__fitness); await g.page.waitForTimeout(500);
     const q = (sel, props) => g.page.$eval(sel, (e, props) => { const c = getComputedStyle(e); return props.map(p => c[p]); }, props);
-    assert.ok(await g.page.evaluate(() => document.documentElement.dataset.look === 'glass' && document.getElementById('vintage').media === 'not all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': glass, Vintage off, no sky');
-    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', scheme + ': the Sea glass ground');
+    assert.ok(await g.page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media === 'all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), scheme + ': Linen\'s block over Vintage, no sky');
+    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', scheme + ': the Linen ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('.title', ['fontSize']))[0], '44px');
     assert.notEqual((await q('#fab', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(194, 76, 40)' : 'rgb(194, 76, 40)', 'no orange +');
     assert.notEqual((await q('.seg > .slthumb', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard thumb');
-    assert.match(await g.page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-glass-180\.png/);
-    assert.equal(await g.page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await g.page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
-    await shot(g.page, '17-glass-analysis-' + scheme);
+    assert.match(await g.page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /icon-linen-180\.png/);
+    assert.equal(await g.page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await g.page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
+    await shot(g.page, '17-linen-analysis-' + scheme);
     violations.push(...(await g.page.evaluate(() => window.__csp || [])));
     await g.ctx.close();
   }
 });
 
-await test('Settings > Design: Vintage, then Standard and back, at once, kept across a reload', async () => {
+await test('Settings > Design: Vintage, then Linen and back, at once, kept across a reload', async () => {
   const d = await newPage('light');
   const p = d.page, look = () => p.evaluate(() => document.documentElement.dataset.look);
   await p.goto(BASE + '/fitness/'); await p.waitForFunction(() => window.__fitness); await p.waitForTimeout(300);
@@ -756,16 +756,16 @@ await test('Settings > Design: Vintage, then Standard and back, at once, kept ac
   assert.equal(await p.textContent('#setBody .st-lbl'), 'Design', 'Design is the first section');
   assert.equal(await p.$$eval('#setBody .hint, #setBody .st-hint', e => e.length), 0, 'no explanations in Settings');
   assert.equal(await p.getAttribute('#setBody [data-design="vintage"]', 'aria-checked'), 'true');
-  assert.equal(await p.getAttribute('#setBody [data-design="glass"]', 'aria-checked'), 'false');
+  assert.equal(await p.getAttribute('#setBody [data-design="linen"]', 'aria-checked'), 'false');
   await shot(p, '18-settings-vintage');
-  await p.click('#setBody [data-design="glass"]'); await p.waitForTimeout(200);
-  assert.equal(await look(), 'glass', 'Standard at once');
-  assert.equal(await p.getAttribute('#setBody [data-design="glass"]', 'aria-checked'), 'true');
+  await p.click('#setBody [data-design="linen"]'); await p.waitForTimeout(200);
+  assert.equal(await look(), 'linen', 'Linen at once');
+  assert.equal(await p.getAttribute('#setBody [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await p.isVisible('#setSheet'), 'the sheet stays open');
-  await shot(p, '19-settings-glass');
+  await shot(p, '19-settings-linen');
   await p.reload(); await p.waitForFunction(() => window.__fitness); await p.waitForTimeout(300);
-  assert.equal(await look(), 'glass', 'Standard is kept');
-  assert.equal(await p.evaluate(() => localStorage.getItem('design.fitness')), 'glass');
+  assert.equal(await look(), 'linen', 'Linen is kept');
+  assert.equal(await p.evaluate(() => localStorage.getItem('design.fitness')), 'linen');
   await p.click('#setBtn'); await p.waitForSelector('#setSheet:not([hidden])');
   await p.click('#setBody [data-design="vintage"]'); await p.waitForTimeout(200);
   assert.equal(await look(), 'vintage', 'Vintage at once');
@@ -779,8 +779,8 @@ await test('Settings > Design: Vintage, then Standard and back, at once, kept ac
   await p.reload(); await p.waitForFunction(() => window.__fitness); await p.waitForTimeout(400);
   const fits = () => p.evaluate(() => { const t = document.querySelector('.seg > .slthumb').getBoundingClientRect(), b = document.querySelector('.seg button[aria-pressed="true"]').getBoundingClientRect(); return Math.abs(t.left - b.left) < 2 && Math.abs(t.width - b.width) < 2; });
   assert.ok(await fits(), 'the thumb sits under the chosen period');
-  await p.evaluate(() => aosDesign.set('glass')); await p.waitForTimeout(300);
-  assert.ok(await fits(), 'and still does in Standard');
+  await p.evaluate(() => aosDesign.set('linen')); await p.waitForTimeout(300);
+  assert.ok(await fits(), 'and still does in Linen');
   violations.push(...(await p.evaluate(() => window.__csp || [])));
   await d.ctx.close();
 });

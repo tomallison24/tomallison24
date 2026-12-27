@@ -8,8 +8,8 @@
 //   aos.sky): Futura, flat cream (walnut) cards, a mustard thumb, an orange add
 //   button, the atomic shapes behind the title, a note's colour, a list's colour
 //   and a tag's colour in the Retro palette;
-// - Standard (Sea glass): the Vintage block switched off, no sky, the glass
-//   icon and a translucent status bar, list and tag colours as hex and hues;
+// - Linen: its block over Vintage, no sky, the glass
+//   icon and a plain status bar, list and tag colours as hex and hues;
 // - Settings > Design (the first section of Settings, the gear) switches
 //   between them at once, redraws the list colours and keeps the choice;
 // - the old Notes Vintage address (served from notes/, as the deploy does)
@@ -399,7 +399,7 @@ for (const scheme of ['light', 'dark']) {
     const shell = JSON.parse(/const SHELL = (\[[^\]]*\])/.exec(sw)[1].replace(/'/g, '"'));
     for (const f of shell.filter(f => f !== './')) assert.ok(fs.existsSync(path.join(ROOT, 'notes', f.split('?')[0])), f + ' exists (the offline shell lists it)');
     for (const f of ['index.html', 'app.js', '../home/design.js', '../home/sky.js', '../home/slide.js', '../home/welcome.js', '../home/aisles.js', '../home/account.js', '../home/sheet.js']) assert.ok(shell.includes(f), f + ' is in the shell');
-    assert.ok(shell.some(f => /^icon-glass-180\.png/.test(f)) && shell.some(f => /^icon-180\.png/.test(f)), 'both designs\' icons are in the shell');
+    assert.ok(shell.some(f => /^icon-linen-180\.png/.test(f)) && shell.some(f => /^icon-180\.png/.test(f)), 'both designs\' icons are in the shell');
     const mf = JSON.parse(fs.readFileSync(path.join(ROOT, 'notes/manifest.webmanifest'), 'utf8'));
     assert.equal(mf.related_applications[0].url, 'https://tomallison24-news.pages.dev/notes/manifest.webmanifest');
     assert.equal(mf.theme_color, '#241E1A');
@@ -420,7 +420,7 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// ---- both designs: Standard, Settings > Design, the old Notes Vintage address, a phone with both ----
+// ---- both designs: Linen, Settings > Design, the old Notes Vintage address, a phone with both ----
 // A fresh phone: `seed` is what localStorage holds before the app first opens (default: Notes' data, seen),
 // `design` what Settings > Design was set to, `at` the address it opens, `idb` an IndexedDB to make first.
 async function phone(scheme, { design = null, seed = null, at = '/notes/', idb = null } = {}) {
@@ -455,37 +455,37 @@ const look = page => page.evaluate(() => document.documentElement.dataset.look);
 const clean = async (page, problems) => { assert.deepEqual(await page.evaluate(() => window.__csp || []), [], 'nothing trips the page policy'); assert.deepEqual(problems, [], 'no errors on the page'); };
 
 for (const scheme of ['light', 'dark']) {
-  await step(scheme + ' Standard: Sea glass, the Vintage styles off, no sky; the icon, status bar and bar colour follow', async () => {
-    const { ctx, page, q, problems } = await phone(scheme, { design: 'glass' });
+  await step(scheme + ' Linen, its styles over Vintage, no sky; the icon, status bar and bar colour follow', async () => {
+    const { ctx, page, q, problems } = await phone(scheme, { design: 'linen' });
     await page.waitForSelector('#list .ctile');
-    assert.equal(await look(page), 'glass');
-    assert.equal(await page.evaluate(() => document.getElementById('vintage').media), 'not all');
+    assert.equal(await look(page), 'linen');
+    assert.equal(await page.evaluate(() => document.getElementById('linen').media), 'all');
     assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-sky')), false, 'no sky');
-    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(238, 242, 240)' : 'rgb(13, 18, 19)', 'the Sea glass ground');
+    assert.equal((await q('body', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
     assert.doesNotMatch((await q('body', ['fontFamily']))[0], /Futura/);
     assert.notEqual((await q('#notesView .title', ['fontSize']))[0], '44px');
     assert.equal((await q('#notesView .title', ['backgroundImage'], '::after'))[0], 'none', 'no little bars under the title');
     assert.notEqual((await q('#list .ctile', ['backgroundColor']))[0], scheme === 'light' ? 'rgb(251, 245, 233)' : 'rgb(50, 42, 37)', 'not a cream card');
-    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/);
-    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'black-translucent');
-    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#EEF2F0' : '#0D1213');
+    assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
+    assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
+    assert.equal(await page.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content'), scheme === 'light' ? '#FAF8F3' : '#1B1917');
     // a tag is a hue of the colour wheel, a list its own hex
     await page.click('[data-coll="all"]'); await page.waitForSelector('.grid .card');
     const [tcol, tborder] = await q('.tchip', ['color', 'borderTopWidth']);
     assert.equal(tborder, '1px', 'a tag chip has its glass hairline');
-    await shot(page, 'glass-all-' + scheme);
+    await shot(page, 'linen-all-' + scheme);
     await page.click('#collBack');
     await page.click('.tab[data-tab="rem"]'); await page.waitForSelector('#seg button'); await page.waitForTimeout(600);
     assert.match(await page.$eval('.todo', e => e.getAttribute('style')), /^--lc:#[0-9A-F]{6};/i, 'a list\'s colour is its own hex');
     const ring = await page.$$eval('.todo .check', cs => cs.map(c => [c.closest('.todo').querySelector('.t').textContent, getComputedStyle(c).borderTopColor]));
     assert.equal(ring.find(r => r[0] === 'Renew passport')[1], 'rgb(59, 130, 246)', 'Personal is its blue');
-    await shot(page, 'glass-reminders-' + scheme);
+    await shot(page, 'linen-reminders-' + scheme);
     await clean(page, problems);
     await ctx.close();
   });
 }
 
-await step('Settings > Design: the first section of Settings; Standard and back, at once, redrawn, kept across a reload', async () => {
+await step('Settings > Design: the first section of Settings; Linen and back, at once, redrawn, kept across a reload', async () => {
   const { ctx, page, problems } = await phone('light');
   assert.equal(await look(page), 'vintage', 'Vintage by default');
   await page.click('#setBtn');
@@ -494,24 +494,24 @@ await step('Settings > Design: the first section of Settings; Standard and back,
   assert.equal(await page.$eval('#bkBody > :first-child .st-lbl', e => e.textContent), 'Design', 'Design is the first section');
   assert.deepEqual(await page.$$eval('#bkBody > .st-sec > .st-lbl', ls => ls.map(l => l.textContent)), ['Design', 'AI helper', 'Notifications', 'Your data'], 'then AI helper (Use Claude in Notes), Notifications and Your data, in the standard order');
   assert.ok(await page.isVisible('#backupSheet .sheethead .okbtn[data-close][aria-label="Done"]'), 'Settings closes with a Done tick');
-  assert.equal(await page.$$eval('#bkBody > :first-child [data-design]', bs => bs.map(b => b.dataset.design + ':' + b.getAttribute('aria-checked')).join(' ')), 'vintage:true glass:false layers:false grid:false material:false');
+  assert.equal(await page.$$eval('#bkBody > :first-child [data-design]', bs => bs.map(b => b.dataset.design + ':' + b.getAttribute('aria-checked')).join(' ')), 'vintage:true linen:false material:false');
   assert.equal(await page.$('#bkBody > :first-child .st-hint, #bkBody > :first-child .hint'), null, 'no explanation under Design');
   await shot(page, 'settings-vintage-light');
-  await page.click('#bkDesign [data-design="glass"]'); await page.waitForTimeout(250);
-  assert.equal(await look(page), 'glass', 'Standard at once');
-  assert.equal(await page.getAttribute('#bkDesign [data-design="glass"]', 'aria-checked'), 'true');
+  await page.click('#bkDesign [data-design="linen"]'); await page.waitForTimeout(250);
+  assert.equal(await look(page), 'linen', 'Linen at once');
+  assert.equal(await page.getAttribute('#bkDesign [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await page.isVisible('#backupSheet'), 'Settings stays open');
-  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-glass-180\.png/);
-  await shot(page, 'settings-glass-light');
+  assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);
+  await shot(page, 'settings-linen-light');
   await page.click('#backupSheet .sheethead [data-close]'); await page.waitForTimeout(400);
-  // the thumb under Notes / Reminders is measured again (Futura and the system font are different widths)
+  // the thumb under Notes / Reminders is measured again (Futura and Linen\'s font are different widths)
   const fits = () => page.evaluate(() => { const t = document.querySelector('.tabs > .slthumb'), b = document.querySelector('.tab[aria-selected="true"]'); if (!t) return true; const a = t.getBoundingClientRect(), c = b.getBoundingClientRect(); return Math.abs(a.left - c.left) < 2 && Math.abs(a.width - c.width) < 2; });
-  assert.ok(await fits(), 'the thumb fits its tab in Standard');
+  assert.ok(await fits(), 'the thumb fits its tab in Linen');
   await page.click('.tab[data-tab="rem"]'); await page.waitForSelector('#seg button'); await page.waitForTimeout(500);
-  assert.match(await page.$eval('.todo', e => e.getAttribute('style')), /^--lc:#/, 'Standard draws a list as its hex');
+  assert.match(await page.$eval('.todo', e => e.getAttribute('style')), /^--lc:#/, 'Linen draws a list as its hex');
   await page.reload(); await page.waitForTimeout(900);
-  assert.equal(await look(page), 'glass', 'Standard is kept');
-  assert.equal(await page.evaluate(() => localStorage.getItem('design.notes')), 'glass');
+  assert.equal(await look(page), 'linen', 'Linen is kept');
+  assert.equal(await page.evaluate(() => localStorage.getItem('design.notes')), 'linen');
   await page.click('#remSetBtn'); await page.waitForSelector('#backupSheet:not([hidden])');
   await page.click('#bkDesign [data-design="vintage"]'); await page.waitForTimeout(300);
   assert.equal(await look(page), 'vintage', 'back to Vintage at once');

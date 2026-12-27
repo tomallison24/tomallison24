@@ -10,13 +10,13 @@
 //   - the sun: the changeover is at sunrise and sunset (an hour either side), moves on by itself while the
 //     app is open (the bar colour kept at a new time of day too), works from a place the app was already allowed to know (never asking), from the time zone
 //     when there is none, and can be held still (aos.sky: what the other tests do, so they work at any hour);
-//   - aOS in its Sea glass look has no sky, nor any app in its Standard (Sea glass) design (home/design.js);
-//     Home's Customization tones are Standard's.
+//   - aOS in its Linen look has no sky, nor any app in its Linen design (home/design.js);
+//     Home's Customization tones are Linen's.
 // Weather isn't here: in Vintage it draws its own sky from the forecast (weather/scripts/app-test.mjs).
 // The text-off-the-disc check holds on the widest fallback font too (the phone has Futura; CI's Linux and Android do not):
 // SKY_FONT="DejaVu Sans" node aOS/scripts/sky-test.mjs tries one. CI runs it in three shards side by side:
 // node aOS/scripts/sky-test.mjs . 1/3 checks every third app's skies, from the second, and the last shard
-// the sun, the time zones and Standard too.
+// the sun, the time zones and Linen too.
 // Works on any day: the clock is pinned (September 30, the longest month name, which makes the widest headers).
 //
 // Needs Playwright with Chromium (npm i -g playwright):
@@ -134,7 +134,7 @@ const reads = (s, tag) => { const o = [];
   return o; };
 
 const [SHARD, SHARDS] = /^\d+\/\d+$/.test(process.argv[3] || '') ? process.argv[3].split('/').map(Number) : [0, 1];
-const ONE = SHARDS === 1 ? process.argv[3] : null, REST = !ONE && SHARD === SHARDS - 1;   // REST: this one checks the sun and Standard too
+const ONE = SHARDS === 1 ? process.argv[3] : null, REST = !ONE && SHARD === SHARDS - 1;   // REST: this one checks the sun and Linen too
 for (const app of APPS.filter((a, k) => ONE ? a === ONE : k % SHARDS === SHARD)) {
   const pr = [];
   // the four skies: Light or Dark, by day or night
@@ -214,23 +214,23 @@ if (REST) {
     o = await open('notes', { at: NIGHT, pin: 'day', scheme: 'dark' }); pr.push(...sky(await look(o.p), 'day dark', 'pinned to day at night')); await o.ctx.close();
     report('aos.sky holds the sky still, for tests', pr);
   }
-  { // aOS in Sea glass has none of it, and it comes back with Vintage
+  { // aOS in Linen has none of it, and it comes back with Vintage
     const pr = [];
     for (const scheme of ['light', 'dark']) {
-      const o = await open('aOS', { scheme, look: 'glass', at: NOON }); const s = await look(o.p);
-      if (s.sky) pr.push('Sea glass ' + scheme + ': data-sky is "' + s.sky + '"');
-      if (Object.values(SKY).some(k => k.ground === s.ground)) pr.push('Sea glass ' + scheme + ': the ground is the sky\'s ' + s.ground);
-      if (s.stars) pr.push('Sea glass ' + scheme + ': ' + s.stars + ' stars showing');
-      if (s.metas.some(m => Object.values(SKY).some(k => k.meta === m))) pr.push('Sea glass ' + scheme + ': the theme-color metas are the sky\'s: ' + s.metas);
+      const o = await open('aOS', { scheme, look: 'linen', at: NOON }); const s = await look(o.p);
+      if (s.sky) pr.push('Linen ' + scheme + ': data-sky is "' + s.sky + '"');
+      if (Object.values(SKY).some(k => k.ground === s.ground)) pr.push('Linen ' + scheme + ': the ground is the sky\'s ' + s.ground);
+      if (s.stars) pr.push('Linen ' + scheme + ': ' + s.stars + ' stars showing');
+      if (s.metas.some(m => Object.values(SKY).some(k => k.meta === m))) pr.push('Linen ' + scheme + ': the theme-color metas are the sky\'s: ' + s.metas);
       if (scheme === 'dark') {
         await o.p.evaluate(() => window.aosLook.set('vintage')); await o.p.waitForTimeout(200);
         pr.push(...sky(await look(o.p), 'day dark', 'back to Vintage'));
       }
       await o.ctx.close();
     }
-    report('aOS: Sea glass has no sky, and Vintage brings it back', pr);
+    report('aOS: Linen has no sky, and Vintage brings it back', pr);
   }
-  { // Home in Vintage: the page is the sky's ground; a tone picked in Customization is Standard's
+  { // Home in Vintage: the page is the sky's ground; a tone picked in Customization is Linen's
     const pr = [];
     let o = await open('house', { scheme: 'dark', at: NIGHT }); let s = await look(o.p);
     if (s.ground !== SKY['night dark'].ground) pr.push('the Vintage tone is ' + s.ground + ' at night in Dark, not the sky\'s ' + SKY['night dark'].ground);
@@ -238,27 +238,27 @@ if (REST) {
     o = await open('house', { scheme: 'light', at: NOON }); s = await look(o.p);
     if (s.ground !== SKY['day light'].ground) pr.push('the Vintage tone is ' + s.ground + ' by day in Light, not the sky\'s ' + SKY['day light'].ground);
     await o.ctx.close();
-    // a tone picked in Customization is for Standard: in Vintage the page is still the sky's
+    // a tone picked in Customization is for Linen: in Vintage the page is still the sky's
     o = await open('house', { scheme: 'light', at: NOON, seed: { 'house.toneV': '2', 'house.tone': '"slate"' } }); s = await look(o.p);
-    if (s.ground !== SKY['day light'].ground) pr.push('a tone picked for Standard (Slate) shows in Vintage: ' + s.ground);
+    if (s.ground !== SKY['day light'].ground) pr.push('a tone picked for Linen (Slate) shows in Vintage: ' + s.ground);
     if (s.sky !== 'day' || s.disc !== SKY['day light'].disc) pr.push('the sky is ' + s.sky + ' with a ' + s.disc + ' disc');
     await o.ctx.close();
-    report('Home in Vintage: the page is the sky\'s ground, whatever tone Standard has', pr);
+    report('Home in Vintage: the page is the sky\'s ground, whatever tone Linen has', pr);
   }
 }
 
-if (SHARDS === 1 || REST) { // every app in its Standard (Sea glass) design: no sky (home/design.js sets data-look="glass"), and Vintage brings it back
+if (SHARDS === 1 || REST) { // every app in its Linen design: no sky (home/design.js sets data-look="linen"), and Vintage brings it back
   const pr = [];
   for (const app of APPS.filter(a => a !== 'aOS' && a !== 'clock')) {
-    const o = await open(app, { seed: { ['design.' + app]: 'glass' } });
+    const o = await open(app, { seed: { ['design.' + app]: 'linen' } });
     const st = await o.p.evaluate(() => ({ look: document.documentElement.dataset.look, sky: document.documentElement.getAttribute('data-sky') }));
-    if (st.look !== 'glass' || st.sky) pr.push(app + ' in Standard: look ' + st.look + ', sky ' + st.sky);
+    if (st.look !== 'linen' || st.sky) pr.push(app + ' in Linen: look ' + st.look + ', sky ' + st.sky);
     await o.p.evaluate(() => aosDesign.set('vintage')); await o.p.waitForTimeout(150);
     if (await o.p.evaluate(() => document.documentElement.getAttribute('data-sky')) !== 'day') pr.push(app + ': Vintage did not bring the sky back');
     pr.push(...o.errs.map(e => app + ': ' + e));
     await o.ctx.close();
   }
-  report('every app in Standard (Sea glass) has no sky, and Vintage brings it back at once', pr);
+  report('every app in Linen has no sky, and Vintage brings it back at once', pr);
 }
 
 await b.close(); server.close();

@@ -69,7 +69,7 @@ let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); };
 
-async function phone({ seed = null, session = SESSION, health = { entities: ENTITIES, units: {}, days: DAYS }, sheet = null, design = 'glass', viewport = { width: 390, height: 844 }, scheme = 'light' } = {}) {
+async function phone({ seed = null, session = SESSION, health = { entities: ENTITIES, units: {}, days: DAYS }, sheet = null, design = 'linen', viewport = { width: 390, height: 844 }, scheme = 'light' } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: TZ, locale: 'en-US', colorScheme: scheme });
   const calls = [];
   await ctx.route('**/aOS/api/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r.request().url().endsWith('/state') ? { storage: true, setup: true } : { ok: true }) }));
@@ -200,7 +200,7 @@ await test('a tile each for Activity, Heart, Sleep and Vitals, with a status dot
 });
 
 await test('a tile opens its sheet: 7, 30 or 90 days, each reading charted with its range, tap a bar to pick a day; closes', async () => {
-  const { ctx, page } = await phone({ design: 'glass' });
+  const { ctx, page } = await phone({ design: 'linen' });
   await open(page); await loaded(page); await page.waitForSelector('.htile');
   // Heart
   await page.click('.htile[data-hcat="heart"]');
@@ -244,7 +244,7 @@ await test('a tile opens its sheet: 7, 30 or 90 days, each reading charted with 
   assert.match(await avgOf('steps'), /^30-day average [\d,]+ steps$/);
   await page.click('[data-hrange="90"]');
   assert.match(await avgOf('active_kcal'), /^90-day average [\d,]+ kcal$/);
-  await shot(page, 'health-activity-sheet-glass');
+  await shot(page, 'health-activity-sheet-linen');
   await page.click('[data-hrange="7"]');
   assert.match(await page.textContent('.hm[data-k="steps"] .hmh'), /^Steps\s*8,000steps$/, 'today, short of the goal: no dot yet');
   const svg = page.locator('.hm[data-k="steps"] .hchart svg'), box = await svg.boundingBox();
@@ -281,7 +281,7 @@ await test('a tile opens its sheet: 7, 30 or 90 days, each reading charted with 
   assert.deepEqual(await page.$$eval('.hscore .hsr', els => els.map(e => [e.dataset.part, e.querySelector('.hsv').textContent, e.querySelector('.hsp').textContent])),
     [['duration', '6h 25m', '40/50'], ['deep', '16%', '15/15'], ['rem', '24%', '20/20'], ['efficiency', '96%', '15/15']]);
   assert.deepEqual(await page.$$eval('#hBody .hm', els => els.map(e => e.dataset.k)), ['sleep', 'in_bed']);
-  await shot(page, 'health-sleep-sheet-glass');
+  await shot(page, 'health-sleep-sheet-linen');
   await page.click('#hSheet .sheethead [data-close]');
   // Settings: a Move goal beside the step goal; the Move ring follows it
   await page.click('#setBtn'); await page.waitForSelector('#setSheet:not([hidden])');
@@ -351,7 +351,7 @@ await test('the family Sheet keeps each day\'s Health, in its Health tab with Wh
 });
 
 await test('no sideways scrolling at 320 px, in both designs, light and dark', async () => {
-  for (const [design, scheme] of [['vintage', 'light'], ['glass', 'dark'], ['glass', 'light'], ['vintage', 'dark']]) {
+  for (const [design, scheme] of [['vintage', 'light'], ['linen', 'dark'], ['linen', 'light'], ['vintage', 'dark']]) {
     const { ctx, page } = await phone({ design, scheme, viewport: { width: 320, height: 640 } });
     await open(page); await loaded(page); await page.waitForSelector('.htile');
     const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth, wide: [...document.querySelectorAll('#main *')].filter(e => e.getBoundingClientRect().right > window.innerWidth + 0.5).map(e => e.className.baseVal != null ? e.className.baseVal : e.className || e.tagName).slice(0, 5) }));

@@ -1,6 +1,6 @@
 // Sports' own script (the page's Content-Security-Policy allows only this site's own files, script-src 'self').
 // Sport used to be a topic in News; it is an app of its own now: five pages in the floating menu (My teams, Scores,
-// Fixtures by date, Tables and the sport headlines). Five designs, picked in Settings > Design (../home/design.js).
+// Fixtures by date, Tables and the sport headlines). Three designs, picked in Settings > Design (../home/design.js).
 (() => {
   'use strict';
 

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<!-- default, not black-translucent: that one always draws the clock white, which vanishes on the cream of the Vintage look (it suits Sea glass too). -->
+<!-- default, not black-translucent: that one always draws the clock white, which vanishes on the cream of the Vintage look (it suits the other looks too). -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="aOS">
 <meta name="theme-color" content="#F4ECDD" media="(prefers-color-scheme: light)">
@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <!--
   aOS - the home of every AllisonOS app, as an app store, in a mid-century modern look
-  (Vintage, the second <style>) or, picked under the account, the original Sea glass
+  (Vintage, the second <style>) or, picked under the account, Linen or Material, over the base
   (the first <style>): look.js applies the choice before the page is drawn.
 
   - Today: the family card first - the family icon, "The Allison Family", a
@@ -622,7 +622,7 @@ html:root:is([data-look="material"],[data-look="linen"]) .dlist .dopt[aria-selec
 html:root:is([data-look="material"],[data-look="linen"]) .dlist .dopt[aria-selected="true"] small{color:inherit}
 html:root:is([data-look="material"],[data-look="linen"]) #appback{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* the stories: the app's icon flat on its container, no sticker ring, no faint outline art behind it, no dot before a label;
-   What's new without Sea glass's glow */
+   What's new without the base's glow */
 html:root:is([data-look="material"],[data-look="linen"]) :is(.story,.story.half,.story.wide,.hero) .art img{box-shadow:none !important}
 html:root:is([data-look="material"],[data-look="linen"]) .story .art svg{display:none}
 html:root:is([data-look="material"],[data-look="linen"]) .chip::before{display:none}
@@ -649,12 +649,12 @@ html:root:is([data-look="material"],[data-look="linen"]) .strip div{border-radiu
      instead of glass; a cream ground (walnut in dark mode) with mustard, teal,
      burnt orange and walnut; atomic shapes behind each title that scroll away;
      Futura (iOS's own, so nothing to download) for every word. Last in the sheet
-     so it wins over the Sea glass styles above, which are still underneath. Only
+     so it wins over the base styles above, which are still underneath. Only
      colors, shapes and type change: every tab, page, button and menu works as
      before. The app icons in the list keep their own look.
 
-     It is its own <style> so look.js can switch it off: the Look picker under the
-     account (Appearance) puts Sea glass back, kept on this phone (aos.look).
+     It is its own <style>, on in every look: the Look picker under the
+     account (Appearance) puts Linen or Material over it, kept on this phone (aos.look).
      ====================================================================== */
   :root { --mc-card: #FBF5E9; --mc-card-2: #F0E5D0; --mc-edge: rgba(43,37,34,.14); --mc-mustard: #E3A72F; --mc-teal: #1F6F6B; --mc-orange: #D8572A; --mc-walnut: #4A3426; --mc-on-mustard: #2B2522;
     --bg: #F4ECDD; --card: #FBF5E9; --solid: #FBF5E9; --text: #2B2522; --muted: #5B4A3F; --line: rgba(43,37,34,.12); --dot: rgba(43,37,34,.07);

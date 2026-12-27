@@ -105,10 +105,7 @@ from.
 ## Layout
 
 - `aOS/` (capital O and S, `/aOS/`) is the home of every app (aOS2): its Home tab
-  (`aOS/home-tab.js`) has Ipsy across the apps, Favorites and every app (no calendar card: Calendar is an app like any other; in Pearl, its own grid: the weather as
-  glass, then every app as a pebble, an iOS-style rounded square, with its one-line drawing and a dot in its own colour, `aOS/glyphs.js` made by make-looks
-  from `aOS/scripts/pearl-icons.mjs`; every other app icon shown in Pearl, in aOS and the apps' own screens, is its `icon-pebble.svg`, made by make-looks too;
-  the Home Screen icon is `icon-layers-*.png`), and each app opens
+  (`aOS/home-tab.js`) has Ipsy across the apps, Favorites and every app (no calendar card: Calendar is an app like any other), and each app opens
   inside aOS, in a frame on this site, sharing aOS's storage (`window.aosHome`: `welcome.js` in
   the app takes aOS's insets and skips the install steps; data an app kept only on its own
   Home Screen copy moves in through the family account, `handoff`). It is also the app store;
@@ -116,8 +113,8 @@ from.
   opened from there, the app hands its data to aOS and says it lives in aOS now.
 - `home/` was the launcher; it is **retired**. It now holds the scripts every
   app shares - `welcome.js` (welcome, walkthroughs, update screens, install
-  steps, release log, theme), `slide.js`, `design.js` (Vintage, Sea glass, Pearl
-  or Tron), `pearl.js` (Pearl's light and dust), `names.js` (your helper's name where the words say Ipsy), `sky.js` (the Vintage designs' day and night sky),
+  steps, release log, theme), `slide.js`, `design.js` (Vintage, Linen
+  or Material), `names.js` (your helper's name where the words say Ipsy), `sky.js` (the Vintage designs' day and night sky),
   `aisles.js` (grocery sections, for Notes and Meals) and `ipsy.js` (Ipsy, the AI helper you
   chat with: Orders, Travel, Meals, Calendar, Notes, News, Sports, Fitness; its server side is
   `server/ipsy.js`; the helper dresses for the weather from Weather's `wx.cache`, `outfit()`; in every app it can log a bug or an idea in Improve, `IMPROVE_TOOLS` through `home/sheet.js` `AllisonOS.sheet.improve`) with `redact.js` before it (personal details stay on the phone: what goes to
@@ -144,43 +141,34 @@ from.
 - Light or dark: `home.settings.theme` (`auto`/`light`/`dark`), applied as
   `data-theme` on `<html>` by `welcome.js`, which also switches an app's
   `@media (prefers-color-scheme)` rules to match.
-- **Five designs in every app**: Vintage (mid-century modern, the default), Standard (Sea
-  glass), Material (id `material`: Google's Material 3 Expressive, as the Google Home app wears it: Google's static colour scheme as
-  `--md-*` tokens, Google Sans Flex from `home/fonts`, tonal cards with no edge, fully round buttons, a secondary-container pill under
-  what is picked; the helper becomes aOS's lowercase a with a spark clear of it (the spark pulses only smaller, so it never touches the a), `monoSvg` in `home/ipsy.js`; one rulebook for every app, `material()` in `aOS/scripts/looks.mjs`, with Settings' own in `home/settings.js`, aOS's own
-  screens in `aOS/index.html` and the welcome screens in `home/welcome.js`; Sparkle Kingdom keeps its own style, taking the colours and type only), Pearl (aOS 2.4: light in the dust; lines of cool white light on near-black at night, carbon hairlines on cream by day,
-  with the phone; titles in Unbounded Light from `home/fonts`; dust drifting behind every screen, falling as rain or snow with Weather's
-  `wx.cache`, drawn into the strip of light under each title and the lit top edges of cards, brightest 38% down the screen where the eyes
-  rest: `home/pearl.js`, loaded by `design.js`/`look.js` in Pearl only (it also moves the dust with a scroll at its depth, sweeps a beam along a
-  sheet's top edge as it opens, lights a page's own `[data-pl-line]` hairlines, and draws pull to refresh in light from aOS's `#hpull` and Mail's `.ptr`); an app opening
-  from aOS Home powers on, and off going back (`aOS/pearl-open.js`, from `show()` in `aOS/home-tab.js`); loading placeholders (`.skel`, `.skeleton`) are traced in light;
-  with Appearance on System, Pearl follows the sun where you are (`welcome.js` `effective`, from Weather's `wx.here`), not the phone; the helper becomes a beam of light that changes
-  shape after astrophysics, pulsar, black hole, galaxy, nebula, quasar, `lumSvg` in `home/ipsy.js`. **Pearl's id is `layers`**, the look it replaced, so every
-  `data-look`, `design.<app>`, block, file and test that says `layers` means Pearl; Layers had replaced Night Drive, and a phone that had
-  Night Drive, `neon`, opens in Pearl) and Tron (light cycles, after the
-  Tron: Ares mode in Tesla's cars: red light on black, dark only; its light trail runs around each screen behind
-  everything and round each app's icon, and on aOS Home it now and then sends a shot round a section or widget, `aOS/tron-shots.js`, the helper becomes the Tron: Ares rider, and aOS alone opens with its intro and sound, `aOS/tron-intro.js`; in Vintage aOS opens with Sunrise, `aOS/vintage-intro.js`,
-  its sun going up into the disc at the top of aOS; in Sea glass with Tide, `aOS/glass-intro.js`, its "aOS" gliding into the page's; in Pearl with Ignition,
-  `aOS/layers-intro.js`, dust gathering into a rounded square of light that flares, in under four seconds, "aOS" gliding into the
-  page's), picked for every
-  app at once in aOS (Account > Appearance > Look: `aOS/look.js` writes each app's design) or in
+- **Three designs in every app**: Vintage (mid-century modern, the default), Linen (warm and minimal: warm white
+  with white cards by day, warm near-black at night, thin edges, one accent, sage by day and mint at night; page titles in Newsreader, the
+  rest in Figtree, both in `home/fonts`; line icons, `aOS/scripts/linen-icons.mjs`) and Material (id `material`: Google's Material 3
+  Expressive, as the Google Home app wears it: Google's static colour scheme, Google Sans Flex from `home/fonts`, tonal cards with no
+  edge, fully round buttons). Linen and Material share one rulebook for every app, `material()` in `aOS/scripts/looks.mjs`, in `--md-*`
+  tokens, Linen adding its own touches (`--ln-*`), with Settings' own in `home/settings.js`, aOS's own screens in `aOS/index.html` and the
+  welcome screens in `home/welcome.js`; in both the helper is aOS's lowercase a with a spark clear of it (the spark pulses only smaller,
+  so it never touches the a), `monoSvg` in `home/ipsy.js`; Sparkle Kingdom keeps its own style, taking the colours and type only. In
+  Vintage aOS opens with Sunrise, `aOS/vintage-intro.js`, its sun going up into the disc at the top of aOS; the others have no intro.
+  The look is picked for every app at once in aOS (Account > Appearance > Look: `aOS/look.js` writes each app's design) or in
   the app's own Settings > Design, and kept on the phone (`design.<app>`; Clock's `set.design`).
-  `home/design.js` (Clock: `clock/design.js`) applies it in `<head>`: the page's `<style
-  id="vintage">` block on or off, `data-look` on `<html>`, the icon (`icon-*.png` Vintage,
-  `icon-glass-*.png` Sea glass, `icon-layers-*.png`, `icon-grid-*.png`, `icon-material-*.png`), status bar and bar colours.
-  A change to how an app looks is made in Vintage and Sea glass; **Pearl, Tron and Material are
-  generated from Vintage** (`<style id="layers">`, `<style id="grid">`, `<style id="material">` and the icons, by
-  `node aOS/scripts/make-looks.mjs`, palettes in `aOS/scripts/looks.mjs`): run it after changing a
+  `home/design.js` (Clock: `clock/design.js`) applies it in `<head>`: the page's `<style id="linen">` or `<style id="material">` block on
+  over `<style id="vintage">` (on in every look), `data-look` on `<html>`, the icon (`icon-*.png` Vintage, `icon-linen-*.png`,
+  `icon-material-*.png`), status bar and bar colours.
+  A change to how an app looks is made in Vintage; **Linen and Material are generated from Vintage** (`<style id="linen">`,
+  `<style id="material">` and the icons, by `node aOS/scripts/make-looks.mjs`, palettes in `aOS/scripts/looks.mjs`): run it after changing a
   Vintage block or an `icon.svg` (check-apps fails until you do), never edit those blocks by hand.
+  **Retired looks**: Standard (Sea glass, id `glass`), Pearl (`layers`), Tron (`grid`) and Night Drive (`neon`) are gone; a phone that had
+  one opens in Linen. Sea glass's rules stay as each page's main `<style>`, the base the three looks sit on.
   The Vintage designs used to be apps of their own (`<app>vintage/`): those folders are gone, and the deploy copies each app to its old Vintage address so phones
   that added one keep it (`design.js` moves that app's data over once). Server calls go to
   `../<app>/api/`, never a bare `api/`, so they work from that address too.
-- **The helper is called aOS** in every look and every app, whichever drawing it wears (a character picked in Vintage and Sea glass,
-  Pearl's beam, Tron's rider, Material's a and spark; the a and spark can be picked too, and then it is the helper in every look): `home/names.js` puts aOS where the words say Ipsy, and `helperName()` in
+- **The helper is called aOS** in every look and every app, whichever drawing it wears (a character picked in Vintage,
+  Linen's and Material's a and spark; the a and spark can be picked too, and then it is the helper in every look): `home/names.js` puts aOS where the words say Ipsy, and `helperName()` in
   `home/ipsy.js` says aOS. There's no name to give it in Account.
 - **English only**: aOS and the apps were in Russian too (and had a fifth look, Folk); both are gone.
   A phone that had either picked opens in English and Vintage.
 - The AllisonOS colours are **Sea glass** (sea glass, mist, shell, sand):
   `--w-pastel` / `--w-hot` in `welcome.js`, `--pastel` in `aOS/index.html`.
-  Use these rather than new pastel gradients. "aOS" is always written with a
+  In Linen and Material the tokens take their own colours instead. Use these rather than new pastel gradients. "aOS" is always written with a
   lowercase a, never uppercased by CSS.
