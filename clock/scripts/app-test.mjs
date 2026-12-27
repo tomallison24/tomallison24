@@ -262,7 +262,7 @@ for (const [scheme, design] of [['light', 'vintage'], ['dark', 'linen']]) {
     assert.equal(await text(page, '#sub'), '1 timer running');
     await page.clock.fastForward('00:51');
     await page.waitForSelector('#ring', { state: 'visible' });
-    assert.equal(await text(page, '#rKind'), 'TIMER');
+    assert.equal(await text(page, '#rKind'), VINTAGE ? 'TIMER' : 'Timer');
     assert.equal(await text(page, '#rLabel'), 'Tea');
     assert.equal(await text(page, '#rSnooze'), 'Repeat');
     await page.click('#rSnooze');

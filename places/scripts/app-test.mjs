@@ -477,7 +477,7 @@ for (const scheme of ['light', 'dark']) {
     && (await pg.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content')) === 'default'
     && (await pg.getAttribute('meta[name="theme-color"][media*="' + scheme + '"]', 'content')) === (scheme === 'light' ? '#FAF8F3' : '#1B1917'));
   ok(lbl('no atomic shapes in the header, no aurora behind the page'), await pg.evaluate(() => getComputedStyle(document.querySelector('body > .ambient')).display === 'none' && [...document.querySelectorAll('.top > .ambient, .top > .ambient > *')].some(e => getComputedStyle(e).display === 'none')));
-  ok(lbl('the title in the serif, no bars under it'), /Newsreader/.test((await q(pg, '.title', ['fontFamily']))[0]) && ['none', ''].includes((await q(pg, '.title', ['content'], '::after'))[0]));
+  ok(lbl('the title in the serif, no bars under it'), /Newsreader/.test((await q(pg, '.title', ['fontFamily']))[0]) && (await q(pg, '.title', ['backgroundImage'], '::after'))[0] === 'none');
   ok(lbl('pins for Want to go are not Vintage\'s teal'), !['rgb(31, 111, 107)', 'rgb(79, 179, 171)'].includes((await q(pg, '.pin.want', ['backgroundColor']))[0]));
   await pg.click('#fitBtn'); await pg.waitForTimeout(2500);
   ok(lbl('business dots in Linen\'s colours: clay for food, green for things to do'), (await fill(pg, 'osm-food')) === 'rgb(196, 104, 63)' && (await fill(pg, 'osm-fun')) === (scheme === 'light' ? 'rgb(110, 143, 99)' : 'rgb(132, 211, 181)'), (await fill(pg, 'osm-food')) + ' / ' + (await fill(pg, 'osm-fun')));

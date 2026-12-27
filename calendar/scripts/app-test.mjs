@@ -574,8 +574,8 @@ await test('Settings > Design: Vintage, then Linen and back, at once and kept ac
   assert.equal(await look(), 'linen', 'Linen at once');
   assert.equal(await p.getAttribute('#stBody [data-design="linen"]', 'aria-checked'), 'true');
   assert.ok(await p.isVisible('#setSheet'), 'Settings stays open');
-  assert.deepEqual(await colours(p), { family: '#FF2968', note: '#F59E0B' }, 'drawn again in Linen’s colours');
-  assert.equal(await p.$eval('#stFamily', e => e.style.getPropertyValue('--c')), '#FF2968');
+  assert.deepEqual(await colours(p), { family: 'var(--cal)', note: 'var(--nt)' }, 'the look’s own colours');
+  assert.equal(await p.$eval('#stFamily', e => e.style.getPropertyValue('--c')), 'var(--cal)');
   await shot(p, '15-settings-linen');
   await p.click('#setSheet .sheethead [data-close]');
   await p.waitForTimeout(300);

@@ -106,9 +106,9 @@ for (const [design, scheme] of [['vintage', 'dark'], ['vintage', 'light'], ['lin
     assert.ok(!(await page.evaluate(() => document.documentElement.hasAttribute('data-sky'))), 'no sky');
     assert.doesNotMatch((await css(page, 'body', ['fontFamily']))[0], /Futura/);
     const ground = scheme === 'light' ? ['rgb(250, 248, 243)', '#FAF8F3'] : ['rgb(27, 25, 23)', '#1B1917'];
-    assert.equal((await css(page, 'body', ['backgroundColor']))[0], ground[0], 'the Linen ground');
+    assert.equal((await css(page, 'html', ['backgroundColor']))[0], ground[0], 'the Linen ground');
     assert.equal(await page.getAttribute(`meta[name="theme-color"][media*="${scheme}"]`, 'content'), ground[1], 'and so is the bar');
-    assert.ok(await page.$eval('.ambient', e => getComputedStyle(e).display === 'none'), 'no Vintage sun');
+    assert.equal(await page.$$eval('.ambient > *', els => els.filter(e => getComputedStyle(e).display !== 'none').length), 0, 'no Vintage sun');
     assert.equal(await heatTint(page), HEAT.linen, 'the Heat target is Linen\'s');
     assert.equal(await page.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', 'content'), 'default');
     assert.match(await page.getAttribute('link[rel="apple-touch-icon"]', 'href'), /^icon-linen-180\.png/);

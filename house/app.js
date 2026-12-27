@@ -165,7 +165,7 @@ const store = {
 const MATERIAL_RGB = { '227,167,47': '251,188,4', '216,87,42': '232,113,10', '255,174,122': '232,113,10', '31,111,107': '26,115,232', '47,140,134': '26,115,232', '126,140,52': '30,142,62',
   '184,69,43': '217,48,37', '255,122,89': '232,113,10', '165,150,128': '116,119,117', '154,145,130': '116,119,117', '196,170,120': '116,119,117', '198,196,204': '116,119,117', '224,90,156': '197,34,110' };
 const materialLook = () => (window.aosDesign ? aosDesign.get() : 'vintage') === 'material';
-// Linen: the same meanings, softer: sand for a light that is on, clay for heat, slate for cooling, sage for on and holding
+// Linen: the same meanings, softer: sand for a light that is on, clay for heat, sage for on, holding and the Cool target
 const LINEN_RGB = { '227,167,47': '214,168,84', '216,87,42': '200,106,70', '255,174,122': '214,130,92', '31,111,107': '84,120,160', '47,140,134': '98,146,98', '126,140,52': '98,146,98',
   '184,69,43': '184,74,56', '255,122,89': '214,130,92', '224,90,156': '178,98,124' };
 const LOOK_RGB = { material: MATERIAL_RGB, linen: LINEN_RGB };

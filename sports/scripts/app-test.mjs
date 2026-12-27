@@ -100,7 +100,7 @@ async function linenLook(page, scheme) {
   assert.ok(await page.evaluate(() => document.documentElement.dataset.look === 'linen' && document.getElementById('vintage').media !== 'not all' && document.getElementById('linen').media === 'all' && !document.documentElement.hasAttribute('data-sky')), 'data-look linen, its styles over Vintage, no sky');
   assert.equal((await q(page, 'html', ['backgroundColor']))[0], light ? 'rgb(250, 248, 243)' : 'rgb(27, 25, 23)', 'the Linen ground');
   assert.doesNotMatch((await q(page, 'body', ['fontFamily']))[0], /Futura/);
-  assert.equal((await q(page, '.ambient', ['display']))[0], 'none', 'no atomic shapes');
+  assert.equal(await page.$$eval('.ambient > *', els => els.filter(e => getComputedStyle(e).display !== 'none').length), 0, 'no atomic shapes');
   assert.equal((await q(page, '.backdrop', ['display']))[0], 'none', 'no drifting colour fields');
   assert.notEqual((await q(page, '.chip.team.on', ['backgroundColor']))[0], 'rgb(227, 167, 47)', 'no mustard chip');
   assert.match((await q(page, '.masthead h1', ['fontFamily']))[0], /Newsreader/, 'the title in the serif');
