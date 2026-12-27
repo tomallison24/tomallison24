@@ -1,6 +1,5 @@
 // Mail - Gmail triage as a home-screen app (index.html says what it does).
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard
-// (Sea glass), kept on this phone (../home/design.js, as in Clock).
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on this phone (../home/design.js, as in Clock).
 "use strict";
 
 // Refuse to run inside another site's frame. A hostile site could otherwise
@@ -4021,7 +4020,7 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && pull) pu
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') pullEnd(); });
 
 $('#gear').addEventListener('click', () => { if (state.sheet?.settings) closeSheet(); else openSettings(); });
-if (window.aosDesign) aosDesign.bind($('#sheet'));   // Settings > Design: Vintage or Standard, at once, not part of the tick's save (../home/design.js)
+if (window.aosDesign) aosDesign.bind($('#sheet'));   // Settings > Design: Vintage, Linen or Material, at once, not part of the tick's save (../home/design.js)
 
 function findItem(id) {
   if (state.reading?.item.id === id) return state.reading.item;
@@ -4619,7 +4618,7 @@ document.addEventListener('pointerdown', e => {
 }, { passive: true });
 
 addEventListener('resize', () => { closeBoxMenu(true); slideSeg(true); slideTags(true); });
-// Futura (Vintage) and the system font (Standard) are different widths: fit the title and place the sliding thumbs again
+// The looks have type of different widths: fit the title and place the sliding thumbs again
 addEventListener('aos:design', () => requestAnimationFrame(() => { fitTitle(); slideSeg(true); slideTags(true); }));
 addEventListener('aos:words', fitTitle);   // your helper's name went into the page (../home/names.js): the title is measured again
 document.addEventListener('visibilitychange', () => {

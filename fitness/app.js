@@ -521,7 +521,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     render();
   });
   window.addEventListener('resize', () => { const box = main.querySelector('.seg'); if (box) window.AllisonOS.slide(box, box.querySelector('[aria-pressed="true"]'), 'seg:period', { jump: true }); });
-  // Futura (Vintage) and the system font (Standard) are different widths: the Week / Month thumb is measured again
+  // The looks have type of different widths: the Week / Month thumb is measured again
   window.addEventListener('aos:design', () => requestAnimationFrame(() => { const box = main.querySelector('.seg'); if (box) window.AllisonOS.slide(box, box.querySelector('[aria-pressed="true"]'), 'seg:period', { jump: true }); }));
 
   // ---------------------------------------------------------------------

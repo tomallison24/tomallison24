@@ -11,10 +11,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   throw new Error('Weather refuses to run inside a frame');
 }
 // Which design is on (design.js), read at each draw, and the screen and any open sheet redrawn on a change
-// (aos:design, at the bottom). vintage(): a flat design - Vintage, or Layers and Tron, which repaint it.
+// (aos:design, at the bottom). Linen and Material repaint Vintage.
 const look = () => (window.aosDesign ? aosDesign.get() : 'vintage');
-const vintage = () => look() !== 'glass';
-const pearl = () => look() === 'layers';   // Pearl (its id is Layers'): the weather drawn in lines of light (PEARL, below)
 // The data (NWS, Open-Meteo) is in data.js, shared with Home's weather pill.
 const { SEV, getJSON, ymd, inUS, fetchBase, store } = WXD;   // store: wx.* in localStorage (data.js has the same one); the rest of WXD is data.js's own
 
@@ -31,38 +29,7 @@ const STORM_PARTS = {
 const GEAR = '<svg class="gear" viewBox="0 0 24 24" stroke-width="1.7" width="14" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.3 2.3 2.6-.7.6 2.6 2.6.6-.7 2.6 2.3 1.3-2.3 1.3.7 2.6-2.6.6-.6 2.6-2.6-.7L12 20.5l-1.3-2.3-2.6.7-.6-2.6-2.6-.6.7-2.6L3.5 12l2.3-1.3-.7-2.6 2.6-.6.6-2.6 2.6.7z"/></svg>';   // the gear every aOS app's Settings button has (Orders' line drawing)
 // Refresh is the one line drawing every aOS app uses (DESIGN.md rule 13), not Material's filled arrow
 const REFRESH = '<path d="M20 11.2a8 8 0 0 0-14.6-4.4L4 8.4"/><path d="M4 3.8v4.6h4.6"/><path d="M4 12.8a8 8 0 0 0 14.6 4.4l1.4-1.6"/><path d="M20 20.2v-4.6h-4.6"/>';
-// Pearl: each kind of weather as a line of light on a 64 x 64 grid, in place of Material's filled shapes (stroke in
-// screen pixels, so it is a hairline at every size). The hero's sun turns slowly, its clouds drift and its rain falls
-// (#vintage block's Pearl rules; still with Reduce Motion). A cloud in front of the sun or the moon hides what's behind it.
-const PL_CLOUD = 'M19 47h27a9 9 0 0 0 1-17.9A13 13 0 0 0 22.5 26 10.5 10.5 0 0 0 19 47z';
-const plRays = (cx, cy, r1, r2, n = 8) => '<g class="pl-rays">' + Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2;
-  return `<path d="M${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}L${(cx + Math.cos(a) * r2).toFixed(1)} ${(cy + Math.sin(a) * r2).toFixed(1)}"/>`; }).join('') + '</g>';
-const plCloud = (dy = 0) => `<g class="pl-drift"><path d="${PL_CLOUD}"${dy ? ` transform="translate(0,${dy})"` : ''}/></g>`;
-const plDrops = (xs, len = 7) => xs.map((x, i) => `<path class="pl-drop" style="animation-delay:${(i * 0.9).toFixed(1)}s" d="M${x} 46l-2 ${len}"/>`).join('');
-const plFlakes = xs => xs.map((x, i) => `<circle class="pl-flake" style="animation-delay:${(i * 1.6).toFixed(1)}s" cx="${x}" cy="49" r="1.3"/>`).join('');
-const PL_MOON = (cx, cy, r) => `<path d="M${cx + r * 0.35} ${cy - r}A${r} ${r} 0 1 0 ${cx + r} ${cy + r * 0.5}A${r * 0.82} ${r * 0.82} 0 0 1 ${cx + r * 0.35} ${cy - r}z"/>`;
-let plN = 0;
-const plBehind = inner => { const id = 'plc' + (++plN); return `<clipPath id="${id}"><path clip-rule="evenodd" d="M0 0H64V64H0z${PL_CLOUD}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`; };
-const PEARL = {
-  'weather-sunny': () => `${plRays(32, 32, 17, 23)}<circle cx="32" cy="32" r="11"/>`,
-  'weather-night': () => PL_MOON(30, 32, 15),
-  'weather-partly-cloudy': () => plBehind(`${plRays(40, 22, 11, 15)}<circle cx="40" cy="22" r="7"/>`) + plCloud(),
-  'weather-night-partly-cloudy': () => plBehind(PL_MOON(39, 22, 9)) + plCloud(),
-  'weather-cloudy': () => plCloud(),
-  'weather-rainy': () => plCloud(-7) + plDrops([24, 32, 40]),
-  'weather-pouring': () => plCloud(-7) + plDrops([20, 27, 34, 41], 10),
-  'weather-snowy': () => plCloud(-7) + plFlakes([24, 32, 40]),
-  'weather-snowy-rainy': () => plCloud(-7) + plDrops([24, 40]) + plFlakes([32]),
-  'weather-hail': () => plCloud(-7) + [24, 32, 40].map((x, i) => `<circle class="pl-flake" style="animation-delay:${i * 0.7}s" cx="${x}" cy="49" r="2"/>`).join(''),
-  'weather-lightning': () => plCloud(-7) + '<path class="pl-bolt" d="M34 40l-5 9h7l-4 9"/>',
-  'weather-lightning-rainy': () => plCloud(-7) + '<path class="pl-bolt" d="M33 40l-5 9h7l-4 9"/>' + plDrops([22, 43]),
-  'weather-fog': () => '<g class="pl-drift"><path d="M14 26h36M18 34h32M14 42h30"/></g>',
-  'weather-windy': () => '<g class="pl-drift"><path d="M10 26h28a6 6 0 1 0-6-6M10 34h38a6 6 0 1 1-6 6M10 42h20"/></g>',
-  'weather-windy-variant': () => '<g class="pl-drift"><path d="M10 26h28a6 6 0 1 0-6-6M10 34h38a6 6 0 1 1-6 6M10 42h20"/></g>',
-  alert: () => '<path d="M32 12 55 51H9z"/><path d="M32 27v12M32 45.5v.5"/>',   // a warning, in its severity's colour
-};
 const svg = (name, size, style) => {
-  if (pearl() && PEARL[name]) return `<svg class="i pl" viewBox="0 0 64 64" width="${size}" height="${size}" style="${style || ''}" fill="none" stroke="currentColor" aria-hidden="true">${PEARL[name]()}</svg>`;
   if (name === 'refresh') return `<svg class="i" viewBox="0 0 24 24" width="${size}" height="${size}" style="${style || ''}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${REFRESH}</svg>`;
   const d = MDI[name] || MDI['weather-cloudy'];
   let paths = `<path fill="currentColor" d="${d}"/>`;
@@ -135,12 +102,12 @@ const V = {
 };
 // The design's sky for a condition (a gradient in Standard, a colour group in Vintage) and its
 // icon colours: a glowing tint in Standard, flat Retro ink in Vintage.
-const skies = () => vintage() ? V.groups : V.vivid;
-const tintOf = c => vintage() ? (V.retroTints[c] || 'var(--wv-ink)') : (V.tints[c] || '#FFFFFF');
-const glowing = (tint, blur, alpha) => vintage() ? `color:${tint};` : `color:${tint};filter:drop-shadow(0 0 ${blur}px ${tint}${alpha});`;
-const SUN = () => vintage() ? 'var(--wv-sun)' : '#FFD60A';
+const skies = () => V.groups;
+const tintOf = c => (V.retroTints[c] || 'var(--wv-ink)');
+const glowing = (tint, blur, alpha) => `color:${tint};`;
+const SUN = () => 'var(--wv-sun)';
 // The hour and day sheets' hero: the sky's gradient in Standard; its colour group's disc in Vintage.
-const heroBg = sky => vintage() ? `data-c="${sky}" style="--k:0"` : `style="background:${sky};--k:0"`;
+const heroBg = sky => `data-c="${sky}" style="--k:0"`;
 
 // ---- Sun: the sunrise equation, so day/night is astronomical everywhere ----
 // (NWS's isDaytime is a fixed 6am-6pm split, not the sun.) Accurate to about
@@ -662,7 +629,7 @@ function w3Hero(m) {
   const gps = S.loc && S.loc.mode === 'gps';
   // Drawn by render(): in Standard the gradient fills the whole screen; in Vintage the disc sits behind the
   // top of the page and takes its colour from <html data-c> (the #vintage style block).
-  heroSky = vintage() ? `<div class="w3-sky"></div>${fx}` : `<div class="w3-sky" style="background:${sky};"></div>${fx}`;
+  heroSky = `<div class="w3-sky"></div>${fx}`;
   return `
     <div class="w3-in${S.heroRise ? ' rise' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -671,7 +638,7 @@ function w3Hero(m) {
           <div class="w3-temp" style="font-size:${String(temp).length >= 3 ? 62 : 76}px;line-height:0.95;margin-top:14px;font-variant-numeric:tabular-nums;">${temp}<span style="opacity:0.9;">°</span></div>
         </div>
         <div class="w3-side" style="display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none;">
-          <div class="w3-ico ${move}">${svg(icon, 56, vintage() ? 'color:var(--wv-disc-ink);' : glowing(tint, 10, '99'))}</div>
+          <div class="w3-ico ${move}">${svg(icon, 56, 'color:var(--wv-disc-ink);')}</div>
           <div style="font-size:18px;font-weight:600;letter-spacing:-0.3px;margin-top:10px;line-height:1.2;">${words}</div>
           <div style="font-size:16px;font-weight:500;letter-spacing:-0.1px;opacity:0.92;margin-top:4px;line-height:1.2;">${hl}</div>
         </div>
@@ -681,83 +648,6 @@ function w3Hero(m) {
 }
 
 
-// ---- Pearl: Horizon. No cards: the weather drawn in light on Pearl's ground. ----
-// The condition in light over the temperature, centred; a line that says what the rain will do; the next 24 hours
-// as one line of light, like a horizon, each hour's weather and temperature over it, the rain hanging under it with its chance under
-// each hour; the week as lines of light alone. Short hairlines part them (data-pl-line: ../home/pearl.js lights them
-// where your eyes rest and draws the dust into them). Feels like, humidity, wind and radar keep their own views.
-const plSmooth = pts => pts.map((p, i) => { if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`; const q = pts[i - 1], k = (p[0] - q[0]) / 2;
-  return `C${(q[0] + k).toFixed(1)} ${q[1].toFixed(1)} ${(p[0] - k).toFixed(1)} ${p[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }).join('');
-const plIcon = (c, dark) => (dark && V.icons[c + '-night']) || V.icons[c] || 'weather-cloudy';
-// what the rain will do in the next 12 hours, in a line
-function plRain(m) {
-  const hrs = (m.fc.hourly || []).slice(0, 12), at = t => hrFmt(t, m.tz), pop = m.rKind === 'pop';
-  const i = hrs.findIndex(h => wet(m, h.r));
-  if (i < 0) return 'Dry for the next 12 hours.';
-  const top = Math.max(...hrs.slice(i).map(h => h.r)), word = pop && top < 50 ? 'A chance of rain' : 'Rain likely';
-  const j = hrs.findIndex((h, k) => k > i && !wet(m, h.r));
-  if (i === 0) return j < 0 ? 'Rain now, on through the next 12 hours.' : `Rain now, easing by ${at(hrs[j].t)}.`;
-  return j < 0 ? `${word} from ${at(hrs[i].t)}, on into the night.` : `${word} from ${at(hrs[i].t)}, easing by ${at(hrs[j].t)}.`;
-}
-function plHero(m) {
-  const { entity, fc, sun } = m, a = entity.attributes, c = entity.state, today = (fc.daily || [])[0] || {};
-  const temp = a.temperature == null ? '--' : Math.round(a.temperature), gps = S.loc && S.loc.mode === 'gps';
-  const more = [a.wind_speed != null ? `Wind ${Math.round(a.wind_speed)} ${a.wind_speed_unit || ''}${a.wind_bearing != null ? ' from the ' + compassLong(a.wind_bearing) : ''}` : '',
-    a.humidity != null ? `humidity ${Math.round(a.humidity)}%` : ''].filter(Boolean).join(', ');
-  heroSky = '';
-  return `<div class="w3-in pl-hero${S.heroRise ? ' rise' : ''}">
-      <div class="w3-ico pl-gl">${svg(plIcon(c, sun.night), 76)}</div>
-      <button class="w3-place pl-place" data-action="location" aria-label="Places">${gps ? svg('navigation-variant', 12) : ''}<span${S.loc.name && S.loc.name !== 'My Location' ? ' translate="no"' : ''}>${esc(S.loc.name || 'My Location')}</span>${svg('chevron-down', 16)}</button>
-      <div class="w3-temp pl-t">${temp}°</div>
-      <div class="pl-cond">${V.words[c] || c}${today.h != null ? ` <em>· H ${today.h}° L ${today.l}°</em>` : ''}</div>
-    </div>
-    <div class="pl-short" data-pl-line></div>
-    <p class="pl-say">${plRain(m)}${more ? ` <span>${more[0].toUpperCase() + more.slice(1)}.</span>` : ''}</p>`;
-}
-function plHours(m) {
-  const { entity, tz } = m, head = viewHead(m), seq = hourSeq(m), hrs = seq.filter(x => x.kind === 'hour');
-  if (!hrs.length) return head + '<div style="font-size:16px;opacity:0.75;padding:10px 0;">Forecast unavailable</div>';
-  const a = entity.attributes, unit = a.precipitation_unit || '', metric = (a.temperature_unit || '').indexOf('C') >= 0, pop = m.rKind === 'pop';
-  const W = 58, PAD = 22, BASE = 112, H = 160, w = PAD * 2 + W * hrs.length;
-  const vs = hrs.map(x => x.v), lo = Math.min(...vs), span = Math.max(metric ? 5 : 9, Math.max(...vs) - lo);
-  const X = i => PAD + W * i + W / 2, Y = v => 48 + (1 - (v - lo) / span) * 38, xAt = t => X(0) + (t - hrs[0].t) / 3600 * W;
-  const pts = hrs.map((x, i) => [X(i), Y(x.v)]);
-  let out = `<line x1="0" y1="${BASE}" x2="${w}" y2="${BASE}" class="pl-base"/><line x1="${X(0)}" y1="14" x2="${X(0)}" y2="${BASE}" class="pl-nowl"/>`
-    + `<path class="pl-hline" d="${plSmooth(pts)}"/>`;
-  hrs.forEach((x, i) => {
-    const [px, py] = pts[i], ic = plIcon(x.c, x.dark);
-    out += `<circle cx="${px}" cy="${py}" r="${i ? 1.8 : 3}" class="pl-pt"/><text x="${px}" y="${(py - 10).toFixed(1)}">${x.v}°</text>`
-      + `<text class="pl-h" x="${px}" y="${BASE - 9}">${x.now ? 'Now' : hrOf(x.t, tz) === 0 ? dayFmt(x.t, tz) : hrFmt(x.t, tz)}</text>`;
-    out += `<g transform="translate(${px - 10} 2)">${svg(ic, 20)}</g>`;   // each hour's weather, in light, over its temperature
-    const f = Math.min(1, Math.max(0, pop ? x.r / 100 : x.r / (unit === 'mm' ? 6 : 0.25)));
-    if (pop ? x.r >= 5 : x.r > 0) {   // the rain under the line, and its chance under each hour
-      const n = Math.max(1, Math.min(5, Math.ceil(f * 5))), len = 5 + f * 16, dry = wet(m, x.r) ? '' : ' dry';
-      for (let k = 0; k < n; k++) out += `<line class="pl-drop${dry}" x1="${(px - (n - 1) * 3 + k * 6).toFixed(1)}" y1="${BASE + 5}" x2="${(px - (n - 1) * 3 + k * 6 - 1.5).toFixed(1)}" y2="${(BASE + 5 + len * (0.75 + 0.25 * ((k * 7) % 3) / 2)).toFixed(1)}"/>`;
-      out += `<text class="pl-r${dry}" x="${px}" y="${BASE + 36}">${x.r}${unit}</text>`;
-    }
-  });
-  seq.filter(x => x.kind === 'rise' || x.kind === 'set').forEach(x => {
-    const px = xAt(x.t);
-    out += `<line class="pl-mkl" x1="${px}" y1="${BASE - 3}" x2="${px}" y2="${BASE + 3}"/><text class="pl-mk" x="${px}" y="${H - 6}">${x.kind === 'rise' ? 'Sunrise' : 'Sunset'} ${minFmt(x.t, tz)}</text>`;
-  });
-  const hits = hrs.map((x, i) => `<div class="pl-hc" data-hour="${x.t}" role="button" tabindex="0" aria-label="Details for ${x.now ? 'now' : hrFmt(x.t, tz)}" style="left:${X(i) - W / 2}px;width:${W}px"></div>`).join('');
-  return head + `<div class="hx pl-hz"><div class="hx-tray" id="hxTray"><div class="pl-hzin" style="width:${w}px;height:${H}px"><svg class="pl-hzsvg" width="${w}" height="${H}" aria-hidden="true">${out}</svg>${hits}</div></div></div>`;
-}
-function plDays(m) {
-  const { entity, fc, tz } = m, days = (fc.daily || []).slice(0, 7);
-  if (!days.length) return '';
-  const unit = entity.attributes.precipitation_unit || '', cur = entity.attributes.temperature;
-  const min = Math.min(...days.map(d => d.l)), max = Math.max(...days.map(d => d.h)), pos = t => ((t - min) / Math.max(1, max - min) * 100).toFixed(1);
-  const rows = days.map((d, i) => {
-    const name = i === 0 ? 'Today' : dayFmt(d.t, tz), a = pos(d.l), b = pos(d.h);
-    const now = i === 0 && cur != null && d.h > d.l ? `<u style="left:${((Math.min(Math.max(cur, d.l), d.h) - d.l) / (d.h - d.l) * 100).toFixed(1)}%"></u>` : '';
-    return `<div class="pl-w" data-day="${i}" role="button" tabindex="0" aria-label="Details for ${i === 0 ? 'today' : dayLong(d.t, tz)}">
-      <span class="pl-wn">${name}</span>${svg(V.icons[d.c] || 'weather-cloudy', 20)}
-      <span class="pl-wr"><s style="left:calc(${a}% - 6px)">${d.l}°</s><i style="left:${a}%;width:${(b - a).toFixed(1)}%">${now}</i><b style="left:calc(${b}% + 6px)">${d.h}°</b></span>
-      <span class="pl-wp">${wet(m, d.r) ? d.r + unit : ''}</span></div>`;
-  });
-  return `<div class="pl-short" data-pl-line></div><div class="w3-dhead">7-day forecast</div><div class="pl-week">${rows.join('')}</div>`;
-}
 
 // Which way an hour's icon moves, by its weather.
 function hourMotion(c, dark) {
@@ -898,12 +788,12 @@ function w3Hours(m) {
     const label = x.now ? 'Now' : (hourOf(x.t) === 0 ? `<span class="hx-day">${dayOf(x.t)}</span>` : fmt(x.t));
     let ico, shown, extra = '';
     if (mode === 'humidity') {
-      ico = `<div class="hx-ico${mv('bob')}">${svg('water-percent', 25, vintage() ? 'color:var(--wv-rain);' : glowing('#9FD8FF', 7, '88'))}</div>`;
+      ico = `<div class="hx-ico${mv('bob')}">${svg('water-percent', 25, 'color:var(--wv-rain);')}</div>`;
       shown = v + '%';
-      extra = `<div class="hx-bar" style="height:${Math.round(4 + Math.min(1, v / 100) * 13)}px${vintage() ? '' : ';background:linear-gradient(180deg,#B8F0FF,#37B6D9);box-shadow:0 0 10px rgba(55,182,217,.55)'}"></div><div class="hx-lbl">${dampWord(v)}</div>`;   // Vintage: flat teal (#vintage)
+      extra = `<div class="hx-bar" style="height:${Math.round(4 + Math.min(1, v / 100) * 13)}px"></div><div class="hx-lbl">${dampWord(v)}</div>`;   // Vintage: flat teal (#vintage)
     } else if (mode === 'wind') {
       const rot = ((x.wd || 0) + 180) % 360, dur = Math.max(0.9, Math.min(3.2, 3.2 - v / (metric ? 16 : 10))).toFixed(2);
-      ico = `<div class="hx-ico"><span class="hx-rot" style="transform:rotate(${x.wd == null ? 0 : rot}deg)">${svg('navigation', 21, `${vintage() ? 'color:var(--wv-ink);' : 'color:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.45));'}${x.now ? `animation:hx-swayr ${dur}s ease-in-out infinite alternate;` : ''}`)}</span></div>`;
+      ico = `<div class="hx-ico"><span class="hx-rot" style="transform:rotate(${x.wd == null ? 0 : rot}deg)">${svg('navigation', 21, `color:var(--wv-ink);${x.now ? `animation:hx-swayr ${dur}s ease-in-out infinite alternate;` : ''}`)}</span></div>`;
       shown = String(v);
       extra = `<div class="hx-lbl">${compass(x.wd)}</div>`;
     } else {
@@ -1100,16 +990,11 @@ function radarSync() {
 // A temperature's colour on the five-stop Celsius ramp: cold blue through green to hot orange
 // (in Vintage, cold teal through olive and mustard to hot burnt orange, the Retro colours).
 // Absolute, so 30° looks the same in any week.
-const pearlDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 function rampOf(m) {
   const f = (m.entity.attributes.temperature_unit || '').indexOf('F') >= 0;
   const all = {
     vintage: [[0, [47, 128, 138]], [10, [64, 152, 134]], [18, [137, 152, 48]], [25, [227, 167, 47]], [32, [216, 87, 42]]],
-    layers: pearlDark()   // Pearl: quiet - ice blue, through white (carbon by day), to a soft amber
-      ? [[0, [126, 168, 255]], [10, [150, 200, 238]], [18, [214, 226, 240]], [25, [240, 210, 162]], [32, [240, 164, 132]]]
-      : [[0, [62, 104, 186]], [10, [72, 124, 156]], [18, [92, 98, 110]], [25, [166, 124, 64]], [32, [176, 88, 64]]],
-    grid: [[0, [96, 125, 160]], [10, [140, 160, 185]], [18, [168, 174, 184]], [25, [251, 96, 73]], [32, [228, 31, 36]]],   // cold steel to hot red
-    glass: [[0, [122, 184, 255]], [10, [90, 200, 250]], [18, [126, 217, 87]], [25, [255, 214, 10]], [32, [255, 159, 10]]],
+    linen: [[0, [94, 128, 170]], [10, [104, 152, 158]], [18, [122, 152, 110]], [25, [214, 168, 84]], [32, [200, 106, 70]]],   // slate, through sage, to sand and clay
     material: [[0, [66, 133, 244]], [10, [36, 193, 224]], [18, [52, 168, 83]], [25, [251, 188, 4]], [32, [234, 67, 53]]],   // Google's blue, through green and yellow, to its red
   };
   const stops = all[look()] || all.vintage;   // a look with no ramp of its own takes Vintage's, never none
@@ -1167,10 +1052,9 @@ function wDays(m) {
 // Active NWS watches/warnings/advisories for this point, most severe first.
 function alertCards(m) {
   const rank = SEV;
-  const vin = vintage();
-  const tint = vin ? { Extreme: 'var(--wv-al-hi)', Severe: 'var(--wv-al-hi)', Moderate: 'var(--wv-al-mid)' } : { Extreme: '#FF453A', Severe: '#FF453A', Moderate: '#FF9F0A' };
+  const tint = { Extreme: 'var(--wv-al-hi)', Severe: 'var(--wv-al-hi)', Moderate: 'var(--wv-al-mid)' };
   return m.alerts.slice().sort((a, b) => (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4)).map((a, i) => {
-    const c = tint[a.severity] || (vin ? 'var(--wv-al-lo)' : '#FFD60A');
+    const c = tint[a.severity] || 'var(--wv-al-lo)';
     // NWS leaves out a field now and then: a nameless alert is a "Weather alert", and an end that is not a date shows its severity instead
     const ends = a.ends ? new Date(a.ends) : null;
     const until = ends && !isNaN(ends) ? 'Until ' + ends.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: m.tz }) : a.severity || '';
@@ -1179,7 +1063,7 @@ function alertCards(m) {
     const open = !!S.alertOpen[key];
     return `<div class="alert${open ? ' open' : ''}">
       <button data-alert="${esc(key)}" aria-expanded="${open}">
-        <span class="dot" style="background:${vin ? `color-mix(in srgb, ${c} 16%, transparent)` : c + '22'};color:${c};">${svg('alert', 20)}</span>
+        <span class="dot" style="background:color-mix(in srgb, ${c} 16%, transparent);color:${c};">${svg('alert', 20)}</span>
         <span class="t"><b${a.event ? ' translate="no"' : ''}>${esc(event)}</b><small>${esc(until)}</small></span>
         <span class="chev">${svg('chevron-right', 20)}</span>
       </button>
@@ -1337,7 +1221,6 @@ function renderShell(inner, keepSky) {
 // scroll away with the page. (In Standard the sky fills the screen, where its style sheet puts it.)
 function placeSky() {
   const c = document.getElementById('card');
-  if (!vintage()) { skyEl.style.top = ''; skyEl.style.removeProperty('--pad'); return; }
   if (!c || skyEl.hidden) return;
   const at = Math.max(0, Math.round(c.getBoundingClientRect().top + window.scrollY)), y = Math.max(0, at - 120);   // a little room above the card, so the disc is not cut off at the top
   skyEl.style.top = y + 'px'; skyEl.style.setProperty('--pad', (at - y) + 'px');
@@ -1365,11 +1248,10 @@ function draw() {
   if (!card.contains(days)) { card.replaceChildren(hero, hours, days); }
   if (!app.contains(card) || app.firstElementChild !== alerts) { app.replaceChildren(alerts, card, foot); }
 
-  put(hero, pearl() ? plHero(m) : w3Hero(m));
+  put(hero, w3Hero(m));
   skyEl.hidden = false;
   put(skyEl, heroSky);
-  if (vintage()) { document.documentElement.dataset.c = sky; document.body.style.background = ''; }   // the colour group: the ground, and the disc behind the top of the page (#vintage)
-  else { document.body.style.background = sky; delete document.documentElement.dataset.c; }          // the same colours under the sky layer, for the bounce at either end of the page
+  document.documentElement.dataset.c = sky; document.body.style.background = '';   // the colour group: the ground, and the disc behind the top of the page (#vintage)
   S.heroRise = false;
   // Keep the tray where you left it: remember which hour is at its left edge, and after a
   // repaint (or the hour rolling over) put that same hour back there. A new place starts at "Now".
@@ -1379,7 +1261,7 @@ function draw() {
     const edge = tray.getBoundingClientRect().left, c = [...tray.querySelectorAll('[data-hour]')].find(c => c.getBoundingClientRect().right > edge + 6);
     if (c) anchor = { t: c.dataset.hour, d: c.getBoundingClientRect().left - edge };
   }
-  put(hours, pearl() && S.view === 'now' ? plHours(m) : w3Hours(m));
+  put(hours, w3Hours(m));
   const tray2 = document.getElementById('hxTray');
   if (tray2 && anchor) {
     const c = tray2.querySelector(`[data-hour="${anchor.t}"]`);
@@ -1399,7 +1281,7 @@ function draw() {
         { duration: swiped ? 360 : 420, easing: 'cubic-bezier(.22,1,.36,1)' });
     }
   }
-  put(days, pearl() ? plDays(m) : wDays(m));
+  put(days, wDays(m));
 
   const at = new Date(S.data.fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const status = S.loading ? `${svg('refresh', 14, '').replace('class="i"', 'class="i spin"')} Updating…`
@@ -1523,7 +1405,7 @@ function fillHour() {
   const daylight = rise && set ? `<div class="hd-tile wide" style="--k:5"><div class="hd-k">${svg('weather-sunset-up', 18, `color:${SUN()};`)}Sunrise</div><div class="hd-v">${minFmt(rise, tz)}</div></div><div class="hd-tile wide" style="--k:5"><div class="hd-k">${svg('weather-sunset-down', 18, `color:${SUN()};`)}Sunset</div><div class="hd-v">${minFmt(set, tz)}</div></div>` : '';
   hourBody.innerHTML = `<div class="hd-hero" ${heroBg(sky)}>
       <div><div class="hd-temp">${x.v}<span>°</span></div><div class="hd-words">${(x.dark && x.c === 'sunny') ? 'Clear' : (V.words[x.c] || x.c)}</div></div>
-      ${svg(icon, 76, vintage() ? 'color:var(--wv-disc-ink);' : glowing(tint, 12, '99'))}
+      ${svg(icon, 76, 'color:var(--wv-disc-ink);')}
     </div>
     <div class="hd-grid">${tiles.join('')}${daylight}</div>${x.now ? nowSource(S.data.cur.how, tz, metric) : ''}`;
   hourBody.scrollTop = 0;
@@ -1604,7 +1486,7 @@ function dayChart(m, hrs, rise, set) {
     ? `<line x1="${x(nowF).toFixed(1)}" x2="${x(nowF).toFixed(1)}" y1="${YT - 18}" y2="${RB}" stroke="#fff" class="dd-now" stroke-width="1.5" stroke-dasharray="2 3" opacity="0.75"/><text x="${Math.max(X0 + 12, x(nowF)).toFixed(1)}" y="${YT - 22}" text-anchor="middle">Now</text>` : '';
   return `<svg class="dd-chart" viewBox="0 0 320 156" role="img" aria-label="Temperature from ${lo}° to ${hi}° through the day">
       <defs><linearGradient id="ddT" gradientUnits="userSpaceOnUse" x1="0" y1="${YB}" x2="0" y2="${YT}">${grad}</linearGradient>
-        <linearGradient id="ddA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" class="dd-fade" stop-opacity="${vintage() ? 0.18 : 0.16}"/><stop offset="1" stop-color="#fff" class="dd-fade" stop-opacity="0"/></linearGradient></defs>
+        <linearGradient id="ddA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" class="dd-fade" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" class="dd-fade" stop-opacity="0"/></linearGradient></defs>
       ${night}
       <line x1="${X0}" x2="${X1}" y1="${RB}" y2="${RB}" stroke="rgba(255,255,255,0.22)" class="dd-base"/>
       ${bars}
@@ -1612,7 +1494,7 @@ function dayChart(m, hrs, rise, set) {
       <path d="${d}" fill="none" stroke="url(#ddT)" stroke-width="3.5" stroke-linecap="round"/>
       ${nowM}${marks}${ticks}
     </svg>
-    <div class="dd-key"><span><i style="background:linear-gradient(90deg,${ramp(lo)},${ramp(hi)})"></i>Temperature</span><span><i ${vintage() ? 'class="dd-rain"' : 'style="background:#5AC8FA"'}></i>${m.rKind === 'pop' ? 'Chance of rain' : 'Rain'}</span><span><i ${vintage() ? 'class="dd-night"' : 'style="background:rgba(0,8,30,0.45)"'}></i>Night</span></div>`;   // Vintage: coloured by #vintage
+    <div class="dd-key"><span><i style="background:linear-gradient(90deg,${ramp(lo)},${ramp(hi)})"></i>Temperature</span><span><i class="dd-rain"></i>${m.rKind === 'pop' ? 'Chance of rain' : 'Rain'}</span><span><i ${'class="dd-night"'}></i>Night</span></div>`;   // Vintage: coloured by #vintage
 }
 
 // Tap a day: the hour popup's Liquid Glass sheet, for a whole day, with arrows to step through the week.
@@ -1666,7 +1548,7 @@ function fillDay() {
 
   dayBody.innerHTML = `<div class="hd-hero" ${heroBg(sky)}>
       <div><div class="hd-temp" aria-label="High ${d.h}°, low ${d.l}°">${d.h}<span>°</span><em>${d.l}°</em></div><div class="hd-words">${V.words[d.c] || d.c}</div></div>
-      ${svg(icon, 76, vintage() ? 'color:var(--wv-disc-ink);' : glowing(tint, 12, '99'))}
+      ${svg(icon, 76, 'color:var(--wv-disc-ink);')}
     </div>
     <div class="hd-grid"><div class="hd-tile full" style="--k:1"><div class="hd-k">${line('thermo', 17)}Through the day</div>${dayChart(m, hrs, rise, set)}</div>${tiles.join('')}</div>`;
   dayBody.scrollTop = 0;

@@ -22,7 +22,7 @@
 //   came due then is listed under Alarms as missed when Clock is next opened (or rings,
 //   if it's less than ten minutes late).
 // - Everything is kept on this phone, in localStorage (the key is the page's aos-store meta).
-// - Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass).
+// - Three designs, picked in Settings > Design: Vintage (the default), Linen and Material.
 //   design.js applies the one kept in set.design before the page is drawn.
 
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
@@ -112,8 +112,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     S.sw.laps = Array.isArray(S.sw.laps) ? S.sw.laps.filter(n => typeof n === 'number' && n >= 0) : [];
     S.sw.acc = +S.sw.acc || 0; S.sw.t0 = +S.sw.t0 || 0; S.sw.run = !!S.sw.run && S.sw.t0 > 0;
     if (S.sw.face !== 'analog') S.sw.face = 'digital';
-    if (S.set.design === 'neon') S.set.design = 'layers';   // Night Drive, which Layers replaced
-    if (!['glass', 'layers', 'grid', 'material'].includes(S.set.design)) S.set.design = 'vintage';
+    if (['glass', 'neon', 'layers', 'grid'].includes(S.set.design)) S.set.design = 'linen';   // looks that were retired (design.js)
+    if (!['linen', 'material'].includes(S.set.design)) S.set.design = 'vintage';
     const hm = S.set.home;   // the main clock's city: null is this phone's own time zone
     S.set.home = hm && typeof hm.name === 'string' && L.validZone(hm.tz) ? { name: hm.name.slice(0, 60), where: String(hm.where || '').slice(0, 60), tz: hm.tz } : null;
     ['h', 'm', 's'].forEach(k => { const v = Math.floor(+S.pick[k] || 0); S.pick[k] = Math.max(0, Math.min(k === 'h' ? 23 : 59, v)); });
@@ -145,7 +145,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
 
   // ---------------------------------------------------------------------
   // Faces: one SVG (200 x 200), its hands turned by setHands. The Vintage design's
-  // style sheet shows the starburst (.rays) behind it; Standard hides it.
+  // style sheet shows the starburst (.rays) behind it; the other looks hide it.
   // ---------------------------------------------------------------------
   function faceSVG(kind) {
     const big = kind === 'big', P = (r, a) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(2));
@@ -822,9 +822,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const ST = window.AllisonOS.settings;
   const DESIGNS = [
     ['vintage', 'Vintage', 'Mid-century: cream and walnut, mustard, teal and orange'],
-    ['glass', 'Standard', 'Sea glass: frosted glass in the AllisonOS colors'],
-    ['layers', 'Pearl', 'Light in the dust: lines of light on near-black, carbon on cream by day'],
-    ['grid', 'Tron <span class="se">Special Edition</span>', 'Light cycles: red light on a black grid, as in Tron: Ares'],
+    ['linen', 'Linen', 'Warm and minimal: soft white, thin edges, sage by day and mint at night'],
     ['material', 'Material', 'Material 3 Expressive, as in Google Home: tonal cards, round buttons, Google Sans'],
   ];
   const designPicker = () => '<div role="radiogroup" aria-label="Design">' + DESIGNS.map(([id, name, note]) => `<button class="snd" type="button" role="radio" data-design="${id}" aria-checked="${S.set.design === id}"><span class="sw ${id}" aria-hidden="true"></span><span class="grow"><b>${name}</b><small>${note}</small></span><span class="tick">${ICON.tick}</span></button>`).join('') + '</div>';
@@ -844,7 +842,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   addEventListener('clock:design', () => { if (window.clockDesign && clockDesign.get() !== S.set.design) { S.set.design = clockDesign.get(); paintSettings(); } });
   // one listener for the sheet
   $('setBody').addEventListener('click', e => {
-    // Design: Vintage, Standard, Pearl or Tron, at once (design.js swaps the style sheet, the sky, the icon iOS would take)
+    // Design: Vintage, Linen or Material, at once (design.js swaps the style sheet, the sky, the icon iOS would take)
     const d = e.target.closest('[data-design]');
     if (d) {
       if (d.dataset.design === S.set.design) return;

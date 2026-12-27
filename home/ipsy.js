@@ -53,18 +53,18 @@
   const me = document.currentScript;
   // The look: fixed by data-look on this script, else the page's (data-look on <html>), and kept in step with it.
   const FIXED = me && me.dataset.look;
-  // Layers and Tron wear the Vintage outfit, in their own colours (ipsy-layers, ipsy-grid on top of ipsy-vintage).
-  const LOOK = () => { const l = FIXED || document.documentElement.dataset.look; return l === 'neon' ? 'layers' : /^(vintage|layers|grid|material)$/.test(l || '') ? l : 'glass'; };
+  // Linen and Material wear the Vintage outfit's shapes and Material's parts (--md-*, which both looks set), then their own.
+  const LOOK = () => { const l = FIXED || document.documentElement.dataset.look; return /^(glass|neon|layers|grid)$/.test(l || '') ? 'linen' : /^(linen|material)$/.test(l || '') ? l : 'vintage'; };
   const followers = new Set();                       // elements that wear the page's look
-  const dress = (el, l) => { for (const k of ['vintage', 'glass', 'layers', 'grid', 'material']) el.classList.toggle('ipsy-' + k, l === k || (k === 'vintage' && (l === 'layers' || l === 'grid' || l === 'material'))); };
+  const dress = (el, l) => { for (const k of ['vintage', 'linen', 'material']) el.classList.toggle('ipsy-' + k, l === k || k === 'vintage' || (k === 'material' && l === 'linen')); };
   const wear = (el, l) => dress(el, l || LOOK());
   const follow = el => { followers.add(el); wear(el); };
   for (const ev of ['aos:design', 'aos:look']) addEventListener(ev, () => { followers.forEach(el => wear(el)); redrawAll(); });
-  // the look changed (Tron's rider, or back to the helper you picked)
+  // the look changed (Linen's and Material's a and spark, or back to the helper you picked)
   function redrawAll() { const h = helper(); cells.forEach(c => { if (!c.fixed && c.host.isConnected) drawChar(c, h ? h.who : c.peek); }); onHelper.forEach(fn => { try { fn(h); } catch {} }); }
   new MutationObserver(() => redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // The helper holds still (html.ipsy-paused: its CSS animations paused, Nova's and the beam's loops stopped where
+  // The helper holds still (html.ipsy-paused: its CSS animations paused, Nova's loop stopped where
   // they are) wherever nobody sees it move: the page hidden, aOS Home under an open app, an app's frame put away in
   // aOS, or nobody touching the phone for REST_MS while it's idle. A touch, a key or a scroll wakes it at once, as
   // does any job (a mood other than idle). Each of these ran on every frame before, under the app you were using too.
@@ -82,7 +82,7 @@
     const away = document.visibilityState !== 'visible' || resting || covered();
     if (away === ipsyAway()) return;
     document.documentElement.classList.toggle('ipsy-paused', away);
-    if (!away) { novaKick(); lumKick(); }
+    if (!away) novaKick();
   }
   function ipsyWake() {
     touchedAt = Date.now();
@@ -173,7 +173,7 @@
   //   bubbles), read (a book: get_*, read_*…), scan (glasses and a magnifying glass: find_*, search_*),
   //   write (a notepad: create_*, set_*, update_*…), show (points: show_*), talk (the answer appearing),
   //   done (a hop: a change saved).
-  // Tron puts a lit visor on every helper. Each dresses for the weather where you are (outfit(), below).
+  // Each dresses for the weather where you are (outfit(), below).
   // ---------------------------------------------------------------------------
   const EGG = 'M100 56C134 56 152 80 152 114C152 150 130 168 100 168C70 168 48 150 48 114C48 80 66 56 100 56Z';
   const SPIKES = (() => {
@@ -214,31 +214,14 @@
   const WHO = Object.keys(HELPERS);
   // the robot, the octopus and the otter are retired: whoever picked one has Nova now, with the name they gave it
   const RETIRED = { robot: 'nova', octopus: 'nova', otter: 'nova' };
-  // Tron's rider (Tron: Ares, as the Light Cycle's driver in Tesla's cars): in the Tron look, everyone's helper suits up as
-  // this - black suit and helmet lit with red, the identity disc behind - whichever helper they picked (its name stays theirs).
-  // Not in the picker. Its jobs are the others': a lit data pad to read, a light that sweeps the visor to search, a stylus of
-  // light to write.
-  const RED = '#FF2A2A';
-  HELPERS.rider = { label: 'Ares', kind: 'Ares, the red Light Cycle rider from Tron: Ares', sh: 54, smile: false, cheeks: false,
-    vars: '--limb:#141418;--limbw:11;--paw:#141418;--pawedge:' + RED + ';--foot:#141418',
-    back: '<circle cx="100" cy="116" r="60" fill="none" stroke="' + RED + '" stroke-opacity=".35" stroke-width="3"/><circle cx="100" cy="116" r="48" fill="none" stroke="' + RED + '" stroke-opacity=".18" stroke-width="2"/>',
-    body: '<path d="M58 168Q56 120 74 108Q100 98 126 108Q144 120 142 168Z" fill="#141418" stroke="#2C2C30" stroke-width="1.5"/>'
-      + '<path d="M64 74Q64 34 100 34Q136 34 136 74V94Q136 108 122 110H78Q64 108 64 94Z" fill="#0E0E10" stroke="#2C2C30" stroke-width="1.5"/>'
-      + '<g class="h-rlit" fill="none" stroke="' + RED + '" stroke-width="2.6" stroke-linecap="round"><path d="M100 36V58"/><path d="M66 86Q67 100 78 106"/><path d="M134 86Q133 100 122 106"/>'
-      + '<path d="M70 122Q100 138 130 122"/><path d="M100 132V166"/><path d="M62 160Q64 134 76 116"/><path d="M138 160Q136 134 124 116"/><circle cx="100" cy="150" r="6"/></g>',
-    front: '<g class="h-rvis"><path class="h-rvisor" d="M71 70Q100 58 129 70V90Q100 98 71 90Z"/><rect class="h-rsweep" x="93" y="64" width="14" height="30" rx="7"/>'
-      + '<path d="M80 73Q90 68 102 67" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path class="h-rline" d="M80 84Q100 90 120 84"/></g>' };
-  // Material's helper: the aOS monogram (monoSvg, below), a, O and S drawn as one mark, whichever helper they picked.
+  // Linen's and Material's helper: aOS's lowercase a and a spark (monoSvg, below), whichever helper they picked.
   // Not in the picker; no face, limbs or clothes.
   HELPERS.mono = { label: 'aOS', kind: 'aOS: the lowercase a of aOS with a small spark beside it' };
-  // Pearl's helper (Lumen): in Pearl, everyone's helper is a beam of light that takes the shapes of the sky's strangest
-  // things (lumSvg, below), whichever helper they picked. Not in the picker; no clothes, whatever the weather.
-  HELPERS.beam = { label: 'Lumen', kind: 'Lumen, a mysterious beam of light that changes shape like the things astrophysicists study: a pulsar, a black hole, a galaxy, a nebula, a quasar' };
   // Dressed for the weather where you are (Weather's forecast, kept on the phone: wx.cache, as aOS Home reads it in
   // aOS/home-find.js): an umbrella in rain, a scarf when it's chilly, a coat when it's cold, a woolly hat in snow or
   // a freeze, a sun hat and sunglasses on a warm sunny day. By the feels-like temperature, now: wearing() gives the
   // words ('umbrella coat scarf'), on the drawing as data-wear. No forecast (Weather never opened on this phone, or
-  // its last one is over 12 hours old): dressed as usual. Ares keeps his suit; he takes an umbrella in the rain.
+  // its last one is over 12 hours old): dressed as usual.
   // Off (aOS > Account > Your helper, or ask Ipsy: aos.helper.weather 'off', follows you to your other devices):
   // dressed as usual, whatever the weather.
   // top: the top of the head (where a hat sits); shape: the body's outline (the coat is cut to it); coat, scarf
@@ -248,7 +231,6 @@
     fox: { top: 56, coat: '#2F4A6D', scarf: ['#1F6F6B', '#FFF7EC'] },
     owl: { top: 56, coat: '#C98A2B', scarf: ['#D8572A', '#FFF7EC'] },
     hedgehog: { top: 62, coat: '#4E7A4A', scarf: ['#D8572A', '#FFF7EC'], shape: '<circle cx="100" cy="118" r="48"/>' },
-    rider: { only: ['umbrella'] },
   };
   const UMBRELLA = ['#E3A72F', '#FFF7EC'];
   const wxGet = k => { try { return JSON.parse(ls.get(k, 'null')); } catch { return null; } };
@@ -445,7 +427,7 @@
     const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
     return [f(0), f(8), f(4)];
   }
-  const darkNow = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) || LOOK() === 'grid'; };
+  const darkNow = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
   function novaSvg() {
     queueMicrotask(novaWake);   // once it's on the page
     return '<svg class="ipsy-char" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-who="nova"><g class="h-pose"><g class="h-hop"><g class="h-bob"><g class="h-lean"><g class="h-code">'
@@ -548,187 +530,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Pearl's helper, Lumen: in Pearl, everyone's helper is a beam of light that takes the shapes of the sky's
-  // strangest things, one after another, slowly (Pearl's tempo): a pulsar's sweeping beams round its spinning star
-  // and field lines, a black hole's disk with the light bent over its top (the photon ring), a galaxy's arms, a
-  // planetary nebula's shells, a quasar's jets, a binary's gravitational waves, a comet, a supernova. Its jobs are
-  // shapes too: it listens in waves, thinks as a black hole, reads as a galaxy, searches as a pulsar's beam, writes
-  // as a comet, shows as a jet, talks as a breathing nebula, and is done in a supernova's flash. Not in the picker.
-  // Three strands of light (and a core), each a line of points; between shapes every point flows to its new place,
-  // a little behind the one before it, so the beam pours itself into each shape. Dust drifts in and is taken in at
-  // the core, as Pearl's dust is by its lines of light. On a canvas over the SVG that follows .h-lum (its bob), as
-  // Nova's dots do. Cool white at night; carbon on cream by day.
-  const LUM_P = 64, LUM_S = 3, LUM_CX = 100, LUM_CY = 110, TAU = Math.PI * 2;
-  const LUM_IDLE = ['beam', 'pulsar', 'blackhole', 'galaxy', 'nebula', 'jet'];
-  const LUM_JOB = { listen: 'waves', think: 'blackhole', read: 'galaxy', scan: 'pulsar', write: 'comet', show: 'jet', talk: 'nebula', done: 'supernova' };
-  // each shape: (strand, u along it 0..1, t seconds) -> [x, y] in the SVG's 200 x 200; core: where the light gathers
-  const lumRot = (x, y, a) => [LUM_CX + x * Math.cos(a) - y * Math.sin(a), LUM_CY + x * Math.sin(a) + y * Math.cos(a)];
-  const LUM_FORMS = {
-    // the beam itself: a shaft of light, a slow ripple running up it, two faint halos beside it
-    beam: { core: [100, 110, 1], open: [0, 1, 2], at: (s, u, t) => s === 0 ? [LUM_CX + 1.4 * Math.sin(u * 9 - t * 1.1), 26 + 168 * u] : [LUM_CX + (s === 1 ? -4 : 4) * Math.sin(Math.PI * u), 50 + 120 * u] },
-    // a pulsar: its two beams sweeping round, the star, and its dipole field lines (r = k sin²θ) turning with it
-    pulsar: { core: [100, 110, 1.3], open: [0], at: (s, u, t, k) => {
-      const a = t * (k.mood === 'scan' ? 2.6 : 0.9);
-      if (s === 0) return lumRot(0, (u - 0.5) * 168, a);
-      if (s === 1) return lumRot(7 * Math.cos(u * TAU), 7 * Math.sin(u * TAU), 0);
-      const th = u * TAU, r = 40 * Math.sin(th) ** 2; return lumRot(r * Math.cos(th), r * Math.sin(th), a + Math.PI / 2); } },
-    // a black hole: the disk edge-on, the photon ring, and the far side of the disk bent up over the top
-    blackhole: { core: [100, 110, 0.25], at: (s, u, t) => {
-      if (s === 0) { const th = u * TAU + t * 0.6; return lumRot(76 * Math.cos(th), 13 * Math.sin(th), -0.12); }
-      if (s === 1) return lumRot(25 * Math.cos(u * TAU - t * 0.6), 25 * Math.sin(u * TAU - t * 0.6), 0);
-      return lumRot(-50 * Math.cos(Math.PI * u), -36 * Math.sin(Math.PI * u) - 4, -0.12); } },
-    // a spiral galaxy, tilted: two arms (r = a·e^(bθ)) round a bright core, turning slowly
-    galaxy: { core: [100, 110, 1.5], at: (s, u, t) => {
-      if (s === 2) return lumRot(5 * Math.cos(u * TAU), 3 * Math.sin(u * TAU), 0);
-      const th = u * 3.3 * Math.PI, r = 6.5 * Math.exp(0.235 * th), a = th + (s ? Math.PI : 0) + t * 0.25;
-      return lumRot(r * Math.cos(a), 0.6 * r * Math.sin(a), -0.35); } },
-    // a planetary nebula: two shells, gently uneven, breathing (with its words, when it talks), the white dwarf inside
-    nebula: { core: [100, 110, 0.7], at: (s, u, t, k) => {
-      const th = u * TAU, br = k.mood === 'talk' ? 3 * Math.sin(t * 9) : 1.5 * Math.sin(t * 0.8);
-      if (s === 2) return lumRot(3 * Math.cos(th), 3 * Math.sin(th), 0);
-      const R = s ? 30 : 52, r = R + br * (s ? 0.6 : 1) + (s ? 3 : 5) * Math.sin(5 * th + t * 0.4 + s);
-      return lumRot(r * Math.cos(th), 0.8 * r * Math.sin(th), 0.3); } },
-    // a quasar: its jets straight out of the core, a slow twist running along them, the small disk across
-    jet: { core: [100, 110, 1.6], open: [0], at: (s, u, t) => {
-      if (s === 0) { const d = (u - 0.5) * 2; return lumRot(3.5 * Math.abs(d) * Math.sin(u * 22 - t * 3), d * 86, 0.18); }
-      if (s === 1) return lumRot(30 * Math.cos(u * TAU + t), 6 * Math.sin(u * TAU + t), 0.18);
-      return lumRot(4 * Math.cos(u * TAU), 4 * Math.sin(u * TAU), 0); } },
-    // a binary's gravitational waves: three rings going out, stretched and squeezed (the wave's two ways) as they go
-    waves: { core: [100, 110, 1.1], at: (s, u, t) => {
-      const th = u * TAU, r = 20 + s * 22 + 3 * Math.sin(t * 2.4 - s * 1.1), q = 1 + 0.09 * Math.cos(t * 4.8 - s);
-      return lumRot(r * q * Math.cos(th), (r / q) * Math.sin(th), 0); } },
-    // a comet: its curved dust tail, its straight ion tail, and its head
-    comet: { core: [128, 92, 1.4], open: [0, 1], at: (s, u, t) => {
-      if (s === 2) return [128 + 6 * Math.cos(u * TAU), 92 + 6 * Math.sin(u * TAU)];
-      if (s === 1) return [128 - 104 * u, 92 + 46 * u + 1.2 * Math.sin(u * 14 - t * 3)];
-      return [128 - 92 * u - 8 * u * u, 92 + 30 * u + 44 * u * u]; } },
-    // a supernova: the shock going out in a ragged ring, a second inside it, the core left behind
-    supernova: { core: [100, 110, 2], at: (s, u, t) => {
-      const th = u * TAU;
-      if (s === 2) return lumRot(4 * Math.cos(th), 4 * Math.sin(th), 0);
-      const r = (s ? 30 : 56) + (s ? 3 : 6) * Math.sin(th * 7 + t * 0.7) + 2.5 * Math.sin(th * 13 - t * 1.3 + s);
-      return lumRot(r * Math.cos(th), r * Math.sin(th), t * 0.2); } },
-  };
-  // the dust: motes drifting in to the core, slowly, taken in, and new ones far out
-  const LUM_DUST = 16;
-  function lumSvg() {
-    queueMicrotask(lumWake);
-    return '<svg class="ipsy-char" viewBox="0 0 200 200" aria-hidden="true" focusable="false" data-who="beam"><g class="h-pose"><g class="h-hop"><g class="h-bob"><g class="h-lean"><g class="h-lum">'
-      + '<rect width="200" height="200" fill="none" stroke="none"/></g></g></g></g></g></svg><canvas class="h-beam" aria-hidden="true"></canvas>';
-  }
-  const lumHosts = document.getElementsByClassName('h-lum'), lumLive = new Set();
-  let lumRaf = 0, lumLast = 0;
-  const lumSeen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const st = e.target._lum; if (st) { st.vis = e.isIntersecting; if (st.vis) lumKick(); } })) : null;
-  function lumSweep() { for (const st of lumLive) if (!st.g.isConnected) { lumLive.delete(st); if (lumSeen) lumSeen.unobserve(st.cv); } }
-  function lumWake() {
-    lumSweep();
-    for (const g of lumHosts) {
-      if (g.dataset.on) continue;
-      const svg = g.ownerSVGElement, cv = svg && svg.nextElementSibling;
-      if (!cv || !cv.classList.contains('h-beam')) continue;
-      const host = g.closest('[data-mood]') || g.closest('.ipsy-host') || svg.parentNode;
-      const st = { g, svg, cv, host, p: new Float32Array(LUM_S * LUM_P * 2), core: [LUM_CX, LUM_CY, 1], mood: '', form: '', t0: 0, plan: [], flash: 0, vis: !lumSeen, peek: !!svg.closest('.h-peek'), first: true,
-        dust: Array.from({ length: LUM_DUST }, () => lumMote({}, true)) };
-      g.dataset.on = '1'; cv._lum = st; lumLive.add(st); if (lumSeen) lumSeen.observe(cv);
-      if (!host._lumMo) { host._lumMo = new MutationObserver(lumKick); host._lumMo.observe(host, { attributes: true, attributeFilter: ['data-mood'] }); }
-    }
-    lumKick();
-  }
-  function lumMote(m, any) { m.a = Math.random() * TAU; m.r = any ? 20 + Math.random() * 70 : 78 + Math.random() * 18; m.k = 0.5 + Math.random(); m.o = 0; return m; }
-  function lumKick() { if (!lumRaf && lumLive.size) { lumLast = 0; lumRaf = requestAnimationFrame(lumFrame); } }
-  function lumFrame(now) {
-    lumRaf = 0;
-    if (lumLast && now - lumLast < 30 && !ipsyAway()) { lumRaf = requestAnimationFrame(lumFrame); return; }   // about 30 frames a second
-    lumSweep();
-    const dt = lumLast ? Math.min(0.05, (now - lumLast) / 1000) : 0.016; lumLast = now;
-    let more = false;
-    for (const st of lumLive) if (st.vis || st.first) { if (lumStep(st, now / 1000, dt)) more = true; }
-    if (more && !ipsyAway()) lumRaf = requestAnimationFrame(lumFrame);   // paused: held where it is; lumKick() when it wakes
-  }
-  function lumAim(st, t) {   // the shape for now: a job's, or idle's slow round of the sky (7 s each)
-    const mood = st.host.dataset.mood || 'idle';
-    if (mood !== st.mood) {
-      if (mood === 'done') st.flash = 1;   // a supernova's flash
-      st.mood = mood; st.t0 = t; st.plan = ['beam', ...LUM_IDLE.slice(1).sort(() => Math.random() - 0.5)];
-    }
-    if (st.peek || still()) return LUM_JOB[mood] && !st.peek ? LUM_JOB[mood] : 'beam';
-    return LUM_JOB[mood] || st.plan[Math.floor((t - st.t0) / 7) % st.plan.length];
-  }
-  function lumStep(st, now, dt) {
-    const calm = still() || st.peek, t = calm ? 0 : now, form = lumAim(st, now), F = LUM_FORMS[form], k = { mood: st.mood };
-    if (form !== st.form) { st.form = form; st.since = now; }
-    const sr = st.svg.getBoundingClientRect(), hr = st.host.getBoundingClientRect();
-    if (!sr.width) { st.first = false; return false; }
-    // the canvas: over the SVG with a margin round it (the light goes a little outside), at the screen's pixels
-    const M = 0.3, dpr = Math.min(3, devicePixelRatio || 1), W = Math.round(sr.width * (1 + 2 * M) * dpr), H = Math.round(sr.height * (1 + 2 * M) * dpr);
-    if (st.cv.width !== W || st.cv.height !== H) { st.cv.width = W; st.cv.height = H; }
-    const cs = st.cv.style, L = (sr.left - hr.left - M * sr.width).toFixed(1) + 'px', T = (sr.top - hr.top - M * sr.height).toFixed(1) + 'px';
-    if (cs.left !== L || cs.top !== T) { cs.left = L; cs.top = T; cs.width = sr.width * (1 + 2 * M) + 'px'; cs.height = sr.height * (1 + 2 * M) + 'px'; }
-    let m = null; try { m = st.svg.getScreenCTM().inverse().multiply(st.g.getScreenCTM()); } catch {}
-    // every point flows towards its place in the shape, each a little behind the one before (the beam pours in)
-    const p = st.p, jump = calm || st.first, into = now - (st.since || now);
-    let moving = false;
-    for (let s = 0; s < LUM_S; s++) for (let i = 0; i < LUM_P; i++) {
-      const u = i / (LUM_P - 1), [x, y] = F.at(s, u, t, k), j = (s * LUM_P + i) * 2;
-      const lag = Math.max(0, Math.min(1, (into * 1.4 - u * 0.5 - s * 0.12)));   // how far this point is into its flow
-      const f = jump ? 1 : 1 - Math.exp(-dt * (1.2 + 5 * lag));
-      const dx = x - p[j], dy = y - p[j + 1];
-      if (dx * dx + dy * dy > 0.02) moving = true;
-      p[j] += dx * f; p[j + 1] += dy * f;
-    }
-    const c = st.core, fc = jump ? 1 : 1 - Math.exp(-dt * 2.5);
-    for (let n = 0; n < 3; n++) c[n] += (F.core[n] - c[n]) * fc;
-    st.flash = calm ? 0 : Math.max(0, st.flash - dt * 0.9);
-    // draw
-    const x2 = st.cv.getContext('2d'), s = sr.width / 200 * dpr, ox = M * sr.width * dpr, oy = M * sr.height * dpr, dark = darkNow();
-    x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, W, H);
-    x2.setTransform(s * (m ? m.a : 1), s * (m ? m.b : 0), s * (m ? m.c : 0), s * (m ? m.d : 1), s * (m ? m.e : 0) + ox, s * (m ? m.f : 0) + oy);
-    const rgb = dark ? '228,238,255' : '30,34,42', glow = dark ? 1 : 0.55, lift = 1 + st.flash * 1.5;
-    const bw = Math.pow(Math.max(1, (1.2 * dpr) / (1.3 * s)), 0.85);   // small (aOS Home's bar): lines no thinner than about a point
-    x2.globalCompositeOperation = dark ? 'lighter' : 'source-over'; x2.lineCap = 'round'; x2.lineJoin = 'round';
-    const path = (s0, from, to) => { x2.beginPath(); for (let i = from; i <= to; i++) { const j = (s0 * LUM_P + i) * 2; i === from ? x2.moveTo(p[j], p[j + 1]) : x2.lineTo(p[j], p[j + 1]); } x2.stroke(); };
-    // a closed shape is drawn whole; an open one (a beam, a jet, a tail) in pieces, fading out at its ends, as light does
-    const line = (s0, from, to, a) => {
-      if (!(F.open || []).includes(s0)) { x2.strokeStyle = 'rgba(' + rgb + ',' + Math.min(1, a).toFixed(3) + ')'; return path(s0, from, to); }
-      const j0 = s0 * LUM_P * 2, j1 = j0 + (LUM_P - 1) * 2, g = x2.createLinearGradient(p[j0], p[j0 + 1], p[j1], p[j1 + 1]), c0 = 'rgba(' + rgb + ',';
-      g.addColorStop(0, c0 + '0)'); g.addColorStop(0.3, c0 + Math.min(1, a * 0.85).toFixed(3) + ')'); g.addColorStop(0.5, c0 + Math.min(1, a).toFixed(3) + ')'); g.addColorStop(0.7, c0 + Math.min(1, a * 0.85).toFixed(3) + ')'); g.addColorStop(1, c0 + '0)');
-      x2.strokeStyle = g; path(s0, from, to);
-    };
-    for (let s0 = 0; s0 < LUM_S; s0++) {
-      const faint = form === 'beam' && s0 ? 0.35 : 1;
-      // the glow, then the line itself
-      for (const [w, a] of [[7, 0.06], [3.2, 0.16], [1.3, 0.85]]) { x2.lineWidth = w * bw; line(s0, 0, LUM_P - 1, a * faint * glow * lift); }
-      // a brighter run of light gliding along the strand, slowly, as along Pearl's lines
-      if (!calm) {
-        const n = 12, at = Math.floor(((t * 0.22 + s0 / 3) % 1) * (LUM_P + n)) - n;
-        const a0 = Math.max(0, at), a1 = Math.min(LUM_P - 1, at + n);
-        if (a1 > a0) { x2.lineWidth = 2.2 * bw; line(s0, a0, a1, 0.5 * faint * glow); }
-      }
-    }
-    // the core: where the light gathers
-    const R = 9 * c[2] * (1 + st.flash * 2.5) * Math.sqrt(bw);
-    if (R > 0.3) { const gr = x2.createRadialGradient(c[0], c[1], 0, c[0], c[1], R); gr.addColorStop(0, 'rgba(' + (dark ? '255,255,255' : rgb) + ',' + Math.min(1, 0.9 * glow * lift).toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.35 * glow).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
-      x2.fillStyle = gr; x2.beginPath(); x2.arc(c[0], c[1], R, 0, TAU); x2.fill(); }
-    // the dust, drifting in round the core and taken in (a faint glint as it goes)
-    if (!calm) for (const d of st.dust) {
-      d.r -= dt * d.k * (2.5 + 60 / (d.r + 6)); d.a += dt * d.k * (12 / (d.r + 10)); d.o = Math.min(1, d.o + dt * 0.4);
-      if (d.r < 4) { lumMote(d); continue; }
-      const x = c[0] + d.r * Math.cos(d.a), y = c[1] + 0.7 * d.r * Math.sin(d.a), a = d.o * (d.r < 12 ? 0.5 + (12 - d.r) / 12 : 0.4) * glow;
-      x2.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')'; x2.beginPath(); x2.arc(x, y, (d.r < 12 ? 1.1 : 0.8) * bw, 0, TAU); x2.fill();
-    }
-    x2.globalCompositeOperation = 'source-over';
-    st.first = false;
-    return !calm || moving;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Material's helper: the aOS monogram. Three letters sharing their strokes: a ring is the O; the ring with the stem
-  // down its right side is a lowercase a; and the channel that divides the inside into two halves is the S. No face
-  // and no limbs: its jobs are the mark's own parts moving. The halves turn round the S while it thinks, a light runs
-  // round the ring while it searches, the halves rock like turning pages while it reads, the stem dips while it writes,
-  // the S channel opens and closes while it talks, and it pops once when it is done. Ring and stem in ink (light on
-  // dark), the halves in two of the AllisonOS colours, sea glass and sand, with a little grain. Still, with Reduce Motion.
-  // Material's helper, called aOS: aOS's own lowercase a, a ring and a stem, with a spark up and to its right, clear of it
+  // Linen's and Material's helper, called aOS: aOS's own lowercase a, a ring and a stem, with a spark up and to its right, clear of it
   // (it pulses only smaller, so it never touches the a). Drawn on the 200 grid every helper shares.
   const MONO = { ring: [67.7, 127.9, 38.7], stem: [115.0, 89.2, 166.6], spark: [149.4, 54.8], w: 17.2 };
   function monoSvg() {
@@ -741,11 +543,9 @@
       + '<path class="h-mspark" style="transform-origin:' + kx + 'px ' + ky + 'px" d="M149.4 24.7 C154.5 49.7 154.5 49.7 179.5 54.8 C154.5 59.9 154.5 59.9 149.4 84.9 C144.3 59.9 144.3 59.9 119.3 54.8 C144.3 49.7 144.3 49.7 149.4 24.7Z"/>'
       + '</g></g></g></g></g></svg>';
   }
-  let monoN = 0;
 
   function charSvg(who, wear) {
     if (who === 'nova') return novaSvg();
-    if (who === 'beam') return lumSvg();
     if (who === 'mono') return monoSvg();
     const c = HELPERS[who] || HELPERS.mia, o = outfit(who, wear), lx = c.sh, sy = 120, rx = 200 - lx, hb = lx + 17.5;
     // where the hands end up for each job (the arm's rest, turned: see the CSS)
@@ -766,7 +566,6 @@
       + '<path class="h-brow h-browL" d="M78 89Q85 85 92 88" style="transform-origin:85px 88px"/><path class="h-brow h-browR" d="M108 88Q115 85 122 89" style="transform-origin:115px 88px"/>'
       + c.front + o.head
       + '<g class="h-specs"><circle class="h-spec" cx="86" cy="104" r="12"/><circle class="h-spec" cx="114" cy="104" r="12"/><path class="h-bridge" d="M98 103q2-3 4 0M74 102l-8-3M126 102l8-3"/></g>'
-      + '<g class="h-visor"><rect class="h-vband" x="70" y="96" width="60" height="15" rx="7.5"/><path class="h-vlight" d="M78 103.5h44"/></g>'
       + (c.smile === false ? '' : (c.cheeks === false ? '' : '<ellipse class="h-cheek" cx="72" cy="122" rx="7" ry="4"/><ellipse class="h-cheek" cx="128" cy="122" rx="7" ry="4"/>') + '<path class="h-smile" d="M93 123Q100 130 107 123"/>')
       + '<ellipse class="h-mouth" cx="100" cy="127" rx="6" ry="5"/>'
       + '<g class="h-prop h-book"><path class="h-cover" d="M' + (hb - 6) + ' 128h' + f1(2 * (100 - hb) + 12) + 'v32h-' + f1(2 * (100 - hb) + 12) + 'z"/>'
@@ -792,12 +591,11 @@
   const helper = () => {
     try {
       const h = JSON.parse(ls.get(HELPER_KEY, 'null')), who = h && (own(RETIRED, h.who) ? RETIRED[h.who] : h.who);
-      return own(HELPERS, who) && who !== 'rider' && who !== 'beam' && who !== 'mono' ? { who, name: String(h.name || '').slice(0, 16) } : null;
+      return own(HELPERS, who) && who !== 'mono' ? { who, name: String(h.name || '').slice(0, 16) } : null;
     } catch { return null; }
   };
-  // in Tron your helper is Ares (Tron: Ares's rider, as in Tesla's Tron mode), in Pearl Lumen (a beam of light), in
-  // Material the aOS monogram, whatever its name in the other looks
-  const LOOK_HELPER = { grid: 'rider', layers: 'beam', material: 'mono' };
+  // in Linen and Material your helper is aOS's a and spark, whichever you picked for Vintage
+  const LOOK_HELPER = { linen: 'mono', material: 'mono' };
   const lookHelper = () => LOOK_HELPER[LOOK()] || '';
   const helperName = () => 'aOS';   // called aOS in every look, whichever helper draws it (the owner's ask)
   // the chat's title: its name, or with none, what it is (Mia is Mia, Nova is Nova)
@@ -825,7 +623,7 @@
   function drawChar(c, who) {
     if (!c.fixed) who = looksAs(who);
     if (c.who === who && c.wear === WEAR) return;
-    c.who = who; c.wear = WEAR; c.host.innerHTML = charSvg(who, WEAR); c.svg = c.host.firstChild; novaSweep(); lumSweep();
+    c.who = who; c.wear = WEAR; c.host.innerHTML = charSvg(who, WEAR); c.svg = c.host.firstChild; novaSweep();
     if (c.peeking) c.svg.classList.add('h-peek');
   }
   function refit() {   // a new forecast, back on the page, or the hour turned: dressed again if the weather changed
@@ -904,12 +702,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // The look: the app's own tokens, so it's Sea glass or Vintage, light or dark, as the app is
+  // The look: the app's own tokens, so it's in the page's look, light or dark, as the app is
   // ---------------------------------------------------------------------------
   const CSS = `
 .ipsy-hint{position:fixed;z-index:6;max-width:min(260px,calc(100vw - 110px));padding:9px 13px;border-radius:18px 18px 18px 6px;font-size:14px;font-weight:600;line-height:1.3;
   cursor:pointer;border:0;text-align:left;font-family:inherit;animation:ipsyPop .4s cubic-bezier(.2,1.3,.35,1) both;transform-origin:0 100%}
-.ipsy-glass.ipsy-hint{background:var(--sheet,rgba(248,250,249,.95));color:var(--text,#10181A);box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .ipsy-vintage.ipsy-hint{background:var(--mc-card,#FBF5E9);color:var(--mc-ink,#2B2522);box-shadow:0 0 0 2.5px var(--mc-mustard,#E3A72F),0 8px 20px rgba(43,37,34,.2)}
 .ipsy-hint.out{animation:ipsyShrink .2s ease-in both}
 .ipsy-btn{position:relative;width:78px;height:78px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -919,9 +716,6 @@
 :where(.ipsy-host){position:relative;display:block}
 .ipsy-char{width:100%;height:100%;display:block;overflow:visible;--line:#2B2522;--limb:var(--line);--limbw:6;--paw:#FFFDF7;--pawedge:var(--line);--foot:var(--line)}
 .ipsy-char g,.ipsy-char path,.ipsy-char ellipse,.ipsy-char circle,.ipsy-char rect,.ipsy-char text{transform-box:view-box}
-.ipsy-glass .ipsy-char{filter:drop-shadow(0 6px 12px rgba(129,147,188,.35))}
-.ipsy-grid .ipsy-char{filter:drop-shadow(0 0 2.5px var(--tr-line,#FF2A2A))}   /* a rim of light, so a dark helper (Mia) shows on black */
-.ipsy-layers .ipsy-char{filter:drop-shadow(0 8px 14px rgba(16,24,40,.22))}   /* lifted off the glass, as Layers lifts what you can tap */
 .ipsy-char .h-shadow{fill:#2B2522;opacity:.12;transform-origin:100px 182px;animation:ipsyShade 4.8s ease-in-out infinite}
 .h-pose{transform-origin:100px 120px}
 .h-lim{fill:none;stroke:var(--limb);stroke-width:var(--limbw);stroke-linecap:round}
@@ -945,7 +739,7 @@
 .h-specs{opacity:0;transform:translateY(-40px);transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .2s}
 .h-lens{fill:#DCEBE9;stroke:#1F6F6B;stroke-width:4} .h-handle{stroke:var(--line);stroke-width:5;stroke-linecap:round}
 .h-bubble{fill:#FFFDF7;stroke:var(--line);stroke-width:2} .h-star{fill:#D8572A} .h-wave{fill:none;stroke:#1F6F6B;stroke-width:3;stroke-linecap:round}
-/* dressed for the weather (outfit()): its own colours in every look; Ares's umbrella is black, lit red */
+/* dressed for the weather (outfit()): its own colours in every look */
 .h-ushaft{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
 .h-ucan,.h-upan{stroke:var(--line);stroke-width:2;stroke-linejoin:round}
 .h-drop{fill:none;stroke:#5B8FB0;stroke-width:2.4;stroke-linecap:round;opacity:0;animation:ipsyDrop 1.4s linear infinite}
@@ -956,22 +750,16 @@
 .h-shades rect{fill:#1E1B1A} .h-sframe{fill:none;stroke:#1E1B1A;stroke-width:3.2;stroke-linecap:round} .h-sglint{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:2;stroke-linecap:round}
 [data-mood="scan"] .h-shades{display:none}
 @media (prefers-reduced-motion:reduce){.h-drop{opacity:.6}}
-[data-who="rider"] .h-ucan,[data-who="rider"] .h-upan{fill:#0E0E10;stroke:#FF2A2A;filter:drop-shadow(0 0 2px #FF2A2A)} [data-who="rider"] .h-upan{fill:#141418}
-[data-who="rider"] .h-ushaft{stroke:#FF2A2A} [data-who="rider"] .h-drop{stroke:#FF8A8A}
-/* Tron: a lit visor */
-.h-visor{display:none}
-.ipsy-grid .h-visor{display:inline}
-.ipsy-grid .h-lids{opacity:0}
-[data-mood="scan"] .h-visor{display:none}
-.ipsy-grid[data-mood="scan"] .h-lids,.ipsy-grid [data-mood="scan"] .h-lids{opacity:1}
 .h-vband{fill:#08090B;stroke:var(--tr-line,#FF2A2A);stroke-width:2.4}
 .h-vlight{fill:none;stroke:var(--tr-line,#FF2A2A);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:14 30;animation:ipsyScan 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px var(--tr-line,#FF2A2A))}
 @keyframes ipsyScan{from{stroke-dashoffset:0}to{stroke-dashoffset:-30}}
-.ipsy-grid .h-cheek{fill:var(--tr-line,#FF2A2A);opacity:.6}
 /* Material's helper, called aOS: the lowercase a in a light blue, the spark in Google's blue; its jobs are the spark moving */
 [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
 @media (prefers-color-scheme:dark){[data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD}}
 :root[data-theme="dark"] [data-who="mono"]{--mo-a:#A8C7FA;--mo-spark:#D3E3FD} :root[data-theme="light"] [data-who="mono"]{--mo-a:#7BAAF7;--mo-spark:#0B57D0}
+.ipsy-linen [data-who="mono"],.ipsy-linen[data-who="mono"]{--mo-a:#8FAF88;--mo-spark:#3F6244}
+@media (prefers-color-scheme:dark){.ipsy-linen [data-who="mono"]{--mo-a:#A9DDCB;--mo-spark:#E3F3ED}}
+:root[data-theme="dark"] .ipsy-linen [data-who="mono"]{--mo-a:#A9DDCB;--mo-spark:#E3F3ED} :root[data-theme="light"] .ipsy-linen [data-who="mono"]{--mo-a:#8FAF88;--mo-spark:#3F6244}
 [data-who="mono"] .h-mring,[data-who="mono"] .h-mstem{fill:none!important;stroke:var(--mo-a)!important;stroke-width:17.2!important;stroke-linecap:round}
 [data-who="mono"] .h-mspark{fill:var(--mo-spark)!important;stroke:none!important}
 [data-who="mono"] .h-shadow{display:none}   /* a symbol, standing on nothing */
@@ -989,23 +777,6 @@
 @keyframes ipsyMonoWrite{from{transform:scaleY(1)}to{transform:scaleY(.86)}}
 @keyframes ipsyMonoDone{0%{transform:scale(.9)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){[data-who="mono"] *{animation:none!important}}
-/* Tron's rider: a visor for a face (no eyes, brows, mouth or glasses); its props lit red */
-[data-who="rider"] :is(.h-eyes,.h-brow,.h-smile,.h-mouth,.h-cheek,.h-specs,.h-visor,.h-mag){display:none}
-.ipsy-grid [data-who="rider"],[data-who="rider"]{filter:drop-shadow(0 0 2px rgba(255,42,42,.55))}
-.h-rlit{filter:drop-shadow(0 0 2.5px #FF2A2A)}
-.h-rvisor{fill:#060607;stroke:#FF2A2A;stroke-width:1.8}
-.h-rline{fill:none;stroke:#FF2A2A;stroke-width:2.2;stroke-linecap:round;opacity:.7}
-.h-rsweep{fill:#FF2A2A;opacity:0;transform-origin:100px 79px}
-[data-mood="scan"] [data-who="rider"] .h-rsweep{opacity:.85;animation:ipsyVisor 1.2s ease-in-out infinite alternate}
-@keyframes ipsyVisor{from{transform:translateX(-20px)}to{transform:translateX(20px)}}
-[data-mood="talk"] [data-who="rider"] .h-rline{animation:ipsyRtalk .32s ease-in-out infinite alternate}
-@keyframes ipsyRtalk{from{opacity:.25}to{opacity:1}}
-[data-who="rider"] .h-cover{fill:#1A0204;stroke:#FF2A2A;stroke-width:2.4} [data-who="rider"] .h-page{fill:#0E0E10;stroke:#FF2A2A} [data-who="rider"] .h-pl{stroke:#FF8A8A;opacity:.95}
-[data-who="rider"] .h-pad{fill:#0E0E10;stroke:#FF2A2A} [data-who="rider"] .h-padtop{fill:#FF2A2A} [data-who="rider"] .h-wl{stroke:#FF8A8A}
-[data-who="rider"] .h-pencil{fill:#FF2A2A;stroke:#FFD3D3} [data-who="rider"] .h-tip{fill:#FFE1E1}
-[data-who="rider"] :is(.h-star){fill:#FF2A2A} [data-who="rider"] .h-wave{stroke:#FF2A2A} [data-who="rider"] .h-bubble{fill:#0E0E10;stroke:#FF2A2A}
-[data-who="rider"] .h-shadow{fill:#FF2A2A;opacity:.18}
-.ipsy-char[data-who="rider"] .h-foot{fill:#141418;stroke:#FF2A2A;stroke-width:2}
 /* Nova: its dots, on a canvas over the SVG that follows .h-code (novaStep places and draws it); here, the whole of it sweeps, scribbles, points or pops */
 .h-dots,.h-beam{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .h-code{transform-origin:100px 112px}
@@ -1138,23 +909,16 @@
 .ipsy-below .ipsy-bubble{bottom:auto;top:var(--bt,120px);transform-origin:var(--tail,40px) -16px}
 .ipsy-below .ipsy-bubble::after{bottom:auto;top:-8px;border-radius:5px 0 0 0}
 .ipsy-bubble::after{content:"";position:absolute;bottom:-8px;left:calc(var(--tail,40px) - 9px);width:18px;height:18px;transform:rotate(45deg);border-radius:0 0 5px 0}
-.ipsy-glass .ipsy-bubble{background:var(--sheet,rgba(248,250,249,.94));-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);box-shadow:0 18px 50px rgba(0,0,0,.24),inset 0 0 0 1px rgba(255,255,255,.45)}
-.ipsy-glass .ipsy-bubble::after{background:var(--sheet,rgba(248,250,249,.94))}
 .ipsy-vintage .ipsy-bubble{background:var(--mc-card,#FBF5E9);box-shadow:0 0 0 3px var(--mc-mustard,#E3A72F),0 16px 34px rgba(43,37,34,.26)}
 .ipsy-vintage .ipsy-bubble::after{background:var(--mc-card,#FBF5E9);box-shadow:3px 3px 0 0 var(--mc-mustard,#E3A72F)}
 .ipsy-vintage.ipsy-below .ipsy-bubble::after{box-shadow:-3px -3px 0 0 var(--mc-mustard,#E3A72F)}
 .ipsy-material .ipsy-bubble{background:var(--md-sheet,#F0F4F9);box-shadow:var(--md-elev3)}
 .ipsy-material .ipsy-bubble::after,.ipsy-material.ipsy-below .ipsy-bubble::after{background:var(--md-sheet,#F0F4F9);box-shadow:none}
+.ipsy-linen .ipsy-bubble{box-shadow:inset 0 0 0 1px var(--ln-edge,#E9E3D7),0 18px 44px -18px rgba(38,35,30,.4)}
 .ipsy-material.ipsy-material .ipsy-change{background:var(--md-secondary-container,#C2E7FF);border-color:transparent;color:var(--md-on-secondary-container,#001D35)}
 .ipsy-material.ipsy-material .ipsy-add{border:0;background:var(--md-container,#E9EEF6);color:var(--md-primary,#0B57D0)}
-/* Pearl: cards are see-through there, but the chat is a sheet, Pearl's one solid ground (--sheet; aOS's own --pl-surface),
    edged with a hairline of light rather than Vintage's mustard; its suggestions are faint rings. Otherwise the page showed
    through and ran into the chat. */
-.ipsy-layers .ipsy-bubble{background:var(--sheet,var(--pl-surface,var(--bg,#0B1320)));box-shadow:inset 0 0 0 1px var(--pl-faint,rgba(190,215,255,.24)),0 18px 50px rgba(0,0,0,.45)}
-.ipsy-layers .ipsy-bubble::after{background:var(--sheet,var(--pl-surface,var(--bg,#0B1320)));box-shadow:1px 1px 0 0 var(--pl-faint,rgba(190,215,255,.24))}
-.ipsy-layers.ipsy-below .ipsy-bubble::after{box-shadow:-1px -1px 0 0 var(--pl-faint,rgba(190,215,255,.24))}
-.ipsy-layers.ipsy-layers .ipsy-chip{border:1px solid var(--pl-faint,rgba(190,215,255,.24));background:transparent}
-.ipsy-layers.ipsy-layers .ipsy-add{border:1px solid var(--pl-faint,rgba(190,215,255,.24))}
 @keyframes ipsyPop{from{opacity:0;transform:scale(.12)}60%{opacity:1}}
 @keyframes ipsyShrink{to{opacity:0;transform:scale(.12)}}
 @keyframes ipsyFadeOut{to{opacity:0}}
@@ -1303,7 +1067,7 @@
   // family's things, and Meals' "Never in a plan" (the family's allergies): for those, open_setting shows where.
   // ---------------------------------------------------------------------------
   const SET_APPS = ['calendar', 'clock', 'drinks', 'fitness', 'house', 'mail', 'meals', 'news', 'notes', 'orders', 'places', 'podcasts', 'sports', 'travel', 'weather'];
-  const LOOKS = ['vintage', 'glass', 'layers', 'grid', 'material'];
+  const LOOKS = ['vintage', 'linen', 'material'];
   const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CLOCK = 'allison-clock-v1', CAL = 'allison-calendar-v1-settings', POD = 'allison-podcasts-v1', ORD = 'allison-orders-v1';
@@ -1316,7 +1080,8 @@
   const choice = (pairs, store) => ({ values: Object.keys(pairs), to: v => pairs[v], from: s => Object.keys(pairs).find(k => String(pairs[k]) === String(s)), ...store });
   const onoff = store => choice({ on: true, off: false }, store);
   const range = (lo, hi, step, store) => ({ values: [lo + '-' + hi + ' in steps of ' + step], ok: v => Number.isFinite(+v) && +v >= lo && +v <= hi && (+v - lo) % step === 0, to: v => +v, from: s => String(s), ...store });
-  const lookOf = id => { const l = (id === 'clock' ? ((jget(CLOCK, {}) || {}).set || {}).design : ls.get('design.' + id, '')) || 'vintage'; return l === 'neon' ? 'layers' : l; };   // neon: Night Drive's, which Layers replaced
+  const retired = l => (/^(glass|neon|layers|grid)$/.test(l) ? 'linen' : l);   // a look that was retired is Linen now (design.js)
+  const lookOf = id => { const l = (id === 'clock' ? ((jget(CLOCK, {}) || {}).set || {}).design : ls.get('design.' + id, '')) || 'vintage'; return retired(l); };
   function putLook(id, v) {   // an app's design; an open copy of it follows at once (design.js / clock/design.js: the storage event)
     if (id === 'clock') inObj(CLOCK, ['set', 'design']).put(v); else ls.set('design.' + id, v);
     if (id === pageApp()) { if (window.aosDesign) aosDesign.set(v); else if (window.clockDesign) clockDesign.set(v); }
@@ -1326,8 +1091,8 @@
   const SETTINGS = {
     theme: { app: '*', live: true, about: 'Light or dark, for aOS and every app', ...choice({ auto: 'auto', light: 'light', dark: 'dark' }, {
       get: () => (AOS.welcome && AOS.welcome.theme ? AOS.welcome.theme.read() : 'auto'), put: v => AOS.welcome && AOS.welcome.theme && AOS.welcome.theme.set(v) }) },
-    look: { app: '*', live: true, about: 'The look of aOS and every app: Vintage, Sea glass, Pearl (its id is layers), Tron Special Edition or Material (Material 3 Expressive, as in Google Home)', ...choice({ vintage: 'vintage', glass: 'glass', layers: 'layers', grid: 'grid', material: 'material' }, {
-      get: () => { const l = ls.get('aos.look', 'vintage'); return l === 'neon' ? 'layers' : l; },
+    look: { app: '*', live: true, about: 'The look of aOS and every app: Vintage (mid-century), Linen (warm and minimal) or Material (Material 3 Expressive, as in Google Home)', ...choice({ vintage: 'vintage', linen: 'linen', material: 'material' }, {
+      get: () => retired(ls.get('aos.look', 'vintage')),
       put: v => {   // every app, as aOS's own Look picker writes it (AllisonOS.welcome.data.APPS): Money and Sparkle too, not only the apps with settings here
         const all = (AOS.welcome && AOS.welcome.data && AOS.welcome.data.APPS) || SET_APPS;
         if (window.aosLook) return aosLook.set(v, { apps: all }); ls.set('aos.look', v); all.forEach(id => putLook(id, v)); } }) },
@@ -1362,7 +1127,7 @@
       get: () => (helper() || {}).name || '', put: v => setHelper((helper() || {}).who || 'mia', v) },
     'helper.dress_for_weather': { app: '*', live: true, about: 'Your helper dresses for the weather (an umbrella in the rain, a coat when it\'s cold, a sun hat when it\'s warm and sunny)', ...onoff({
       get: dressing, put: v => { ls.set(WEAR_KEY, v ? 'on' : 'off'); refit(); } }) },
-    ...Object.fromEntries(SET_APPS.map(id => ['design_' + id, { app: id, live: true, about: 'Just ' + id + '\'s own design (look sets every app)', ...choice({ vintage: 'vintage', glass: 'glass', layers: 'layers', grid: 'grid', material: 'material' }, { get: () => lookOf(id), put: v => putLook(id, v) }) }])),
+    ...Object.fromEntries(SET_APPS.map(id => ['design_' + id, { app: id, live: true, about: 'Just ' + id + '\'s own design (look sets every app)', ...choice({ vintage: 'vintage', linen: 'linen', material: 'material' }, { get: () => lookOf(id), put: v => putLook(id, v) }) }])),
   };
   // where a setting is: each app's Settings (the button that opens it), and aOS's Account sections
   const OPENER = { calendar: '#setBtn', clock: '#setBtn', drinks: '#moreBtn', fitness: '#setBtn', house: '#gear', mail: '#gear', meals: '#setBtn', news: '#setBtn', sports: '#setBtn', notes: '#setBtn', orders: '#setBtn', places: '#setBtn', podcasts: '#setBtn', travel: '#setBtn', weather: '[data-action="location"]' };
@@ -1903,7 +1668,7 @@
 
   // A helper on its own, for a page that only shows Ipsy (aOS's Meet Ipsy card and page):
   //   const c = AllisonOS.ipsy.character(host, { look: 'vintage', mood: 'idle', who: 'fox' })
-  //   c.mood('read'); c.who('owl'); c.look('glass')
+  //   c.mood('read'); c.who('owl'); c.look('linen')
   // who: one of the helpers; none: the person's own (the helpers taking turns until they pick one).
   function character(host, o = {}) {
     addStyle();
@@ -1969,5 +1734,5 @@
 
   // helper(): { who, name } or null; helpers: [{ id, kind }]; picker(host): pick and name it (aOS Account)
   AOS.ipsy = { mount, character, privacy, wear, helper, setHelper, picker, jobOf, helpers: WHO.map(id => ({ id, kind: HELPERS[id].kind, label: HELPERS[id].label, named: HELPERS[id].named || '' })), name: helperName,
-    look: LOOK, settings: () => Object.keys(SETTINGS), wearing: () => WEAR, refit, dressing, dress: on => { ls.set(WEAR_KEY, on ? 'on' : 'off'); refit(); } };   // look(): 'vintage' | 'glass' | 'layers' | 'grid'; wearing(): 'umbrella coat scarf'…
+    look: LOOK, settings: () => Object.keys(SETTINGS), wearing: () => WEAR, refit, dressing, dress: on => { ls.set(WEAR_KEY, on ? 'on' : 'off'); refit(); } };   // look(): 'vintage' | 'linen' | 'material'; wearing(): 'umbrella coat scarf'…
 })();

@@ -1,5 +1,5 @@
 // Places: where you want to go and where you've been. See README.md.
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass), kept on
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on
 // this phone (../home/design.js, as in Clock). Here they change only the businesses' colours on the
 // map and how far the map keeps clear of the header (taller in Vintage); the rest is index.html.
 (() => {
@@ -259,12 +259,12 @@
   // coloured by group: tap one for its card, and add it from there. The groups
   // (Food & drink, Things to do, Shops) are the chips at the top in map view.
   // What came back is kept for the visit, so panning back costs nothing.
-  // The groups' colours follow the design: Sea glass coral, violet and teal; Vintage's Retro burnt
+  // The groups' colours follow the design: Vintage's Retro burnt
   // orange, olive and walnut (its dark mode lightens the olive and walnut in index.html, #vintage).
-  const BIZ_ZOOM = 15, BIZ_COLOR = { glass: { food: '#FF6B57', fun: '#8E6CFF', shops: '#15A3A3' }, vintage: { food: '#D8572A', fun: '#7E8C34', shops: '#8A5A3A' }, layers: { food: '#CF5C59', fun: '#5B82CB', shops: '#796341' }, grid: { food: '#E41F24', fun: '#707F92', shops: '#843327' } };   // layers and grid: Vintage's, repainted (aOS/scripts/looks.mjs)
+  const BIZ_ZOOM = 15, BIZ_COLOR = { vintage: { food: '#D8572A', fun: '#7E8C34', shops: '#8A5A3A' }, linen: { food: '#C4683F', fun: '#6E8F63', shops: '#6E8099' } };   // Linen: clay, sage and slate
   const look = () => (window.aosDesign ? aosDesign.get() : 'vintage');
   const bizColor = g => { const c = BIZ_COLOR[look()] || BIZ_COLOR.vintage; return c[g] || c.fun; };
-  const taller = () => look() === 'glass' ? 0 : 26;   // Vintage's header (the 44px title and its bars) is 26px taller: the map keeps that much more clear
+  const taller = () => 26;   // the header (the 44px title and its bars) is 26px taller: the map keeps that much more clear
   let biz = null, bizTimer = null, bizCtl = null, bizBox = null, bizShown = new Map();
   const bizSeen = new Map();                         // 'node/123' -> place fields
   const bizKey = o => o.osm.type + '/' + o.osm.id;

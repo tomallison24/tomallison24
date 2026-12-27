@@ -11,8 +11,8 @@
   if (window.aosNames) return;
   const root = document.documentElement;
   const HELPER = 'aos.helper', IPSY = /\bIpsy\b/g, HAS = /\bIpsy\b/;
-  // The helper is called aOS in every look (the owner's ask), whichever drawing it wears: Tron's rider, Pearl's light, the
-  // character picked in Vintage and Sea glass, Material's a and spark.
+  // The helper is called aOS in every look (the owner's ask), whichever drawing it wears: the
+  // character picked in Vintage, Linen's and Material's a and spark.
   const nameNow = () => 'aOS';
   let NAME = nameNow();
   const asIs = el => !!(el && el.closest && el.closest('[data-ipsy="as-is"]'));
@@ -34,7 +34,7 @@
     },
   };
   addEventListener('storage', e => { if (e.key === HELPER) window.aosNames.helper(); });   // named in another app or frame
-  new MutationObserver(() => window.aosNames.helper()).observe(root, { attributes: true, attributeFilter: ['data-look'] });   // Tron's Ares, Pearl's Lumen, or back
+  new MutationObserver(() => window.aosNames.helper()).observe(root, { attributes: true, attributeFilter: ['data-look'] });
 
   // ---- the words on the page ----
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT|CODE|PRE)$/i;

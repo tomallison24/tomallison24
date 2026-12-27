@@ -39,7 +39,7 @@
      danger (st-danger)   deletes or signs out: in red, and it asks again (a second tap)
      info (st-info)       says how things stand: no tap
      input (st-input)     something to type
-   Sea glass first; Vintage after it; Layers and Tron are generated from Vintage at the end of this file by
+   The base first; Vintage after it; Linen and Material are generated from Vintage at the end of this file by
    aOS/scripts/make-looks.mjs (don't edit those by hand). The font is the page's own. */
 
 /* ---- Sea glass ---- */
@@ -59,7 +59,6 @@
 .st-sec[hidden], .st-row[hidden] { display: none }
 .st-lbl { margin: 0 8px 8px; font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: .12em; text-transform: uppercase; color: var(--st-muted) }
 .st-group { border-radius: 20px; background: var(--st-card); box-shadow: inset 0 0 0 1px var(--st-edge); overflow: hidden }
-html[data-look="glass"] .st-group, html[data-look="layers"] .st-group { -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%) }
 .st-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 11px 14px 11px 16px; border: 0;
   background: none; text-align: left; font: inherit; font-size: 16px; font-weight: 600; line-height: 1.25; color: var(--st-text); -webkit-tap-highlight-color: transparent }
 .st-row + .st-row { border-top: 1px solid var(--st-rule) }
@@ -141,7 +140,6 @@ button.st-sw:not(:disabled):active::after { scale: 1.2 }
   padding: 16px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(0,0,0,.32); animation: st-fade .18s ease }
 .st-ask-card { width: 100%; max-width: 420px; border-radius: 24px; padding: 20px 18px 16px; background: var(--st-card); color: var(--st-text);
   box-shadow: inset 0 0 0 1px var(--st-edge), 0 18px 40px -12px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); animation: st-rise .26s cubic-bezier(.2,.8,.2,1) }
-html[data-look="glass"] .st-ask-card, html[data-look="layers"] .st-ask-card { background: color-mix(in srgb, var(--st-card) 92%, transparent) }
 .st-ask h2 { margin: 0 2px 6px; font-size: 18px; font-weight: 650; line-height: 1.3 }
 .st-ask p { margin: 0 2px 16px; font-size: 15px; line-height: 1.4; color: var(--st-muted) }
 .st-ask-btns { display: flex; gap: 10px }
@@ -168,55 +166,49 @@ html[data-look="vintage"][data-theme="dark"] { --st-card: #322A25; --st-edge: rg
 /* vintage: end */
 html[data-look="vintage"] .st-group { box-shadow: inset 0 0 0 1.5px var(--st-edge) }
 html[data-look="vintage"] .st-lbl { letter-spacing: .16em }
-html[data-look="grid"] .st-lbl { letter-spacing: .2em }
-/* Tron: the picked option of a choice carries the red light, so it stands out on the black */
-html[data-look="grid"] .st-seg button[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--st-accent), 0 0 10px -3px var(--st-accent); color: var(--st-accent) }
-/* Layers: frosted glass over the sky, the way its pages are */
-html[data-look="layers"] .st-group { background: color-mix(in srgb, var(--st-card) 78%, transparent) }
-
-/* ---- Layers and Tron: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand ---- */
+/* ---- Linen and Material: generated from the Vintage block above by aOS/scripts/make-looks.mjs - don't edit by hand ---- */
 /* generated: start */
-html[data-look="layers"]{--st-card:#FDF9F0;--st-edge:rgba(28,30,34,.14);--st-text:#1C1E22;--st-muted:#404347;--st-rule:rgba(28,30,34,.12);--st-accent:#3B6C61;--st-danger:#8E4643;--st-on:#3B6C61;--st-off:rgba(28,30,34,.42);--st-knob:#FFFAF2;--st-glow:rgba(59,108,97,.35);--st-seg:rgba(28,30,34,.07);--st-seg-on:#FFFAF2;--st-press:rgba(28,30,34,.06)}
+html[data-look="linen"]{--st-card:#FFFFFF;--st-edge:rgba(37,35,30,.14);--st-text:#25231E;--st-muted:#484540;--st-rule:rgba(37,35,30,.12);--st-accent:#486C4D;--st-danger:#8C3A1B;--st-on:#486C4D;--st-off:rgba(37,35,30,.42);--st-knob:#FFFFFF;--st-glow:rgba(72,108,77,.35);--st-seg:rgba(37,35,30,.07);--st-seg-on:#FFFFFF;--st-press:rgba(37,35,30,.06)}
 @media (prefers-color-scheme: dark){
-html[data-look="layers"]:not([data-theme="light"]){--st-card:#0B1320;--st-edge:rgba(233,236,240,.14);--st-text:#E9ECF0;--st-muted:#C1C5CA;--st-rule:rgba(233,236,240,.12);--st-accent:#8ACCBC;--st-danger:#FCABA6;--st-on:#8ACCBC;--st-off:rgba(233,236,240,.5);--st-knob:#F6F9FD;--st-glow:rgba(138,204,188,.35);--st-seg:rgba(233,236,240,.08);--st-seg-on:#1D2633;--st-press:rgba(233,236,240,.06)}
+html[data-look="linen"]:not([data-theme="light"]){--st-card:#272420;--st-edge:rgba(243,237,230,.14);--st-text:#F3EDE6;--st-muted:#CBC5BE;--st-rule:rgba(243,237,230,.12);--st-accent:#96D5C1;--st-danger:#F1AB87;--st-on:#96D5C1;--st-off:rgba(243,237,230,.5);--st-knob:#FEF8F1;--st-glow:rgba(150,213,193,.35);--st-seg:rgba(243,237,230,.08);--st-seg-on:#3D3A36;--st-press:rgba(243,237,230,.06)}
 }
-html[data-look="layers"][data-theme="dark"]{--st-card:#0B1320;--st-edge:rgba(233,236,240,.14);--st-text:#E9ECF0;--st-muted:#C1C5CA;--st-rule:rgba(233,236,240,.12);--st-accent:#8ACCBC;--st-danger:#FCABA6;--st-on:#8ACCBC;--st-off:rgba(233,236,240,.5);--st-knob:#F6F9FD;--st-glow:rgba(138,204,188,.35);--st-seg:rgba(233,236,240,.08);--st-seg-on:#1D2633;--st-press:rgba(233,236,240,.06)}
-html[data-look="grid"]{--st-card:#FAFCFE;--st-edge:rgba(23,27,32,.14);--st-text:#171B20;--st-muted:#3D4146;--st-rule:rgba(23,27,32,.12);--st-accent:#973835;--st-danger:#A50310;--st-on:#973835;--st-off:rgba(23,27,32,.42);--st-knob:#FCFDFF;--st-glow:rgba(151,56,53,.35);--st-seg:rgba(23,27,32,.07);--st-seg-on:#FCFDFF;--st-press:rgba(23,27,32,.06)}
-@media (prefers-color-scheme: dark){
-html[data-look="grid"]:not([data-theme="light"]){--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FC867B;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
-}
-html[data-look="grid"][data-theme="dark"]{--st-card:#0D0F11;--st-edge:rgba(238,240,242,.14);--st-text:#EEF0F2;--st-muted:#C8CACD;--st-rule:rgba(238,240,242,.12);--st-accent:#FFA39B;--st-danger:#FC867B;--st-on:#FFA39B;--st-off:rgba(238,240,242,.5);--st-knob:#F8FAFC;--st-glow:rgba(255,163,155,.35);--st-seg:rgba(238,240,242,.08);--st-seg-on:#1E2023;--st-press:rgba(238,240,242,.06)}
+html[data-look="linen"][data-theme="dark"]{--st-card:#272420;--st-edge:rgba(243,237,230,.14);--st-text:#F3EDE6;--st-muted:#CBC5BE;--st-rule:rgba(243,237,230,.12);--st-accent:#96D5C1;--st-danger:#F1AB87;--st-on:#96D5C1;--st-off:rgba(243,237,230,.5);--st-knob:#FEF8F1;--st-glow:rgba(150,213,193,.35);--st-seg:rgba(243,237,230,.08);--st-seg-on:#3D3A36;--st-press:rgba(243,237,230,.06)}
 html[data-look="material"]{--st-card:#FFFFFF;--st-edge:rgba(29,30,31,.14);--st-text:#1D1E1F;--st-muted:#414244;--st-rule:rgba(29,30,31,.12);--st-accent:#255AC1;--st-danger:#9F3630;--st-on:#255AC1;--st-off:rgba(29,30,31,.42);--st-knob:#FFFFFF;--st-glow:rgba(37,90,193,.35);--st-seg:rgba(29,30,31,.07);--st-seg-on:#FFFFFF;--st-press:rgba(29,30,31,.06)}
 @media (prefers-color-scheme: dark){
 html[data-look="material"]:not([data-theme="light"]){--st-card:#1E2022;--st-edge:rgba(228,229,231,.14);--st-text:#E4E5E7;--st-muted:#BFC0C2;--st-rule:rgba(228,229,231,.12);--st-accent:#8FB8F5;--st-danger:#FBA398;--st-on:#8FB8F5;--st-off:rgba(228,229,231,.5);--st-knob:#F5F6F8;--st-glow:rgba(143,184,245,.35);--st-seg:rgba(228,229,231,.08);--st-seg-on:#333537;--st-press:rgba(228,229,231,.06)}
 }
 html[data-look="material"][data-theme="dark"]{--st-card:#1E2022;--st-edge:rgba(228,229,231,.14);--st-text:#E4E5E7;--st-muted:#BFC0C2;--st-rule:rgba(228,229,231,.12);--st-accent:#8FB8F5;--st-danger:#FBA398;--st-on:#8FB8F5;--st-off:rgba(228,229,231,.5);--st-knob:#F5F6F8;--st-glow:rgba(143,184,245,.35);--st-seg:rgba(228,229,231,.08);--st-seg-on:#333537;--st-press:rgba(228,229,231,.06)}
 /* generated: end */
-/* Pearl (id 'layers'), the rulebook: Settings' rows sit on the sheet's ground, a hairline between them, not a box each
-   (written by hand, after the generated colours, and outranking them) */
-html:root[data-look="layers"]:is(:not([data-theme]),[data-theme]){--st-card:transparent;--st-edge:transparent}
-html[data-look="layers"] .st-sec.st-fold > summary.st-lbl{border-radius:0;box-shadow:inset 0 -1px 0 var(--st-rule)}
-html[data-look="layers"] .st-group{border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Material (Material 3 Expressive), by hand after the generated colours: Google's own scheme (the page's --md-* tokens,
    aOS/scripts/looks.mjs), tonal cards with no edge, Material's switch (a 52 by 32 track, the handle growing as it turns
    on) and a secondary-container pill under the picked choice */
-html:root[data-look="material"]:is(:not([data-theme]),[data-theme]){--st-card:var(--md-sheet-card,#FFFFFF);--st-edge:transparent;--st-text:var(--md-on-surface,#1F1F1F);--st-muted:var(--md-on-surface-variant,#444746);
+html:root:is([data-look="material"],[data-look="linen"]):is(:not([data-theme]),[data-theme]){--st-card:var(--md-sheet-card,#FFFFFF);--st-edge:transparent;--st-text:var(--md-on-surface,#1F1F1F);--st-muted:var(--md-on-surface-variant,#444746);
   --st-rule:color-mix(in srgb,var(--md-outline-variant,#C4C7C5) 55%,transparent);--st-accent:var(--md-primary,#0B57D0);--st-danger:var(--md-error,#B3261E);--st-on:var(--md-primary,#0B57D0);
   --st-seg:var(--md-container,#E9EEF6);--st-seg-on:var(--md-secondary-container,#C2E7FF);--st-press:color-mix(in srgb,var(--md-on-surface,#1F1F1F) 8%,transparent)}
-html[data-look="material"] .st-group{border-radius:20px;-webkit-backdrop-filter:none;backdrop-filter:none}
-html[data-look="material"] .st-lbl{color:var(--st-accent)}
-html[data-look="material"] .st-seg button{font-weight:500}
-html[data-look="material"] .st-seg button[aria-checked="true"]{box-shadow:none;color:var(--md-on-secondary-container,#001D35)}
-html[data-look="material"] .st-sw{width:52px;height:32px;background:var(--md-highest,#DDE3EA);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 2px var(--md-outline,#747775)}
-html[data-look="material"] .st-sw::after{top:8px;left:8px;width:16px;height:16px;background:var(--md-outline,#747775);box-shadow:none;transition:translate .25s cubic-bezier(.2,0,0,1),scale .25s cubic-bezier(.2,0,0,1),background .2s}
-html[data-look="material"] .st-sw::before,html[data-look="material"] .st-sw > i{display:none}
-html[data-look="material"] [aria-checked="true"] > .st-sw,html[data-look="material"] .st-sw[aria-checked="true"]{background:var(--md-primary,#0B57D0);box-shadow:none}
-html[data-look="material"] [aria-checked="true"] > .st-sw::after,html[data-look="material"] .st-sw[aria-checked="true"]::after{transform:none;translate:20px 0;scale:1.5;background:var(--md-on-primary,#FFFFFF)}
-html[data-look="material"] .st-switch:not(:disabled):active > .st-sw::after,html[data-look="material"] button.st-sw:not(:disabled):active::after{scale:1.75}
-html[data-look="material"] .st-ask-card{border-radius:28px;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--md-sheet,#F0F4F9)}
-html[data-look="material"] .st-ask-btns button{border-radius:999px;font-weight:500;background:transparent;color:var(--st-accent);box-shadow:inset 0 0 0 1px var(--md-outline-variant,#C4C7C5)}
-html[data-look="material"] .st-ask-btns .st-yes{background:var(--st-accent);color:var(--md-on-primary,#FFFFFF);box-shadow:none}
-html[data-look="material"] .st-ask-btns .st-yes.st-bad{background:var(--st-danger);color:var(--md-on-primary,#FFFFFF)}
+html:is([data-look="material"],[data-look="linen"]) .st-group{border-radius:20px;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:is([data-look="material"],[data-look="linen"]) .st-lbl{color:var(--st-accent)}
+html:is([data-look="material"],[data-look="linen"]) .st-seg button{font-weight:500}
+html:is([data-look="material"],[data-look="linen"]) .st-seg button[aria-checked="true"]{box-shadow:none;color:var(--md-on-secondary-container,#001D35)}
+html:is([data-look="material"],[data-look="linen"]) .st-sw{width:52px;height:32px;background:var(--md-highest,#DDE3EA);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 2px var(--md-outline,#747775)}
+html:is([data-look="material"],[data-look="linen"]) .st-sw::after{top:8px;left:8px;width:16px;height:16px;background:var(--md-outline,#747775);box-shadow:none;transition:translate .25s cubic-bezier(.2,0,0,1),scale .25s cubic-bezier(.2,0,0,1),background .2s}
+html:is([data-look="material"],[data-look="linen"]) .st-sw::before,html:is([data-look="material"],[data-look="linen"]) .st-sw > i{display:none}
+html:is([data-look="material"],[data-look="linen"]) [aria-checked="true"] > .st-sw,html:is([data-look="material"],[data-look="linen"]) .st-sw[aria-checked="true"]{background:var(--md-primary,#0B57D0);box-shadow:none}
+html:is([data-look="material"],[data-look="linen"]) [aria-checked="true"] > .st-sw::after,html:is([data-look="material"],[data-look="linen"]) .st-sw[aria-checked="true"]::after{transform:none;translate:20px 0;scale:1.5;background:var(--md-on-primary,#FFFFFF)}
+html:is([data-look="material"],[data-look="linen"]) .st-switch:not(:disabled):active > .st-sw::after,html:is([data-look="material"],[data-look="linen"]) button.st-sw:not(:disabled):active::after{scale:1.75}
+html:is([data-look="material"],[data-look="linen"]) .st-ask-card{border-radius:28px;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--md-sheet,#F0F4F9)}
+html:is([data-look="material"],[data-look="linen"]) .st-ask-btns button{border-radius:999px;font-weight:500;background:transparent;color:var(--st-accent);box-shadow:inset 0 0 0 1px var(--md-outline-variant,#C4C7C5)}
+html:is([data-look="material"],[data-look="linen"]) .st-ask-btns .st-yes{background:var(--st-accent);color:var(--md-on-primary,#FFFFFF);box-shadow:none}
+html:is([data-look="material"],[data-look="linen"]) .st-ask-btns .st-yes.st-bad{background:var(--st-danger);color:var(--md-on-primary,#FFFFFF)}
+/* Linen, over the same: a thin edge round a group, plain section titles, a pastel switch with a dark handle */
+html:root[data-look="linen"] .st-group{border-radius:18px;box-shadow:inset 0 0 0 1px var(--ln-edge,#E9E3D7)}
+html:root[data-look="linen"] .st-lbl{color:var(--st-text)}
+html:root[data-look="linen"] .st-sw{background:var(--md-outline,#8F877A);box-shadow:none}
+html:root[data-look="linen"] .st-sw::after{top:3px;left:3px;width:26px;height:26px;background:#FFFFFF}
+html:root[data-look="linen"] :is([aria-checked="true"] > .st-sw,.st-sw[aria-checked="true"]){background:var(--ln-fill,#CBDCC6)}
+html:root[data-look="linen"] :is([aria-checked="true"] > .st-sw,.st-sw[aria-checked="true"])::after{translate:20px 0;scale:1;background:var(--ln-on-fill,#2F4A33)}
+html:root[data-look="linen"] .st-switch:not(:disabled):active > .st-sw::after,html:root[data-look="linen"] button.st-sw:not(:disabled):active::after{scale:.94}
+html:root[data-look="linen"] .st-ask-card{border-radius:22px;box-shadow:var(--md-elev3)}
+html:root[data-look="linen"] .st-ask-btns .st-yes:not(.st-bad){background:var(--ln-fill,#CBDCC6);color:var(--ln-on-fill,#2F4A33)}
 `;
   if (!document.getElementById('aos-settings')) { const el = document.createElement('style'); el.id = 'aos-settings'; el.textContent = CSS; document.head.appendChild(el); }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -337,7 +329,7 @@ html[data-look="material"] .st-ask-btns .st-yes.st-bad{background:var(--st-dange
   // design check sees them as a person does (aos.settings.folds = 'closed'). Never on a phone.
   let testsOpen = false; try { testsOpen = !!navigator.webdriver && localStorage.getItem('aos.settings.folds') !== 'closed'; } catch {}
   const inSettings = el => { const d = el.closest('[role="dialog"]'); return !!d && nameOf(d) === 'Settings'; };
-  const lookName = () => { const D = window.aosDesign; const l = D && D.looks && D.looks.find(x => x.id === D.get()); return l ? l.name.replace(/ Special Edition$/, '') : ''; };
+  const lookName = () => { const D = window.aosDesign; const l = D && D.looks && D.looks.find(x => x.id === D.get()); return l ? l.name : ''; };
   function fold(sec) {
     const h = sec.querySelector(':scope > h3.st-lbl'); if (!h || !inSettings(sec)) return;
     const label = h.textContent.trim(), key = sec.id || label;

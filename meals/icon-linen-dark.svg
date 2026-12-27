@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Linen: generated from aOS/scripts/linen-icons.mjs by aOS/scripts/make-looks.mjs - don't edit by hand -->
+  <rect width="512" height="512" fill="#262320"/>
+  <g transform="translate(130 130) scale(10.5)" fill="none" stroke="#F1ECE3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15a7.5 6.5 0 0 1-15 0zM10 5.5c-.8.9.8 1.6 0 2.5M14 5.5c-.8.9.8 1.6 0 2.5"/></g>
+</svg>

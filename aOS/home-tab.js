@@ -17,10 +17,6 @@
 //     rests on (the left one for the left hand), with the weather and every other app above them, so
 //     every app is on the first screen; Calendar's icon on the ring keeps the time of what's next.
 //     Tried first in labs/layouts/.
-//   - In Layers (aOS/look.js), Classic is Layers' own grid: the weather on the sky, then every app
-//     on one screen, four across, as pebbles in the app's own colour, lighter at the top left, with its drawing in
-//     white. The top row is the four you use most (the ones you keep there first: Edit, then tap an app, kept as your pins,
-//     aos.home.picks), then every other app A to Z. Tried first as a test page (Calm aOS, Layers).
 // Up to MAX_OPEN apps stay open inside aOS, where you left them; the one used longest ago is put
 // away to open another.
 //
@@ -78,13 +74,13 @@
   const tag = id => (D.TOURS[id] && D.TOURS[id].tag) || '';
   // each app's icon in its own design (design.<app>, ../home/design.js: nothing kept means Vintage),
   // the design it opens in here
-  // in Layers, its pebble (icon-pebble.svg, made by make-looks.mjs), as on Layers' grid
-  const icon = id => { let d = null; try { d = localStorage.getItem(id === 'clock' ? 'allison-clock-v1' : 'design.' + id); if (id === 'clock') d = ((JSON.parse(d) || {}).set || {}).design; } catch {} if (d === 'neon') d = 'layers';
-    if (!d && document.documentElement.dataset.look === 'material') d = 'material';   // an app not told its look yet (or Clock, whose look went with a reset) wears aOS's Material
-    if ((d === 'layers' || document.documentElement.dataset.look === 'layers') && window.aosGlyphs && aosGlyphs[id]) return `../${id}/icon-pebble.svg`;   // in aOS's Pearl, every app's pebble (an app not yet told its look kept its Vintage tile)
-    if (d === 'material' && isDark()) return `../${id}/icon-material-dark-180.png`;   // Material's tile at night: deep, the drawing light
-    return `../${id}/icon${/^(glass|layers|grid|material)$/.test(d || '') ? '-' + d : ''}-180.png`; };
-  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };   // neon: Night Drive's, which Layers replaced
+  const icon = id => { let d = null; try { d = localStorage.getItem(id === 'clock' ? 'allison-clock-v1' : 'design.' + id); if (id === 'clock') d = ((JSON.parse(d) || {}).set || {}).design; } catch {}
+    if (RETIRED.test(d || '')) d = 'linen';
+    const mine = document.documentElement.dataset.look; if (!d && /^(linen|material)$/.test(mine)) d = mine;   // an app not told its look yet (or Clock, whose look went with a reset) wears aOS's
+    if (!/^(linen|material)$/.test(d || '')) return `../${id}/icon-180.png`;
+    return `../${id}/icon-${d}${isDark() ? '-dark' : ''}-180.png`; };   // at night, the look's dark tile
+  const RETIRED = /^(glass|neon|layers|grid)$/;   // looks that were retired (../home/design.js): Linen now
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };
 
   const MAX_OPEN = 4, MAX_PINS = 4, OPEN = 'aos.home.open', PINS = 'aos.home.picks', USED = 'aos.home.used';
   // Weather is a widget at the top of Favorites, so it's never among its four apps
@@ -95,9 +91,6 @@
   const readLayout = () => { try { const v = localStorage.getItem(LAYOUT); return LAYOUTS.includes(v) ? v : 'classic'; } catch { return 'classic'; } };
   let layout = readLayout();
   const arc = () => layout !== 'classic';
-  // Layers' grid: Classic, in Layers
-  const gridOn = () => !arc() && !!window.aosLook && aosLook.get() === 'layers';
-  const homeMode = () => arc() ? 'arc' : gridOn() ? 'grid' : '';
   const pinnable = id => known(id) && !(arc() ? RING : WIDGETS).includes(id);
   const STARTERS = ['meals', 'notes', 'mail', 'travel'];
 
@@ -128,7 +121,7 @@
   // ---- Home ----
   let open = get(OPEN, []).filter(known).slice(0, MAX_OPEN);   // in the order they were opened
   let used = open.slice();                                      // the same, the one used longest ago first
-  let current = null, openFrom = null;                                           // the app showing, or null: aOS
+  let current = null;                                           // the app showing, or null: aOS
   const frames = {};                                            // id -> its .frame, while it's open
   // Updates under way in the apps (AllisonOS.updating in ../home/welcome.js: Orders, Travel and Money reading Gmail,
   // Ipsy checking what they read, Mail's sorting). While one runs, its app isn't put away to open another, nor started
@@ -195,7 +188,7 @@
   function prefsCame(apps) {
     for (const id of apps) {
       if (id === 'aos') {
-        try { const l = localStorage.getItem('aos.look'); if (window.aosLook && /^(vintage|glass|layers|grid|material)$/.test(l || '') && aosLook.get() !== l) aosLook.set(l); } catch {}
+        try { const l = localStorage.getItem('aos.look'); if (window.aosLook && /^(vintage|linen|material)$/.test(l || '') && aosLook.get() !== l) aosLook.set(l); } catch {}
         if (W.theme) W.theme.set(W.theme.read());
         pins = readPins();
         order = readOrder();
@@ -267,7 +260,6 @@
     try { due = F.badges ? F.badges() : {}; } catch { due = {}; }
     paintBrief(F.brief ? F.brief() : null);
     if (arc()) return paintArc(wx, next);
-    if (gridOn()) return paintGrid(wx);
     const tiles = favorites().map(f => `<button type="button" class="fav${f.why === 'pin' ? ' pinned' : ''}" data-open="${f.id}" data-fav="${f.id}" aria-label="${label(f.id)}">${ic(f.id)}<i class="pin" aria-hidden="true">${STAR(f.why === 'pin')}</i><b>${esc(name(f.id))}</b></button>`).join('');
     setHTML($('favs'), (known('weather') ? `<button type="button" class="wid wx" data-open="weather" data-kind="${wx ? esc(wx.kind || '') : ''}" style="--c:${appHue('weather')}" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}">
         ${sky(wx && wx.kind)}<span class="wh"><img src="${icon('weather')}" alt="">${wx && wx.place ? esc(wx.place) : 'Weather'}</span>
@@ -302,82 +294,6 @@
   $('hbrief').addEventListener('click', e => {
     const head = e.target.closest('[data-brief]');
     if (head) { briefOpen = !briefOpen; head.parentNode.classList.toggle('open', briefOpen); head.setAttribute('aria-expanded', briefOpen); } });
-
-  // ---- Layers' grid ----
-  // Every app as a pebble in its own colour with its drawing in white (pebble, below). The top row is yours: the apps
-  // you keep there (Edit, then tap one: your pins), then the ones you use most (the days you opened each in the last
-  // two weeks), then Mail, Calendar, Weather and Home; under it every other app, A to Z by its name.
-  // (aos.home.grid, the order you once put them in by hand, isn't read any more.)
-  const GLYPH = {
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
-    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-    weather: '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11.1 3.5 3.5 0 0 0 7 18z"/>',
-    house: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
-    meals: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9.5 8.5c0-1.5 1-2 1-3.5M13.5 8.5c0-1.5 1-2 1-3.5"/>',
-    notes: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/>',
-    orders: '<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>',
-    news: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h6"/>',
-    sports: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.4l3.4 2.5-1.3 4H9.9l-1.3-4zM12 8.4V3.6M15.4 10.9l4.5-1.5M14.1 14.9l2.8 3.9M9.9 14.9l-2.8 3.9M8.6 10.9L4.1 9.4"/>',
-    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    podcasts: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3"/>',
-    travel: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 13h17"/>',
-    places: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
-    fitness: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
-    drinks: '<path d="M5 4.5h14L12 12zM12 12v7.5M8 19.5h8"/>',
-    money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-    sparkle: '<path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/>',
-    junction: '<rect x="8" y="3" width="8" height="16" rx="3"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="11" r="1.4"/><circle cx="12" cy="15" r="1.4"/><path d="M12 19v2.5"/>',
-  };
-  const glyph = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[id] || GLYPH.sparkle}</svg>`;
-  // Each app as Pearl's pebble (Pearl replaced Layers and keeps its id): a hairline pebble with the app's line drawing at 60% of
-  // it and its coloured dot (aOS/glyphs.js, made by make-looks.mjs from aOS/scripts/pearl-icons.mjs), drawn in the page's own
-  // light: carbon on pearl by day, light on graphite at night (aOS/index.html, .orb.pebble); an app without one keeps its
-  // line drawing on the round button.
-  const pebble = id => { const g = (window.aosGlyphs || {})[id], P = window.aosPebble; if (!g || !P) return glyph(id);
-    return `<svg class="peb" viewBox="0 0 512 512" aria-hidden="true"><path class="edge" d="${P}"/></svg>`
-      + `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${g.line}</svg><i class="pdot" style="--dot:${g.dot}" aria-hidden="true"></i>`; };
-  // the weather drawn in light, for the Weather widget (Weather's own kinds of weather, aOS/home-find.js weather().kind)
-  const CLOUD = 'M19 47h27a9 9 0 0 0 1-17.9A13 13 0 0 0 22.5 26 10.5 10.5 0 0 0 19 47z';
-  const rays = (x, y, r1, r2) => Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return `<path d="M${(x + Math.cos(a) * r1).toFixed(1)} ${(y + Math.sin(a) * r1).toFixed(1)}L${(x + Math.cos(a) * r2).toFixed(1)} ${(y + Math.sin(a) * r2).toFixed(1)}"/>`; }).join('');
-  const WXG = {
-    sun: () => `<g class="rays">${rays(32, 32, 17, 23)}</g><circle cx="32" cy="32" r="11"/>`,
-    moon: () => '<path d="M40 16a17 17 0 1 0 9 30A15 15 0 0 1 40 16z"/>',
-    partly: () => `<g class="rays">${rays(40, 22, 11, 15)}</g><circle cx="40" cy="22" r="7"/><path class="mask" d="${CLOUD}"/><path d="${CLOUD}"/>`,
-    cloud: () => `<path d="${CLOUD}"/>`,
-    rain: () => `<path d="${CLOUD}" transform="translate(0,-7)"/><path class="drop" d="M24 46l-2 7"/><path class="drop" style="animation-delay:.9s" d="M32 46l-2 7"/><path class="drop" style="animation-delay:1.8s" d="M40 46l-2 7"/>`,
-    snow: () => `<path d="${CLOUD}" transform="translate(0,-7)"/><circle class="drop" cx="24" cy="49" r="1.3"/><circle class="drop" style="animation-delay:1.6s" cx="32" cy="49" r="1.3"/><circle class="drop" style="animation-delay:3.2s" cx="40" cy="49" r="1.3"/>`,
-  };
-  const wxKind = k => /snow/.test(k) ? 'snow' : /rain|pour|lightning|hail/.test(k) ? 'rain' : k === 'clear-night' ? 'moon' : k === 'sunny' ? 'sun' : k === 'partlycloudy' ? 'partly' : 'cloud';
-  const wxGlyph = k => `<svg class="wxg" viewBox="0 0 64 64" aria-hidden="true">${WXG[wxKind(k || '')]()}</svg>`;
-  const gridPins = () => pins.filter(known).slice(0, 4);
-  function usedMost() {   // as mostUsed, but any app: the grid has room for Weather too
-    const u = get(USED, {}), d = dayNo();
-    return Object.entries(u).filter(([id]) => known(id)).map(([id, a]) => [id, a.filter(x => d - x < 14).length, Math.max(...a)])
-      .filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(x => x[0]);
-  }
-  function gridOrder() {
-    const top = [...new Set([...gridPins(), ...usedMost(), 'mail', 'calendar', 'weather', 'house'].filter(known))].slice(0, 4);
-    const rest = ALL.filter(id => !top.includes(id)).sort((a, b) => name(a).localeCompare(name(b), 'en', { sensitivity: 'base' }));
-    return [...top, ...rest];
-  }
-  function paintGrid(wx) {
-    const order = gridOrder(), ed = editing();
-    $('gridEdit').textContent = ed ? 'Done' : 'Edit'; $('gridHint').hidden = !ed;
-    $('gridHead').textContent = ed ? 'Tap to keep on top' : 'Your apps';
-    // Pearl's widget, as glass: the weather (where, how warm, the sky drawn in light), the width of the screen
-    setHTML($('hgsky'), known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><i class="wk">${wx && wx.place ? esc(wx.place) : 'Weather'}</i>${wxGlyph(wx && wx.kind)}<b>${wx ? esc(wx.temp) : '–'}</b><span>${wx ? esc(wx.text) + (wx.hilo ? ` · ${esc(wx.hilo)}` : '') : 'Open for the forecast'}</span></button>` : '');
-    setHTML($('hgrid'), order.map((id, i) => (i === 4 ? '<i class="grule" aria-hidden="true"></i>' : '')
-      + `<button type="button" class="gapp${ed && gridPins().includes(id) ? ' sel' : ''}" data-open="${id}" data-gapp="${id}" style="--tint:var(--ink-${id}, var(--sp-every));--pale:var(--pale-${id}, var(--orb-on))" aria-label="${label(id)}${ed ? ': keep on the top row' : ''}"${ed ? ` aria-pressed="${gridPins().includes(id)}"` : ''}>`
-      + `<span class="orb${window.aosGlyphs && aosGlyphs[id] ? ' pebble' : ''}">${pebble(id)}</span>${count(id) && !ed ? `<em aria-hidden="true">${count(id) > 99 ? '99+' : count(id)}</em>` : ''}<b>${esc(name(id))}</b></button>`).join(''));
-  }
-  // In Edit, a tap keeps an app on the top row (one of your pins) or lets it go back to its place, A to Z
-  function gridTap(id) {
-    if (pins.includes(id)) pins = pins.filter(x => x !== id);
-    else if (gridPins().length >= 4) return toast('Four at most: let one go first');
-    else pins = [...pins, id];
-    put(PINS, pins); syncPrefs(); paintHome(true);
-  }
-  $('gridEdit').onclick = () => { body.classList.toggle('editing'); paintHome(true); };
 
   // ---- Thumb arc ----
   // Drawn at an iPhone's 390 x 844 and scaled to the screen (--arck): the ring's centre in the corner, a
@@ -417,13 +333,13 @@
     layout = LAYOUTS.includes(v) ? v : 'classic';
     if (keep) try { localStorage.setItem(LAYOUT, layout); } catch {}
     const d = document.documentElement;
-    if (homeMode()) d.dataset.home = homeMode(); else delete d.dataset.home;
+    if (arc()) d.dataset.home = 'arc'; else delete d.dataset.home;
     if (layout === 'arc-left') d.dataset.hand = 'left'; else delete d.dataset.hand;
     if (editing()) { body.classList.remove('editing'); $('favEdit').textContent = $('arcEdit').textContent = 'Edit'; $('favHint').hidden = $('arcHint').hidden = true; }
     paintHome(true);
     if (keep) syncPrefs();
   }
-  addEventListener('aos:look', () => setLayout(layout, false));   // into Layers or out of it: its grid, or Classic's Favorites
+  addEventListener('aos:look', () => setLayout(layout, false));
   addEventListener('resize', fitArc); addEventListener('load', fitArc);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitArc);
   // the orb: the Ipsy bar, from down where your thumb is
@@ -441,7 +357,6 @@
     const p = e.target.closest('[data-pin]'); if (p) { e.stopPropagation(); return togglePin(p.dataset.pin); }
     if (e.target.closest('[data-app]')) return;   // ⓘ: the app's page (aOS/app.js)
     const f = e.target.closest('[data-fav]'); if (f && editing()) return togglePin(f.dataset.fav);
-    const g = e.target.closest('[data-gapp]'); if (g && editing()) { e.stopPropagation(); return gridTap(g.dataset.gapp); }   // stopped here: the grid is drawn again, so the tap's button is gone by the time aOS's own handler sees it
   });
   // ---- Every app: hold an app a moment, then drag it to where you want it ----
   // It lifts under your finger and the others make room as it passes; let go and it's put down there. The order is
@@ -587,9 +502,8 @@
   // anywhere in aOS (Home, an app's page): data-open opens that app inside aOS
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]');
-    if (!o || e.target.closest('[data-pin], [data-app]') || (editing() && o.closest('#favs, #harc, #hgrid'))) return;
+    if (!o || e.target.closest('[data-pin], [data-app]') || (editing() && o.closest('#favs, #harc'))) return;
     e.preventDefault();
-    openFrom = o.querySelector('.orb, .ic, img') || o;   // where it opens from (Pearl powers it on from its icon: pearl-open.js)
     if (o.closest('#hfound')) { const at = o.dataset.at; clearFind(); show(o.dataset.open, at); } else show(o.dataset.open);
   });
 
@@ -728,10 +642,6 @@
     body.classList.toggle('in-app', !!current);
     $('appwin').setAttribute('aria-hidden', String(!current));
     paintBack();
-    // Pearl: the app powers on from its icon, and off as you go back to aOS (pearl-open.js; nothing in other looks)
-    if (current && current !== prev && window.aosPearlOpen) aosPearlOpen(openFrom, $('appwin'));
-    else if (!current && prev && window.aosPearlClose && !body.classList.contains('snap')) aosPearlClose($('appwin'));
-    openFrom = null;
     if (!current) { paintHome(true); if (prev) syncPrefs(); }   // an app's design may have changed its icon; and its settings follow you
     remember();
     tint();
@@ -826,7 +736,7 @@
       const m = [...d.querySelectorAll('meta[name="theme-color"]')].find(m => !m.media || w.matchMedia(m.media).matches);
       bar = c || (m && m.content);
     } catch {}
-    if (!f && window.aosLook && aosLook.flat()) bar = see(document.body) || see(document.documentElement);   // Sea glass draws under the bar: its metas stay as they are (Layers: the page's colour, its sky's top)
+    if (!f) bar = see(document.body) || see(document.documentElement);
     $('appwin').style.setProperty('--tint', c || 'var(--bg)');
     // the status bar, when it's solid (an iPhone's, aOS's: ../home/sky.js): iOS colours it from the fixed
     // element at the top of the screen, and keeps that colour once nothing's there. #barcap is always
@@ -834,8 +744,7 @@
     // ../home/welcome.js), else aOS's. iOS reads the bar's colour again only when a fixed element comes or
     // goes (WebKit: didAddOrRemoveViewportConstrainedObjects), so once #barcap's colour changes it is taken
     // off and put back: without that the bar kept the colour it had at launch (another look's, the day sky's)
-    // (in Layers aOS's own is its sky's top: the page's colour, aOS/scripts/looks.mjs, as its bar metas are)
-    document.documentElement.style.setProperty('--barcap', (f && c) || (window.aosLook && aosLook.get() === 'layers' && see(document.documentElement)) || 'var(--bg)');
+    document.documentElement.style.setProperty('--barcap', (f && c) || 'var(--bg)');
     const cap = $('barcap'), now = cap && getComputedStyle(cap).backgroundColor;
     if (cap && now !== capWas) { capWas = now; cap.style.display = 'none'; void cap.offsetHeight; cap.style.display = ''; }
     for (const m of metas) {
@@ -847,13 +756,13 @@
   setInterval(() => { if (current && document.visibilityState === 'visible') tint(); }, 1500);   // an app switched to light or dark
   addEventListener('aos:look', () => { for (const m of metas) delete m.dataset.home; tint(); });   // aOS's own look changed its colours
   // light or dark changed (Appearance, or the phone's own), or the Vintage sky moved on: once the page has its new colours
-  // Material's app tiles follow light and dark as they change (the deep tile at night)
-  const retile = () => { const dk = isDark(); document.querySelectorAll('img[src*="/icon-material"]').forEach(im => { const s = im.getAttribute('src'), t = dk ? s.replace(/icon-material(?:-dark)?-180\.png/, 'icon-material-dark-180.png') : s.replace('icon-material-dark-180.png', 'icon-material-180.png'); if (t !== s) im.setAttribute('src', t); }); };
+  // the app tiles follow light and dark as they change (Linen's and Material's have a tile for the night)
+  const retile = () => { const dk = isDark(); document.querySelectorAll('img[src*="/icon-linen"],img[src*="/icon-material"]').forEach(im => { const s = im.getAttribute('src'), t = s.replace(/icon-(linen|material)(?:-dark)?-(180|512)\.png/, (m, l, n) => `icon-${l}${dk ? '-dark' : ''}-${n}.png`); if (t !== s) im.setAttribute('src', t); }); };
   const retint = () => requestAnimationFrame(() => { tint(); retile(); });
   addEventListener('aos:theme', retint); addEventListener('aos:sky', retint);
   { const dk = matchMedia('(prefers-color-scheme: dark)'); dk.addEventListener ? dk.addEventListener('change', retint) : dk.addListener(retint); }
   retint(); addEventListener('load', retint);   // and as aOS opens
-  // An intro (Ignition, Sunrise, Tide, Tron's) covers aOS as it opens, on <html>, and iOS takes the bar's colour from it.
+  // An intro (Vintage's Sunrise) covers aOS as it opens, on <html>, and iOS takes the bar's colour from it.
   // Once it has gone, #barcap is taken off and put back so iOS reads the bar again from the page as it is now (its own
   // colour may not have changed, so tint() alone wouldn't); the same when aOS comes back on screen.
   const recap = () => { tint(); const cap = $('barcap'); if (cap) { cap.style.display = 'none'; void cap.offsetHeight; cap.style.display = ''; } };

@@ -1,6 +1,6 @@
 // podcasts's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass), kept on
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on
 // this phone (../home/design.js, as in Clock).
 (function(){
   'use strict';

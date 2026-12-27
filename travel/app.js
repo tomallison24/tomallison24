@@ -11,8 +11,7 @@
 //   with the family, except a booking or trip marked Just me (aOS/SHEETS.md).
 // - Explore and each trip link out to Google Flights, Google Hotels,
 //   Marriott and rental car searches, filled in.
-// - Two designs, picked in Settings > Design: Vintage (the default) and Standard
-//   (Sea glass), kept on this phone (../home/design.js, as in Clock).
+// - Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on this phone (../home/design.js, as in Clock).
 
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
 if (window.top !== window.self && (() => { try { return window.top.location.origin !== location.origin; } catch { return true; } })()) {

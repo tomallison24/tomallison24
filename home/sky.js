@@ -14,7 +14,7 @@
 //
 // What this does, so an app only has to load it (in <head>, so the first paint is right):
 //   - puts data-sky="day"|"night" and data-sky-tone="light"|"dark" on <html> (off while aOS is in
-//     its Sea glass look), and moves on at sunrise and sunset;
+//     its other looks), and moves on at sunrise and sunset;
 //   - re-colours the page: --bg (and the other ground tokens), a faint text colour (and, for a
 //     light night, the teal) that still reads on it, and the disc's colour (--sky-disc, which the
 //     app's own atomic shapes use);
@@ -52,7 +52,6 @@ html[data-sky="day"] :is(.ambient, .aurora, .atoms) > :nth-child(1)::before {
   animation: aos-sky-spin 80s linear infinite; }
 .aos-sky-cap { position: absolute; left: -50%; right: -50%; height: 44px; z-index: 9; display: none; pointer-events: none; background: linear-gradient(var(--sky-ground, var(--aos-cap)), transparent);
   opacity: 1 !important; border-radius: 0 !important; transform: none !important; animation: none !important; filter: none !important; margin: 0 !important; }   /* not one of the shapes (an app's .ambient > * rules) */
-html[data-bar="solid"]:is([data-sky], [data-look="grid"]) .aos-sky-cap { display: block; }   /* not Layers: its sky runs up into the bar as it is */
 .aos-star { position: absolute; display: none; border-radius: 50%; background: var(--sky-star, #F4ECDD); pointer-events: none; animation: aos-sky-twinkle ease-in-out infinite alternate; }
 html[data-sky="night"] .aos-star { display: block; }
 @keyframes aos-sky-spin { to { transform: rotate(360deg); } }
@@ -137,8 +136,7 @@ html[data-sky="night"] .aos-star { display: block; }
     return { day, wait: next ? Math.max(1000, (next - s) * 1000 + 1000) : 6 * 3600000 };
   }
 
-  // Off ('') in every look but Vintage: Sea glass has no sky, Layers paints its own still one, and Tron draws its own shapes
-  // (their blocks, aOS/scripts/looks.mjs).
+  // Off ('') in every look but Vintage: Linen and Material have a plain ground.
   let now = '', tone = '', timer = 0;
   function apply() {
     clearTimeout(timer);
@@ -148,8 +146,7 @@ html[data-sky="night"] .aos-star { display: block; }
       timer = setTimeout(apply, Math.min(s.wait, 30 * 60000));   // at the next sunrise or sunset (rechecked at least every half hour)
     }
     // the bar around the page (Safari's, or the browser's): the ground, as the other metas say. Written every time, not only
-    // when day turns to night: design.js puts the look's own colour back whenever it applies the look again (at a new time
-    // of day, data-tod, with the same sky), and the sky's must win.
+    // when day turns to night: design.js puts the look's own colour back whenever it applies the look again, and the sky's must win.
     if (m) for (const el of document.querySelectorAll('meta[name="theme-color"]')) {
       el.content = GROUND[m][/dark/.test(el.dataset.media || el.getAttribute('media') || '') ? 'dark' : 'light'];
     }
@@ -161,9 +158,8 @@ html[data-sky="night"] .aos-star { display: block; }
   }
   window.aosSky = { mode: () => now, tone: () => tone, ground: () => (now && GROUND[now][tone]) || null };
   apply();
-  // welcome.js sets data-theme a moment later; aOS's look.js sets data-look; design.js sets data-tod (and the look's own
-  // bar colour) at a new time of day; the phone can switch too; and an app left open comes back after sunset
-  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'data-tod'] });
+  // welcome.js sets data-theme a moment later; aOS's look.js sets data-look; the phone can switch too; and an app left open comes back after sunset
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
   (dark.addEventListener ? dark.addEventListener('change', apply) : dark.addListener(apply));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
   refine();
@@ -190,8 +186,7 @@ html[data-sky="night"] .aos-star { display: block; }
   // once, when the app is added) has a solid strip above the page, in the page's own ground colour
   // (iOS 26: the body's background, or a full-width fixed element's at the top, such as aOS's frame
   // around an app). The shapes and the sun's rays would stop flat under it, a band across the top of
-  // every page; here they fade in from the ground instead: the sky's in Vintage, the page's own in Tron
-  // (its shapes run to the top too; Layers' sky simply carries on up into the bar). Inside aOS, an app goes by aOS's bar.
+  // every page; here they fade in from the ground instead: the sky's in Vintage, the page's own in the others. Inside aOS, an app goes by aOS's bar.
   // localStorage aos.bar = 'solid' shows it anywhere (the tests).
   function solidBar() {
     try { if (localStorage.getItem('aos.bar') === 'solid') return true; } catch {}

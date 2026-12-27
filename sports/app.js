@@ -276,7 +276,7 @@
   const slide = (window.AllisonOS && window.AllisonOS.slide) || (() => {});
   const slideSeg = jump => slide(segEl, segEl.querySelector('[aria-selected="true"]'), 'sheet-seg', { jump });
   window.addEventListener('resize', () => { if (sheetOpen) slideSeg(true); });
-  // Futura (Vintage) and the system font (Standard) are different widths: the thumbs are measured again.
+  // The looks have type of different widths: the thumbs are measured again.
   window.addEventListener('aos:design', () => requestAnimationFrame(() => { if (sheetOpen) slideSeg(true); }));
 
   // ---- render ----

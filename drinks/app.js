@@ -25,8 +25,7 @@
 //   in the ABV Tracker's history, export, and delete. No Sheet settings: it
 //   syncs by itself, and the owner sets the Sheet up in aOS (Account ->
 //   Google Sheets).
-// - Two designs, picked in More > Design: Vintage (the default) and Standard
-//   (Sea glass), kept on this phone (../home/design.js, as in Clock).
+// - Three designs, picked in More > Design: Vintage (the default), Linen and Material, kept on this phone (../home/design.js, as in Clock).
 
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
 if (window.top !== window.self && (() => { try { return window.top.location.origin !== location.origin; } catch { return true; } })()) {

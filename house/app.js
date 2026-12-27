@@ -1,6 +1,6 @@
 // house's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass), kept on
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on
 // this phone (../home/design.js, as in Clock); the colours drawn here follow it (dual(), below).
 'use strict';
 // Refuse to run inside another site's frame; this same site may (see Mail's app.js for why).
@@ -156,26 +156,28 @@ const store = {
 };
 
 // ---------------------------------------------------------------------------
-// The design (../home/design.js): Vintage (mid-century modern, the default) or Standard (Sea glass).
-// The CSS follows it by itself (<style id="vintage">); the colours the scripts draw follow it here.
-// dual(glass, vintage) is an object whose every key reads glass[k] in Standard and, in Vintage,
-// vintage[k] where vintage has it (else glass[k]), at the moment it is read; so a palette made with
-// it changes with the design, and render() (on 'aos:design', below) draws it again.
-const vintageLook = () => (window.aosDesign ? aosDesign.get() : 'vintage') !== 'glass';
+// The design (../home/design.js): Vintage (mid-century modern, the default), Linen or Material.
+// The CSS follows it by itself; the colours the scripts draw follow it here.
+// dual(base, own) is an object whose every key reads own[k] where own has it, else base[k], in the look's own colours at the
+// moment it is read; so a palette made with it changes with the design, and render() (on 'aos:design', below) draws it again.
 // Material (Material 3, as Google Home): the Retro colours a device is drawn in become the ones Google Home gives each
 // meaning - yellow for a light that is on, orange for heat, blue for cooling, green for holding - so no table needs a third column
 const MATERIAL_RGB = { '227,167,47': '251,188,4', '216,87,42': '232,113,10', '255,174,122': '232,113,10', '31,111,107': '26,115,232', '47,140,134': '26,115,232', '126,140,52': '30,142,62',
   '184,69,43': '217,48,37', '255,122,89': '232,113,10', '165,150,128': '116,119,117', '154,145,130': '116,119,117', '196,170,120': '116,119,117', '198,196,204': '116,119,117', '224,90,156': '197,34,110' };
 const materialLook = () => (window.aosDesign ? aosDesign.get() : 'vintage') === 'material';
-function dual(glass, vintage) {
+// Linen: the same meanings, softer: sand for a light that is on, clay for heat, slate for cooling, sage for on and holding
+const LINEN_RGB = { '227,167,47': '214,168,84', '216,87,42': '200,106,70', '255,174,122': '214,130,92', '31,111,107': '84,120,160', '47,140,134': '98,146,98', '126,140,52': '98,146,98',
+  '184,69,43': '184,74,56', '255,122,89': '214,130,92', '224,90,156': '178,98,124' };
+const LOOK_RGB = { material: MATERIAL_RGB, linen: LINEN_RGB };
+function dual(base, own) {
   const o = {};
-  for (const k of new Set([...Object.keys(glass), ...Object.keys(vintage)])) {
-    Object.defineProperty(o, k, { enumerable: true, get: () => { const v = (vintageLook() && k in vintage ? vintage : glass)[k]; return materialLook() && typeof v === 'string' && MATERIAL_RGB[v] || v; } });
+  for (const k of new Set([...Object.keys(base), ...Object.keys(own)])) {
+    Object.defineProperty(o, k, { enumerable: true, get: () => { const v = (k in own ? own : base)[k], rgb = LOOK_RGB[window.aosDesign ? aosDesign.get() : 'vintage']; return rgb && typeof v === 'string' && rgb[v] || v; } });
   }
   return o;
 }
 // Single colours the device files draw with (Retro in Vintage: mustard, teal, burnt orange, olive):
-//   on     a switch that is on, where the device has no colour of its own (Sea glass: iOS green)
+//   on     a switch that is on, where the device has no colour of its own
 //   amber  waiting / standby (security)
 const PAL = dual({ on: '48,209,88', amber: '255,180,78' }, { on: '47,140,134', amber: '227,167,47' });
 
@@ -754,7 +756,6 @@ function render() {
   if (openId) safe('the popup', renderUnit);
   if (openTId) safe('the popup', renderThermo);
   if (openD) safe('the popup', renderDev);
-  if (typeof BG !== 'undefined') safe('the background', () => BG.paintTone());   // Temperature follows the reading outside
 }
 function renderDehums() {
   clearWaitsOnChange();
@@ -1464,7 +1465,7 @@ function openSheet() {
   syncSheet();
 }
 $('gear').onclick = openSheet; $('bannerBtn').onclick = openSheet;
-// A new design: the colours the scripts draw (dual(), above) are drawn again; bg.js does the background.
+// A new design: the colours the scripts draw (dual(), above) are drawn again.
 addEventListener('aos:design', () => render());
 dragToClose(sheetWrap); dragToClose(unitWrap); dragToClose(thermoWrap); dragToClose(devWrap);
 
@@ -1531,10 +1532,7 @@ function renderSettings() {
   const box = $('stMain'), main = view === 'locked' || view === 'edit';
   box.hidden = !main;
   if (!main) return;
-  const bg = typeof BG_FAM !== 'undefined' ? BG_FAM.label() : '';
   box.innerHTML = (window.aosDesign ? ST.section('Design', ST.raw(aosDesign.picker(), { id: 'designBox' }), { id: 'designBlock' }) : '')
-    // Standard's backgrounds (bg.js): the Vintage looks have the sky, so their CSS hides this section
-    + ST.section('Background', ST.nav({ id: 'custBg', title: 'Background', value: '<span id="custBgV">' + esc(bg) + '</span>', html: true }), { id: 'custBlock' })
     + (view === 'locked' ? ST.section('Connected accounts', [
       ST.info({ title: 'Home Assistant', sub: '<span class="hastatus" data-base="hastatus"></span>', html: true }),
       ST.info({ title: 'Address', value: '<span id="lkUrl" translate="no"></span>', html: true }),
@@ -1545,12 +1543,11 @@ function renderSettings() {
       ST.nav({ id: 'lkAccess', title: 'Devices with access' }),
       ST.danger({ id: 'lkForget', icon: 'out', title: 'Disconnect' }),
     ]) : '');
-  // Design: Vintage or Standard, on this phone, at once (../home/design.js); not part of anything saved
+  // Design: Vintage, Linen or Material, on this phone, at once (../home/design.js); not part of anything saved
   if (window.aosDesign) aosDesign.bind($('designBox'));
 }
 $('stMain').addEventListener('click', e => {
   const b = e.target.closest('button[id]'); if (!b || b.disabled) return;
-  if (b.id === 'custBg') openDev(BG_FAM, 'bg');   // the background's own popup, in place of Settings (bg.js)
   else if (b.id === 'lkEdit') guarded(() => showView('edit'));
   else if (b.id === 'lkShare') guarded(() => SHARE.start());
   else if (b.id === 'lkAccess') guarded(() => ACCESS.open());

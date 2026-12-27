@@ -121,7 +121,7 @@ const WXNOW = {
         this.d = { at: Date.now(), tF: b.cur.tF, c: b.cur.c, src: b.src };
         if (d0 && Number.isFinite(d0.hF) && Number.isFinite(d0.lF)) Object.assign(this.d, { hF: d0.hF, lF: d0.lF, day: WXD.ymd(d0.t, b.tz), tz: b.tz });
         else this.d.hF = null;   // no day row this time: still marked as fetched, so it waits its 10 minutes
-        store.set('wxnow', this.d); render(); if (typeof BG !== 'undefined') BG.paintTone();
+        store.set('wxnow', this.d); render();
       }
     } catch { /* Home Assistant's, or the last reading, stands; tried again in a minute */ }
     finally { this.busy = 0; }

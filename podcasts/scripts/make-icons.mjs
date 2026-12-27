@@ -2,7 +2,6 @@
 // each SVG stays the single source of its picture:
 //   icon.svg       -> icon-512.png, icon-180.png              Vintage (the default design): the
 //                     mid-century icon
-//   icon-glass.svg -> icon-glass-512.png, icon-glass-180.png  Standard: the Sea glass icon
 // ../home/design.js puts the one for the design picked in Settings on the page (what iOS reads
 // when the app is added to the Home Screen), as aOS's look.js does for aOS.
 //
@@ -18,7 +17,7 @@ const { chromium } = require('playwright');
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const browser = await chromium.launch();
-for (const name of ['icon', 'icon-glass']) {
+for (const name of ['icon']) {
   const svg = readFileSync(path.join(DIR, name + '.svg'), 'utf8');
   for (const n of [512, 180]) {
     const page = await browser.newPage({ viewport: { width: n, height: n } });
@@ -28,4 +27,4 @@ for (const name of ['icon', 'icon-glass']) {
   }
 }
 await browser.close();
-console.log('Wrote icon-512.png, icon-180.png, icon-glass-512.png and icon-glass-180.png');
+console.log('Wrote icon-512.png and icon-180.png');

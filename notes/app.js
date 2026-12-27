@@ -1,6 +1,6 @@
 // notes's own script, moved out of index.html so the page's
 // Content-Security-Policy can allow only this site's own files (script-src 'self').
-// Two designs, picked in Settings > Design: Vintage (the default) and Standard (Sea glass), kept on
+// Three designs, picked in Settings > Design: Vintage (the default), Linen and Material, kept on
 // this phone (../home/design.js, as in Clock); Vintage draws list and tag colours in the Retro palette.
 (function(){
   const KEY = 'allison-notes-v1';
@@ -14,14 +14,11 @@
   const okId = v => typeof v === 'string' && v.length > 0 && v.length <= 100;
   const okHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
   const hexOr = c => okHex(c) ? c : LIST_COLORS[0];
-  // The design (../home/design.js): Vintage, the default, or Standard (Sea glass); vintage() is true for Layers
-  // and Tron too, which repaint Vintage (their blocks repaint the --lc and --tc tokens).
-  const vintage = () => (window.aosDesign ? aosDesign.get() : 'vintage') !== 'glass';
   // A list's colour. Stored as one of the seven hex values whatever the design (so a list means the same
-  // everywhere, and in the Sheet). Standard draws it as it is; Vintage draws the seven as their Retro colours:
+  // everywhere, and in the Sheet), drawn as the look's own colours:
   // --lc0..6, and the ink on each, --lci0..6, are tokens in index.html's #vintage block that follow Light and
   // Dark. Any other (valid) hex is drawn as it is in both.
-  const lcStyle = c => { const i = vintage() ? LIST_COLORS.findIndex(x => x.toLowerCase() === String(c).toLowerCase()) : -1; return i < 0 ? '--lc:' + hexOr(c) : '--lc:var(--lc' + i + ');--lci:var(--lci' + i + ')'; };
+  const lcStyle = c => { const i = LIST_COLORS.findIndex(x => x.toLowerCase() === String(c).toLowerCase()); return i < 0 ? '--lc:' + hexOr(c) : '--lc:var(--lc' + i + ');--lci:var(--lci' + i + ')'; };
   // How many of a grocery to buy: 1 (not stored) to 99.
   const QTY_MAX = 99;
   const qtyOf = t => Number.isInteger(t.qty) && t.qty > 1 && t.qty <= QTY_MAX ? t.qty : 1;
@@ -627,7 +624,7 @@
   }
   function renderQuickTag(){
     qtTags.render();
-    $('qtAll').innerHTML = countTags(alive()).map(([t]) => '<button class="opt" type="button" translate="no" data-qt="' + esc(t) + '" aria-pressed="' + qt.tags.includes(t) + '" style="' + (vintage() ? '--lc:var(--tc' + tagN(t) + ')' : '--lc:hsl(' + hue(t) + ' 90% 62%)') + '"><span class="sw"></span>' + esc(t) + '</button>').join('');
+    $('qtAll').innerHTML = countTags(alive()).map(([t]) => '<button class="opt" type="button" translate="no" data-qt="' + esc(t) + '" aria-pressed="' + qt.tags.includes(t) + '" style="' + ('--lc:var(--tc' + tagN(t) + ')') + '"><span class="sw"></span>' + esc(t) + '</button>').join('');
   }
   $('qtAll').addEventListener('click', e => { const b = e.target.closest('[data-qt]'); if (!b) return; const t = b.dataset.qt; qt.tags = qt.tags.includes(t) ? qt.tags.filter(x => x !== t) : [...qt.tags, t]; renderQuickTag(); });
   function finishQuickTag(){
@@ -1892,7 +1889,7 @@
           T.action({id:'bkExport', icon:'upload', title:'Back up everything', sub:'One file with every note, list and reminder.'}),
           T.action({id:'bkImport', icon:'download', title:'Import a backup', sub:'Adds what isn’t here already.'}),
         ], {hint:backupStatus(), hintId:'bkStatus'});
-    // Design: Vintage or Standard, at once, just on this phone (../home/design.js)
+    // Design: Vintage, Linen or Material, at once, just on this phone (../home/design.js)
     if (window.aosDesign) aosDesign.bind($('bkDesign'));
   }
   function openSettings(){ renderSettings(true); openSheet('backupSheet'); }
