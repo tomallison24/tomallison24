@@ -13,6 +13,9 @@ import assert from 'assert/strict';
 import { onRequest, cleanTx, cleanSettings, keepResults, keepIdeas, keepFrom, keepRecurring, CHECK_MODEL, CHECK_DAILY, IDEAS_DAILY, RECUR_DAILY, IPSY_CLIENT_TOOLS } from '../../functions/money/api/[[route]].js';
 import { onRequest as accounts } from '../../functions/aOS/api/[[route]].js';
 import { issue, putJSON } from '../../server/auth.js';
+import { onRequest as lockMoney } from '../../functions/money/api/_middleware.js';
+import { announceKey } from '../../aOS/scripts/announce.mjs';
+import { reportKey, runReport } from './report-run.mjs';
 // The month's AI budget used up: Anthropic's answer to every request until the 1st (server/ipsy.js, budgetUntil).
 const back = (d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString())(new Date());
 const spent = () => new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on ' + back.slice(0, 10) + ' at 00:00 UTC.' } }), { status: 400 });
@@ -128,6 +131,49 @@ await test('a month with more than 1,500 transactions keeps its newest 1,500 (a 
   assert.equal((await call('push', { token: pat, body: { months: { [from]: Array.from({ length: 6001 }, (_, i) => tx('x' + i, from + '-05', 1)) } } })).status, 413, 'four times that is refused outright');
   await call('push', { token: pat, body: { months: { [from]: [] } } });
 });
+await test('the monthly report: the reader’s draft, kept at 9 on the 3rd and never changed; everyone told once, no amounts; the schedule’s key needed', async () => {
+  const keep = new Map(db.m), e = { ACCOUNTS: db, ANNOUNCE_KEY: announceKey('made-up-cloudflare-token') }, key = reportKey('made-up-cloudflare-token'), sent = [];
+  let now = 0, fail = false;
+  const opts = () => ({ now, push: async (d, v, id, msg) => { if (fail) return { sent: 0 }; sent.push([id, msg]); return { sent: 1 }; } });
+  const go = async (path, { body, token, k } = {}) => {
+    const request = new Request('https://site.example/money/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Money': '1', Authorization: 'Bearer ' + (k || token) }, body: body && JSON.stringify(body) });
+    const res = await onRequest({ request, params: { route: path.split('?')[0].split('/') }, env: e }, opts()); return { status: res.status, body: await res.json() };
+  };
+  const run = () => runReport('https://site.example', key, { fetchImpl: async (u, o) => onRequest({ request: new Request(u, o), params: { route: new URL(u).pathname.split('/').slice(3) }, env: e }, opts()) });
+  const R = (spent, ym = '2026-12') => ({ ym, asOf: '2027-01-02', spent, income: 9000, left: 9000 - spent, usualIn: 9000, sure: true, goal: 100, bills: 0, refunds: 0, n: 3, usual: null, so: spent, min: 0, cats: [{ name: 'Shopping', total: spent, junk: 1 }], top: [], billList: [], merchants: [], amazon: { total: 5, n: 1, run: [] }, subs: { total: 0, n: 0, fresh: [], up: [] }, tips: [], extra: 'no' });
+  await putJSON(db, 'money:share', { by: 'OWNER1', with: ['SPOUSE1'], at: 1 });
+  for (const id of ['OWNER1', 'SPOUSE1', 'KID1']) await putJSON(db, 'push:' + id, { subs: [{ endpoint: 'https://web.push.apple.com/' + id, p256dh: 'x', auth: 'y', at: 1 }] });
+
+  assert.equal((await go('schedule/begin', { body: {}, k: 'wrong' })).status, 403); assert.equal((await go('schedule/begin', { body: {}, token: pat })).status, 403, 'a session isn’t the key');
+  now = Date.parse('2027-01-02T15:00:00Z');   // the 2nd: a draft, sent again as it changes
+  assert.equal((await go('report', { body: { report: R(1) }, token: alex })).status, 403, 'only the reader sends one');
+  assert.equal((await go('report', { body: { report: R(1, '2026-11') }, token: pat })).status, 400, 'only last month’s');
+  assert.equal((await go('report', { body: { report: { ym: '2026-12' } }, token: pat })).status, 400);
+  assert.equal((await go('report', { body: { report: R(1) }, token: pat })).body.frozen, 0);
+  assert.equal((await go('report', { body: { report: R(5000) }, token: pat })).body.frozen, 0);
+  assert.equal((await go('report?ym=2026-12', { token: alex })).status, 404, 'a draft isn’t shown');
+  now = Date.parse('2027-01-03T13:30:00Z'); await run(); assert.equal(sent.length, 0, 'not before 9');
+  now = Date.parse('2027-01-03T14:17:00Z'); fail = true; assert.match(await run(), /tries again/); fail = false;
+  await run(); assert.deepEqual(sent.map(x => x[0]).sort(), ['OWNER1', 'SPOUSE1'], 'whoever sees Money, and nobody else');
+  assert.equal(sent[0][1].body, 'Your December report is ready.'); assert.equal(sent[0][1].url, '/money/?report=2026-12'); assert.doesNotMatch(JSON.stringify(sent), /5000|\$/);
+  await run(); assert.equal(sent.length, 2, 'once each');
+  assert.equal((await go('report', { body: { report: R(7777) }, token: pat })).body.frozen > 0, true);
+  const got = (await go('report?ym=2026-12', { token: alex })).body.report;
+  assert.equal(got.spent, 5000, 'kept as it stood'); assert.ok(!('extra' in got) && !('junk' in got.cats[0]));
+  assert.equal((await go('report?ym=2026-12', { token: sam })).status, 403); assert.deepEqual((await go('state', { token: alex })).body.reports, ['2026-12']);
+  // February: the reader hasn't opened Money, so they're asked, once on the 3rd and once from the 6th; then they do
+  sent.length = 0; now = Date.parse('2027-02-03T15:00:00Z'); await run(); await run();
+  assert.deepEqual(sent.map(x => [x[0], x[1].body]), [['OWNER1', 'Open Money to finish January’s report.']]);
+  now = Date.parse('2027-02-06T15:00:00Z'); await run(); await run(); assert.equal(sent.length, 2);
+  assert.ok((await go('report', { body: { report: R(10, '2027-01') }, token: pat })).body.frozen, 'past the 3rd: kept at once');
+  sent.length = 0; await run(); assert.equal(sent.length, 2);
+  // the lock lets the schedule through and nothing else
+  const thru = async p => (await lockMoney({ request: new Request('https://site.example' + p, { method: 'POST' }), env: e, next: () => new Response('in') })).status;
+  assert.equal(await thru('/money/api/schedule/send'), 200); assert.equal(await thru('/money/api/state'), 401); assert.equal(await thru('/money/api/schedule/send/x'), 401);
+  assert.equal((await go('forget', { body: {}, token: pat })).status, 200); assert.ok(![...db.m.keys()].some(x => /^money:(report|told|nudge)/.test(x)), 'Delete all data takes them too');
+  db.m.clear(); for (const [a, b] of keep) db.m.set(a, b);
+});
+
 await test('settings: anyone who sees it may change them; an older change doesn’t win', async () => {
   const r = await call('settings', { token: alex, body: { settings: { cards: { 'rocket credit card': { base: 3, online: 99, cap: -5 } }, online: ['Amazon', ''], dismissed: ['al1'], at: 1000 } } });
   assert.equal(r.body.ok, true);

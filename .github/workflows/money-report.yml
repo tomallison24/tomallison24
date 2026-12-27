@@ -1,0 +1,40 @@
+# Money's monthly report: from the 3rd, asks the site (functions/money/api, schedule/begin and
+# schedule/send) to keep last month's report as it stands and to tell everyone who sees Money, once
+# each, through aOS; until the reader's phone has added it up, the reader is asked to open Money
+# (money/README.md, "The monthly report"). The server decides what is due, in the family's own time
+# zone. The key is derived from the Cloudflare token the release already uses, so there is nothing to
+# set up; until CLOUDFLARE_API_TOKEN exists it does nothing.
+name: Money report
+
+on:
+  schedule:
+    # Every hour of the day in New York, off the hour, from the 3rd to the 14th (a phone that opens
+    # Money late still gets its report out); most runs find nothing to do.
+    - cron: '17 13-23 3-14 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: money-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Pinned to exact commits (version in the comment), as in the other
+      # workflows: a tag can be moved to new code, and this job can read the
+      # repo's secrets.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0
+        with:
+          node-version: 22
+      - name: Keep last month's report and tell the family
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+        run: node money/scripts/report-run.mjs https://tomallison24-news.pages.dev

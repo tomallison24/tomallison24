@@ -91,6 +91,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     card: '<svg viewBox="0 0 24 24"><rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2.8"/><path d="M2.8 9.8h18.4M6.4 14.8h4"/></svg>',
     credit: '<svg viewBox="0 0 24 24"><rect x="2.8" y="7.6" width="16" height="11.6" rx="2.6"/><path d="M2.8 11.4h16M6.2 15.8h3.4"/><path d="M6.4 4.8h12a2.8 2.8 0 0 1 2.8 2.8v8"/></svg>',
     repeat: '<svg viewBox="0 0 24 24"><path d="M17 3.6l3 3-3 3"/><path d="M4 11.4V10a3.4 3.4 0 0 1 3.4-3.4H20"/><path d="M7 20.4l-3-3 3-3"/><path d="M20 12.6V14a3.4 3.4 0 0 1-3.4 3.4H4"/></svg>',
+    report: '<svg viewBox="0 0 24 24"><path d="M6.4 3.4h7.8l4.4 4.4v10a2.8 2.8 0 0 1-2.8 2.8H6.4a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2z"/><path d="M8.2 16.6v-2.8M11.6 16.6v-5.6M15 16.6v-3.8"/></svg>',
     trend: '<svg viewBox="0 0 24 24"><path d="M3.6 16.4l5.6-5.6 4 4 7.2-7.2"/><path d="M15.4 7.6h5v5"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" class="b"><path d="M4 12h15M13.6 6.6l5.4 5.4-5.4 5.4"/></svg>',
     hide: '<svg viewBox="0 0 24 24"><path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.4 4.4l15.2 15.2"/></svg>',
@@ -119,7 +120,8 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // copy of that month was last taken }, dirty: [months read here, not sent yet], setDirty, seen: [Gmail
   // ids read], lastScan, readAt }
   // ---------------------------------------------------------------------
-  const D = { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, reader: '', checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null };
+  const D = { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, reader: '', checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null, reports: {} };
+  // reports: { 'YYYY-MM': { at: when it was kept, r: calc.js report, local: kept on this phone only (signed out) } }
   // bank: Bank of America's card alerts the reader read (parse.js, parseBank), the last BANK_DAYS days, kept on the
   // reader's phone only: what they matched goes to the family on the transaction (bk); bankFrom: the day the first
   // came (before it, no alert proves nothing; shared, in aOS's copy); bankOdd: one that couldn't be read { n, at, subject }.
@@ -164,6 +166,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     D.checkDay = d.checkDay || ''; D.lastCheck = d.lastCheck && typeof d.lastCheck === 'object' ? d.lastCheck : null;
     D.bank = Array.isArray(d.bank) ? d.bank.filter(c => c && c.id && /^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) : [];
     D.bankFrom = /^\d{4}-\d{2}-\d{2}$/.test(d.bankFrom || '') ? d.bankFrom : ''; D.bankOdd = d.bankOdd && typeof d.bankOdd === 'object' ? d.bankOdd : null;
+    D.reports = d.reports && typeof d.reports === 'object' ? d.reports : {};
     D.reads = +d.reads || 1;
     if (D.reads < READS) { D.seen = []; D.lastScan = 0; D.reads = READS; }   // read every email again, once (merge keeps what's there)
   }
@@ -174,6 +177,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     D.tx = C.prune(D.tx, today());
     const from = C.keepFrom(today());
     for (const ym of Object.keys(D.mAt)) if (ym < from) delete D.mAt[ym];
+    for (const ym of Object.keys(D.reports)) if (ym < from) delete D.reports[ym];
     D.dirty = D.dirty.filter(ym => ym >= from);
     if (!idb) { if (!ls.set(KEY, JSON.stringify(D))) full(); else ls.set(KEY + '-at', String(Date.now())); return; }
     if (saving) { again = true; return; }
@@ -208,6 +212,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     { id: 'credit', name: 'Credit cards', sub: 'Spent on each card this month', icon: I.credit },
     { id: 'cards', name: 'Cards and rewards', sub: 'Spending and cash back per card', icon: I.card },
     { id: 'repeats', name: 'Recurring', sub: 'What repeats, and a year of it', icon: I.repeat },
+    { id: 'report', name: 'Monthly report', sub: 'Each month, summed up on the 3rd', icon: I.report },
   ];
   const curYm = () => today().slice(0, 7);
   const st = { view: VIEWS.some(v => v.id === ls.get(K.view, '')) ? ls.get(K.view, '') : 'month', ym: curYm(), q: '', server: null, reading: false, list: null, mailBad: '' };
@@ -230,7 +235,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     placeIpsy();
     $('readBtn').hidden = !hasGmail() || !mayRead();
     if (!D.tx.length && !D.alerts.length) { main.innerHTML = emptyHtml(); return; }
-    main.innerHTML = { month: monthHtml, activity: activityHtml, credit: creditHtml, cards: cardsHtml, repeats: repeatsHtml }[st.view]();
+    main.innerHTML = { month: monthHtml, activity: activityHtml, credit: creditHtml, cards: cardsHtml, repeats: repeatsHtml, report: reportHtml }[st.view]();
     fitRings(main);
     if (st.view === 'activity') { const s = $('q'); if (s && st.focusQ) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); st.focusQ = false; } }
   }
@@ -305,7 +310,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     const fixedN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'fixed').length, flagN = T.filter(x => C.ymOf(x.date) === ym && x.check && x.check.s === 'flag').length;
     const checked = fixedN || flagN ? '<button class="tip row rgroup" type="button" data-act="checked"><span class="em" aria-hidden="true">' + I.tick + '</span><span class="tt"><b>Ipsy’s check</b> '
       + (fixedN ? '<span>' + esc(plural(fixedN, 'correction')) + '</span>' : '') + (fixedN && flagN ? ', ' : '') + (flagN ? '<span>' + esc(flagN + ' to look at') + '</span>' : '') + '</span><span class="tv">' + I.chevR + '</span></button>' : '';
-    return alertsHtml() + navRow() + sum + repLine + checked + (ym === curYm() ? ideasHtml() : '') + tipsHtml + cats + cover;
+    return alertsHtml() + navRow() + sum + reportLine(ym) + repLine + checked + (ym === curYm() ? ideasHtml() : '') + tipsHtml + cats + cover;
   }
   // The repeats left out (calc.js, copies), in a line that opens them, each with Put back.
   const repeatsLine = (list, words) => '<button class="aside" type="button" data-act="hidden">' + I.hide + '<span><b>' + esc(plural(list.length, 'repeat')) + '</b> <span>' + words + ', ' + esc(usdR(list.reduce((a, x) => a + Math.abs(C.spend(x)), 0))) + ': Monarch emailed ' + (list.length === 1 ? 'it' : 'them') + ' twice.</span></span>' + I.chevR + '</button>';
@@ -321,6 +326,86 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     return section('ideas', 'Ipsy’s ideas for your categories', '<span>💡</span>', '<span class="badge">' + list.length + '</span>', '<div class="rgroup">' + list.map(i => '<div class="tip"><span class="em" aria-hidden="true">💡</span><span class="tt"><b>' + ideaWhat(i) + '</b> '
       + (i.why ? '<span translate="no">' + esc(i.why) + '</span>' : '')
       + '<span style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="chip" type="button" data-idea-ok="' + esc(i.id) + '">' + I.tick + 'Accept</button><button class="chip quiet" type="button" data-idea-no="' + esc(i.id) + '">No thanks</button></span></span></div>').join('') + '</div>');
+  }
+  // ---- The monthly report (calc.js, report): each month as it stood on the 3rd of the next, kept and never changed ----
+  const reportYms = () => Object.keys(D.reports).filter(ym => D.reports[ym] && D.reports[ym].r).sort();
+  const monthLong = ym => noon(ym + '-01').toLocaleDateString('en-US', { month: 'long' });
+  // On This month: that month's report; and on the current month, last month's for the first two weeks.
+  function reportLine(ym) {
+    const p = D.reports[ym] ? ym : ym === curYm() && +today().slice(8, 10) <= 14 && D.reports[C.ymAdd(ym, -1)] ? C.ymAdd(ym, -1) : '';
+    return p ? '<button class="tip row rgroup" type="button" data-report="' + p + '"><span class="em" aria-hidden="true">' + I.report + '</span><span class="tt"><b>' + esc(monthLong(p)) + '’s report</b></span><span class="tv">' + I.chevR + '</span></button>' : '';
+  }
+  function openReport(ym) { st.rep = ym; setView('report'); }
+  function reportHtml() {
+    const have = reportYms(), last = C.ymAdd(curYm(), -1), ym = st.rep || have[have.length - 1] || last, kept = D.reports[ym];
+    const before = have.filter(x => x < ym).pop(), after = have.find(x => x > ym);
+    const nav = '<div class="navrow"><button class="iconbtn" type="button" data-report="' + (before || '') + '" aria-label="Report before"' + (before ? '' : ' disabled style="opacity:.35"') + '>' + I.chevL + '</button><span class="lbl">' + esc(monthName(ym)) + '</span>'
+      + '<button class="iconbtn" type="button" data-report="' + (after || '') + '" aria-label="Report after"' + (after ? '' : ' disabled style="opacity:.35"') + '>' + I.chevR + '</button></div>';
+    if (!kept) {
+      const s = st.server, mine = !signedIn() || !s || s.reader, due = C.reportDue(today()) === last;
+      const next = noon(due ? C.ymAdd(curYm(), 1) + '-03' : curYm() + '-03').toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+      const wait = ym === last && due;
+      return nav + '<div class="empty"><strong>' + (wait ? esc(monthLong(ym)) + '’s report isn’t ready yet' : 'Your first report comes on ' + esc(next)) + '</strong>'
+        + (wait ? (mine ? 'It’s made once Money has read this month’s emails.' : 'It’s made once ' + esc((s && s.readerName) || 'the reader') + ' opens Money.') : 'Each month is summed up on the 3rd of the next, and kept as it stood. aOS tells you when it’s ready, if its notifications are on.')
+        + (wait && mine && hasGmail() ? '<button class="btn" type="button" data-act="read">Read Gmail now</button>' : '') + '</div>';
+    }
+    const r = kept.r, goal = r.goal || settings().goal || 0, k = i => i < 6 ? String(i) : 'x', colour = cardColours(), none = !r.income;
+    const met = goal && r.left >= goal, rate = r.income > 0 ? Math.round(r.left / r.income * 100) : null;
+    const pct = r.usual > 0 ? Math.round((r.so - r.usual) / r.usual * 100) : null;
+    const arrow = v => (v > 0 ? '▲ ' : '▼ ') + Math.abs(v) + '%';
+    const sec = (t, aside) => '<p class="sechead"><span>' + t + '</span><span>' + (aside || '') + '</span></p>';
+    const row = (em, name, small, value, under, bar, key) => '<div class="row"><span class="em" aria-hidden="true"' + (key != null ? ' data-k="' + key + '"' : '') + '>' + em + '</span><span class="rt"><b>' + name + '</b>' + (small ? '<small>' + small + '</small>' : '') + (bar || '') + '</span><span class="rv">' + value + (under || '') + '</span></div>';
+    // what was left over, against the goal: a ring that fills up to it
+    const full = Math.max(0, r.left), inner = none ? '<b>–</b><small>left over</small>' : '<b' + (met ? ' class="in"' : '') + '>' + esc(Math.abs(r.left) >= 10000 ? (r.left < 0 ? '−' : '') + ringAmt(Math.abs(r.left)) : usdR(r.left)) + '</b><small>left over</small>';
+    const parts = none ? [{ v: 1 }] : goal ? [{ v: Math.min(full, goal), k: met ? 'u' : 'a' }, { v: Math.max(0, goal - full) }] : [{ v: Math.min(full, r.income), k: 'a' }, { v: Math.max(0, r.income - full) }];
+    const hero = '<div class="sum hero" role="group" aria-label="' + esc(monthName(ym) + ': ' + (none ? 'no income seen' : usdR(r.income) + ' in') + ', ' + usdR(r.spent) + ' out' + (none ? '' : ', ' + usdR(r.left) + ' left over') + (goal ? ', goal ' + usdR(goal) : '')) + '"><span class="hrow">' + ring(parts, inner)
+      + '<span class="hside">' + bullets([{ label: 'Money in', v: r.income, cls: 'now' }, { label: 'Money out', v: r.spent, cls: 'now' + (r.income && r.spent > r.income ? ' over' : '') }, goal && { label: 'Savings goal', v: goal, cls: 'usual' }].filter(Boolean)) + '</span></span>'
+      + (goal && !none ? '<span class="hnote">' + (met ? esc(usdR(r.left - goal)) + ' over your goal' : esc(usdR(goal - r.left)) + ' short of your goal') + '</span>' : '') + '</div>';
+    const unsure = r.sure ? '' : '<p class="note">' + (none ? 'No deposit was emailed in ' + esc(monthLong(ym)) + ', so what was left over isn’t known.' : 'Only ' + esc(usdR(r.income)) + ' came in, against a usual ' + esc(usdR(r.usualIn)) + ': if a deposit is missing, more was left over than this.') + '</p>';
+    const kpi = (l, v, d, cls) => '<div class="kpi"><span class="kl">' + l + '</span><span class="kv">' + v + '</span><span class="kd' + (cls ? ' ' + cls : '') + '">' + (d || '&nbsp;') + '</span></div>';
+    const kpis = '<div class="kpis">' + kpi('Spent', esc(usdR(r.spent)), pct == null ? esc(plural(r.n, 'charge')) : arrow(pct) + ' <span>vs usual</span>', pct == null ? '' : pct > 0 ? 'bad' : 'good')
+      + kpi('Savings rate', rate == null ? '–' : (rate < 0 ? '−' : '') + Math.abs(rate) + '%', '<span>of money in</span>')
+      + kpi('Bills and loans', esc(usdR(r.bills)), r.spent > 0 ? Math.round(r.bills / r.spent * 100) + '% <span>of spending</span>' : '')
+      + kpi('Everything else', esc(usdR(r.spent - r.bills)), r.refunds > 0 ? '<span>after</span> ' + esc(usdR(r.refunds)) + ' <span>back</span>' : '') + '</div>';
+    const tips = r.tips.length ? sec('Worth a look') + '<div class="tiles bare">' + r.tips.map(t => tileHtml(t, r, colour)).join('') + '</div>' : '';
+    const top = r.top.length ? sec('Biggest expenses', 'Besides bills') + '<div class="rgroup">' + r.top.map(x => row(esc(x.emoji || '•'), no(x.merchant), esc(short(x.date)) + (x.cat ? ' · ' + no(x.cat) : ''), esc(usdR(x.amt)))).join('') + '</div>' : '';
+    const az = r.amazon, amazon = sec('Amazon', esc(plural(az.n, 'charge'))) + '<div class="chartcard">' + amazonChart(az.run) + '<p class="readout"><b>' + esc(usdR(az.total)) + '</b>' + (r.spent > 0 && az.total > 0 ? ' · ' + Math.round(az.total / r.spent * 100) + '% <span>of spending</span>' : '') + '</p></div>';
+    const most = Math.max(1, ...r.cats.map(c => c.total));
+    const cats = r.cats.length ? sec('Where it went') + '<div class="rgroup">' + r.cats.map((c, i) => { const d = c.usual > 0 ? Math.round((c.total - c.usual) / c.usual * 100) : null;
+      return row(esc(c.emoji || '•'), no(c.name), '', esc(usdR(c.total)), d != null && Math.abs(d) >= 5 ? '<small class="' + (d > 0 ? 'up' : 'dn') + '">' + arrow(d) + '</small>' : '',
+        '<span class="bar" aria-hidden="true"><i data-k="' + k(i) + '" style="width:' + (c.total / most * 100).toFixed(1) + '%"></i>' + (c.usual > 0 ? '<u style="left:' + Math.min(100, c.usual / most * 100).toFixed(1) + '%"></u>' : '') + '</span>', k(i)); }).join('') + '</div>' : '';
+    const shops = r.merchants.length ? sec('Other top merchants') + '<div class="rgroup">' + r.merchants.map(x => row(esc(x.emoji || '•'), no(x.name), esc(plural(x.n, 'charge')), esc(usdR(x.total)))).join('') + '</div>' : '';
+    const bills = r.billList.length ? sec('Bills and loans', esc(usdR(r.bills))) + '<div class="rgroup">' + r.billList.map(x => row(esc(x.emoji || '•'), no(x.name), '', esc(usdR(x.total)))).join('') + '</div>' : '';
+    const sb = r.subs, subs = sb.n ? sec('Subscriptions') + '<div class="rgroup">' + row(I.repeat, esc(plural(sb.n, 'subscription')), 'What repeats, besides bills', esc(usdR(sb.total)))
+      + sb.up.map(x => row(I.trend, no(x.name), 'Price went up from ' + esc(usd2(x.was)), esc(usd2(x.now)))).join('') + sb.fresh.map(x => row(I.repeat, no(x.name), 'Newly repeating', esc(usd2(x.amt)))).join('') + '</div>' : '';
+    return nav + hero + unsure + kpis + tips + top + amazon + cats + shops + bills + subs
+      + '<p class="note">As it stood on ' + esc(short(ymd(new Date(kept.at)))) + ': a later change or refund isn’t in it.' + (r.min ? ' Against the usual, only charges over ' + esc(usdR(r.min)) + ' count.' : '') + ' Transfers and pay taken out before it reaches the bank aren’t counted.</p>';
+  }
+  function amazonChart(run) {
+    const H = 150, ih = H - PT - PB, slot = (CW - PL - PR) / Math.max(1, run.length), bw = 26, sc = scale(Math.max(0, ...run.map(x => x.total || 0))), y = v => PT + ih - Math.max(0, v) / sc.top * ih;
+    return '<svg class="chart" viewBox="0 0 ' + CW + ' ' + H + '" role="img" aria-label="' + esc('Amazon a month: ' + run.map(x => monthShort(x.ym) + ' ' + (x.total == null ? 'not known' : usdR(x.total))).join(', ')) + '">' + gridLines(sc, y, H)
+      + run.map((x, i) => { const cx = PL + slot * (i + 0.5), h = Math.max(0, x.total || 0) / sc.top * ih, now = i === run.length - 1;
+        return (h > 0 ? '<rect class="bar' + (now ? '' : ' dim') + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + y(x.total).toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="' + Math.min(4, h / 2).toFixed(1) + '"/>' : '')
+          + (x.total > 0 ? '<text class="val" x="' + cx.toFixed(1) + '" y="' + (y(x.total) - 5).toFixed(1) + '">' + esc(money$(Math.round(x.total))) + '</text>' : '') + '<text class="xl" x="' + cx.toFixed(1) + '" y="' + (H - 6) + '">' + esc(monthShort(x.ym)) + '</text>'; }).join('') + '</svg>';
+  }
+  // Last month's report, made on the reader's phone once it has read every email on or after the 2nd: sent to aOS as a
+  // draft until the 3rd at 9, when aOS keeps it for good (functions/money/api, report). Signed out, this phone keeps it.
+  async function makeReport() {
+    const t = today(), ym = C.ymAdd(t.slice(0, 7), -1), s = st.server, d = +t.slice(8, 10);
+    if (d < C.REPORT_DAY - 1 || D.reports[ym] || !hasGmail() || !mayRead() || D.lastScan < new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, C.REPORT_DAY - 1).getTime()) return;
+    if (!D.tx.some(x => C.ymOf(x.date) === ym)) return;
+    if (!signedIn()) { if (C.reportDue(t) === ym) { D.reports[ym] = { at: Date.now(), r: C.report(view(), ym, t, settings()), local: true }; persist(); render(); } return; }
+    if (!s || !s.reader || (s.reports || []).includes(ym)) return;
+    const r = C.report(view(), ym, t, settings()), said = JSON.stringify(Object.assign({}, r, { asOf: '' }));
+    if (d < C.REPORT_DAY && said === st.repSent) return;
+    const a = await api('report', { report: r });
+    st.repSent = said;
+    if (a.frozen) await takeReports([ym]);
+  }
+  // The reports aOS keeps that this phone doesn't have yet.
+  async function takeReports(list) {
+    for (const ym of list) if (!D.reports[ym] || D.reports[ym].local) { const a = await api('report?ym=' + ym); if (a.report) D.reports[ym] = { at: a.at, r: a.report }; }
+    persist();
   }
   // One way to save as a tile, drawn more than written: a category against its usual as two bars, the better card as
   // one card's rate going to another's, a merchant's share of the month as a ring, what repeats as a year of it.
@@ -712,6 +797,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (fx) { const id = fx.dataset.fixed; changeSettings(s => { if (!s.dismissed.includes(id)) s.dismissed.push(id); }); toast('Marked fixed.', () => changeSettings(s => { s.dismissed = s.dismissed.filter(x => x !== id); })); return; }
     const io = e.target.closest('[data-idea-ok]'); if (io) { takeIdea(io.dataset.ideaOk, true); return; }
     const ino = e.target.closest('[data-idea-no]'); if (ino) { takeIdea(ino.dataset.ideaNo, false); return; }
+    const rp = e.target.closest('[data-report]'); if (rp) { if (rp.dataset.report) openReport(rp.dataset.report); return; }
     const vw = e.target.closest('[data-view]'); if (vw) { setView(vw.dataset.view); return; }
     const dd = e.target.closest('[data-day]');
     if (dd) { const l = main.querySelector('[data-dl="' + dd.dataset.day + '"]'); if (l) l.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
@@ -1479,7 +1565,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (!signedOut) ls.del(K.cut);   // cut off by a sign-in that ran out out of sight: renewed once Money is on screen
     }
     if (signedIn()) sync().then(() => dailyCheck()).finally(() => updating('gmail', false));   // still part of the update
-    else updating('gmail', false);
+    else { updating('gmail', false); makeReport(); }
   }
 
   // ---------------------------------------------------------------------
@@ -1535,7 +1621,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         } else if (!s.can && !s.open) {
           // not shared with this person (or no longer): nothing of the family's stays here
           // (the reader always may see it, so this is never the reader's own reading)
-          D.tx = []; D.alerts = []; D.hints = []; D.mAt = {}; D.dirty = []; D.bankFrom = '';
+          D.tx = []; D.alerts = []; D.hints = []; D.mAt = {}; D.dirty = []; D.bankFrom = ''; D.reports = {};
         }
         // the reader (or the first phone with something to send) sends what it read, six months at a time
         if ((s.reader || s.open) && hasGmail() && D.dirty.length && D.tx.length) {
@@ -1550,8 +1636,15 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
           if (s.open) st.server = await api('state');
         }
         if (D.setDirty && (st.server.can || st.server.reader)) {
-          const r = await api('settings', { settings: D.settings });
-          D.settings = r.settings ? C.mergeSettings(D.settings, r.settings) : D.settings; D.setDirty = false;
+          const sent = D.settings, r = await api('settings', { settings: sent });
+          D.setDirty = D.settings !== sent;   // changed while it was on its way: still to send
+          D.settings = r.settings ? C.mergeSettings(D.settings, r.settings) : D.settings;
+        }
+        // the monthly reports: any kept that this phone doesn't have, one deleted gone here too; last month's made, if it's due
+        if (st.server.can) {
+          const kept = st.server.reports || [];
+          for (const ym of Object.keys(D.reports)) if (!D.reports[ym].local && !kept.includes(ym)) delete D.reports[ym];
+          try { await takeReports(kept); await makeReport(); } catch {}   // next time: nothing else waits on it
         }
         persist();
         setTimeout(monthlyIdeas, 0); setTimeout(weeklyRecurring, 0);
@@ -1625,6 +1718,11 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
           : [S.info({ title: 'Monarch’s categories, as its emails say', sub: 'Change one from a transaction: tap it, then Change.' })]),
         one ? S.info({ title: plural(one, 'transaction') + ' changed on its own' }) : '',
       ], F({ value: rules.length ? plural(rules.length, 'change') : 'Monarch’s', hint: 'Shared with whoever sees Money.' }));
+    }
+    if (sees) {
+      const g = settings().goal || 0;
+      html += S.section('Monthly report', S.input({ id: 'saveGoal', title: 'Savings goal, a month ($)', sub: 'What you want left over from what comes in, or 0 for no goal.', value: String(g), attrs: 'inputmode="numeric" autocomplete="off"' }),
+        F({ value: g ? usdR(g) + ' goal' : 'No goal', hint: 'Last month’s report comes on the 3rd, with a notification if aOS’s are on.' }));
     }
     if (reader && monarchOn()) { const m = st.monarch; html += S.section('Monarch', monarchRows(S), F({ id: 'monarchSec', open: !!monarchPasting(), value: !m ? '' : m.connected ? 'Connected' : monarchPasting() ? 'Finish connecting' : 'Not connected', hint: 'A read-only test: nothing changes in Monarch.' })); }
     if (!viewer) {
@@ -1701,7 +1799,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (!AllisonOS.settings.armed(w, 'Tap again to delete everything')) return;
       if (st.server && st.server.reader) { try { await api('forget', {}, true); } catch { toast('Couldn’t reach aOS, so nothing was deleted. Try again when you’re online.', null, 6000); return; } }
       const n = D.tx.length;
-      Object.assign(D, { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null });
+      Object.assign(D, { tx: [], alerts: [], hints: [], settings: null, mAt: {}, dirty: [], setDirty: false, seen: [], lastScan: 0, readAt: 0, checkDay: '', lastCheck: null, bank: [], bankFrom: '', bankOdd: null, reports: {} }); st.rep = '';
       persist(); if (signedIn()) await sync(); render(); renderSettings();
       toast('Deleted ' + plural(n, 'transaction') + '.');
     }
@@ -1719,6 +1817,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       });
       return;
     }
+    if (t.id === 'saveGoal') { const v = Math.min(1e6, Math.round(parseFloat(String(t.value).replace(/[^\d.]/g, '')) || 0)); changeSettings(s => { if (v > 0) s.goal = v; else delete s.goal; }); return; }
     if (t.id === 'cardDefault') { const v = t.value; changeSettings(s => { if (v) s.cardDefault = v; else delete s.cardDefault; }); return; }
     if (t.id === 'onlineList') changeSettings(s => { s.online = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 60); });
   });
@@ -1821,6 +1920,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const ready = load().catch(() => {});
   ready.then(start);
   function start() {
+    // from the report's notification: ?report=YYYY-MM opens that month's
+    const rep = new URLSearchParams(location.search).get('report') || '';
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(rep)) { st.rep = rep; st.view = 'report'; history.replaceState(null, '', location.pathname + location.hash); }
     render();
     animateIn(main);
     if (back && back.error) {
@@ -1895,5 +1997,5 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   }
 
   // For the tests (money/scripts/app-test.mjs) only.
-  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring, askRecurring, hideTx, hiddenView, openHidden };
+  window.__money = { st, D, view, base, setCards, raw: () => D.tx, render, setView, openTx, openList, sync, scan, renderSettings, dailyCheck, askIdeas, addFound, removeFound, hideRecurring, askRecurring, hideTx, hiddenView, openHidden, openReport, makeReport };
 })();
