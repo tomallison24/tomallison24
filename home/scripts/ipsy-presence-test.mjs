@@ -44,8 +44,10 @@ try {
       },app);
       const label = [app,width,design,scheme].join('/');
       const rect = await page.locator('.ipsy-btn').boundingBox();
-      assert.equal(Math.round(rect.width),78,label + ': width');
-      assert.equal(Math.round(rect.height),78,label + ': height');
+      const mono = design === 'linen', size = mono ? 64 : 78;   // Linen's helper is the a and spark on a tile, whoever was picked: no face, so no moods
+      assert.equal(await page.locator('.ipsy-btn .ipsy-char').getAttribute('data-who'),mono ? 'mono' : 'fox',label + ': who');
+      assert.equal(Math.round(rect.width),size,label + ': width');
+      assert.equal(Math.round(rect.height),size,label + ': height');
       assert.ok(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 844,label + ': viewport');
       if (app === 'calendar') {
         const bar = await page.locator('#vbar').boundingBox(), fab = await page.locator('#fab').boundingBox();
@@ -56,6 +58,7 @@ try {
         const slot = await page.locator(app === 'travel' || app === 'money' ? '#ipsySlot' : '.dock > .ipsyslot').boundingBox();
         assert.ok(slot.width >= rect.width && slot.height >= rect.height,label + ': slot fits');
       }
+      if (!mono) {
       assert.ok((await page.locator('.ipsy-btn .h-bob').evaluate(e=>getComputedStyle(e).animationName)).includes('ipsyBob'),label + ': bobs at rest');
       assert.ok((await page.locator('.ipsy-btn .h-lids').evaluate(e=>getComputedStyle(e).animationName)).includes('ipsyBlink'),label + ': blinks');
       for (const [mood,sel,anim] of [['talk','.h-mouth','ipsyJaw'],['read','.h-eyes','ipsyRead'],['scan','.h-eyes','ipsyDart'],['write','.h-rigR','ipsyScribble'],['done','.h-hop','ipsyHop'],['think','.h-bubble','ipsyBubble']]) {
@@ -71,6 +74,7 @@ try {
       await page.evaluate(() => { Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'hidden'}); document.dispatchEvent(new Event('visibilitychange')); });
       assert.equal(await page.locator('.ipsy-btn .h-bob').evaluate(e=>getComputedStyle(e).animationPlayState),'paused',label + ': background pause');
       await page.evaluate(() => { Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'}); document.dispatchEvent(new Event('visibilitychange')); });
+      }
       await page.click('.ipsy-btn');
       await page.waitForFunction(() => Math.abs(document.querySelector('.ipsy-speaker').getBoundingClientRect().width - document.querySelector('.ipsy-btn').getBoundingClientRect().width) < 1);
       const speaker = await page.locator('.ipsy-speaker').boundingBox();
