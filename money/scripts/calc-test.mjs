@@ -536,4 +536,25 @@ test('a transaction hidden: out of every sum, kept as read, put back; a likely d
   assert.ok(C.txHidden(c2, { edits, txhide: C.setTxHide({}, [c2.id], true, 5) }));
 });
 
+test('the monthly report: in, out and left over; biggest without the bills; Amazon and its six months; what repeats; the goal', () => {
+  const PAY = { dir: 'in', cat: 'Paychecks', emoji: '💵' }, txs = [];
+  for (const [ym, amz] of [['2026-09', 80], ['2026-10', 150], ['2026-11', 110], ['2026-12', 300]]) {
+    txs.push(T(ym + '-01', 5000, 'Acme Payroll', PAY), T(ym + '-02', 2000, 'Mortgage Co', { cat: 'Mortgage' }), T(ym + '-10', amz, 'Amazon'), T(ym + '-15', ym === '2026-12' ? 17.99 : 15.99, 'Stream Box', { cat: 'Streaming' }));
+  }
+  txs.push(T('2026-12-11', 40, 'AMZN Mktp US'), T('2026-12-12', 25, 'Amazon Web Services', { cat: 'Software' }), T('2026-12-20', 700, 'Sofa Shop'), T('2026-12-21', 900, 'Returned Rug'), T('2026-12-28', 900, 'Returned Rug', { dir: 'in' }), T('2026-12-29', 10, 'Amazon', { dir: 'in' }));
+  const r = C.report(txs, '2026-12', '2027-01-03', { cards: {}, goal: 1500 });
+  assert.equal(r.income, 5000); assert.equal(r.spent, 2000 + 300 + 17.99 + 40 + 25 + 700 - 10); assert.equal(r.left, 1927.01); assert.equal(r.goal, 1500); assert.equal(r.sure, true);
+  assert.deepEqual(r.top.map(x => x.merchant).slice(0, 2), ['Sofa Shop', 'Amazon'], 'no mortgage, and nothing refunded in full');
+  assert.deepEqual(r.billList, [{ name: 'Mortgage Co', emoji: '🛍', total: 2000 }]);
+  assert.equal(r.amazon.total, 330); assert.equal(r.amazon.n, 2);
+  assert.deepEqual(r.amazon.run.map(x => x.total), [null, null, 80, 150, 110, 330], 'a month with nothing read isn’t zero');
+  assert.equal(r.subs.n, 1); assert.deepEqual(r.subs.up, [{ name: 'Stream Box', was: 15.99, now: 17.99 }]); assert.deepEqual(r.subs.fresh, []);
+  assert.ok(!r.merchants.some(m => /amazon$/i.test(m.name) || m.name === 'Mortgage Co'));
+  // a paycheck that never came: the report isn't sure
+  assert.equal(C.report(txs.filter(x => x.dir !== 'in' || x.date < '2026-12-01'), '2026-12', '2027-01-03', {}).sure, false);
+  assert.equal(C.report(txs.map(x => x.date === '2026-12-01' ? { ...x, amt: 2500 } : x), '2026-12', '2027-01-03', {}).sure, false);
+  assert.equal(C.report([], '2026-12', '2027-01-03', {}).spent, 0, 'nothing read: no errors');
+  assert.equal(C.reportDue('2027-01-02'), ''); assert.equal(C.reportDue('2027-01-03'), '2026-12');
+});
+
 console.log(n + ' calc tests passed');

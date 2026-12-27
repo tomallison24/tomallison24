@@ -30,6 +30,13 @@
 //                                        questions a person a day are counted (money:ipsy:<id>:<day>)
 //   GET  people                         (the reader) the family, first names and ids, to pick from
 //   POST share  { with: [ids] }         (the reader) who else sees Money
+//   GET  report?ym=YYYY-MM              (anyone who may see it) a month's report, once it's kept: { ym, at, report }
+//   POST report { report }              (the reader) last month's report, as their phone added it up (money/calc.js,
+//                                        report): a draft until the 3rd at 9, then kept for good -> { frozen }
+//   POST schedule/begin {}              (the schedule only, .github/workflows/money-report.yml, with its key: no
+//                                        session) keeps a draft that's due -> { people: [ids still to tell], nudge }
+//   POST schedule/send  { to }          one person told: "Your December report is ready", or, with none made yet, the
+//                                        reader asked to open Money. No amounts. Only whether it went comes back
 //   POST forget                         (the reader) everything here deleted: Settings > Delete all data
 //   Monarch's own connector, read-only (server/monarch.js), the reader only; a test for now:
 //   GET  monarch/status                 -> { connected, at, scope, test }
@@ -46,6 +53,9 @@
 //   money:share        { by: the reader's id, with: [ids], at }
 //   money:meta         { at, months: { 'YYYY-MM': at }, alerts, hints, settings, readAt, bankFrom }
 //   money:tx:YYYY-MM   { at, items: [transactions] }
+//   money:report:YYYY-MM     { at, frozen: when it was kept (0: a draft), report }
+//   money:reports            [YYYY-MM] the reports kept
+//   money:told:YYYY-MM:<id>  that person was told it's ready; money:nudge:YYYY-MM:<day> the reader was asked (40 days)
 // Free plan: a push writes only the months the phone says changed, plus the meta; a request gets
 // 10 ms of CPU, so a month keeps at most its newest 1,500 transactions and a push is at most 6 months.
 // Five years are kept (KEEP_MONTHS, as the phone's money/calc.js): a push lets go of the months
@@ -56,6 +66,7 @@
 
 import { reply, kv, getJSON, putJSON, sessionUser } from '../../../server/auth.js';
 import { T, DAY, persona, modelOf, requestHead, ipsyStep, budgetOf, today } from '../../../server/ipsy.js';
+import { devices, message, sendTo, scheduleKeyOk } from '../../../server/push.js';
 import * as monarch from '../../../server/monarch.js';
 
 // ---- Ipsy, the helper you chat with: its tools in Money (money/ipsy-tools.js runs them; they read, but for add_transaction, set_card, hide_recurring and hide_transaction) ----
@@ -201,6 +212,7 @@ export function cleanSettings(s) {
   const dismissed = Array.isArray(s.dismissed) ? s.dismissed.map(x => str(x, 80)).filter(Boolean).slice(-100) : [];
   const out = { cards, dismissed, at: num(s.at) || Date.now() };
   if (online) out.online = online;
+  const goal = Math.round(num(s.goal) || 0); if (goal > 0) out.goal = Math.min(1e6, goal);   // the savings goal, a month
   if (typeof s.cardDefault === 'string' && s.cardDefault.trim()) out.cardDefault = str(s.cardDefault.trim(), 120);   // the default card (or 'off')
   const recat = cleanRecat(s.recat), ideas = cleanIdeas(s.ideas), edits = cleanEdits(s.edits);
   if (recat) out.recat = recat;
@@ -341,10 +353,11 @@ async function body(request) {
 }
 const allowed = (share, me) => !!share && (share.by === me.id || (share.with || []).includes(me.id));
 
-export async function onRequest({ request, params, env }) {
-  if (request.headers.get('X-Money') !== '1') return reply({ error: 'not-found' }, 404);
+export async function onRequest({ request, params, env }, opts = {}) {
   const route = [].concat(params.route || []).join('/');
   const method = request.method.toUpperCase();
+  if (route.startsWith('schedule/')) return schedule(route.slice(9), method, request, env, opts);   // no session: its own key
+  if (request.headers.get('X-Money') !== '1') return reply({ error: 'not-found' }, 404);
   const db = kv(env);
   if (!db || !(await db.get('owner'))) return reply({ error: 'accounts-off' }, 503);
   const me = await sessionUser(db, request);
@@ -359,6 +372,7 @@ export async function onRequest({ request, params, env }) {
       const out = { reader, can, readerName: first(by && by.name) };
       if (reader) out.with = share.with || [];
       if (can) out.meta = (await getJSON(db, 'money:meta')) || { at: 0, months: {}, alerts: [], hints: [], settings: null, readAt: 0 };
+      if (can) out.reports = (await getJSON(db, 'money:reports')) || [];
       return reply(out);
     }
 
@@ -419,6 +433,25 @@ export async function onRequest({ request, params, env }) {
       meta.settings = mergeSettings(meta.settings, s); meta.at = Date.now();
       await putJSON(db, 'money:meta', meta);
       return reply({ ok: !older, settings: meta.settings });
+    }
+
+    if (route === 'report' && method === 'GET') {
+      if (!can) return reply({ error: 'not-shared' }, 403);
+      const ym = new URL(request.url).searchParams.get('ym') || '';
+      if (!YM.test(ym)) return reply({ error: 'month' }, 400);
+      const r = await getJSON(db, 'money:report:' + ym);
+      return r && r.frozen ? reply({ ym, at: r.frozen, report: r.report }) : reply({ error: 'not-ready' }, 404);
+    }
+    if (route === 'report' && method === 'POST') {
+      if (!reader) return reply({ error: 'not-reader' }, 403);
+      const r = cleanReport((await body(request)).report), now = opts.now || Date.now(), t = local(now);
+      if (!r) return reply({ error: 'report' }, 400);
+      if (r.ym !== prevYm(t.day)) return reply({ error: 'month' }, 400);   // last month's only: an older one is never made again
+      const had = await getJSON(db, 'money:report:' + r.ym);
+      if (had && had.frozen) return reply({ ok: true, frozen: had.frozen });
+      const frozen = reportTime(t) ? now : 0;
+      await keepReport(db, { at: now, frozen, report: r });
+      return reply({ ok: true, frozen });
     }
 
     if (route === 'people' && method === 'GET') {
@@ -525,8 +558,97 @@ export async function forgetMoney(db) {
   const keys = ['money:share', 'money:meta'];
   let cursor;
   { const page = await db.list({ prefix: 'money:monarch' }); keys.push(...page.keys.map(k => k.name)); }   // the sign-in to Monarch's connector (server/monarch.js)
+  for (const prefix of ['money:report', 'money:told:', 'money:nudge:']) { let c; do { const page = await db.list({ prefix, cursor: c }); keys.push(...page.keys.map(k => k.name)); c = page.list_complete ? null : page.cursor; } while (c); }   // the monthly reports
   do { const page = await db.list({ prefix: 'money:tx:', cursor }); keys.push(...page.keys.map(k => k.name)); cursor = page.list_complete ? null : page.cursor; } while (cursor);
   for (const k of keys) await db.delete(k);
+}
+
+// ---- The monthly report ----------------------------------------------------------------------
+// The reader's phone adds last month up (money/calc.js, report) once it has read every email on or after the 2nd, and
+// sends it here: the server never works through the transactions itself (10 ms of CPU a request). It's a draft, sent again
+// as things change, until the 3rd at 9 in the morning; the first look after that (the schedule's, or the phone's own send)
+// keeps it for good, and it never changes again. Then the schedule tells everyone who sees Money, each once.
+export const TZ = 'America/New_York';   // the family's
+export const REPORT_DAY = 3, REPORT_HOUR = 9, LATEST_HOUR = 21, TELL_DAYS = 3;
+const DAY_MS = 864e5, TOLD_SECS = 40 * 86400;
+export function local(now) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  return { day: p.year + '-' + p.month + '-' + p.day, d: +p.day, hour: +p.hour };
+}
+const prevYm = day => { const m = +day.slice(0, 4) * 12 + +day.slice(5, 7) - 2; return Math.floor(m / 12) + '-' + String(m % 12 + 1).padStart(2, '0'); };
+const reportTime = t => t.d > REPORT_DAY || (t.d === REPORT_DAY && t.hour >= REPORT_HOUR);
+async function keepReport(db, v) {
+  await putJSON(db, 'money:report:' + v.report.ym, v);
+  if (!v.frozen) return;
+  const list = (await getJSON(db, 'money:reports')) || [], from = keepFrom(v.frozen);
+  for (const ym of list) if (ym < from) await db.delete('money:report:' + ym);
+  await putJSON(db, 'money:reports', [...new Set([...list, v.report.ym])].filter(ym => ym >= from).sort());
+}
+
+// A report as the phone sends it, kept to its fields and sizes.
+const money = v => { const n = num(v); return n == null || Math.abs(n) > 1e8 ? null : Math.round(n * 100) / 100; };
+const rows = (v, n, f) => (Array.isArray(v) ? v : []).slice(0, n).map(x => x && typeof x === 'object' ? f(x) : null).filter(Boolean);
+export function cleanReport(r) {
+  if (!r || typeof r !== 'object' || !YM.test(r.ym || '') || !ISO.test(r.asOf || '')) return null;
+  const out = { ym: r.ym, asOf: r.asOf, sure: r.sure === true };
+  for (const k of ['spent', 'income', 'left', 'usualIn', 'goal', 'bills', 'refunds', 'n', 'so', 'min']) { out[k] = money(r[k]); if (out[k] == null) return null; }
+  out.usual = money(r.usual);
+  const named = x => { const name = str(x.name, 120).trim(), total = money(x.total); return name && total != null ? { name, emoji: str(x.emoji, 16), total } : null; };
+  out.cats = rows(r.cats, 8, x => { const c = named(x); return c && { ...c, usual: money(x.usual) }; });
+  out.top = rows(r.top, 5, x => { const merchant = str(x.merchant, 120).trim(), amt = money(x.amt); return merchant && amt != null && ISO.test(x.date || '') ? { date: x.date, merchant, amt, cat: str(x.cat, 60), emoji: str(x.emoji, 16) } : null; });
+  out.billList = rows(r.billList, 6, named);
+  out.merchants = rows(r.merchants, 5, x => { const c = named(x); return c && { ...c, n: money(x.n) || 0 }; });
+  const a = r.amazon || {}, s = r.subs || {};
+  out.amazon = { total: money(a.total) || 0, n: money(a.n) || 0, run: rows(a.run, 6, x => YM.test(x.ym || '') ? { ym: x.ym, total: money(x.total) } : null) };
+  out.subs = { total: money(s.total) || 0, n: money(s.n) || 0,
+    fresh: rows(s.fresh, 5, x => { const name = str(x.name, 120), amt = money(x.amt); return name && amt != null ? { name, amt } : null; }),
+    up: rows(s.up, 5, x => { const name = str(x.name, 120), was = money(x.was), now = money(x.now); return name && was != null && now != null ? { name, was, now } : null; }) };
+  out.tips = rows(r.tips, 2, x => {
+    const n = {}; for (const k of x.kind === 'spike' ? ['now', 'avg', 'diff'] : ['rate', 'fromRate', 'more', 'spent']) { n[k] = money(x[k]); if (n[k] == null) return null; }
+    return x.kind === 'spike' ? { kind: 'spike', cat: str(x.cat, 60), emoji: str(x.emoji, 16), ...n }
+      : x.kind === 'card' && ['online', 'grocery', 'base'].includes(x.kindOf) ? { kind: 'card', from: str(x.from, 120), to: str(x.to, 120), kindOf: x.kindOf, ...n } : null;
+  });
+  return out;
+}
+
+const monthWord = ym => new Date(ym + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+// What a phone shows: no amounts, as it's on the lock screen.
+export const reportReady = ym => ({ title: 'Money', body: 'Your ' + monthWord(ym) + ' report is ready.', url: '../money/?report=' + ym, tag: 'money-report' });
+export const reportNudge = ym => ({ title: 'Money', body: 'Open Money to finish ' + monthWord(ym) + '\u2019s report.', url: '../money/?report=' + ym, tag: 'money-report' });
+
+// Who is still to be told, and what (from 9 in the morning to 9 at night): the report, to everyone who sees Money, in
+// the three days after it was kept (someone it's shared with later isn't told of an old one); with none yet, the reader
+// is asked to open Money, on the 3rd and once more from the 6th.
+async function toTell(db, now) {
+  const t = local(now), none = { people: [], nudge: false };
+  if (!reportTime(t) || t.hour < REPORT_HOUR || t.hour >= LATEST_HOUR) return none;
+  const share = await getJSON(db, 'money:share'); if (!share) return none;
+  const ym = prevYm(t.day);
+  let r = await getJSON(db, 'money:report:' + ym);
+  if (r && !r.frozen) { r = { ...r, frozen: now }; await keepReport(db, r); }
+  const fit = async id => { const u = await getJSON(db, 'user:' + id); return !!u && !u.removed && (await devices(db, id)).length > 0; };
+  if (r) {
+    const people = [];
+    if (now - r.frozen < TELL_DAYS * DAY_MS) for (const id of new Set([share.by, ...(share.with || [])])) if (!(await db.get('money:told:' + ym + ':' + id)) && await fit(id)) people.push(id);
+    return { ym, people, nudge: false };
+  }
+  const mark = 'money:nudge:' + ym + ':' + (t.d < REPORT_DAY + 3 ? 1 : 2);
+  if (t.d >= REPORT_DAY + 6 || await db.get(mark) || !(await fit(share.by))) return none;
+  return { ym, people: [share.by], nudge: true, mark };
+}
+async function schedule(step, method, request, env, { push = sendTo, now = Date.now() } = {}) {
+  const db = kv(env);
+  if (!db || method !== 'POST' || !env.ANNOUNCE_KEY || (step !== 'begin' && step !== 'send')) return reply({ error: 'not-found' }, 404);
+  if (!(await scheduleKeyOk(request, env, 'money-report'))) return reply({ error: 'key' }, 403);
+  try {
+    const w = await toTell(db, now);
+    if (step === 'begin') return reply({ people: w.people, nudge: w.nudge });
+    const to = str((await body(request)).to, 40);
+    if (!w.people.includes(to)) return reply({ skipped: true });
+    const r = await push(db, env, to, message(w.nudge ? reportNudge(w.ym) : reportReady(w.ym)));
+    if (r && r.sent) await db.put(w.nudge ? w.mark : 'money:told:' + w.ym + ':' + to, String(now), { expirationTtl: TOLD_SECS });
+    return reply({ sent: !!(r && r.sent) });
+  } catch (e) { return reply({ error: e.status ? e.message : 'server' }, e.status || 500); }
 }
 
 // ---- Ipsy's daily check: each transaction against its own Monarch email ----------------------

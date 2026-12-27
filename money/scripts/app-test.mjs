@@ -1016,6 +1016,49 @@ await test('the spouse sees nothing until it’s shared, then the same months, a
   await B.ctx.close();
 });
 
+await test('the monthly report: made on the reader’s phone on the 3rd, kept, opened from its notification, the same for the spouse; the goal in Settings; every look', async () => {
+  // a clock on the 3rd of next month, 11 in the morning, in the page and in the route
+  const at = new Date(NOW.getFullYear(), NOW.getMonth() + 1, 3, 11), lastYm = ym(0), kept = new Map(kv);
+  for (const k of [...kv.keys()]) if (k.startsWith('money:')) kv.delete(k);
+  const day = (n, d) => new Date(NOW.getFullYear(), NOW.getMonth() + n, d, 12), tx = [];
+  for (const n of [-3, -2, -1, 0]) tx.push(T(day(n, 1), 9000, 'Acme Payroll', { dir: 'in', cat: 'Paychecks', emoji: '💵' }), T(day(n, 2), 3000, 'Mortgage Co', { cat: 'Mortgage', emoji: '🏠' }), T(day(n, 8), n ? 240 : 610, 'Amazon'), T(day(n, 14), n ? 15.99 : 17.99, 'Stream Box', { cat: 'Streaming', emoji: '📺' }), T(day(n, 16), 420, 'Costco', { cat: 'Groceries', emoji: '🛒' }));
+  tx.push(T(day(0, 20), 1250, 'Sofa Shop', { cat: 'Furniture', emoji: '🛋' }));
+  const real = Date.now;
+  const open = async (o, url) => {
+    const ph = await phone({ ...o, mail: {} }); await ph.p.clock.install({ time: at });
+    await ph.p.evaluate(t => { const s = JSON.parse(localStorage.getItem('money.token') || 'null'); if (s) { s.exp = t + 3600e3; localStorage.setItem('money.token', JSON.stringify(s)); } }, at.getTime());
+    await ph.p.goto(BASE + '/money/' + url); return ph;
+  };
+  const off = at.getTime() - real(); Date.now = () => real() + off;
+  try {
+    await putJSON(KV, 'money:share', { by: 'OWNER1', with: ['SPOUSE1'], at: 1 });
+    const seed = JSON.stringify({ tx, settings: { cards: {}, dismissed: [], at: 1 }, setDirty: true, dirty: [-3, -2, -1, 0].map(ym), seen: [], lastScan: at.getTime() - 2 * 3600e3, reads: 2, mAt: {} });
+    const R = await open({ sess: PAT, token: true, data: seed }, '');
+    await R.p.waitForFunction(y => window.__money && window.__money.D.reports[y], lastYm, { timeout: 15000 });
+    assert.ok(JSON.parse(kv.get('money:report:' + lastYm)).frozen, 'kept by aOS');
+    await R.p.waitForSelector('#main [data-report="' + lastYm + '"]');   // This month says so
+    await R.p.click('#main [data-report="' + lastYm + '"]');
+    const t = await mainText(R.p);
+    assert.match(t, /left over/); assert.match(t, /Money in\s+\$9,000/); assert.match(t, /Sofa Shop/); assert.match(t, /Price went up from \$15\.99/); assert.match(t, /1 subscription\n/, 'Costco’s steady shop isn’t one');
+    assert.match(t, /\$610/); assert.match(t, /As it stood on/);
+    // the goal: kept in the family's settings, and measured against
+    await R.p.click('#setBtn'); await unfold(R.p); await R.p.fill('#saveGoal', '3,000'); await R.p.press('#saveGoal', 'Tab'); await R.p.click('#setSheet .okbtn');
+    assert.match(await mainText(R.p), /over your goal/);
+    await R.p.waitForFunction(() => !window.__money.D.setDirty, null, { timeout: 10000 }); assert.equal(JSON.parse(kv.get('money:meta')).settings.goal, 3000);
+    await snap(R.p, 'report');
+    // changed afterwards: the report stays as it stood
+    await R.p.evaluate(() => { const m = window.__money, x = m.D.tx.find(x => x.merchant === 'Sofa Shop'); m.hideTx([x.id], true); });
+    assert.match(await mainText(R.p), /Sofa Shop/);
+    assert.ok(await R.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(R.errs, []); await R.ctx.close();
+    for (const [look, scheme] of [['linen', 'light'], ['linen', 'dark'], ['material', 'light'], ['vintage', 'dark']]) {
+      const S = await open({ sess: ALEX, look, scheme }, '?report=' + lastYm);
+      await S.p.waitForSelector('#main .kpis'); assert.match(await mainText(S.p), /Sofa Shop/); assert.ok(!S.p.url().includes('report='));
+      await S.p.waitForTimeout(200); await snap(S.p, 'report-' + look + '-' + scheme); assert.deepEqual(S.errs, [], look); await S.ctx.close();
+    }
+  } finally { Date.now = real; kv.clear(); for (const [a, b] of kept) kv.set(a, b); }
+});
+
 await test('when Money learns to read something new, it reads every email again, once', async () => {
   const before = gmailCalls.length;
   const G = await phone({ token: true, data: JSON.stringify({ tx: [], seen: ['m1', 'm2'], lastScan: Date.now() - 2 * 3600e3, reads: 1 }) });

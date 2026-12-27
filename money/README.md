@@ -57,6 +57,7 @@ One page, and a pill at the bottom to pick the view (as Home's and Drinks' views
   share as a bar; ones that stopped under **Stopped?**; ones the family
   hid under **Hidden**, each with **Show**. Monarch's own "new recurring merchant" emails are still
   read, but not shown.
+- **Monthly report**: each month as it stood on the 3rd of the next (below, "The monthly report").
 - **A bank Monarch can't sync** ("Access Expired", "Sign-In Required", "Multi-Factor Authentication
   Required" and the like) shows as a card at the top of This month: the bank, what Monarch said,
   **Fix in Monarch** (its Institutions page) and **Fixed it**. It goes by itself once a transaction
@@ -157,6 +158,28 @@ newer of two phones' fixes wins (an entry with no fields left is one put back). 
 the usual, Trends, cards and rewards, Recurring, search, Export) reads the fixed copy; a new date moves
 it to that day and month, and a new merchant takes that merchant's own category if the family gave it one. Ipsy's daily check still compares the email with what Money read, not with
 your fix. aOS keeps the newest 400 fixes (`functions/money/api`, `cleanEdits`).
+
+## The monthly report
+
+Last month summed up, kept as it stood, and told to everyone who sees Money. What it has (`calc.js` `report`, drawn by
+`app.js` `reportHtml`): what was left over against the **savings goal** (Settings > Monthly report; shared, 0 for none),
+money in and out, the savings rate; up to two things worth a look; the biggest expenses besides bills; Amazon (any of its
+names, less refunds, but not Amazon Web Services) with its last six months; the categories against their usual; the other
+top merchants; bills and loans; and subscriptions, with prices that went up and newly repeating ones.
+
+- **When.** From the 2nd, once the reader's phone has read every email, it adds the month up and sends it to aOS as a draft
+  (`makeReport`; POST `report`), again as it changes. **On the 3rd at 9 in the morning** (New York) aOS keeps it for good:
+  a later category, fix, hide or refund doesn't change it. The server never adds up transactions itself (10 ms of CPU).
+- **Told once each**, through aOS's notifications ("Your December report is ready."; a tap opens it), with no amounts, as
+  it shows on the lock screen. `.github/workflows/money-report.yml` asks hourly, 9 to 9 at most, from the 3rd to the 14th
+  (`scripts/report-run.mjs`, `schedule/begin` and `schedule/send`; its key is derived from `ANNOUNCE_KEY`, as Fitness's
+  vitals alert, so there's nothing to set up). Each person needs notifications on in aOS (Account > Notifications).
+- **If the reader hasn't opened Money** since the 2nd there is nothing to keep, so they're asked to ("Open Money to finish
+  December's report."), on the 3rd and once more from the 6th; the report goes out within the hour or so once they do.
+- **Income is only what Monarch emailed.** With no deposit in the month, what's left over isn't shown; with less than 60%
+  of the usual, the report says one may be missing. Transfers, and pay taken out before it reaches the bank, aren't counted.
+- **Kept** five years (`money:report:<month>`, `money:reports`), deleted with the rest of Money. Signed out, the phone keeps
+  its own and nobody is told. Months before this existed have none.
 
 ## Hiding a transaction
 
@@ -439,7 +462,7 @@ transaction's **Card** field does (`ipsy-tools.js` `set_card`, `app.js` `setCard
 
 ## Not yet
 
-- No notifications: a bank that stops syncing shows when Money is opened, not on the lock screen.
+- No notifications but the monthly report's: a bank that stops syncing shows when Money is opened, not on the lock screen.
 - Monarch's deposits so far came only inside summaries ("You've received …"); a deposit alert of
   its own hasn't been seen yet: parse.js reads one in the expense alert's shape or the summary's
   words, and its test has made-up ones. Check the first real one.

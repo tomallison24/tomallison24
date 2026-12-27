@@ -276,6 +276,8 @@ secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`; they win over the stored one
   Behind Cloudflare Access it sends `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` as the announcement
   does. Each person turns it off in Fitness → Settings → Health. See fitness/README.md, "Vitals
   alerts". Tests: `node fitness/scripts/vitals-alert-test.mjs`.
+- **Money's monthly report** too: from the 3rd, `.github/workflows/money-report.yml` has the site keep last month's report
+  and tell everyone who sees Money, once each (money/README.md, "The monthly report"). Same key arrangement, nothing to set up.
 - Only aOS has a service worker that shows them so far: the other apps' own
   notifications (Notes' reminders) are separate, in `notes/push`.
 - Tests: `node aOS/scripts/push-api-test.mjs` (the server, with real encryption) and
