@@ -110,7 +110,7 @@ const selected = p => p.locator('#looks .dopt[aria-selected="true"]').evaluateAl
   const bar = () => p.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content);
   if (await touch() !== 'icon-180.png?v=3' || await bar() !== 'default') pr.push('Vintage: icon ' + await touch() + ', status bar ' + await bar());
   await p.click('#aos-welcome .c-look[data-look="linen"]');
-  if (await touch() !== 'icon-linen-180.png?v=1') pr.push('Linen: the Home Screen icon is ' + await touch());
+  if (await touch() !== 'icon-linen-180.png?v=2') pr.push('Linen: the Home Screen icon is ' + await touch());
   if (await bar() !== 'default') pr.push('Linen: the status bar style is ' + await bar());
   if (!/[?&]look=linen/.test(await p.evaluate(() => location.search))) pr.push('the address does not carry look=linen: ' + await p.evaluate(() => location.search));
   if (await p.evaluate(() => document.cookie) !== 'aos_look=linen') pr.push('the cookie is ' + await p.evaluate(() => document.cookie));

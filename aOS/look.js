@@ -19,7 +19,7 @@
   // per look: [light, dark] status bar tints, the Home Screen icon (180, 512), the status bar style
   const SET = {
     vintage: { ground: ['#F4ECDD', '#241E1A'], icon: ['icon-180.png?v=3', 'icon-512.png?v=3'], bar: 'default' },
-    linen: { ground: ['#FAF8F3', '#1B1917'], icon: ['icon-linen-180.png?v=1', 'icon-linen-512.png?v=1'], bar: 'default' },
+    linen: { ground: ['#FAF8F3', '#1B1917'], icon: ['icon-linen-180.png?v=2', 'icon-linen-512.png?v=2'], bar: 'default' },
     material: { ground: ['#F0F4F9', '#131314'], icon: ['icon-material-180.png?v=1', 'icon-material-512.png?v=1'], bar: 'default' },
   };
   const RETIRED = ['glass', 'neon', 'layers', 'grid'];   // Standard (Sea glass), Night Drive, Pearl and Tron: a phone that had one opens in Linen
