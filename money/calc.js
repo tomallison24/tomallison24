@@ -551,6 +551,56 @@
     const weight = t => t.kind === 'spike' ? t.diff : t.kind === 'card' ? t.more * 4 : t.kind === 'merchant' ? t.total / 4 : 1;
     return out.sort((a, b) => weight(b) - weight(a));
   }
+  // The monthly report: a month added up once, on or after the 3rd of the next one (by then the charges that post late
+  // are in), and kept as it stood (functions/money/api, reports). asOf is the day it's made. All numbers and names, small
+  // enough to keep; app.js draws it. txs is the family's own view, so their categories, fixes and hidden ones count.
+  //   sure    false when no deposit came, or less than 60% of the usual income: one may be missing, so what's left
+  //           over could be wrong, and the report says so
+  //   top     the biggest charges that aren't bills or loans (one refunded in full isn't there); bill: the bills' own
+  //   amazon  Amazon under any of its names, less refunds, and the six months to this one (null: a month with nothing read)
+  //   subs    what repeats and isn't a bill, charged this month; fresh: not seen repeating the month before; up: its
+  //           price went up on its last charge
+  const REPORT_MIN_SURE = 0.6;
+  const isAmazon = name => /\b(amazon|amzn)\b/.test(norm(name)) && !/\b(web services|aws)\b/.test(norm(name));
+  function report(txs, ym, asOf, settings) {
+    const m = month(txs, ym), cmp = compare(txs, ym), inYm = txs.filter(x => ymOf(x.date) === ym);
+    const past = [1, 2, 3].map(i => month(txs, ymAdd(ym, -i)).income).filter(v => v > 0);
+    const usualIn = past.length ? r2(sum(past, v => v) / past.length) : 0, left = r2(m.income - m.spent);
+    const line = x => ({ date: x.date, merchant: x.merchant, amt: x.amt, cat: x.cat || '', emoji: x.emoji || '' });
+    // the refunds that take a whole charge back, one for one
+    const back = inYm.filter(isRefund).map(x => norm(x.merchant) + '|' + x.amt);
+    const kept = x => { const i = back.indexOf(norm(x.merchant) + '|' + x.amt); if (i < 0) return true; back.splice(i, 1); return false; };
+    const top = inYm.filter(x => x.dir === 'out' && !isBill(x.cat)).filter(kept).sort((a, b) => b.amt - a.amt || (a.date < b.date ? -1 : 1)).slice(0, 5).map(line);
+    const bills = month(inYm.filter(x => isBill(x.cat)), ym).merchants.filter(b => b.total > 0).slice(0, 6).map(b => ({ name: b.name, emoji: b.emoji || '', total: b.total }));
+    const amz = inYm.filter(x => isAmazon(x.merchant)), run = [];
+    for (let i = 5; i >= 0; i--) { const p = ymAdd(ym, -i), had = txs.filter(x => ymOf(x.date) === p); run.push({ ym: p, total: had.length ? r2(sum(had.filter(x => isAmazon(x.merchant)), spend)) : null }); }
+    // what repeats, as it was at the end of the month and at the end of the one before
+    const end = p => p + '-' + pad(daysIn(p)), till = p => txs.filter(x => ymOf(x.date) <= p), prev = ymAdd(ym, -1);
+    const was = new Set(recurring(till(prev), end(prev), settings).map(r => norm(r.merchant)));
+    const subs = recurring(till(ym), end(ym), settings).filter(r => !isHidden(r, settings) && !isBill(r.cat) && (r.checked ? /^(subscription|membership|other)$/.test(r.kind)
+      : !/shopping|grocer|restaurant|dining|fast food|coffee|\bgas\b/i.test(r.cat || '')));   // the rules alone take a steady shop for one
+    let subTotal = 0, subN = 0; const fresh = [], up = [];
+    for (const r of subs) {
+      const k = norm(r.merchant), all = till(ym).filter(x => x.dir === 'out' && norm(x.merchant) === k).sort((a, b) => a.at - b.at), now = all.filter(x => ymOf(x.date) === ym);
+      if (!now.length) continue;
+      subN++; subTotal += sum(now, x => x.amt);
+      if (!was.has(k)) fresh.push({ name: r.merchant, amt: now[now.length - 1].amt });
+      const b = all[all.length - 2], a = all[all.length - 1];
+      if (b && a.amt - b.amt >= 0.5 && a.amt <= b.amt * 1.6) up.push({ name: r.merchant, was: b.amt, now: a.amt });
+    }
+    return { ym, asOf, spent: m.spent, income: m.income, left, usualIn, sure: m.income > 0 && (!usualIn || m.income >= usualIn * REPORT_MIN_SURE),
+      goal: settings && settings.goal > 0 ? settings.goal : 0, bills: m.bills, refunds: m.refunds, n: m.out,
+      // against the usual, like for like (compare): so is what's counted on this side, over min
+      usual: cmp ? cmp.avg : null, so: cmp ? cmp.spent : m.spent, min: cmp && cmp.likeForLike ? cmp.min : 0,
+      cats: m.cats.filter(c => c.total > 0).slice(0, 8).map(c => { const u = cmp && !cmp.likeForLike && cmp.cats.find(x => x.name === c.name); return { name: c.name, emoji: c.emoji || '', total: c.total, usual: u ? u.avg : null }; }),
+      top, billList: bills, merchants: m.merchants.filter(x => !isAmazon(x.name) && x.total > 0 && !bills.some(b => b.name === x.name)).slice(0, 5).map(x => ({ name: x.name, emoji: x.emoji || '', total: x.total, n: x.n })),
+      amazon: { total: r2(sum(amz, spend)), n: amz.filter(x => x.dir === 'out').length, run },
+      subs: { total: r2(subTotal), n: subN, fresh: fresh.slice(0, 5), up: up.slice(0, 5) },
+      tips: tips(txs, ym, asOf, settings).filter(t => t.kind === 'spike' || t.kind === 'card').slice(0, 2) };
+  }
+  // The month a report is due for on a day: last month's from the 3rd (REPORT_DAY); before that, none.
+  const REPORT_DAY = 3;
+  const reportDue = today => +today.slice(8, 10) >= REPORT_DAY ? ymAdd(ymOf(today), -1) : '';
   // Banks Monarch can't sync, still to fix: an alert from the last 30 days that wasn't marked fixed, with no
   // transaction from an account with that bank's name read after it.
   function openAlerts(alerts, txs, dismissed, today) {
@@ -848,5 +898,5 @@
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, uncounted, creditList, missed,
     recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
-    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX, copies, counted, leftOut, isRefund, spend, isBill };
+    catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX, copies, counted, leftOut, isRefund, spend, isBill, report, reportDue, REPORT_DAY, isAmazon };
 })(typeof window !== 'undefined' ? window : globalThis);

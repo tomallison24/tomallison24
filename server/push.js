@@ -96,6 +96,22 @@ export async function sendTo(db, env, id, msg, { fetchImpl } = {}) {
   return out;
 }
 
+// ---- A schedule's own key (a workflow asking the site to notify people, with no session) ----
+// HMAC-SHA256(ANNOUNCE_KEY, what it's for), so each schedule has its own and none has anything to set up
+// (Money's monthly report: money/scripts/report-run.mjs works out the same one).
+export async function scheduleKey(announceKey, label) {
+  const enc = s => new TextEncoder().encode(s);
+  const k = await crypto.subtle.importKey('raw', enc(String(announceKey)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc(label)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+export async function scheduleKeyOk(request, env, label) {
+  const base = String((env && env.ANNOUNCE_KEY) || ''), got = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (base.length < 32 || !got) return false;
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([h(await scheduleKey(base, label)), h(got)]);
+  return a.every((x, i) => x === b[i]);
+}
+
 // ---- "aOS updated to 1.x", sent by the release itself ----
 // The release workflow (.github/workflows/news.yml, aOS/scripts/announce.mjs) walks these
 // steps after publishing, with a key only it and the Pages project have (ANNOUNCE_KEY,
