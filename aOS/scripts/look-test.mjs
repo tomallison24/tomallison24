@@ -341,6 +341,29 @@ for (const scheme of ['light', 'dark']) {
   report('Tron, as in the car: dark only, the trail behind everything, the rider, and aOS\'s intro with its sound (once a launch, Skip, Off)', pr); await ctx.close();
 }
 
+// the a and spark, picked in Account: your helper in every look (Tron's rider and Pearl's beam give way), and in an app; another
+// one picked, each look has its own again
+{
+  const { ctx, p, errs } = await open('light', { 'aos.look': 'vintage' }); const pr = [...errs];   // (no helper seeded: a seed goes in again with each new page)
+  const who = () => p.evaluate(() => document.querySelector('#ipsySlot .ipsy-char').dataset.who);
+  const as = async (look, want, when) => { await p.evaluate(l => aosLook.set(l), look);
+    await p.waitForFunction(w => document.querySelector('#ipsySlot .ipsy-char').dataset.who === w, want, { timeout: 3000 }).catch(async () => pr.push(when + ', in ' + look + ' the helper is ' + await who() + ', not ' + want)); };
+  await p.click('#today [data-acct]'); await p.click('[aria-controls="fHelper"]'); await p.click('#helperPick .ipsy-whobtn[data-who="mono"]');
+  if (!/^The a and spark/.test(await p.textContent('#helperSub'))) pr.push('Account does not say what was picked: ' + await p.textContent('#helperSub'));
+  for (const l of ['vintage', 'glass', 'layers', 'grid', 'material']) {
+    await as(l, 'mono', 'the a and spark picked');
+    const ink = await p.evaluate(() => getComputedStyle(document.querySelector('#ipsySlot .h-mring')).stroke);
+    if ((ink === 'rgb(255, 42, 42)') !== (l === 'grid')) pr.push('the a should be red in Tron only: in ' + l + ' it is ' + ink);
+  }
+  await p.evaluate(() => aosLook.set('grid', { apps: ['notes'] }));
+  const p2 = await ctx.newPage(); await p2.route('**/api/**', r => r.fulfill({ status: 401, body: '{}' })); await p2.goto(BASE + '/notes/');
+  await p2.waitForSelector('.ipsy-btn .ipsy-char[data-who="mono"]', { state: 'attached', timeout: 5000 }).catch(() => pr.push('in Notes, in Tron, the helper is not the a and spark'));
+  await p2.close();
+  await p.click('#helperPick .ipsy-whobtn[data-who="fox"]');
+  for (const [l, w] of [['vintage', 'fox'], ['glass', 'fox'], ['layers', 'beam'], ['grid', 'rider'], ['material', 'mono']]) await as(l, w, 'the fox picked');
+  pr.push(...errs.filter(e => !pr.includes(e))); report('the a and spark, picked, is the helper in every look; with another, Pearl, Tron and Material have their own', pr); await ctx.close();
+}
+
 // 10. a Tron phone's first open from the Home Screen: the intro, and only then the welcome (none of its opening plays unseen
 // under the intro), through to aOS with the first open noted; the Light or dark card is left out (Tron is dark only). And
 // whatever the sound does, the intro ends: a phone that throws on Web Audio, or one that lets the context start on a later

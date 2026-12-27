@@ -28,8 +28,8 @@ What stays in this folder:
   `aos:sky` fires when it changes. Weather Vintage doesn't load it: it draws its
   own sky from the forecast. `aOS/scripts/sky-test.mjs` checks it.
 - **`ipsy.js`**: Ipsy, the helper you chat with: the character each person picks
-  and names (Mia, the family's Australian Shepherd, a fox, an owl, a hedgehog or
-  Nova, ten thousand coloured dots; `aos.helper`, synced with your settings), acting
+  and names (Mia, the family's Australian Shepherd, a fox, an owl, a hedgehog,
+  Nova, ten thousand coloured dots, or aOS's a and spark, the one that stays in every look; `aos.helper`, synced with your settings), acting
   out each job (reading, glasses on to search, writing, showing, a hop when a change
   is saved; `jobOf` reads it from the tool's name), its chat sheet, and the loop
   that asks Claude through the app's own server route and runs the app's tools on
