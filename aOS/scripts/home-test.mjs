@@ -757,7 +757,7 @@ for (const signedIn of [false, true]) {
   await pg.click('#setupBox [data-t="dark"]');
   check(JSON.parse(await pg.evaluate(() => localStorage.getItem('home.settings'))).theme === 'dark', 'light or dark, saved');
   await pg.click('#setupBox [data-snext]');
-  check(await pg.locator('#setupBox .ipsy-whobtn').count() === 5 && await pg.locator('#setupBox .ipsy-whobtn[aria-checked="true"]').count() === 0, 'then every helper (five), none picked yet');
+  check(await pg.locator('#setupBox .ipsy-whobtn').count() === 6 && await pg.locator('#setupBox .ipsy-whobtn[aria-checked="true"]').count() === 0, 'then every helper (six), none picked yet');
   await pg.click('#setupBox .ipsy-whobtn[data-who="nova"]');
   check(await pg.locator('#setupBox .ipsy-name').isHidden(), 'no name to give: the helper is called aOS');
   await pg.click('#setupBox [data-snext]');

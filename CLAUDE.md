@@ -176,7 +176,7 @@ from.
   that added one keep it (`design.js` moves that app's data over once). Server calls go to
   `../<app>/api/`, never a bare `api/`, so they work from that address too.
 - **The helper is called aOS** in every look and every app, whichever drawing it wears (a character picked in Vintage and Sea glass,
-  Pearl's beam, Tron's rider, Material's a and spark): `home/names.js` puts aOS where the words say Ipsy, and `helperName()` in
+  Pearl's beam, Tron's rider, Material's a and spark; the a and spark can be picked too, and then it is the helper in every look): `home/names.js` puts aOS where the words say Ipsy, and `helperName()` in
   `home/ipsy.js` says aOS. There's no name to give it in Account.
 - **English only**: aOS and the apps were in Russian too (and had a fifth look, Folk); both are gone.
   A phone that had either picked opens in English and Vintage.
