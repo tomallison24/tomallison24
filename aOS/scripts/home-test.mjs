@@ -549,6 +549,11 @@ for (const [w, h, scheme] of [[390, 844, 'light'], [375, 667, 'dark']]) {
     const edge = Math.min(...[...document.querySelectorAll('#hgrid .orb .edge')].map(e => e.getBoundingClientRect().width));   // the pebble as drawn, not only its box
     return { edge, w: Math.min(...rs.map(r => r.width)), side: rs.every(r => r.left >= 0 && r.right <= innerWidth), over: rs.some((a, i) => rs.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) }; });
   check(Math.abs(size.w - 60) < 0.6 && Math.abs(size.edge - 60) < 1.2 && size.side && !size.over, `the icons the size of an iPhone app's, 60 pt, inside the screen and apart (${size.w}, drawn ${size.edge}) ${tag}`);
+  // a Plus or Pro Max: 64 pt, as iOS draws them there
+  await pg.setViewportSize({ width: 430, height: 932 }); await pg.waitForTimeout(200);
+  const plus = await pg.evaluate(() => Math.min(...[...document.querySelectorAll('#hgrid .orb.pebble')].map(e => e.getBoundingClientRect().width)));
+  check(Math.abs(plus - 64) < 0.6, `64 pt on an iPhone Plus or Pro Max (${plus}) ${tag}`);
+  await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(200);
   await pg.evaluate(() => window.aosHome.unread('mail', 3)); await pg.waitForTimeout(100);
   check(await pg.textContent('#hgrid [data-gapp="mail"] em') === '3', `Mail's unread count on its button ${tag}`);
   await pg.locator('#hgrid [data-gapp="mail"]').click(); await pg.waitForTimeout(900);
