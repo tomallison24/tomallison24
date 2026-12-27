@@ -333,8 +333,9 @@
   // it and its coloured dot (aOS/glyphs.js, made by make-looks.mjs from aOS/scripts/pearl-icons.mjs), drawn in the page's own
   // light: carbon on pearl by day, light on graphite at night (aOS/index.html, .orb.pebble); an app without one keeps its
   // line drawing on the round button.
+  // The box is the pebble's own edge (243 from the middle of 512, its line included), so it fills the icon's 60 pt.
   const pebble = id => { const g = (window.aosGlyphs || {})[id], P = window.aosPebble; if (!g || !P) return glyph(id);
-    return `<svg class="peb" viewBox="0 0 512 512" aria-hidden="true"><path class="edge" d="${P}"/></svg>`
+    return `<svg class="peb" viewBox="13 13 486 486" aria-hidden="true"><path class="edge" d="${P}"/></svg>`
       + `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${g.line}</svg><i class="pdot" style="--dot:${g.dot}" aria-hidden="true"></i>`; };
   // the weather drawn in light, for the Weather widget (Weather's own kinds of weather, aOS/home-find.js weather().kind)
   const CLOUD = 'M19 47h27a9 9 0 0 0 1-17.9A13 13 0 0 0 22.5 26 10.5 10.5 0 0 0 19 47z';
