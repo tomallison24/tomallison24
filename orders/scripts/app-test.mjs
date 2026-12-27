@@ -947,6 +947,7 @@ await step("Amazon's category-only emails: the item says it's only the category,
 
 await step('Remind me in Notes: a return’s drop-off reminder in the family’s Notes, the day before (or today), once an order, through Notes’ Sheet; signed out or no Sheet, a plain word why', async () => {
   const by = ymd(day(5)), eve = ymd(day(4)), today = ymd(day(0));
+  const said = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(d.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });   // the app names the year when it isn't this one
   const { ctx, page, errs, open } = await phone('light');
   await page.goto(BASE + '/orders/icon.svg');
   await seedPhone(page, { 'allison-orders-v1': JSON.stringify({ kinds: { package: true }, orders: [
@@ -968,7 +969,7 @@ await step('Remind me in Notes: a return’s drop-off reminder in the family’s
   await page.reload(); await page.waitForFunction(() => window.__orders); await page.waitForTimeout(400);
   await openRet('Amazon');
   const t1 = await tap();
-  assert.equal(t1, 'Reminder set in Notes for ' + new Date(eve + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '.');
+  assert.equal(t1, 'Reminder set in Notes for ' + said(eve) + '.');
   assert.equal(notesPosts.length, 2, 'a read, then the reminder');
   assert.deepEqual(notesPosts[0].body, { action: 'sync', v: 2, window: 90, today, notes: [], todos: [], lists: [], graves: {} }, 'the read is what a phone with nothing sends');
   const b = notesPosts[1].body, t = b.todos[0];
@@ -976,7 +977,7 @@ await step('Remind me in Notes: a return’s drop-off reminder in the family’s
   assert.deepEqual(b.lists.map(l => [l.id, l.name, l.color]), [['l2', 'Home', '#F59E0B']], 'no Home list yet: made with Notes’ sample id');
   assert.deepEqual([t.title, t.date, t.time, t.list, t.done, t.doneAt, t.prio, t.flagged, t.tags], ['Drop off the Amazon return', eve, null, 'l2', false, null, 0, false, []]);
   assert.match(t.id, /^t[0-9a-z]{8,16}$/); assert.equal(typeof t.created, 'number'); assert.equal(t.updated, t.created);
-  assert.equal(t.notes, 'Amazon\nReturn number RMA-0001\nDrop off at The UPS Store\nDrop off by ' + new Date(by + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+  assert.equal(t.notes, 'Amazon\nReturn number RMA-0001\nDrop off at The UPS Store\nDrop off by ' + said(by));
   assert.deepEqual(notesSheet.tab('✓ Home').slice(1).map(r => r.slice(0, 4)), [['Tom', 'Drop off the Amazon return', t.notes, eve]], 'in the Sheet, as Tom’s, in its Home tab');
   // again: the same order is one reminder
   assert.equal(await tap(), 'It’s in Notes already.');
@@ -987,7 +988,7 @@ await step('Remind me in Notes: a return’s drop-off reminder in the family’s
   await openRet('Target');
   assert.equal(await tap(), 'Reminder set in Notes for today.');
   const t2 = notesPosts[4].body.todos[0];
-  assert.deepEqual([t2.title, t2.date, t2.notes, notesPosts[4].body.lists], ['Drop off the Target return', today, 'Target\nDrop off by ' + new Date(today + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), []]);
+  assert.deepEqual([t2.title, t2.date, t2.notes, notesPosts[4].body.lists], ['Drop off the Target return', today, 'Target\nDrop off by ' + said(today), []]);
   assert.notEqual(t2.id, t.id);
   // not set up in aOS yet
   notesSet = false;
