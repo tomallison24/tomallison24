@@ -206,7 +206,12 @@ on that phone; nothing old is deleted. The radar helper is asked at
   chance of rain (20% and up), then the high over a bar that runs down to the
   low. Every bar is on the same scale (the week's lowest low to its highest
   high), so the week's shape shows at a glance; the bar's colour follows the
-  temperature, and a white dot on Today's bar marks the temperature now.
+  temperature, and a white dot on Today's bar marks the temperature now. The
+  icon is worked out from the day's daylight hours (`dayFace` in `data.js`):
+  Today's from the hours still to come, so a morning's rain leaves it once it
+  has passed; a day with rain and sun (sun in at least a quarter of its hours)
+  has a sun-and-rain icon; an hour's rain under 20% likely doesn't count;
+  storms and snow always show.
 - **Day sheet**: tap a day for the same Liquid Glass sheet as the hour popup,
   with arrows to step through the week. It shows the high and low, then the day
   drawn hour by hour on a midnight-to-midnight chart: the temperature as a

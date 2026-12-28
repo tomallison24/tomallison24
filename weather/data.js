@@ -90,6 +90,31 @@ function nwsCondition(icon, text) {
 }
 
 
+// ---- The icon for a whole day ----
+// The source gives a day one condition: the first half of NWS's "Rain then Sunny", or Open-Meteo's worst of the day. So
+// the day's icon is worked out from its daylight hours (dark hours only when no light is left): today's are the ones
+// still to come, so a morning's rain leaves the icon once it has passed.
+//   storms, snow, sleet and hail always show; rain with sun in at least a quarter of the hours is `sunrain`;
+//   other rain is rain; a dry day is as the source has it, or, for today, what most of the hours left are.
+// d: the day's own condition; hours: [{ c, dark, faint }], that day's from now on (faint: rain too unlikely to show, under
+// 20%, which counts as cloud). Fewer than 6 light hours of a later day (the
+// end of the hourly forecast) say too little: the source's condition stands.
+const ROUGH = ['exceptional', 'lightning-rainy', 'lightning', 'hail', 'snowy-rainy', 'snowy'];
+function dayFace(d, hours, today) {
+  const light = hours.filter(h => !h.dark), hs = today && !light.length ? hours : light;
+  if (!hs.length || (!today && hs.length < 6)) return d;
+  if (!today && ROUGH.includes(d)) return d;
+  const cond = h => h.faint && (h.c === 'rainy' || h.c === 'pouring') ? 'cloudy' : h.c;
+  const n = f => hs.filter(h => f(cond(h))).length, rough = ROUGH.find(c => n(x => x === c));
+  if (rough) return rough;
+  const pour = n(c => c === 'pouring'), wet = pour + n(c => c === 'rainy');
+  if (wet) return n(c => c === 'sunny' || c === 'partlycloudy') * 4 >= hs.length ? 'sunrain' : pour * 2 > wet ? 'pouring' : 'rainy';
+  if (!today && d !== 'rainy' && d !== 'pouring') return d;
+  const count = {};
+  for (const h of hs) count[cond(h)] = (count[cond(h)] || 0) + 1;
+  return Object.keys(count).reduce((a, b) => count[b] > count[a] ? b : a);
+}
+
 // ---- NWS ----
 const SEV = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
 // Every request gives up after 15 seconds (headers and body), so a dead connection
@@ -365,5 +390,5 @@ async function fetchBase(lat, lon) {
 }
 
 
-return { SEV, getJSON, dirDeg, mphOf, cToF, feelsF, ymd, kmBetween, tempAt, wmo, nwsCondition, inUS, fromNWS, fromOpenMeteo, fromNowcast, fetchBase, store };
+return { SEV, getJSON, dirDeg, mphOf, cToF, feelsF, ymd, kmBetween, tempAt, wmo, nwsCondition, dayFace, inUS, fromNWS, fromOpenMeteo, fromNowcast, fetchBase, store };
 })();
