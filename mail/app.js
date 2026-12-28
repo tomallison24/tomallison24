@@ -510,7 +510,7 @@ async function hydrate(ids, hist) {
   }
   let stop = null;
   const got = await pool(need, 4, id => api('/threads/' + encodeURIComponent(id), {
-    params: { format: 'metadata', metadataHeaders: ['From', 'Subject', 'Date', 'Content-Type', 'Authentication-Results'] },
+    params: { format: 'metadata', metadataHeaders: ['From', 'Subject', 'Date', 'Content-Type', 'Authentication-Results', 'List-Unsubscribe', 'List-Unsubscribe-Post'] },
   }).catch(e => { if (e instanceof QuotaError || e instanceof AuthError) stop = e; return null; }));
   if (stop) throw stop;                             // a half-drawn list would look like mail had gone
   for (const t of got) {
@@ -538,7 +538,7 @@ function buildRow(t) {
     labelIds: [...new Set(msgs.flatMap(m => m.labelIds || []))],
     attach: msgs.some(m => /multipart\/mixed/i.test(hdr(m, 'content-type'))),
     get unread() { return this.labelIds.includes('UNREAD'); },
-    ...parseFrom(hdr(them, 'from')), genuine: genuine(them),
+    ...parseFrom(hdr(them, 'from')), genuine: genuine(them), unsub: unsubOf(them),
   };
 }
 
@@ -1741,6 +1741,7 @@ function failed(err) {
 const ICON = {
   bell: '<svg class="i s" width="12" height="12" viewBox="0 0 24 24"><path d="M6 10.8a6 6 0 0 1 12 0v3.4a3.6 3.6 0 0 0 1.1 2.6l.2.2a1 1 0 0 1-.7 1.7H5.4a1 1 0 0 1-.7-1.7l.2-.2A3.6 3.6 0 0 0 6 14.2z"/><path d="M9.9 20.9a2.4 2.4 0 0 0 4.2 0"/></svg>',
   more: '<svg class="i" width="20" height="20" viewBox="0 0 24 24"><circle cx="5.2" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18.8" cy="12" r="2.2"/></svg>',
+  unsub: '<svg class="i s" width="20" height="20" viewBox="0 0 24 24"><path d="M12.4 19H6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 6 5h12a3.2 3.2 0 0 1 3.2 3.2v3.6"/><path d="M3.6 7.4l7.2 5.2a2 2 0 0 0 2.4 0l7.2-5.2"/><path d="M16 16l5 5"/><path d="M21 16l-5 5"/></svg>',
   block: '<svg class="i s" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/></svg>',
   tag: '<svg class="i s" width="19" height="19" viewBox="0 0 24 24"><path d="M3 11.4V5.6A2.6 2.6 0 0 1 5.6 3h5.8a2.6 2.6 0 0 1 1.8.8l7.2 7.2a2.6 2.6 0 0 1 0 3.7l-5.5 5.5a2.6 2.6 0 0 1-3.7 0l-7.2-7.2a2.6 2.6 0 0 1-.8-1.8z"/><circle cx="7.9" cy="7.9" r="1.6"/></svg>',
   mkt: '<svg class="i s" width="20" height="20" viewBox="0 0 24 24"><path d="M3.2 10.3v3.4a2 2 0 0 0 2 2h1.9l7.7 4.1a1.3 1.3 0 0 0 1.9-1.1V5.3a1.3 1.3 0 0 0-1.9-1.1L7.1 8.3H5.2a2 2 0 0 0-2 2z"/><path d="M7.1 15.7l1.1 3.6a1.6 1.6 0 0 0 1.5 1.1h.4a1.3 1.3 0 0 0 1.2-1.7l-.6-1.9"/><path d="M19.4 9.4a3.8 3.8 0 0 1 0 5.2"/></svg>',
@@ -1827,6 +1828,15 @@ function logoUrl(data) {
   try { return URL.createObjectURL(new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] })) + (m[1] === 'image/svg+xml' ? '#svg' : ''); } catch { return null; }
 }
 
+// A mailing list's row has its way out beside Tag and Marketing, so it needn't be opened. Mail that came after you
+// unsubscribed offers Block instead, as the message page does; older mail from them needs neither.
+function unsubSwipe(item) {
+  if (!item.unsub) return '';
+  const when = unsubbed()[item.unsub.email];
+  if (!when) return '<button class="sa unsx" data-act="row-unsub"><span class="gi">' + ICON.unsub + '</span>Unsubscribe</button>';
+  return item.date > when ? '<button class="sa unsx" data-act="block-sender" data-email="' + esc(item.unsub.email) + '"><span class="gi">' + ICON.block + '</span>Block</button>' : '';
+}
+
 let freshFrom = Infinity;   // rows from here on animate in even on a quiet repaint
 function rowHTML(item, i, key) {
   const inBucket = item.labelIds.includes(bucketId()) || tidied(item);
@@ -1858,6 +1868,7 @@ function rowHTML(item, i, key) {
       (inBucket
         ? '<button class="sa inbx" data-act="restore" aria-label="Back to inbox"><span class="gi">' + ICON.back + '</span>Inbox</button>'
         : '<button class="sa mktx" data-act="bucket" aria-label="Move ' + esc(ruleFor(item).label) + ' to ' + esc(settings.label) + '"><span class="gi">' + ICON.mkt + '</span><span translate="no">' + esc(settings.label) + '</span></button>') +
+      unsubSwipe(item) +
     '</span>' +
     '<span class="swipe-r">' +
       '<button class="sa flag" data-act="row-flag"><span class="gi">' + ICON.flag + '</span>' + (item.labelIds.includes('STARRED') ? 'Unflag' : 'Flag') + '</button>' +
@@ -3170,11 +3181,18 @@ async function unsubscribe(m) {
     }
     markUnsubbed(u.email);
     toast('Unsubscribed from ' + (m.from.name || u.email) + '. If their mail keeps coming, Block them.', { ms: 6000 });
-    if (state.reading) renderReaderBody();
+    unsubShown();
   } catch (err) {
     if (err instanceof AuthError) return failed(err);
     toast('Couldn’t unsubscribe: ' + err.message + (err.unsure ? ' — check your Sent mail' : ''), { bad: true, ms: 7000 });
   }
+}
+
+// What's on screen catches up: the message page's banner, and the list's swipe buttons (behind it too).
+function unsubShown() {
+  if (state.reading) renderReaderBody();
+  quietOnce = true;
+  render();
 }
 
 // The "…" on a message page: Mail's Block Sender, and Unsubscribe.
@@ -3788,11 +3806,13 @@ screen.addEventListener('contextmenu', e => { if (e.target.closest('ul.list > li
 // ---------------------------------------------------------------------------
 // Swipe right to tag
 // ---------------------------------------------------------------------------
-// As in Mail: drag a row right and Tag and Marketing show underneath. Let go
+// As in Mail: drag a row right and Tag and Marketing show underneath (and Unsubscribe, on a mailing list). Let go
 // part-way and the row stays open on them; drag past half-way and it tags at once.
 // Rows scroll up and down as normal - touch-action: pan-y leaves vertical
 // moves to the browser, and a mostly-vertical start is never taken as a swipe.
 const SWIPE_OPEN = 160;         // right: room for Tag and Marketing
+const SWIPE_OPEN_3 = 240;       // right, on a mailing list: and Unsubscribe
+const openRight = li => li.querySelector('.unsx') ? SWIPE_OPEN_3 : SWIPE_OPEN;
 const SWIPE_OPEN_L = -228;      // left: room for Flag, Archive and Trash
 let swipe = null, openRow = null;
 
@@ -3817,7 +3837,7 @@ screen.addEventListener('pointerdown', e => {
   const li = e.target.closest('ul.list > li[data-id]');
   if (!li) return;
   if (openRow && openRow !== li) closeRow();
-  const base = li !== openRow ? 0 : li.classList.contains('swiped-l') ? SWIPE_OPEN_L : SWIPE_OPEN;
+  const base = li !== openRow ? 0 : li.classList.contains('swiped-l') ? SWIPE_OPEN_L : openRight(li);
   swipe = { li, id: e.pointerId, x: e.clientX, y: e.clientY, base, dx: 0, lock: false };
 });
 
@@ -3855,7 +3875,7 @@ screen.addEventListener('pointerup', e => {
     const it = findItem(sw.li.dataset.id);
     if (it) openSheet(it);
   } else if (sw.dx > 56) {                       // right, part way: stay open on Tag
-    setSwipe(sw.li, SWIPE_OPEN, true);
+    setSwipe(sw.li, openRight(sw.li), true);
     sw.li.classList.remove('armed');
     sw.li.classList.add('swiped');
     openRow = sw.li;
@@ -4184,10 +4204,16 @@ document.addEventListener('click', async e => {
     case 'block-sender': closeSheet(); return doBlock(el.dataset.email);
     case 'unblock': return unblock(el.dataset.id);
     case 'unsub': { const m = state.reading?.msgs?.find(x => x.id === el.dataset.msg); if (m?.unsub) unsubSheet(m); return; }
+    case 'row-unsub': {
+      const it = findItem(li.dataset.id);
+      closeRow(li);
+      if (it?.unsub) unsubSheet({ from: it, unsub: it.unsub });
+      return;
+    }
     case 'unsub-go': { const m = state.sheet?.unsub; if (m) unsubscribe(m); return; }
     case 'unsub-web': {           // the link itself opens the page; this just remembers
       const m = state.sheet?.unsub;
-      if (m) { markUnsubbed(m.unsub.email); closeSheet(); if (state.reading) renderReaderBody(); }
+      if (m) { markUnsubbed(m.unsub.email); closeSheet(); unsubShown(); }
       return;
     }
     case 'file-share': return shareFile();

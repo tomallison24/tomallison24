@@ -805,7 +805,9 @@
   .sa.tagx { --tint: #7B6CF6; --ink: var(--tag-ink); }
   .sa.mktx { --tint: var(--flag-tint); --ink: var(--flag-ink); }
   .sa.inbx { --tint: var(--accent); --ink: var(--accent); }
-  li.armed .sa.mktx, li.armed .sa.inbx { flex-basis: 0; padding: 0; overflow: hidden; }
+  .sa.unsx { --tint: var(--bin-tint); --ink: var(--bin-ink); }
+  .sa.unsx svg { width: 20px; height: 20px; }
+  li.armed .sa.mktx, li.armed .sa.inbx, li.armed .sa.unsx { flex-basis: 0; padding: 0; overflow: hidden; }
   li.armed .sa.tagx { flex: 1 0 76px; }
   /* The glass icon the swipe actions share */
   .gi {
