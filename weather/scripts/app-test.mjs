@@ -139,6 +139,22 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await page.$eval('#placeMenu', e => e.hidden), true, 'closed by a tap elsewhere');
   });
 
+  await step(scheme + ': Today follows the hours left: sun and rain while both are ahead, sun once the rain has passed', async () => {
+    const seen = await page.evaluate(() => {
+      const kept = JSON.stringify(S.data), real = Date.now, tz = S.data.tz, out = [];
+      const hourOf = t => +new Date(t * 1000).toLocaleString('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' });
+      const b = JSON.parse(kept), day = ymd(b.daily[1].t, tz), hs = b.hourly.filter(h => ymd(h.t, tz) === day);   // tomorrow, whole, so this works at any hour
+      hs.forEach(h => { h.c = hourOf(h.t) < 11 ? 'rainy' : 'sunny'; h.r = hourOf(h.t) < 11 ? 60 : 0; }); b.daily[1].c = 'rainy'; S.data = b;
+      const look = i => [document.querySelectorAll('#days .dc-ic')[i].querySelectorAll('.wv-rays, .wv-drops').length, model(S.data).fc.daily[i].c];
+      try {
+        render(); out.push(look(1));
+        for (const at of [9, 12]) { const t = hs.find(h => hourOf(h.t) === at).t; Date.now = () => t * 1000 + 60e3; render(); out.push(look(0)); }
+      } finally { Date.now = real; S.data = JSON.parse(kept); render(); }
+      return out;
+    });
+    assert.deepEqual(seen, [[2, 'sunrain'], [2, 'sunrain'], [0, 'sunny']]);
+  });
+
   await step(scheme + ': drawn in the Retro look: Futura, flat cream or walnut, mustard, orange, a flat sky', async () => {
     const cream = scheme === 'light' ? rgb(251, 245, 233) : rgb(50, 42, 37);
     assert.match((await q('body', ['fontFamily']))[0], /Futura/);

@@ -85,6 +85,7 @@ window.WeatherIpsy = function (app) {
       const p = await placeFor(q.place), b = await forecastOf(p), tz = b.tz;
       const hours = Math.max(0, Math.min(48, Number.isInteger(q.hours) ? q.hours : 12)), days = Math.max(0, Math.min(7, Number.isInteger(q.days) ? q.days : 7));
       const now = Date.now(), cur = b.cur || {};
+      const faces = new Map(app.dayConds(b).map(d => [d.t, d.c === 'sunrain' ? 'sun and rain' : d.c]));   // the 7 days' icons, as on Weather's screen
       return { content: {
         place: p.name + (p.sub ? ', ' + p.sub : ''), ...(p.id ? { id: p.id } : {}), source: b.src, as_of: local(b.fetchedAt, tz), time_zone: tz || null,
         units: metric() ? { temperature: '°C', wind: 'km/h' } : { temperature: '°F', wind: 'mph' },
@@ -92,7 +93,7 @@ window.WeatherIpsy = function (app) {
         now: { condition: cur.c || null, temperature: temp(cur.tF), feels_like: temp(cur.fF), humidity: num(cur.hum) ? Math.round(cur.hum) + '%' : null, wind: wind(cur.mph), wind_from: from(cur.deg) },
         rain_soon: app.soonLine(b, now / 1000) || null,
         hourly: (b.hourly || []).filter(h => h.t * 1000 > now - 3600e3).slice(0, hours).map(h => ({ time: local(h.t * 1000, tz), condition: h.c, temperature: temp(h.pF), feels_like: temp(h.fF), precipitation: precip(b, h.r), wind: wind(h.mph) })),
-        daily: (b.daily || []).slice(0, days).map(d => ({ date: local(d.t * 1000, tz, true), condition: d.c, high: temp(d.hF), low: temp(d.lF), precipitation: precip(b, d.r), ...(d.dt ? { day: clip(d.dt, 600) } : {}), ...(d.nt ? { night: clip(d.nt, 600) } : {}) })),
+        daily: (b.daily || []).slice(0, days).map(d => ({ date: local(d.t * 1000, tz, true), condition: faces.get(d.t) || d.c, high: temp(d.hF), low: temp(d.lF), precipitation: precip(b, d.r), ...(d.dt ? { day: clip(d.dt, 600) } : {}), ...(d.nt ? { night: clip(d.nt, 600) } : {}) })),
         alerts: (b.alerts || []).map(a => ({ event: clip(a.event, 120), severity: a.severity || null, headline: clip(a.headline, 300), ...(a.ends ? { ends: local(Date.parse(a.ends), tz) } : {}), what: clip(a.desc, 800), ...(a.instr ? { what_to_do: clip(a.instr, 500) } : {}) })),
         ...(b.note ? { note: b.note } : {}),
       } };
