@@ -528,7 +528,8 @@ the way Mail does. Plain-text mail is shown as text with its links tappable.
 ## Swiping
 
 - **Right** — a short swipe shows **Tag** and **Marketing** (in the Marketing
-  list: **Inbox**, to move it back); swipe all the way to tag at once.
+  list: **Inbox**, to move it back), and **Unsubscribe** on mail from a mailing
+  list, without opening it; swipe all the way to tag at once.
 - **Left** — a short swipe shows **Flag**, **Archive** and **Trash**; swipe all
   the way to trash it. Every one has **Undo**, which puts back only the
   messages that were in the inbox — your own replies in the conversation stay
@@ -709,7 +710,8 @@ is blocked, with **Unblock**. Nothing is sent to the sender. (Gmail's own
 Block sends mail to Spam instead; either way Gmail deletes it after 30 days.)
 
 **Unsubscribe** — mail from a mailing list shows *This message is from a
-mailing list · Unsubscribe*, as in Mail. The app uses whatever the sender
+mailing list · Unsubscribe*, as in Mail; in the list, **swipe the email right**
+for the same button, and the same sheet saying what will be sent. The app uses whatever the sender
 offers in its `List-Unsubscribe` header, best first:
 
 1. **One-click** (`List-Unsubscribe-Post`): the app sends the sender's server
@@ -724,7 +726,8 @@ It only offers this when **Gmail vouched for the sender**: DMARC or DKIM
 passed for the From domain in Gmail's own `Authentication-Results` header.
 Otherwise it says so and offers **Block** instead, because unsubscribing from a
 spammer only tells them your address works. The banner then remembers you
-unsubscribed and offers **Block** if their mail keeps coming.
+unsubscribed and offers **Block** if their mail keeps coming; so does the swipe,
+on mail that came after you unsubscribed.
 
 ## Selecting and deleting
 

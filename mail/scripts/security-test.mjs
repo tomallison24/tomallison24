@@ -3,7 +3,7 @@
 //     in the app's origin, and can't read the stored token if they were;
 //  2. the page has a Content Security Policy, and nothing the app itself
 //     does is blocked by it (list, reading, images on Show, attachments,
-//     one-click unsubscribe, search, settings, sending);
+//     one-click unsubscribe from the message and from a swipe, search, settings, sending);
 //  3. links in an email keep to https/http/mailto/tel;
 //  4. the app won't run inside another page's frame;
 //  5. Sign Out cancels the token at Google and doesn't sign back in by itself.
@@ -101,6 +101,7 @@ await page.addInitScript(() => {
     scope: 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.settings.basic' }));
   localStorage.setItem('mail.swept', String(Date.now()));
   localStorage.setItem('mail.token.ever', '1');
+  localStorage.setItem('aos.seen', JSON.stringify({ mail: '999' }));   // a reload comes through the service worker, past the block above
   localStorage.setItem('mail.hint', 'me@example.com');
 });
 await page.goto('http://localhost:8931/mail/');
@@ -184,10 +185,38 @@ if (seen.unsub) {
   check(!h.cookie && !h.referer, 'unsubscribe carries no cookie or referrer');
 }
 
+// The same from the list: swipe a mailing list's row right, tap Unsubscribe, confirm.
+{
+  const swipeRight = async () => {
+    const b = await page.locator('li[data-id="t1"] .rowtop').boundingBox();
+    await page.mouse.move(b.x + 120, b.y + b.height / 2); await page.mouse.down();
+    await page.mouse.move(b.x + 160, b.y + b.height / 2, { steps: 4 }); await page.mouse.move(b.x + 220, b.y + b.height / 2, { steps: 6 });
+    await page.mouse.up(); await page.waitForTimeout(700);
+  };
+  await page.goBack(); await page.waitForTimeout(700);
+  check(!(await page.$('li[data-id="t1"] .unsx')), 'mail from before you unsubscribed offers neither Unsubscribe nor Block');
+  await page.evaluate(() => localStorage.removeItem('mail.unsubbed'));
+  seen.unsub = null;
+  await page.reload(); await page.waitForSelector('li[data-id="t1"]'); await page.waitForTimeout(700);
+  await swipeRight();
+  const fits = await page.evaluate(() => {
+    const li = document.querySelector('li[data-id="t1"]'), b = li.querySelector('.unsx').getBoundingClientRect();
+    return b.right <= li.querySelector('.rowtop').getBoundingClientRect().left + 1 && b.left >= li.getBoundingClientRect().left && li.querySelector('.unsx').scrollWidth <= b.width + 1;
+  });
+  check(fits, 'swiped right, a mailing list shows the whole Unsubscribe button');
+  await page.click('li[data-id="t1"] .unsx'); await page.waitForTimeout(400);
+  check(!seen.unsub, 'nothing is sent until you confirm');
+  await page.click('[data-act="unsub-go"]'); await page.waitForTimeout(800);
+  check(seen.unsub?.postData() === 'List-Unsubscribe=One-Click', 'unsubscribing from the list sends the one-click request');
+  check(!(await page.$('li[data-id="t1"] .unsx')), 'and the row stops offering it');
+  await page.evaluate(() => localStorage.setItem('mail.unsubbed', JSON.stringify({ 'news@shop.example': 1 })));
+  await page.reload(); await page.waitForSelector('li[data-id="t1"]'); await page.waitForTimeout(700);
+  check((await page.textContent('li[data-id="t1"] .unsx')) === 'Block', 'mail that came after you unsubscribed offers Block');
+}
+
 // A walk through the rest of the app, so the policy is seen not to block it.
 let sent = null;
 await ctx.route('https://gmail.googleapis.com/upload/**', route => { sent = route.request(); route.fulfill({ contentType: 'application/json', body: '{"id":"s1","threadId":"t9"}' }); });
-await page.goBack(); await page.waitForTimeout(700);
 for (const name of ['Manage tags', 'Marketing', 'Promotions', 'Inbox']) {
   await page.click('#boxbtn'); await page.waitForTimeout(400);
   await page.click(`#boxmenu .menu button:has(.name:text-is("${name}"))`); await page.waitForTimeout(500);
