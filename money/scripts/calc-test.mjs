@@ -476,6 +476,19 @@ test('the card picked: the bank’s alert, else the usual card, else the default
   assert.ok(C.isBofa('Bank of America Checking') && !C.isBofa('Robinhood Gold Card'));
 });
 
+test('everything on one card from ONE_CARD on: the default beats the merchant’s old card; what says otherwise still counts', () => {
+  const citi = { account: 'Citi Credit Card', last4: '2222' }, chk = { account: 'Shared Checking', last4: '0001' }, day = C.ONE_CARD;
+  const hist = [T('2026-11-01', 9, 'Garden Center', citi), T('2026-11-02', 9, 'Garden Center', citi), T('2026-11-03', 900, 'Home Loan', chk), T('2026-11-04', 9, 'Pet Place', RH)];
+  const before = T('2026-12-29', 9, 'Garden Center'), after = T(day, 9, 'Garden Center'), loan = T(day, 900, 'Home Loan'), named = T(day, 9, 'Garden Center', citi), pay = T(day, 9, 'Acme', { dir: 'in' });
+  const alert = T(day, 5, 'Bean There', { bk: { l4: '1111', mer: 'BT', amt: 5, date: day, card: 'credit' } });
+  const all = [...hist, before, after, loan, named, pay, alert], go = s => { const l = C.pickCards(all, s, '2026-10-01'), a = C.accounts(l); return x => a(l.find(t => t.id === x.id)); };
+  let at = go({});
+  assert.deepEqual(at(before), { name: citi.account, guess: true, via: 'usual' });
+  assert.deepEqual(at(after), { name: RH.account, guess: false, via: 'set' });
+  assert.equal(at(loan).name, chk.account); assert.equal(at(named).name, citi.account); assert.equal(at(alert).via, 'bank'); assert.equal(at(pay).via, undefined, 'money in isn’t put on the card');
+  assert.equal(go({ cardDefault: 'off' })(after).name, citi.account, 'no default: as before');
+});
+
 test('what repeats, hidden: a stopped subscription out of Recurring and its total until it charges again; two phones’ changes merge', () => {
   const gym = [1, 2, 3].map(m => T('2026-0' + m + '-12', 25, 'Old Gym', { cat: 'Fitness' })), bill = [8, 9, 10].map(m => T('2026-' + String(m).padStart(2, '0') + '-03', 60, 'Phone Co', { cat: 'Phone' }));
   const P = RAI(['Old Gym', 'monthly', 'membership'], ['Phone Co', 'monthly', 'bill'], ['Stream Box', 'monthly', 'subscription']);

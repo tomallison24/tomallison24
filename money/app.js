@@ -188,7 +188,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   const settings = () => D.settings || { cards: {}, dismissed: [], at: 0 };
   // Every transaction as the family sees it: Monarch's category, or the one they gave it (calc.js, recat).
   // Under that, the amount, date and card the family fixed by hand (calc.js, edited); D.tx keeps what was read.
-  // Then a card for each charge Monarch's summary didn't name one for: Bank of America's alert, the merchant's usual, or the default (calc.js, pickCards).
+  // Then a card for each charge Monarch's summary didn't name one for: Bank of America's alert, the default (everything, from calc.js ONE_CARD on), or before that the merchant's usual (calc.js, pickCards).
   // Last, the ones the family hid (one deleted in Monarch, say: calc.js, txHidden) and the repeats (a charge Monarch
   // emailed again a few days later: calc.js, copies) are left out of everything: every view, total, search, Export and Ipsy's tools. Hidden transactions lists them, with Put back.
   const picked = () => C.pickCards(C.edited(D.tx, settings()), settings(), D.bankFrom);
@@ -851,6 +851,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (x.account || !a.name) return '';
     const bk = x.bk, more = bk && x.amt - bk.amt;
     const why = a.via === 'bank' ? 'Bank of America emailed ' + usd2(bk.amt) + ' at ' + bk.mer + ' on ' + dayName(bk.date) + (more > 0.004 ? (x.amt <= bk.amt * 1.35 + 2 ? ', and ' + usd2(more) + ' more came after (a tip or a fee).' : ', a hold that settled for more.') : more < -0.004 ? ', a hold that settled for less.' : '.')
+      : a.via === 'set' ? 'Everything goes on this card since ' + dayName(C.ONE_CARD) + ' (your default card in Settings, Cards). If it went on another, change it here.'
       : a.via === 'default' ? 'Monarch’s summary didn’t say the card' + (D.bankFrom && x.date >= D.bankFrom ? ' and Bank of America sent no alert for it' : '') + ', so it’s on your default card (Settings, Cards).'
       : 'Monarch’s summary didn’t say the card: it’s where this merchant’s charges usually go.';
     return '<p class="note">' + esc(why) + '</p>';
@@ -858,7 +859,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   function editHtml(x, a) {
     const cards = st.cards = C.cardList(base()), cur = x.account ? cards.findIndex(c => C.cardKey(c.name) === C.cardKey(x.account)) : -1, ed = x.ed || {};
     const card = c => c.name + (c.last4 ? ' ···' + c.last4 : '');
-    const opts = (cur < 0 ? '<option value="" selected>' + esc(x.account ? card({ name: x.account, last4: x.last4 }) : a.name ? (a.via === 'bank' ? card({ name: a.name, last4: x.pick && x.pick.last4 }) : 'Probably ' + a.name) : 'Not known') + '</option>' : '')
+    const opts = (cur < 0 ? '<option value="" selected>' + esc(x.account ? card({ name: x.account, last4: x.last4 }) : a.name ? (!a.guess ? card({ name: a.name, last4: x.pick && x.pick.last4 }) : 'Probably ' + a.name) : 'Not known') + '</option>' : '')
       + cards.map((c, i) => '<option value="' + i + '"' + (i === cur ? ' selected' : '') + '>' + esc(i === cur ? card({ name: c.name, last4: x.last4 }) : card(c)) + '</option>').join('')
       + '<option value="other">Another card…</option>';
     const said = [ed.merchant != null ? 'Merchant ' + no(ed.merchant) : '', ed.amt != null ? 'Amount ' + no(usd2(ed.amt)) : '', ed.date ? 'Date ' + esc(dayName(ed.date)) : '', ed.account != null ? (x.dir === 'in' ? 'Into ' : 'Card ') + no(ed.account ? card({ name: ed.account, last4: ed.last4 }) : 'not known') : ''].filter(Boolean);
@@ -1693,7 +1694,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
       if (set && set !== 'off' && !known.some(c => C.cardKey(c.name) === C.cardKey(set))) opts.splice(1, 0, [set, set]);
       const n = D.bank.length, odd = D.bankOdd;
       html += S.section('Cards', [
-        S.select({ id: 'cardDefault', title: 'Default card', sub: 'For a charge in Monarch’s summary, which doesn’t say the card, when Bank of America sent no alert for it.', value: set, options: opts }),
+        S.select({ id: 'cardDefault', title: 'Default card', sub: 'Every new charge goes on it, unless Monarch or a Bank of America alert says another card, or the merchant is usually paid from a bank account.', value: set, options: opts }),
         reader ? S.info({ id: 'bankState', title: 'Bank of America alerts', sub: n ? plural(n, 'alert') + ' in the last ' + BANK_DAYS + ' days, the first on ' + dayName(D.bankFrom) + (odd ? '. ' + plural(odd.n, 'email') + ' from Bank of America couldn’t be read (the last: “' + odd.subject + '”).' : '.')
           : odd ? plural(odd.n, 'email') + ' from Bank of America couldn’t be read (the last: “' + odd.subject + '”).' : 'None yet. In Bank of America, Alert settings, each card: Credit card charge over $0.01, by email.' }) : '',
       ], F({ value: set === 'off' ? 'No default' : (set || (auto && auto.name) || 'No default'), hint: 'A charge with a Bank of America alert goes on that card; one without, on the default. A tip that came after the alert still matches.' }));
