@@ -73,8 +73,8 @@
       const all = [...m.values()].reduce((a, b) => a + b, 0), top = [...m].sort((a, b) => b[1] - a[1])[0];
       if (top && top[1] / all >= 0.8) guess.set(k, top[0]);
     });
-    // a card picked for it (pickCards, below): Bank of America's own alert is proof; the rest are guesses
-    return x => x.account ? { name: x.account, guess: false } : x.pick ? { name: x.pick.name, guess: x.pick.via !== 'bank', via: x.pick.via }
+    // a card picked for it (pickCards, below): Bank of America's own alert is proof, and the one card (ONE_CARD) is the family's word; the rest are guesses
+    return x => x.account ? { name: x.account, guess: false } : x.pick ? { name: x.pick.name, guess: x.pick.via !== 'bank' && x.pick.via !== 'set', via: x.pick.via }
       : guess.has(norm(x.merchant)) ? { name: guess.get(norm(x.merchant)), guess: true, via: 'usual' } : { name: '', guess: false };
   }
 
@@ -90,6 +90,10 @@
   //      one (the mortgage from checking) - unless it's a Bank of America card and its alerts were
   //      on by then: with no alert, it wasn't Bank of America;
   //   4. else the default card.
+  // From ONE_CARD on, the family puts everything on the default card: a charge with no card goes on it
+  // (via 'set', not a guess), whatever card the merchant used to go on. What says otherwise still counts:
+  // the card Monarch or the family named, a Bank of America alert, and a merchant usually paid from a
+  // bank account (the mortgage: 3, a guess).
   // A restaurant's or a cafe's charge settles at more than Bank of America alerted (the tip), a gas
   // pump's or a hotel's at another amount than its hold, and the merchant's name is the bank's own
   // ("TST* COTTON EXCH" for The Cotton Exchange): so a match is the same amount, or the same
@@ -151,8 +155,9 @@
     if (set) return cards.find(c => cardKey(c.name) === cardKey(set)) || { name: set, last4: '' };
     return cards.find(c => /robinhood/i.test(c.name) && isCard(c.name)) || null;
   }
+  const ONE_CARD = '2026-12-30';   // the day the owner moved everything onto the default card
   // Every phone: a card picked for each charge Monarch didn't name one for (pick: { name, last4, via:
-  // 'bank' | 'usual' | 'default' }), in the order above. bankFrom: the day Bank of America's alerts
+  // 'bank' | 'set' | 'usual' | 'default' }), in the order above. bankFrom: the day Bank of America's alerts
   // started ('' before then: no alert proves nothing).
   function pickCards(txs, settings, bankFrom) {
     if (!txs.some(x => !x.account)) return txs;
@@ -169,7 +174,8 @@
       if (x.bk) { const c = bofaCard(x.bk); pick = { name: c.name, last4: x.bk.l4 || c.last4, via: 'bank' }; }
       else if (x.dir === 'out') {
         const u = usual(x), checked = bankFrom && x.date >= bankFrom;
-        if (u.name && !(checked && isBofa(u.name) && isCard(u.name))) { const c = cards.find(k => cardKey(k.name) === cardKey(u.name)); pick = { name: u.name, last4: (c && c.last4) || '', via: 'usual' }; }
+        if (dflt && x.date >= ONE_CARD && !(u.name && !creditCard(u.name, settings))) pick = { name: dflt.name, last4: dflt.last4, via: 'set' };
+        else if (u.name && !(checked && isBofa(u.name) && isCard(u.name))) { const c = cards.find(k => cardKey(k.name) === cardKey(u.name)); pick = { name: u.name, last4: (c && c.last4) || '', via: 'usual' }; }
         else if (dflt) pick = { name: dflt.name, last4: dflt.last4, via: 'default' };
       }
       return pick ? Object.assign({}, x, { pick }) : x;
@@ -897,6 +903,6 @@
   const csvCell = v => { const s = String(v == null ? '' : v); return '"' + (/^[=+\-@]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 
   root.MoneyCalc = { DEFAULT_RULES, ONLINE, okTx, norm, ymOf, ymAdd, daysIn, merge, sameCharge, accounts, isCard, cardKey, ruleFor, kindOf, rateOf, rewards, best, rewardMonths, byCard, creditCard, creditCards, uncounted, creditList, missed,
-    recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
+    recurring, recurInput, recurStale, ruleFinds, RHYTHMS, RECUR_KINDS, isHidden, setHide, RHIDE_MAX, minFor, month, matchBank, ONE_CARD, pickCards, defaultCard, sameName, pairScore, isBofa, pace, dueIn, compare, weeks, byDay, usualByDay, tips, openAlerts, toCheck, applyCheck, undoCheck, KEEP_MONTHS, keepFrom, prune, MAX_MONTH, newest, csvCell,
     catKey, recat, categories, mergeSettings, ideasInput, edited, setEdit, cardList, EDITS_MAX, txHidden, unhidden, hiddenOnly, setTxHide, dupOf, TXHIDE_MAX, copies, counted, leftOut, isRefund, spend, isBill, report, reportDue, REPORT_DAY, isAmazon };
 })(typeof window !== 'undefined' ? window : globalThis);

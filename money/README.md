@@ -114,7 +114,14 @@ each charge on its cards. So:
 3. **The default card** (Settings > Cards > Default card): Automatic is the Robinhood card Monarch's
    alerts name; pick another, or None to leave it unknown.
 
-The card is shown with a "?" unless Bank of America's alert says it, and the transaction says
+**Everything on one card since December 30, 2026** (`calc.js`, `ONE_CARD`): the owner moved all spending to
+the Robinhood card. A charge from that day on with no card goes on the default card before step 2 is
+tried, so a merchant that used to go on another card doesn't pull it back there, and it isn't marked as
+a guess. Still kept: the card Monarch's alert names, one fixed by hand, Bank of America's alert (step 1),
+and a merchant usually paid from a bank account (the mortgage from checking). Charges before that day
+are picked as above; with the default card set to None, so are the later ones.
+
+The card is shown with a "?" unless Bank of America's alert says it or it's the one card, and the transaction says
 where it came from under its Card field. Settings > Cards says how many alerts came, and counts any
 email from Bank of America that looked like a card alert but couldn't be read.
 

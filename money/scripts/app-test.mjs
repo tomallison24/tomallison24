@@ -1084,7 +1084,7 @@ await test('Bank of America’s alerts: a tipped charge in Monarch’s summary g
   const diner = D.tx.find(x => x.merchant === 'Corner Diner');
   assert.deepEqual(diner.bk, { l4: '1111', mer: 'SQ *CORNER DINER', amt: 20, date: day, card: 'credit' }, '$20 at the table, $24 with the tip');
   const picks = await G.p.evaluate(() => Object.fromEntries(window.__money.view().filter(x => x.pick).map(x => [x.merchant, x.pick.name + ' ' + x.pick.via])));
-  assert.equal(picks['Corner Diner'], CUSTOM + ' bank'); assert.equal(picks['Pet Place'], 'Robinhood Gold Card default');
+  assert.equal(picks['Corner Diner'], CUSTOM + ' bank'); assert.match(picks['Pet Place'], /^Robinhood Gold Card (set|default)$/);   // 'set' from calc.js ONE_CARD on
   await G.p.click('#setBtn'); await G.p.waitForSelector('#setSheet:not([hidden])'); await unfold(G.p);
   const opt = await G.p.locator('#setBody select#cardDefault option[value=""]').innerText();
   assert.match(opt, /Automatic: Robinhood Gold Card/);
