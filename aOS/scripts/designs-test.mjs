@@ -1,7 +1,7 @@
 // Designs in the aOS store, as a person uses them at iPhone size. Every app carries both its
 // designs itself, Vintage (the default), Linen and Material, picked in its own Settings
 // (home/design.js), so aOS shows one row per app with no Design menu and no "2 designs" tag;
-// Get always adds the app itself; each app's icon follows aOS's own look (icon-512.png in
+// its own icon is always the app itself; each app's icon follows aOS's own look (icon-512.png in
 // Vintage, icon-linen-512.png in Linen); and searching "vintage" finds every app. The
 // old Vintage apps (mailvintage and the rest) are not offered. An app's own Settings > Design
 // is checked by its own test (meals/scripts/app-test.mjs and the rest).
@@ -35,7 +35,7 @@ async function open(apps = {}, scheme = 'light', look = 'linen') {   // Linen un
     return J({});
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(BASE + '/aOS/'); await p.waitForFunction(() => window.aosTabs); await p.evaluate(() => aosTabs.show('search')); await p.waitForSelector('#found .row');   // aOS2: Search lists every app (Apps is Home now; Home's Ipsy bar finds an app, its i opens this same page)
+  await p.goto(BASE + '/aOS/'); await p.waitForFunction(() => window.aosTabs); await p.evaluate(() => aosTabs.show('apps')); await p.waitForSelector('#list .row');   // the App Store
   return { ctx, p, errs };
 }
 const text = (p, sel) => p.locator(sel).first().innerText().catch(() => '');
@@ -50,7 +50,7 @@ const OLD = APPS.filter(a => a !== 'clock').map(a => a + 'vintage');
   for (const id of OLD) if (await p.locator(`#list .row[data-app="${id}"]`).count()) pr.push(`${id} has a row of its own`);
   for (const id of APPS) if (await p.locator(`#list .row[data-app="${id}"]`).count() !== 1) pr.push(`${id} has no row`);
   if (await p.locator('#list .row .dtag').count()) pr.push('a row still has a designs tag: ' + await text(p, '#list .row .dtag'));
-  await p.evaluate(() => aosTabs.show('search')); await p.fill('#q', 'vintage');
+  await p.fill('#q', 'vintage');
   const found = await p.locator('#found .row').evaluateAll(rs => rs.map(r => r.dataset.app));
   if ([...found].sort().join() !== [...APPS].sort().join()) pr.push('searching "vintage" found ' + found.join() + ', not every app');
   report('One row per app, no Vintage rows or Design tags; searching "vintage" finds every app', pr); await ctx.close();
@@ -59,16 +59,17 @@ const OLD = APPS.filter(a => a !== 'clock').map(a => a + 'vintage');
 // 2. an app's page: no Design menu, Get adds the app itself, in both looks
 for (const look of ['vintage', 'linen']) {
   const { ctx, p, errs } = await open({}, 'light', look); const pr = [...errs];
-  const gets = await p.locator('#list .row [data-get]').evaluateAll(bs => bs.map(b => b.dataset.get + '=' + new URL(b.href).pathname));
-  for (const id of APPS) if (!gets.includes(id + '=/' + id + '/')) pr.push(id + ' does not link to /' + id + '/: ' + gets.filter(x => x.startsWith(id)).join(' '));
-  const story = await p.locator('#stories [data-get]').evaluateAll(bs => bs.map(b => b.dataset.get));
+  const opens = await p.locator('#list .row [data-hb]').evaluateAll(bs => bs.map(b => b.dataset.open));
+  for (const id of APPS) if (!opens.includes(id)) pr.push(id + ' has no Open');
+  const story = await p.locator('#stories [data-hb]').evaluateAll(bs => bs.map(b => b.dataset.hb));
   if (story.some(id => /vintage$/.test(id))) pr.push('a Today story links to an old Vintage app: ' + story.join());
-  await p.click('#found .row[data-app="weather"]'); await p.waitForSelector('.apphead [data-get]');
+  await p.click('#list .row[data-app="weather"] b'); await p.waitForSelector('.page.on .ownbox [data-get]');
   if (await p.locator('.dbtn').count()) pr.push('the app page still has a Design menu');
-  if (await attr(p, '.apphead [data-get]', 'data-get') !== 'weather') pr.push('Get on Weather adds ' + await attr(p, '.apphead [data-get]', 'data-get'));
-  await p.click('.apphead [data-get]'); await p.waitForTimeout(500);
-  if (await p.locator('.dsheet').count()) pr.push('Get asked for a design');
-  report(look + ' look: Get adds the app itself, with no Design menu or question', pr); await ctx.close();
+  const own = new URL(await attr(p, '.ownbox [data-get]', 'href')).pathname;
+  if (own !== '/weather/') pr.push('Weather\'s own icon is added from ' + own);
+  await p.click('.ownbox [data-get]'); await p.waitForTimeout(500);
+  if (await p.locator('.dsheet').count()) pr.push('adding its icon asked for a design');
+  report(look + ' look: every app opens from the App Store, and its own icon is the app itself, with no Design menu or question', pr); await ctx.close();
 }
 
 // 3. the icons follow aOS's look: the Vintage icon in Vintage, the Linen one in Linen, and switching swaps them
@@ -86,11 +87,12 @@ for (const look of ['vintage', 'linen']) {
   report('each app\'s icon follows aOS\'s look (Vintage or Linen)', pr); await ctx.close();
 }
 
-// 4. Installed: an app on the Home Screen says Installed in either look
+// 4. an app with its own icon on the phone says so on its page
 {
   const { ctx, p, errs } = await open({ weather: Date.now() }, 'light', 'vintage'); const pr = [...errs];
-  await p.waitForFunction(() => /Installed/.test(document.querySelector('#list .row[data-app="weather"] [data-get]').textContent), null, { timeout: 5000 }).catch(() => pr.push('Weather\'s row does not say Installed'));
-  report('an installed app says Installed', pr); await ctx.close();
+  await p.click('#list .row[data-app="weather"] b');
+  await p.waitForFunction(() => /is on your phone/.test(document.querySelector('.ownbox [data-get]').textContent), null, { timeout: 5000 }).catch(() => pr.push('Weather\'s page does not say its icon is on the phone'));
+  report('an app with its own icon on the phone says so', pr); await ctx.close();
 }
 
 await b.close(); server.close();

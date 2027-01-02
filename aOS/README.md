@@ -122,26 +122,27 @@ pastel stop that slides between them, and your avatar top right.
   cells. While a release with `intro: 'ipsy'` is fresh (aOS1.5), Meet Ipsy leads,
   big, with what's new beside it. Each opens full screen. Signed out, a card at the top
   asks you to sign in (or set up, or join).
-- **Apps**: each app its own card, glowing in its colour, with its tagline (or
-  "New in aOS1.1" when the newest release changed it) and **Get**, or **✓
-  Installed** for an app opened from your Home Screen in the last 90 days. Each
-  app reports itself (`home/welcome.js`, at most every 12 hours) to your family
+- **App Store** (the bag at the top of Home): a search box, then each app its own card, glowing in its colour, with its
+  tagline (or "New in aOS1.1" when the newest release changed it) and **Open**, or **Get** for one you took off Home
+  ("Apps come and go", below); those are listed first, under Not on your Home.
+- **An icon of its own**: an app's page, On your phone, also adds the app's own Home Screen icon, or says it's there, for an
+  app opened from your Home Screen in the last 90 days. Each app reports itself (`home/welcome.js`, at most every 12 hours) to your family
   account (`POST /aOS/api/installed`); since each Home Screen app keeps its own
   storage, an app that has never signed in asks once, after its walkthrough, with
-  the family sign-in sheet ("Not now" isn't asked again). A tap on Installed
+  the family sign-in sheet ("Not now" isn't asked again). A tap
   still offers the install steps, in case it's been removed.
 - **Designs**: every app carries its designs itself, Vintage (the default), Linen and
   Material, picked in the app's own **Settings → Design**, so aOS shows one
-  row per app, with no Design menu, and **Get** always adds the app itself. The old
+  row per app, with no Design menu, and its own icon is always the app itself. The old
   Vintage apps (`mailvintage` and the rest) are not offered; their addresses open the
   app itself (the deploy copies each app there). The Design menu code is gone;
   `node aOS/scripts/designs-test.mjs` checks the store shows none.
-- **Search**: by name, tagline, category, design or what its walkthrough says.
-- **An app's page**: centred, a halo of its colour, **Get**; its facts as chips
+- **Search** (the App Store's box): by name, tagline, category, design or what its walkthrough says.
+- **An app's page**: centred, a halo of its colour, **Open** and **Remove from Home**, or **Get**; its facts as chips
   (version, category, shared or yours, maker); What's New (the latest version only);
   Preview (drawn from its walkthrough cards, not screenshots); What it needs;
   About; Information. Swipe from the left edge to go back.
-- **Get**: opens the app's own address with `?via=aos` straight away (in the
+- **Add its own icon to your phone**: opens the app's own address with `?via=aos` straight away (in the
   in-app Safari view an installed aOS opens links in); there the app shows only
   its install steps, animated, and the view's ✕ comes back here.
 - **The avatar**: your account (the owner's set-up, an invite's Join, Sign in;
@@ -154,7 +155,7 @@ pastel stop that slides between them, and your avatar top right.
 
 ## The brief
 
-At the top of Home (every layout), `aOS/home-find.js` `brief()` works out, each time Home is drawn and
+At the top of Home, `aOS/home-find.js` `brief()` works out, each time Home is drawn and
 only on the phone (nothing is sent anywhere, no AI is asked), a card of today in a line an app: how many
 events, rain likely where Weather is, deliveries due and pickups waiting (Orders, not hidden ones),
 tonight's dinner (Meals) and reminders due or late (Notes); six lines at most, each opening its app.
@@ -166,17 +167,25 @@ for it off Home). `aOS/scripts/find-test.mjs` tests both, on any day.
 
 ## Every app
 
-Under Favorites (Classic), every app in one card, four across, A to Z by name. Hold an app a moment and
+Under Favorites, every app in one card, four across, A to Z by name. Hold an app a moment and
 it lifts: drag it and the others slide out of its way; let go and it stays there (`aos.home.order`, which
 follows you between devices; an app that's new since goes at the end). **A to Z** beside the heading
-puts them back. Moving before it lifts is a scroll, and a hold never opens the app. Thumb arc's "Everything
-else" follows the same order.
+puts them back. Moving before it lifts is a scroll, and a hold never opens the app.
+
+## Apps come and go
+
+Every app starts on Home. **Edit** (or hold an app still and let go) makes the icons jiggle, each with a − that takes it
+off Home and a star that pins it. Off Home, it's out of Every app, Favorites, the Weather widget and the brief;
+the toast has Undo. Nothing is deleted: what the app keeps stays on the phone, its notifications still come, and the
+helper, a link from another app and the Ipsy bar still reach it. **Get** in the App Store puts it back where it was.
+`aos.home.off` keeps the apps that are off, not the ones that are on, so an app that's new to aOS shows up on Home by
+itself; it follows you between devices.
 
 ## Counts, the weather's sky and pull to refresh
 
 - **Counts on the icons**: Mail's unread (as before), and what the brief counts (`aosFind.badges()`): deliveries due
-  today and pickups waiting on Orders, reminders due today or late on Notes. In every layout.
-- **The Weather widget's sky** (Classic): as it is outside (`aosFind.weather().kind`, Weather's own condition):
+  today and pickups waiting on Orders, reminders due today or late on Notes.
+- **The Weather widget's sky**: as it is outside (`aosFind.weather().kind`, Weather's own condition):
   the sun glowing, stars twinkling at night (in Vintage the sun turns into a pale moon, and dims behind clouds,
   rain, snow or fog), clouds drifting, rain or snow falling, a flash of lightning, the wind. Drawn in the widget's
   own ink, behind what it says; still, with Reduce Motion.

@@ -57,17 +57,17 @@ async function tab(app, { ua = ANDROID, answer = [], signed = true, store } = {}
   if (a.house !== 0) pr.push('house is ' + a.house + ', not 0 (gone)');
   if (!(a.mail > 0)) pr.push('mail, which was not asked about, changed to ' + a.mail);
   await t.ctx.close();
-  // and aOS, opened after, shows Get for it and Installed for Mail
+  // and aOS, opened after, offers its icon again, and says Mail's is on the phone
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: ANDROID, serviceWorkers: 'block' });
   // the Linen look: Linen is the design the list shows, so Mail's row is the Mail that was installed (in the Vintage look it offers Get on the Vintage design)
   await ctx.addInitScript(t => { localStorage.setItem('aos.look', 'linen'); localStorage.setItem('aos.seen', JSON.stringify({ aos: '999' })); localStorage.setItem('aos.signin.asked', '1'); localStorage.setItem('aos.session', JSON.stringify({ token: t, user: { id: 'O1', name: 'Tom', role: 'owner' }, at: Date.now() })); sessionStorage.setItem('aos.later.aos', '1'); }, tok);
   await ctx.route('**/aOS/api/**', async route => { const rq = route.request(), u = new URL(rq.url());
     const res = await onRequest({ request: new Request(u.href, { method: rq.method(), headers: rq.headers(), body: rq.method() === 'POST' ? rq.postData() : undefined }), params: { route: u.pathname.split('/aOS/api/')[1].split('/') }, env: { ACCOUNTS: db } });
     route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() }); });
-  const p = await ctx.newPage(); await p.goto(BASE + '/aOS/'); await p.waitForFunction(() => window.aosTabs); await p.evaluate(() => aosTabs.show('search')); await p.waitForSelector('#found .row'); await p.waitForTimeout(800);
-  const label = id => p.locator(`#found .row[data-app="${id}"] [data-get]`).first().innerText().catch(() => '(no button)');
-  if (!/Get/i.test(await label('house'))) pr.push('aOS still says Home is ' + await label('house'));
-  if (!/Installed/i.test(await label('mail'))) pr.push('aOS says Mail is ' + await label('mail'));
+  const p = await ctx.newPage(); await p.goto(BASE + '/aOS/'); await p.waitForFunction(() => window.aosTabs); await p.evaluate(() => aosTabs.show('apps')); await p.waitForSelector('#list .row'); await p.waitForTimeout(800);
+  const label = async id => { await p.evaluate(id => aosAppPage(id), id); return p.locator(`.ownbox [data-get="${id}"]`).first().innerText({ timeout: 3000 }).catch(() => '(no button)'); };
+  if (!/^Add its own icon/i.test(await label('house'))) pr.push('aOS still says Home is ' + await label('house'));
+  if (!/is on your phone/i.test(await label('mail'))) pr.push('aOS says Mail is ' + await label('mail'));
   await ctx.close();
   report('an app removed from an Android tablet: opened in Chrome it says so, and aOS shows Get', pr);
 }

@@ -46,7 +46,7 @@ async function open(when, look = 'vintage') {
   return { ctx, p, errs };
 }
 // each postcard: its chip, its app (from Get), its shape, and whether it is What's new
-const cards = p => p.locator('#stories .story').evaluateAll(es => es.map(e => ({ k: e.querySelector('.chip').textContent, app: (e.querySelector('[data-get]') || {}).dataset?.get || '', wide: e.classList.contains('wide'), news: e.classList.contains('plain') })));
+const cards = p => p.locator('#stories .story').evaluateAll(es => es.map(e => ({ k: e.querySelector('.chip').textContent, app: (e.querySelector('[data-hb]') || {}).dataset?.hb || '', wide: e.classList.contains('wide'), news: e.classList.contains('plain') })));
 const common = (c, pr) => {
   if (c.length !== 7) pr.push(c.length + ' postcards, not 7');
   const apps = c.map(x => x.app).filter(Boolean);
@@ -107,7 +107,7 @@ const base = id => id.replace(/vintage$/, '');
   common(await cards(p), pr);
   await p.click('#stories .story:not(.plain)'); await p.waitForSelector('.page.on .approw');
   if (intro && await p.locator('.page.on .ipsy-forms .ipsy-mini .ipsy-char').count() !== 5) pr.push('Meet Ipsy\'s page doesn\'t show its five helpers');
-  if (!await p.locator('.page.on .approw [data-get]').count()) pr.push('the postcard\'s page has no Get');
+  if (!await p.locator('.page.on .approw [data-hb]').count()) pr.push('the postcard\'s page has no Open');
   report('Linen: Today\'s postcards, and one opens its page', pr); await ctx.close();
 }
 
