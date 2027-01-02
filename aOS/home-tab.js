@@ -11,7 +11,8 @@
 //     owner asked for it off; Calendar is an app like any other, and can be pinned.)
 //   - Every app, in one card four across: A to Z, or the order you put them in (hold an app a moment, then drag it;
 //     aos.home.order, which follows you between devices; A to Z puts them back). Mail's shows its unread count.
-//   - Apps come and go, as on an iPhone: Edit (or hold an app still and let go) puts a − on each; it takes the app
+//   - Apps come and go: hold an app still and let go for its card (when you last opened it, its notifications, Take off
+//     Home, or Rest it for 30 days, after which it comes back: aos.home.rest). Edit puts a − on each; either takes the app
 //     off Home (the grid, Favorites, its widget, the brief), with Undo, and nothing in it is deleted. The App Store
 //     (beside Today; aOS/app.js) has every app: Get puts one back, where it was. aos.home.off keeps the ones that
 //     are off, so an app that's new to aOS starts on Home; it follows you between devices.
@@ -76,6 +77,9 @@
   const readOff = () => { const o = get(OFF, []); return Array.isArray(o) ? [...new Set(o.filter(known))] : []; };
   let off = readOff();
   const on = id => known(id) && !off.includes(id);
+  // the ones resting: off Home until a day (its number, dayNo), when they come back by themselves
+  const REST = 'aos.home.rest', REST_DAYS = 30;
+  const resting = id => on(id) ? 0 : +(get(REST, {}) || {})[id] || 0;
   const everyOrder = () => wholeOrder().filter(on);
   const tag = id => (D.TOURS[id] && D.TOURS[id].tag) || '';
   // each app's icon in its own design (design.<app>, ../home/design.js: nothing kept means Vintage),
@@ -169,7 +173,7 @@
   // The forecast is fetched again when Weather's last one is over 10 minutes old (aOS/home-find.js).
   const onHome = () => !current && tab === 'home' && document.visibilityState === 'visible';
   const freshen = () => { if (window.aosFind && aosFind.refreshWeather) aosFind.refreshWeather().then(got => { if (got) paintHome(); }, () => {}); };
-  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') foldBrief(); if (onHome()) { paintHome(); freshen(); } syncPrefs(); });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') foldBrief(); if (onHome()) { wakeApps(); paintHome(); freshen(); } syncPrefs(); });
   setInterval(() => { if (onHome() && !editing()) { paintHome(); freshen(); } }, 60e3);
   // Settings that follow you between your devices (aOS/prefs-sync.js): on opening aOS, coming back to it
   // or leaving it, and back on Home from an app (where most of them change). What came from another
@@ -191,7 +195,7 @@
         if (W.theme) W.theme.set(W.theme.read());
         pins = readPins();
         order = readOrder();
-        off = readOff(); dispatchEvent(new Event('aos:apps'));
+        off = readOff(); dispatchEvent(new Event('aos:apps')); setTimeout(wakeApps);
         setEdit(false);
       } else if (frames[id]) { const f = frames[id].firstChild; if (f.moving) { f.moving = false; point(f, `../${id}/`); } }
     }
@@ -315,13 +319,85 @@
   $('home').addEventListener('click', e => { if (editing() && !e.target.closest('button, input, .happ, .fav, .wid')) setEdit(false); });
   // ---- an app taken off Home, or put back (the App Store's Get) ----
   function keepOff(list) { off = list; put(OFF, off); dispatchEvent(new Event('aos:apps')); paintHome(true); syncPrefs(); }
-  function addApp(id, say = true) { if (!known(id) || on(id)) return; keepOff(off.filter(x => x !== id)); if (say) toast(`Added ${name(id)} to Home.`); }
-  function removeApp(id) {
+  function keepRest(id, day) { const r = { ...get(REST, {}) }; if (!day && !(id in r)) return; if (day) r[id] = day; else delete r[id]; put(REST, r); }
+  function addApp(id, say = true) { if (!known(id) || on(id)) return; keepRest(id, 0); keepOff(off.filter(x => x !== id)); if (say) toast(`Added ${name(id)} to Home.`); }
+  const dayName = d => new Date(d * 864e5).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  function removeApp(id, rest = false) {
     if (!on(id)) return;
-    keepOff([...off, id]);
+    const back = dayNo() + REST_DAYS;
+    keepRest(id, rest ? back : 0); keepOff([...off, id]);
     // open out of sight, it's put away too (one in the middle of an update, once it's done); what it keeps stays on the phone
     whenFree(id, () => { if (!on(id) && id !== current && !working.has(id)) drop(id); });
-    toast(`Removed ${name(id)}.`, 4000, () => addApp(id, false));
+    toast(rest ? `${name(id)} is off Home until ${dayName(back)}.` : `Removed ${name(id)}.`, 4000, () => addApp(id, false));
+  }
+  // the ones whose rest is over
+  function wakeApps() {
+    const due = off.filter(id => resting(id) && resting(id) <= dayNo()); if (!due.length) return;
+    for (const id of due) keepRest(id, 0);
+    keepOff(off.filter(id => !due.includes(id)));
+    toast(due.length === 1 ? `${name(due[0])} is back on Home.` : `${due.length} apps are back on Home.`, 4000);
+  }
+  // ---- an app's notifications, on or off: on its card and its App Store page. An app taken off Home would
+  // otherwise go on notifying you. Money's and Fitness's come from aOS's server, which leaves out the apps in
+  // aos.notify.off (server/push.js alertsOff), on all your devices; Notes and Mail each signed this phone up
+  // themselves, so turning one off here ends that, and turning it on again is in the app's own Settings.
+  const QUIET = 'aos.notify.off', ALERTS = { money: 'Its monthly report.', fitness: 'When a vital is off your usual.', notes: 'Reminders and nudges, on this phone.', mail: 'New mail, on this phone.' };
+  const OWN = { notes: { on: () => !!(get('allison-notes-v1-push', {}) || {}).on, off: () => put('allison-notes-v1-push', { ...get('allison-notes-v1-push', {}), on: false }) },
+    mail: { on: () => { try { return !!localStorage.getItem('mail.notify'); } catch { return false; } }, off: () => { try { localStorage.removeItem('mail.notify'); } catch {} } } };
+  const quietApps = () => { const q = get(QUIET, []); return Array.isArray(q) ? q : []; };
+  // true or false; null: it has none to turn off here
+  function alerts(id) {
+    if (OWN[id]) return OWN[id].on() || null;
+    if (!ALERTS[id] || !AllisonOS.account || !AllisonOS.account.token()) return null;
+    if (id === 'fitness') { try { if (localStorage.getItem('allison-fitness-v1-vitals-alerts') === '0') return null; } catch {} }   // off in its own Settings
+    return !quietApps().includes(id);
+  }
+  const alertRow = id => { const a = alerts(id); return a == null ? '' : AllisonOS.settings.section('', AllisonOS.settings.toggle({ title: 'Notifications', sub: ALERTS[id], on: a, data: { alerts: id } })); };
+  async function setAlerts(id, yes) {
+    if (!OWN[id]) { put(QUIET, yes ? quietApps().filter(x => x !== id) : [...new Set([...quietApps(), id])]); syncPrefs(); return true; }
+    if (yes) return false;
+    const reg = await navigator.serviceWorker.getRegistration(`../${id}/`), sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub && !(await sub.unsubscribe())) return false;
+    OWN[id].off();
+    whenFree(id, () => { if (id !== current && frames[id]) restart(id); });   // open out of sight: it reads that they're off
+    return true;
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-alerts]'); if (!b) return;
+    const id = b.dataset.alerts, yes = b.getAttribute('aria-checked') !== 'true';
+    b.disabled = true;
+    const ok = await setAlerts(id, yes).catch(() => false);
+    b.disabled = false;
+    if (ok) b.setAttribute('aria-checked', yes);
+    const sub = b.querySelector('small, .st-sub');
+    if (sub && OWN[id]) sub.textContent = ok ? `Off. Turn them on again in ${name(id)}'s Settings.` : 'Couldn\'t turn them off. Try again.';
+    if (ok && OWN[id]) b.disabled = true;
+  });
+  // ---- an app's card: hold an app still and let go (or right-click it). When you last opened it, its
+  // notifications, and the ways off Home ----
+  function lastUse(id) {
+    const d = Math.max(0, ...(get(USED, {})[id] || [])), n = dayNo() - d;
+    if (!d) return tag(id);
+    return 'Last opened ' + (n < 1 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : n < 60 ? `${Math.floor(n / 7)} weeks ago` : `${Math.floor(n / 30)} months ago`);
+  }
+  function appCard(id) {
+    if (!on(id) || document.querySelector('.acard')) return;
+    const el = document.createElement('dialog');
+    el.className = 'sheet acard'; el.setAttribute('aria-labelledby', 'acName');
+    el.innerHTML = `<div class="ach"><img src="${icon(id)}" alt=""><div><h2 id="acName">${esc(name(id))}</h2><p>${esc(lastUse(id))}</p></div><button type="button" class="acx" aria-label="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      ${alertRow(id)}
+      <div class="acb"><button type="button" class="acgo" data-do="off">Take off Home</button><button type="button" data-do="rest">Rest it for ${REST_DAYS} days</button><button type="button" data-do="edit">Edit Home</button></div>
+      <p class="acn">Nothing in it is deleted. Get it again in the App Store.</p>`;
+    let shut = false;
+    const close = then => { if (shut) return; shut = true; el.classList.remove('on'); setTimeout(() => { el.close(); el.remove(); if (then) then(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240); };
+    el.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-do]');
+      if (e.target === el || e.target.closest('.acx')) return close();
+      if (b) close(() => { const d = b.dataset.do; if (d === 'edit') setEdit(true); else removeApp(id, d === 'rest'); });
+    });
+    body.append(el); el.showModal(); el.querySelector('.acx').focus({ focusVisible: false });
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-add], [data-off]'); if (!b) return;
@@ -396,7 +472,11 @@
   });
   // once it's lifted, the finger moves the app, not the page (iOS asks the touch itself)
   addEventListener('touchmove', e => { if (arranging()) e.preventDefault(); }, { passive: false });
-  every.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); });
+  every.addEventListener('contextmenu', e => {
+    if (hold) return e.preventDefault();
+    const a = e.target.closest('[data-every]');   // a right-click, or the keyboard's menu key
+    if (a && !editing() && Date.now() > quiet) { e.preventDefault(); appCard(a.dataset.every); }
+  });
   addEventListener('pointerup', e => { if (hold && e.pointerId === hold.pid) letGo(true, true); });
   addEventListener('pointercancel', e => { if (hold && e.pointerId === hold.pid) letGo(true); });
   function letGo(keep, lifted = false) {
@@ -407,7 +487,7 @@
     el.classList.remove('lift'); el.classList.add('settle'); el.style.transform = '';
     every.classList.remove('arranging');
     setTimeout(() => { for (const it of every.children) { it.classList.remove('settle'); it.style.transform = ''; } }, 300);
-    if (lifted && h.at === h.from && Math.hypot(h.x - h.x0, h.y - h.y0) <= SLOP) setEdit(true);   // held still: Edit
+    if (lifted && h.at === h.from && Math.hypot(h.x - h.x0, h.y - h.y0) <= SLOP && !editing()) appCard(h.id);   // held still: its card
     if (keep && h.at !== h.from) {
       // the apps off Home keep their places among the others
       const seen = [...every.children].map(it => it.dataset.every); let k = 0;
@@ -925,7 +1005,8 @@
     let n = 0; const tap = () => { try { const w = frames[id].firstChild.contentWindow, d = w.document, b = d.querySelector(sel); if (b && w.AllisonOS && d.readyState !== 'loading') return b.click(); } catch {} if (n++ < 120) setTimeout(tap, 250); };   // up to 30 seconds for the app to start
     setTimeout(tap, 300);
   };
-  window.aosHomeTab = { glitches: () => get('aos.glitch', []), everyLook, on, add: addApp, remove: removeApp, around, openSettings, show, open: () => open.slice(), favorites, findApps, insets, carried: () => { for (const k in asked) delete asked[k]; } };   // for the tests (aOS/scripts/home-test.mjs)
+  wakeApps();
+  window.aosHomeTab = { alertRow, resting: id => resting(id) ? dayName(resting(id)) : '', glitches: () => get('aos.glitch', []), everyLook, on, add: addApp, remove: removeApp, around, openSettings, show, open: () => open.slice(), favorites, findApps, insets, carried: () => { for (const k in asked) delete asked[k]; } };   // for the tests (aOS/scripts/home-test.mjs)
 
   try { localStorage.removeItem('aos.home.layout'); } catch {}   // Thumb arc, a second layout for Home, is retired: a phone that had it has Home as everyone's
   paintHome(true); readUnread(); freshen(); syncPrefs();

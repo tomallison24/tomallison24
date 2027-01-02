@@ -342,7 +342,7 @@
   .signin .avatar { width: 44px; height: 44px; flex-basis: 44px; box-shadow: none; }
   .signin span:nth-child(2) { flex: 1; } .signin b { display: block; } .signin i { display: block; font-style: normal; font-size: 14px; color: var(--muted); }
   .lab { margin: 30px 0 0; padding: 14px 16px; border-radius: 18px; background: var(--dot); color: var(--muted); font-size: 14px; line-height: 1.45; }
-  @media (prefers-reduced-motion: reduce) { .page, .story, .tabs .ind { transition: none; } .story .art img { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .acard, .acard::backdrop, .page, .story, .tabs .ind { transition: none; } .story .art img { animation: none; } }
 
 /* 44-point tap targets: the smaller controls take taps a little way round them
    too, on an invisible layer (the look doesn't change). :where() keeps any
@@ -555,6 +555,19 @@
   #appmenu .home { color: var(--accent); }
   #appmenu .home span { width: 30px; text-align: center; }
   @keyframes menuIn { from { opacity: 0; transform: scale(.9); } }
+  /* an app's card (aOS/home-tab.js appCard): hold an app still and let go */
+  .acard { position: fixed; inset: auto 0 0; z-index: 46; box-sizing: border-box; width: 100%; max-width: 560px; max-height: calc(100% - env(safe-area-inset-top) - 24px); margin: 0 auto; padding: 20px 18px calc(env(safe-area-inset-bottom) + 18px); border: 0; border-radius: 28px 28px 0 0;
+    background: var(--bg); color: var(--text); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; transform: translateY(100%); transition: transform .24s cubic-bezier(.2,.8,.2,1); }
+  .acard.on { transform: none; }
+  .acard::backdrop { background: rgba(0,0,0,.42); opacity: 0; transition: opacity .24s; } .acard.on::backdrop { opacity: 1; }
+  .ach { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; } .ach > div { flex: 1; min-width: 0; }
+  .ach img { width: 64px; height: 64px; border-radius: 16px; } .ach h2 { margin: 0 0 2px; font-size: 22px; line-height: 1.15; } .ach p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.35; }
+  .acx { flex: 0 0 44px; align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cta, var(--accent)); color: var(--cta-ink, var(--on)); } .acx svg { width: 22px; height: 22px; }
+  .acb { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .acb button { min-height: 50px; padding: 0 16px; border-radius: 999px; background: var(--mc-card-2, var(--dot)); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; } .acb .acgo { background: var(--cta, var(--accent)); color: var(--cta-ink, var(--on)); }
+  .acn { margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; text-align: center; }
+  .apphead + .st-sec { margin-top: 18px; }
+  .apphead .rests { margin: 8px 0 0; font-size: 14px; } .apphead .rests:empty { display: none; }
   #htoast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); z-index: 50; transform: translate(-50%, 8px); padding: 9px 15px; border-radius: 999px; background: var(--text); color: var(--bg);
     font-size: 14px; font-weight: 650; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   #htoast.on { opacity: 1; transform: translate(-50%, 0); }

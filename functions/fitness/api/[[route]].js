@@ -72,7 +72,7 @@
 // calling this (as X-Drinks does). Everything here needs the family session.
 
 import { reply, kv, getJSON, putJSON, sessionUser } from '../../../server/auth.js';
-import { devices, message, sendTo } from '../../../server/push.js';
+import { devices, message, sendTo, alertsOff } from '../../../server/push.js';
 import { IPSY_MODEL, IPSY_DAILY, IPSY_MAX_BODY, IPSY_MAX_MESSAGES, T, DAY, persona, modelOf, requestHead, ipsyStep } from '../../../server/ipsy.js';
 
 export { IPSY_MODEL, IPSY_DAILY, IPSY_MAX_BODY, IPSY_MAX_MESSAGES };
@@ -335,7 +335,7 @@ async function alertable(db, id, today) {
   if (!mine) return { skipped: 'not-linked' };
   if (!(await devices(db, id)).length) return { skipped: 'no-phones' };
   const pref = (await getJSON(db, 'vitals:' + id)) || {};
-  if (pref.on === false) return { skipped: 'off' };
+  if (pref.on === false || await alertsOff(db, id, 'fitness')) return { skipped: 'off' };
   const sent = (await getJSON(db, 'vitals-sent:' + id)) || {};
   if (sent.on === today) return { skipped: 'already' };
   return { mine, pref, sent };

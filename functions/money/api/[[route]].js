@@ -66,7 +66,7 @@
 
 import { reply, kv, getJSON, putJSON, sessionUser } from '../../../server/auth.js';
 import { T, DAY, persona, modelOf, requestHead, ipsyStep, budgetOf, today } from '../../../server/ipsy.js';
-import { devices, message, sendTo, scheduleKeyOk } from '../../../server/push.js';
+import { devices, message, sendTo, alertsOff, scheduleKeyOk } from '../../../server/push.js';
 import * as monarch from '../../../server/monarch.js';
 
 // ---- Ipsy, the helper you chat with: its tools in Money (money/ipsy-tools.js runs them; they read, but for add_transaction, set_card, hide_recurring and hide_transaction) ----
@@ -626,7 +626,7 @@ async function toTell(db, now) {
   const ym = prevYm(t.day);
   let r = await getJSON(db, 'money:report:' + ym);
   if (r && !r.frozen) { r = { ...r, frozen: now }; await keepReport(db, r); }
-  const fit = async id => { const u = await getJSON(db, 'user:' + id); return !!u && !u.removed && (await devices(db, id)).length > 0; };
+  const fit = async id => { const u = await getJSON(db, 'user:' + id); return !!u && !u.removed && (await devices(db, id)).length > 0 && !(await alertsOff(db, id, 'money')); };
   if (r) {
     const people = [];
     if (now - r.frozen < TELL_DAYS * DAY_MS) for (const id of new Set([share.by, ...(share.with || [])])) if (!(await db.get('money:told:' + ym + ':' + id)) && await fit(id)) people.push(id);

@@ -12,7 +12,7 @@
 //   - "‹ aOS" and a swipe in from the left edge go back; holding it lists the other open apps
 //   - Favorites, mixed: a pin first, then the most used, then the starting four
 //   - pull to refresh at the top of Home; counts on Notes and Orders (what's due); the Weather widget's sky as it is outside
-//   - apps off Home and back: − (Edit, or a still hold), Undo, the App Store's Get, its old place, the Ipsy bar; a phone that had Thumb arc (retired) has Home as everyone's
+//   - apps off Home and back: its card (a still hold), − (Edit), Undo, the App Store's Get, its old place, the Ipsy bar; a phone that had Thumb arc (retired) has Home as everyone's
 //   - no dock, nothing floats over Home (Home floats at the bottom on Today); Mail's unread count on
 //     its icon; Today beside the account; Home scrolls in its own box, the page never moves
 //   - Ipsy in aOS runs an app's own tool inside that app (Notes' lists), opening it out of sight
@@ -143,13 +143,38 @@ for (const [look, scheme] of [['vintage', 'light'], ['linen', 'dark']]) {
     check(JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('#spaces .happ')].map(x => x.dataset.open))) === JSON.stringify(moved), `still there after a reload ${tag}`);
     await pg.click('#azBtn'); await pg.waitForTimeout(200);
     check(JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('#spaces .happ')].map(x => x.dataset.open))) === JSON.stringify(apps) && await pg.locator('#azBtn').isHidden(), `A to Z puts them back ${tag}`);
-    // apps off Home and back: a still hold is Edit; − takes one off everywhere on Home, with Undo; the App Store's Get puts it back in its place
+    // apps off Home and back: a still hold is its card (Take off Home, Rest it, its notifications, Edit Home); − takes one off everywhere on Home, with Undo; the App Store's Get puts it back in its place
     {
       const on = () => pg.evaluate(() => [...document.querySelectorAll('#spaces .happ')].map(x => x.dataset.open)), offs = () => pg.evaluate(() => JSON.parse(localStorage.getItem('aos.home.off') || '[]').join());
       const editing = () => pg.evaluate(() => document.body.classList.contains('editing'));
       const h = await at(first);
       await pg.mouse.move(h.x, h.y); await pg.mouse.down(); await pg.waitForTimeout(550); await pg.mouse.up(); await pg.waitForTimeout(650);
-      check(await editing() && await pg.textContent('#allEdit') === 'Done' && !(await state()).inApp, `an app held still and let go: Edit ${tag}`);
+      const name0 = (await pg.textContent(`#spaces [data-open="${first}"] b`)).trim(), days = () => pg.evaluate(() => JSON.parse(localStorage.getItem('aos.home.rest') || '{}'));
+      const card = async id => { await pg.locator(`#spaces [data-open="${id}"]`).click({ button: 'right' }); await pg.waitForSelector('.acard.on'); await pg.waitForTimeout(300); };
+      check(await pg.textContent('.acard.on #acName') === name0 && !await editing() && !(await state()).inApp, `an app held still and let go: its card ${tag}`);
+      check(await pg.evaluate(() => { const c = document.querySelector('.acard'); return c.scrollWidth <= c.clientWidth && [...c.querySelectorAll('button')].every(b => b.getBoundingClientRect().height >= 44); }), `its card fits, every button 44 or more ${tag}`);
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+      check(await pg.locator('.acard').count() === 0 && await offs() === '', `Escape closes it, nothing changed ${tag}`);
+      await card(first); await pg.click('.acard .acx'); await pg.waitForTimeout(400);
+      check(await pg.locator('.acard').count() === 0, `and so does its ✓ ${tag}`);
+      await card(third); await pg.click('.acard [data-do="off"]'); await pg.waitForTimeout(400);
+      check(await offs() === third && !(third in await days()), `Take off Home, from its card ${tag}`);
+      await pg.click('#htoast button'); await pg.waitForTimeout(100);
+      check(await offs() === '', `with Undo ${tag}`);
+      await card(third); await pg.click('.acard [data-do="rest"]'); await pg.waitForTimeout(400);
+      const until = (await days())[third], now = await pg.evaluate(() => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5));
+      check(await offs() === third && until === now + 30 && / is off Home until \w+ \d+\./.test(await pg.textContent('#htoast')), `Rest it: off Home for 30 days, and says when it's back ${tag}`);
+      await pg.reload(); await pg.waitForTimeout(900);
+      check(await offs() === third, `still resting after a reload ${tag}`);
+      await pg.evaluate(([id, d]) => localStorage.setItem('aos.home.rest', JSON.stringify({ [id]: d })), [third, now]); await pg.reload(); await pg.waitForTimeout(900);
+      check(await offs() === '' && !(third in await days()) && JSON.stringify(await on()) === JSON.stringify(apps), `on its day it comes back by itself, in its place ${tag}`);
+      // its notifications: Notes signed this phone up itself, so off ends that
+      await pg.evaluate(() => localStorage.setItem('allison-notes-v1-push', JSON.stringify({ on: true, server: 'x' })));
+      await card('notes'); await pg.click('.acard [data-alerts="notes"]'); await pg.waitForTimeout(200);
+      check(await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('allison-notes-v1-push')); return !p.on && p.server === 'x'; }) && await pg.getAttribute('.acard [data-alerts]', 'aria-checked') === 'false', `Notes' notifications, off from its card ${tag}`);
+      await pg.evaluate(() => localStorage.removeItem('allison-notes-v1-push'));
+      await pg.click('.acard [data-do="edit"]'); await pg.waitForTimeout(400);
+      check(await editing() && await pg.textContent('#allEdit') === 'Done' && !(await state()).inApp, `Edit Home, from a card ${tag}`);
       await pg.click(`#spaces [data-open="${apps[1]}"] b`); await pg.waitForTimeout(200);
       check(!(await state()).inApp, `in Edit, a tap on an app doesn't open it ${tag}`);
       const box = await pg.evaluate(id => { const r = s => document.querySelector(`#spaces [data-open="${id}"] ${s}`).getBoundingClientRect(), a = r('.hrm'), b = r('.hpin'); return b.left - a.right; }, first);

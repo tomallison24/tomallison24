@@ -167,6 +167,14 @@ await test('turned off, no aOS notifications, removed, not linked: never', async
   assert.equal(pushed.length, 2);
 });
 
+await test('turned off for Fitness on its card in aOS (aos.notify.off): never; another app there, or a broken list, changes nothing', async () => {
+  const quiet = v => putJSON(db, 'prefs:ben', { 'aos.notify.off': { v, at: 1 } });
+  await quiet('["money","fitness"]');
+  assert.deepEqual((await alerts('check', { to: 'ben' })).body, { skipped: 'off' });
+  assert.ok(!(await alerts('begin')).body.people.includes('ben'));
+  for (const v of ['["money"]', 'oops', '{}']) { await quiet(v); assert.ok((await alerts('begin')).body.people.includes('ben'), v); }
+});
+
 await test('a reading over 36 hours old never alerts', async () => {
   assert.deepEqual((await alerts('check', { to: 'ben' })).body, { alerted: false });
   assert.equal(pushed.length, 2);

@@ -1218,6 +1218,9 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
   // Assistant keeps, so the phone sends your usual for each vital (health.js usualRanges: the 28
   // days before today) and the switch: after each Health fetch, only when it changed (about once a day).
   const vitalsAlertsOn = () => ls.get(K.vitalsAlerts, '1') !== '0';
+  // off for Fitness as a whole, from its card in aOS (aos.notify.off, which aOS's server reads itself)
+  const HUSHED = 'aos.notify.off', quietApps = () => { try { const q = JSON.parse(localStorage.getItem(HUSHED)); return Array.isArray(q) ? q : []; } catch { return []; } };
+  const vitalsShown = () => vitalsAlertsOn() && !quietApps().includes('fitness');
   let vitalsBusy = false;
   async function sendVitals() {
     if (!token() || !navigator.onLine || vitalsBusy) return;
@@ -1500,7 +1503,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
         ...link,
       ], { hint: phones.err && phones.state === 'ok' ? phones.err : '' })
       + S.section('Linked phones', (d.links || []).map(l => phone(l.name, l.entity, small('Unlink', 'data-punlinkid="' + esc(l.id) + '"', true))))
-      + S.section('Health', S.toggle({ id: 'stVitals', title: 'Vitals alerts', sub: 'Alerts you when a vital is off your usual.', on: vitalsAlertsOn() }))
+      + S.section('Health', S.toggle({ id: 'stVitals', title: 'Vitals alerts', sub: 'Alerts you when a vital is off your usual.', on: vitalsShown() }))
       + ipsySetting()
       + S.section('Family account', [
         user ? S.info({ title: 'Signed in as ' + (user.name || 'you'), sub: 'Syncs your log, Meds and Steps with the family’s Google Sheet.' })
@@ -1519,7 +1522,7 @@ if (window.top !== window.self && (() => { try { return window.top.location.orig
     if (e.target.closest('#setSignIn')) { const A = window.AllisonOS && AllisonOS.account; if (A && await A.prompt('Sign in to keep Fitness in the family’s Google Sheet.')) { loadPhones(); sync(false); } return; }
     if (e.target.closest('[data-pretry]')) { loadPhones(); return; }
     if (e.target.closest('#stIpsy')) { await setIpsy(!ipsyOn()); renderSetMore(); return; }
-    if (e.target.closest('#stVitals')) { ls.set(K.vitalsAlerts, vitalsAlertsOn() ? '0' : '1'); renderSetMore(); sendVitals(); return; }
+    if (e.target.closest('#stVitals')) { const yes = !vitalsShown(); ls.set(K.vitalsAlerts, yes ? '1' : '0'); if (yes && quietApps().includes('fitness')) try { localStorage.setItem(HUSHED, JSON.stringify(quietApps().filter(x => x !== 'fitness'))); } catch {} renderSetMore(); sendVitals(); return; }
     if (e.target.closest('#setLost')) { location.href = '../aOS/#lost-phone'; return; }
     const linkTo = async (body, route) => {
       try { await fapi(route, body); phones.err = ''; ls.set(K.stepsLink, ''); ls.set(K.healthLink, ''); await loadPhones(); if (route === 'link') { loadHealth(true).finally(() => loadSteps(true)); toast('Linked. Your steps come in on their own.'); } }

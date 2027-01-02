@@ -174,12 +174,19 @@ puts them back. Moving before it lifts is a scroll, and a hold never opens the a
 
 ## Apps come and go
 
-Every app starts on Home. **Edit** (or hold an app still and let go) makes the icons jiggle, each with a − that takes it
-off Home and a star that pins it. Off Home, it's out of Every app, Favorites, the Weather widget and the brief;
-the toast has Undo. Nothing is deleted: what the app keeps stays on the phone, its notifications still come, and the
+Every app starts on Home. Hold an app still and let go (or right-click it) for its card: when you last opened it, its
+notifications, **Take off Home**, **Rest it for 30 days** (off Home until that day, then back in its place by itself:
+`aos.home.rest`; its App Store page says which day) and **Edit Home**. **Edit** makes the icons jiggle, each with a − that takes it
+off Home at once and a star that pins it. Off Home, it's out of Every app, Favorites, the Weather widget and the brief;
+the toast has Undo. Nothing is deleted: what the app keeps stays on the phone, and the
 helper, a link from another app and the Ipsy bar still reach it. **Get** in the App Store puts it back where it was.
 `aos.home.off` keeps the apps that are off, not the ones that are on, so an app that's new to aOS shows up on Home by
-itself; it follows you between devices.
+itself; it follows you between devices. Each person's Home is their own.
+
+Taking an app off Home doesn't stop its notifications; the switch on its card (and on its App Store page) does. Only
+four apps send any: Money and Fitness through aOS's server, which skips whoever has the app in `aos.notify.off`
+(`alertsOff` in `server/push.js`; it travels with your settings, so it counts on all your devices), and Notes and Mail,
+which each signed this phone up themselves: the switch ends that here, and turning it back on is in their Settings.
 
 ## Counts, the weather's sky and pull to refresh
 
