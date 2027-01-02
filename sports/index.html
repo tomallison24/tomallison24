@@ -416,6 +416,11 @@
   .gtv { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 500; color: var(--muted); }
   /* Fixtures: what it shows, its pill on the right. */
   .fixhead { margin-bottom: 2px; }
+  /* ...then the days, today first: a row that slides sideways, as the sports at the top */
+  .daystrip { position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -14px -16px 0; padding: 9px 16px; -webkit-overflow-scrolling: touch; }
+  .daystrip::-webkit-scrollbar { display: none; }
+  .daystrip .fday { flex: none; min-width: 56px; padding: 0 12px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .daystrip .fday.none:not(.on) { color: var(--muted); font-weight: 400; }
   /* The floating menu: the pages, then Filter under a line. */
   .viewmenu hr { border: 0; border-top: 0.5px solid var(--hairline); margin: 4px 10px; }
   .viewmenu .sub { font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }

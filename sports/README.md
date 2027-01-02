@@ -44,7 +44,7 @@ narrows Scores, Tables and News; Fixtures starts on every game whatever you foll
 
 **My teams.** Your favorite teams (Liverpool, England ⚽, England 🏉 and Northampton: the `quick` list),
 each on one line with its game on now, today's result or its next game, then **Coming up**: their next six
-games, soonest first, with **All N in Fixtures** for the rest (Fixtures on My teams). With a sport picked,
+games, soonest first, with **All N in Fixtures** for the rest (Fixtures on My teams, at the first day they play). With a sport picked,
 only your teams of that sport. Tap a team for its own page: its games on now and today, what is coming up
 (every league it plays in, each under its name, with no league to pick), its league's table (the first league
 in `leagues.json` it has a game or fixture in; the pill picks another), then its news. Its name then leads the
@@ -56,14 +56,15 @@ clock or kick-off time on the left with where to watch in the US small under it,
 each other across the score (v before kick-off; at, for the US leagues, which put the away side first). With
 no games today it says so, with **See fixtures**.
 
-**Fixtures.** Every game still to come, a day at a time: Today, Tomorrow, then each date, the leagues under
-their names (the pinned ones first) and each game with its kick-off time. Three days to start with and
-**Show N more days** for the rest. **The pill at the top** (Showing) picks what: **All games** (to start
+**Fixtures.** Today's games and every one to come, one day at a time: it opens on today, and **the days across the top**
+(two weeks, further when a game is) move to another; a day with no games is dimmed, and says when the next are.
+The leagues are under their names (the pinned ones first) and each game has its kick-off time. Today has
+all of its games: to come, on now with the live score, and over with the result. Leaving Fixtures goes back to today. **The pill at the top** (Showing) picks what: **All games** (to start
 with, whatever you follow), **My teams** (the `quick` teams' games), **My filters** (what you follow, when you
 follow something), then each league with games to come and how many, the pinned ones first. The pick is kept
-on the phone (`sports.fixtures.filter`); My teams and My filters show every day at once. With a sport picked
+on the phone (`sports.fixtures.filter`). With a sport picked
 in the bar it is **All Soccer** (or Rugby…) and that sport's leagues; on a team's page there's no pill, only
-that team's games. It reads today's scoreboards (games not yet started) and the saved fixtures: up to 14 days
+that team's games. It reads today's scoreboards (every league's, whatever you follow) and the saved fixtures: up to 14 days
 ahead and 10 a league, plus every fixture of the one-tap teams, looking 21 days ahead in their leagues to get
 past international breaks. Fixtures are only as fresh as the last publish; the foot of the page says when.
 

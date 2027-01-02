@@ -90,6 +90,7 @@
       added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Linen, warm and minimal, in aOS and every app', 'Linen is sage by day and mint at night, with thin edges and simple line icons', 'Three looks now: Vintage, Linen and Material'],
       notes: ['aOS Home: take off the apps you don\'t use. Hold an app and let go for its card: take it off Home, rest it for 30 days (it comes back by itself), or turn off its notifications. Or tap Edit, then the − on its corner. Undo puts it back, and nothing in the app is deleted',
+        'Sports: Fixtures shows one day, and opens on today. Tap a day across the top for its games. Today has all of its games: to come, being played with the live score, and finished with the result',
         'aOS has an App Store again, the bag at the top of Home: every app, what each one does, and Get to put one back on Home where it was. What you take off follows you to your other devices',
         'Thumb arc, the other layout for Home, is gone. A phone that had it opens on Home with Favorites and every app',
         'Weather: each day\'s icon tells the whole story. Today\'s follows the hours still to come, so rain that has passed no longer marks the day, and a day with both has a new sun and rain icon',
@@ -932,7 +933,7 @@
         {
           "i": "list",
           "t": "Fixtures by date",
-          "d": "Fixtures has every game coming up in the next two weeks, a day at a time. The pill at its top narrows it to your teams, your filters or one league."
+          "d": "Fixtures has every game coming up in the next two weeks, one day at a time: it opens on today, and the days across the top take you to another. The pill at its top narrows it to your teams, your filters or one league."
         },
         {
           "i": "sparkle",
@@ -2377,7 +2378,7 @@ html[data-look="linen"] #aos-welcome.spot .w-skip { color: var(--ms-link); box-s
   SPOTS.sports = { stops: [
     { sel: '#viewBtn', t: 'Five pages, one menu', d: 'The menu at the bottom picks a page: My teams, Scores, Fixtures, Tables and News. Filter, under them, picks the sports and teams you follow; the bar at the top picks a sport.', g: 'tap' },
     { sel: ['#sp-scores', '#feed'], t: 'Scores, one line a game', d: 'Scores has today\'s games, live first, with where to watch on US TV; Tables has a league\'s table, kept up to date as games finish. Tap a football or rugby game for its own page: events, stats, shots and players.' },
-    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Fixtures has every game coming up in the next two weeks, a day at a time. The pill at its top narrows it to your teams, your filters or one league.', g: 'tap' },
+    { sel: '#viewBtn', t: 'Fixtures by date', d: 'Fixtures has every game coming up in the next two weeks, one day at a time: it opens on today, and the days across the top take you to another. The pill at its top narrows it to your teams, your filters or one league.', g: 'tap' },
     { sel: '#viewBtn', t: 'The sport headlines', d: 'Pick News for every sport story, newest first. Tap the sparkle on one for a two-sentence summary and the key takeaways.', g: 'tap' },
     { sel: '#setBtn', t: 'Pick a design', d: 'Vintage, mid-century modern, Linen, warm and minimal, or Material. Pick one in Settings, and change it any time.', g: 'tap' },
   ] };

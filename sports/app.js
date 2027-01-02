@@ -330,9 +330,15 @@
     if (open) { const on = open.querySelector('[aria-pressed="true"], [aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' }); }
   }
 
+  let pickInSight = true;   // the day picked slides into view: a new pick, or Fixtures just opened; not each time the scores come in
   function renderFeed() {
+    const strip = feedEl.querySelector('.daystrip'), sl = strip ? strip.scrollLeft : 0;
     feedEl.innerHTML = view === 'teams' ? teamsPage() : view === 'fixtures' ? fixturesPage() : view === 'tables' ? tablesPage() : view === 'news' ? newsPage() : scoresPage();
     syncMenus();
+    // the days stay where you slid them, the one picked in sight
+    const days = feedEl.querySelector('.daystrip'), day = days && days.querySelector('.on');
+    if (day) { const l = day.offsetLeft - 16, r = day.offsetLeft + day.offsetWidth + 16 - days.clientWidth; days.scrollLeft = pickInSight ? Math.min(l, Math.max(r, sl)) : sl; }
+    pickInSight = !days;
   }
 
   // Lead: the newest story, shown large when it has a picture. Only the
@@ -401,13 +407,14 @@
     }
     return storiesHtml(stories) + status();
   }
-  // ---- Fixtures: every game still to come, by date ----
-  // Today's games not yet started (ESPN's scoreboards) and the saved fixtures, two weeks ahead (three for the one-tap
+  // ---- Fixtures: today's games and every one to come, by date ----
+  // Today's games (ESPN's scoreboards: to come, on now with the score, and over with the result) and the saved fixtures, two weeks ahead (three for the one-tap
   // teams). Every league to start with, whatever you follow; the pill at the top narrows them to My teams, your own
   // filters or one league (kept on the phone, sports.fixtures.filter). A team or sport picked in the bar narrows them
-  // too, as on every page. A day at a time, each league under its name.
-  const FIX_DAYS = 3;                 // days shown until "Show more" (a team's games are few: they are all shown)
-  let fixMore = false;
+  // too, as on every page. One day at a time, today to start with, each league under its name; the days across the top
+  // move between them.
+  const FIX_DAYS = 14;                // days to pick from, at least
+  let fixDay = null, fixStart = false;   // the day shown (null: today), for as long as you're on the page
   const FIX_ALL = 'all', FIX_TEAMS = 'teams', FIX_MINE = 'mine';
   let fixFilter = typeof store.get('sports.fixtures.filter') === 'string' ? store.get('sports.fixtures.filter') : FIX_ALL;
   function dayLabel(key, now = new Date()) {
@@ -417,13 +424,16 @@
     if (key === dayKey(t)) return 'Tomorrow';
     return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   }
-  // The games still to come in some leagues that pass a test, once each: [{ g, l }].
+  // A game for Fixtures: today's, started or not, or a later day's; one still going from last night is today's.
+  const fixKey = (g, now) => { const t = dayKey(new Date(now)), k = dayKey(new Date(Date.parse(g.start))); return g.state === 'in' && k < t ? t : k; };
+  const inFixtures = (g, now) => Date.parse(g.start) > 0 && fixKey(g, now) >= dayKey(new Date(now));
+  // The games of today and after in some leagues that pass a test, once each: [{ g, l }].
   function upcoming(ls, ok = () => true, now = Date.now()) {
     const out = [];
     for (const l of ls) {
       const seen = new Set();
       for (const g of [...(scores[l.id] || []), ...(fixtures[l.id] || [])]) {
-        if (!g.id || seen.has(g.id) || g.state !== 'pre' || !(Date.parse(g.start) > now) || !ok(g, l)) continue;
+        if (!g.id || seen.has(g.id) || !inFixtures(g, now) || !ok(g, l)) continue;
         seen.add(g.id);
         out.push({ g, l });
       }
@@ -442,7 +452,7 @@
       const seen = new Set(), games = [];
       for (const t of catalog.quick) for (const x of teamGames(t)) {
         const k = x.l.id + ':' + x.g.id;
-        if (x.g.state !== 'pre' || !(Date.parse(x.g.start) > now) || seen.has(k)) continue;
+        if (!inFixtures(x.g, now) || seen.has(k)) continue;
         seen.add(k); games.push(x);
       }
       return { key: FIX_TEAMS, games };
@@ -455,7 +465,7 @@
   function fixtureDays(now = Date.now(), scope = fixtureScope(now)) {
     const days = new Map(), order = new Map((leagues || []).map((l, i) => [l.id, i]));
     for (const { g, l } of scope.games) {
-      const key = dayKey(new Date(Date.parse(g.start)));
+      const key = fixKey(g, now);
       if (!days.has(key)) days.set(key, new Map());
       const byLeague = days.get(key);
       if (!byLeague.has(l.id)) byLeague.set(l.id, { l, i: order.get(l.id) ?? 999, games: [] });
@@ -466,7 +476,7 @@
       leagues: [...m.values()].sort((a, b) => (!!b.l.pin - !!a.l.pin) || (a.i - b.i)).map(x => ({ ...x, games: x.games.sort((a, b) => (a.start || '').localeCompare(b.start || '')) })) }));
   }
   // The pill at the top of Fixtures: All games (or All rugby, with a sport picked in the bar), My teams, My filters (when
-  // you have some), then each league with games to come, the pinned ones first, with how many. None on a team's page.
+  // you have some), then each league with games, the pinned ones first, with how many. None on a team's page.
   function fixtureHead(scope, now) {
     if (quickOn()) return '';
     const focus = barOn(), sp = barSport();
@@ -498,11 +508,31 @@
       if (scope.key !== FIX_ALL) return head + notice(`No fixtures for ${scope.key === FIX_TEAMS ? 'your teams' : 'your filters'}`, 'Nothing in the next two weeks.', `<button data-league="${FIX_ALL}" data-for="fixtures">Show all games</button>`) + foot;
       return head + notice('No fixtures right now', '', '') + foot;
     }
-    const all = quickOn() || scope.key === FIX_TEAMS || scope.key === FIX_MINE || fixMore, shown = all ? days : days.slice(0, FIX_DAYS);
-    const n = days.slice(shown.length).reduce((k, d) => k + d.leagues.reduce((j, x) => j + x.games.length, 0), 0);
-    return head + shown.map(d => `<section class="sect fixday"><div class="sect-head"><h3>${esc(dayLabel(d.key))}</h3><span class="fb-summary one">${d.leagues.reduce((k, x) => k + x.games.length, 0)}</span></div>${
-      d.leagues.map(x => `<h4 class="lg-name">${esc(x.l.label)}</h4><div class="card scores">${x.games.map(g => gameRow(g, x.l, true)).join('')}</div>`).join('')}</section>`).join('')
-      + (n ? `<button type="button" class="more tmore" data-action="more-fixtures">Show ${days.length - shown.length} more ${days.length - shown.length === 1 ? 'day' : 'days'} (${n} ${n === 1 ? 'game' : 'games'})</button>` : '') + foot;
+    // one day: today, until you tap another (fixStart: the first with a game, from My teams' "All N in Fixtures")
+    const today = dayKey(new Date(now));
+    if (fixStart) { fixDay = days[0].key; fixStart = false; }
+    if (!fixDay || fixDay < today) fixDay = today;
+    const count = d => d ? d.leagues.reduce((k, x) => k + x.games.length, 0) : 0;
+    const d = days.find(x => x.key === fixDay), next = days.find(x => x.key > fixDay) || days[0];
+    const body = d ? d.leagues.map(x => `<h4 class="lg-name">${esc(x.l.label)}</h4><div class="card scores">${x.games.map(g => gameRow(g, x.l, true)).join('')}</div>`).join('')
+      : `<p class="gnone">${fixDay === today ? 'No games today.' : 'No games this day.'} <button type="button" class="linkbtn" data-fixday="${next.key}">Go to ${esc(dayLabel(next.key).replace(/^To/, 'to'))}</button></p>`;
+    return head + fixtureStrip(days, count, now) + `<section class="sect fixday"><div class="sect-head"><h3>${esc(dayLabel(fixDay))}</h3><span class="fb-summary one">${count(d) || ''}</span></div>${body}</section>` + foot;
+  }
+  // The days, today first, two weeks (further when a game is): tap one to see it. A day with no games is dimmed.
+  function fixtureStrip(days, count, now) {
+    const at = new Map(days.map(d => [d.key, count(d)])), last = days[days.length - 1].key, t = new Date(now), out = [];
+    t.setHours(12, 0, 0, 0);
+    for (let i = 0; i < FIX_DAYS || dayKey(t) <= last; i++, t.setDate(t.getDate() + 1)) {
+      const key = dayKey(t), n = at.get(key) || 0, on = key === fixDay;
+      out.push(`<button type="button" class="chip pill fday${on ? ' on' : ''}${n ? '' : ' none'}" data-fixday="${key}" aria-pressed="${on}" aria-label="${esc(dayLabel(key))}, ${n || 'no'} ${n === 1 ? 'game' : 'games'}">${i ? t.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + t.getDate() : 'Today'}</button>`);
+    }
+    return `<div class="daystrip" role="group" aria-label="Day">${out.join('')}</div>`;
+  }
+  function setFixDay(key) {
+    fixDay = key; pickInSight = true;
+    renderFeed();
+    const b = feedEl.querySelector('.fday.on');
+    if (b) b.focus({ preventScroll: true });
   }
   // A one-tap team's games, whatever is picked now: the catalogue's own names for it, in its own sport, men's only where it says so.
   function teamGames(t) {
@@ -835,7 +865,6 @@
     sport = id && (sport !== id || quickOn()) ? id : null;
     store.set('sports.sport', sport);
     if (quick) { quick = null; store.set('sports.quick', null); }
-    fixMore = false;
     refreshPicks();
     shareCalSoon();
     renderFilterbar();
@@ -1059,7 +1088,8 @@
     if (scoresLoading || !leagues) return;
     scoresLoading = true;
     drawScores();
-    const list = relevantLeagues();
+    // Fixtures shows every league, whatever you follow, so its games on now come from every scoreboard
+    const list = view === 'fixtures' && !quickOn() && !barOn() ? relevantLeagues([]) : relevantLeagues();
     const [ok] = await Promise.all([fetchBoards(list), getSnapshot(15 * 60e3)]);
     if (!ok && list.length) await loadSnapshot();
     scoresLoading = false;
@@ -1691,7 +1721,7 @@
   function setLeague(which, id) {
     if (which === 'fixtures') {
       fixFilter = id; store.set('sports.fixtures.filter', id);
-      fixMore = false; openMenu = null;
+      openMenu = null;
       renderFeed();
       return;
     }
@@ -1715,7 +1745,7 @@
   const PAGE_OF = { teams: 'teams', scores: 'scores', overview: 'scores', fixtures: 'fixtures', table: 'tables', tables: 'tables', news: 'news' };
   function setMode(mode) {
     const to = PAGE_OF[mode] || 'scores';
-    if (to !== view) { view = to; store.set('sports.view', view); fixMore = false; }
+    if (to !== view) { view = to; store.set('sports.view', view); fixDay = null; }
     render();
     keepBarInPlace();
     refreshSport();
@@ -1779,9 +1809,10 @@
     if (id === view) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     view = id;
     store.set('sports.view', view);
-    fixMore = false;
+    fixDay = null;
     render();
     keepBarInPlace();
+    if (view === 'fixtures' && savedPickList.length) refreshSport();   // the leagues you don't follow too
   }
 
   // ---- events ----
@@ -1818,10 +1849,11 @@
     if (e.target.closest('[data-action="retry"]')) return load();
     const go = e.target.closest('[data-go]');
     if (go) {
-      if (go.dataset.for === 'fixtures' && go.dataset.league) { fixFilter = go.dataset.league; store.set('sports.fixtures.filter', fixFilter); }
+      if (go.dataset.for === 'fixtures' && go.dataset.league) { fixFilter = go.dataset.league; store.set('sports.fixtures.filter', fixFilter); fixStart = true; }
       return select(go.dataset.go);
     }
-    if (e.target.closest('[data-action="more-fixtures"]')) { fixMore = true; return renderFeed(); }
+    const fd = e.target.closest('[data-fixday]');
+    if (fd) return setFixDay(fd.dataset.fixday);
     if (e.target.closest('[data-action="retry-scores"]')) return fetchScores();
     if (e.target.closest('[data-action="retry-table"]')) { tableFailed.clear(); return fetchTable(); }
     const mb = e.target.closest('[data-menu-btn]');
@@ -1897,7 +1929,7 @@
     const dx = t.clientX - sx, dy = t.clientY - sy;
     if (sx < 24 || sx > window.innerWidth - 24) return;           // leave edge swipes to the OS
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st > 600) return;
-    if (e.target.closest && e.target.closest('.tscroll, .teamchips')) return;   // a wide table scrolls sideways itself
+    if (e.target.closest && e.target.closest('.tscroll, .teamchips, .daystrip')) return;   // a wide table scrolls sideways itself, and so do the days
     const ids = VIEWS.map(v => v.id);
     const i = ids.indexOf(view) + (dx < 0 ? 1 : -1);
     if (i >= 0 && i < ids.length) select(ids[i]);
