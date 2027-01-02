@@ -1,7 +1,7 @@
 // Drives the Sports app in headless Chromium at iPhone size, on made-up ESPN data
 // (scripts/scores-fixture.mjs): the five pages in the floating menu (My teams, Scores, Fixtures,
 // Tables, News) and Filter under them, Scores on one league pill with a game to a line, Fixtures
-// with every game and its own pill (My teams, your filters, a league), the bar of sports, a team's
+// a day at a time with every game and its own pill (My teams, your filters, a league), the bar of sports, a team's
 // page, the filter sheet, what News kept on the phone coming over once, Calendar's Sports layer
 // and the links into the app.
 // Also light and dark, both hand-written designs (Vintage, the default, in the Retro look with
@@ -223,45 +223,69 @@ await test('the floating menu: My teams, Scores, Fixtures, Tables and News, then
   assert.equal(await shown(page), 'Fixtures', 'kept across a reload');
 });
 
-await test('Fixtures: every game still to come, a day at a time, each league under its name, times only; three days, then the rest', async () => {
+// the made-up games already over are 4 and 3 hours old (ids 2 and 4): today's, unless it's just past midnight in New York
+const nyDay = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+const over = h => +(nyDay(Date.now() - h * 36e5) === nyDay(Date.now()));
+const fixKeys = p => p.evaluate(() => window.__sports.fixtureDays().map(d => d.key));
+// Every game Fixtures has, day by day: taps each day with games and gathers what it shows.
+async function everyDay(p, read) {
+  const out = [];
+  for (const k of await fixKeys(p)) { await p.locator(`.daystrip [data-fixday="${k}"]`).click(); out.push(...await read()); }
+  return out;
+}
+await test('Fixtures: today to start with, one day at a time, each league under its name, times only; the days across the top move between them', async () => {
   assert.equal(await pillText(page, 'Showing'), 'All games');
-  const heads = (await page.locator('.fixday .sect-head h3').allInnerTexts()).map(t => t.trim());
-  assert.equal(heads.length, 3, 'three days to start with: ' + heads);
-  assert.match(heads[0], /^(today|tomorrow)$/i, 'the first day by name: ' + heads[0]);
-  assert.ok(heads.every(h => !/\d{4}/.test(h)), 'no years: ' + heads);
-  const games = await page.locator('.fixday .game').count();
-  assert.equal((await page.locator('.fixday .sect-head .fb-summary').allInnerTexts()).reduce((n, t) => n + +t, 0), games, 'each day says how many games it has');
-  assert.ok(await page.locator('.fixday .lg-name').count() >= 3, 'league names under each day');
-  const stat = (await page.locator('.fixday .gstat .gclock').first().innerText()).trim();
-  assert.match(stat, /^\d{1,2}:\d{2} [AP]M$/, 'a kick-off time, no day (the heading has it): ' + stat);
-  assert.ok(!(await page.locator('#feed').innerText()).includes('Arsenal\n2') , 'no scores: games on now or over are not fixtures');
-  const more = page.locator('[data-action="more-fixtures"]');
-  assert.match((await more.innerText()).trim(), /^Show \d+ more days? \(\d+ games?\)$/);
-  await more.click();
-  assert.equal(await page.locator('.fixday .game').count(), 19, 'all nineteen games still to come in the made-up data');
-  assert.equal(await more.count(), 0);
-  const days = await page.evaluate(() => window.__sports.fixtureDays().map(d => d.key));
+  const head = () => page.locator('.fixday .sect-head h3').innerText().then(t => t.trim()), on = () => page.locator('.fday.on').innerText().then(t => t.trim());
+  assert.match(await head(), /^today$/i); assert.equal(await on(), 'Today');
+  assert.equal(await page.locator('.fixday').count(), 1, 'one day');
+  assert.ok(await page.locator('.fday').count() >= 14, 'two weeks to pick from');
+  // all of today's games: on now with the score, over with the result
+  assert.match((await page.locator('.fixday .game[data-match="1"]').innerText()).replace(/\s+/g, ' '), /63' .*Liverpool 2 – 1 Arsenal/, 'a game on now, with its score');
+  assert.equal(await page.locator('.fixday .game.in').count(), 3, 'every game on now, in every league');
+  assert.equal(await page.locator('.fixday .game.post').count(), over(4) + over(3), 'and today\'s games already over');
+  const days = await fixKeys(page), last = days[days.length - 1];
   assert.deepEqual(days, [...days].sort(), 'days in order');
-  assert.match((await page.locator('#feed .status').innerText()).trim(), /^Fixtures from ESPN · checked .+ · two weeks ahead$/);
   await shot(page, 'fixtures');
+  let n = 0;
+  await everyDay(page, async () => {
+    const games = await page.locator('.fixday .game').count(); n += games;
+    assert.equal(+(await page.locator('.fixday .fb-summary').innerText()), games, 'the day says how many games it has');
+    assert.ok(await page.locator('.fixday .lg-name').count() >= 1, 'league names under it');
+    if (await page.locator('.fixday .game.pre').count()) assert.match((await page.locator('.fixday .game.pre .gclock').first().innerText()).trim(), /^\d{1,2}:\d{2} [AP]M$/, 'a kick-off time, no day (the heading has it)');
+    return [];
+  });
+  assert.equal(n, 22 + over(4) + over(3), 'all nineteen games still to come in the made-up data, and today\'s others');
+  assert.equal(await page.locator('.fday.on').getAttribute('data-fixday'), last); assert.ok(!/\d{4}/.test(await head()), 'no year');
+  assert.deepEqual(await page.evaluate(() => { const s = document.querySelector('.daystrip').getBoundingClientRect(), b = document.querySelector('.fday.on').getBoundingClientRect(); return [b.left >= s.left - 1 && b.right <= s.right + 1, document.activeElement === document.querySelector('.fday.on')]; }), [true, true], 'the day picked is in sight, and keeps the focus');
+  // a day with no games: dimmed, and a way on to the next
+  const none = page.locator('.fday.none').first(), key = await none.getAttribute('data-fixday');
+  await none.click();
+  assert.match(await page.locator('.fixday').innerText(), /No games this day/);
+  await page.locator('.fixday [data-fixday]').click();
+  assert.equal(await page.locator('.fday.on').getAttribute('data-fixday'), days.find(d => d > key) || days[0]);
+  assert.ok(await page.locator('.fixday .game').count() >= 1);
+  await shot(page, 'fixtures-day');
+  assert.match((await page.locator('#feed .status').innerText()).trim(), /^Fixtures from ESPN · checked .+ · two weeks ahead$/);
+  // leaving and coming back: today again
+  await view(page, 'Scores', '#sp-scores'); await view(page, 'Fixtures', '.fixday');
+  assert.equal(await on(), 'Today');
 });
 
 await test('Fixtures\' pill: All games, My teams, My filters, then each league with how many; a pick narrows them and is kept', async () => {
   await block(page, 'Showing').locator('.chip.pill').click();
   const rows = (await visibleMenu(page).locator('button').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(rows.slice(0, 4), ['All games 19', 'My teams', 'Premier League 8', 'Premiership Rugby 3'], 'no My filters while you have none: ' + rows);
-  assert.deepEqual(rows.slice(4).sort(), ['Champions League 3', 'Championship 3', 'NFL 2']);
+  assert.deepEqual(rows.slice(0, 4), [`All games ${22 + over(4) + over(3)}`, 'My teams', `Premier League ${9 + over(4)}`, 'Premiership Rugby 3'], 'no My filters while you have none: ' + rows);
+  assert.deepEqual(rows.slice(4).sort(), ['Champions League 4', `Championship ${3 + over(3)}`, 'NFL 3']);
   await visibleMenu(page).locator('button', { hasText: 'Premier League' }).click();
   assert.equal(await pillText(page, 'Showing'), 'Premier League');
-  assert.deepEqual([...new Set(await page.locator('.fixday .lg-name').allInnerTexts())].map(t => t.trim().toLowerCase()), ['premier league']);
+  assert.deepEqual([...new Set(await everyDay(page, () => page.locator('.fixday .lg-name').allInnerTexts()))].map(t => t.trim().toLowerCase()), ['premier league']);
   assert.equal(await page.evaluate(() => localStorage.getItem('sports.fixtures.filter')), '"eng.1"');
   await block(page, 'Showing').locator('.chip.pill').click();
   await visibleMenu(page).locator('button', { hasText: 'My teams' }).click();
   assert.equal(await pillText(page, 'Showing'), 'My teams');
-  const names = await teams(page);
-  assert.equal(names.length / 2, 7, 'Liverpool\'s four and Northampton\'s three, all at once: ' + names);
+  const names = await everyDay(page, () => teams(page));
+  assert.equal(names.length / 2, 8, 'Liverpool\'s five (one on now) and Northampton\'s three, over the days: ' + names);
   assert.ok(names.every((t, i) => i % 2 || ['Liverpool', 'Northampton'].includes(t) || ['Liverpool', 'Northampton'].includes(names[i + 1])), 'only your teams\' games: ' + names);
-  assert.equal(await page.locator('[data-action="more-fixtures"]').count(), 0, 'your teams\' fixtures are all shown');
   await page.reload(); await page.waitForSelector('.fixday');
   assert.equal(await pillText(page, 'Showing'), 'My teams', 'kept across a reload');
   await block(page, 'Showing').locator('.chip.pill').click();
@@ -280,6 +304,7 @@ await test('My teams, a page of its own: each one-tap team on a line, with its g
   await page.locator('#sp-teamnext [data-go="fixtures"]').click();
   assert.equal(await shown(page), 'Fixtures');
   assert.equal(await pillText(page, 'Showing'), 'My teams', 'All N in Fixtures opens Fixtures on My teams');
+  assert.equal(await page.locator('.fday.on').getAttribute('data-fixday'), (await fixKeys(page))[0], 'at the first day they play');
   await block(page, 'Showing').locator('.chip.pill').click();
   await visibleMenu(page).locator('button', { hasText: 'All games' }).click();
   await view(page, 'My teams', '#sp-teams');
@@ -303,13 +328,12 @@ await test('a team\'s page: every league it plays in, what\'s coming up, its own
   assert.ok((await page.locator('#sp-news').innerText()).includes('Liverpool edge a thriller'), 'its news');
   assert.match((await page.locator('#sp-news .status').innerText()).trim(), /^Updated .+ · BBC$/);
   await shot(page, 'team-liverpool');
-  // Fixtures for a team: only its games, every day at once, no pill; a football game opens its own page
+  // Fixtures for a team: only its games, over the days, no pill; a football game opens its own page
   await view(page, 'Fixtures', '.fixday');
-  const names = await teams(page);
-  assert.equal(names.length / 2, 4, 'Liverpool have four games to come: ' + names);
-  assert.ok(names.filter(t => t === 'Liverpool').length === 4, 'each is Liverpool\'s: ' + names);
+  const names = await everyDay(page, () => teams(page));
+  assert.equal(names.length / 2, 5, 'Liverpool are playing, with four games to come: ' + names);
+  assert.ok(names.filter(t => t === 'Liverpool').length === 5, 'each is Liverpool\'s: ' + names);
   assert.equal(await page.locator('[data-menu-btn="fixtures"]').count(), 0, 'no pill on a team\'s fixtures');
-  assert.equal(await page.locator('[data-action="more-fixtures"]').count(), 0, 'a team\'s fixtures are all shown');
   assert.ok(await page.locator('.fixday .game.tap[data-match]').count() >= 1, 'a game with its own page');
   // All goes back.
   await page.locator('.teamchips [data-quick-clear]').click();
@@ -335,12 +359,12 @@ await test('Filter in the floating menu opens the sheet; picks show as My filter
   await page.locator('#viewMenu [data-view="fixtures"]').click();
   await page.waitForSelector('.fixday');
   assert.equal(await pillText(page, 'Showing'), 'All games', 'Fixtures starts on every game, whatever you follow');
-  assert.ok((await teams(page)).includes('Chelsea'), 'everyone\'s games');
+  assert.ok((await everyDay(page, () => teams(page))).includes('Chelsea'), 'everyone\'s games');
   await block(page, 'Showing').locator('.chip.pill').click();
   await visibleMenu(page).locator('button', { hasText: 'My filters' }).click();
-  const names = await teams(page);
-  assert.equal(names.length / 2, 2, 'Arsenal\'s two games: ' + names);
-  assert.ok(names.filter(t => t === 'Arsenal').length === 2);
+  const names = await everyDay(page, () => teams(page));
+  assert.equal(names.length / 2, 3, 'Arsenal\'s game on now and the two to come: ' + names);
+  assert.ok(names.filter(t => t === 'Arsenal').length === 3);
   await block(page, 'Showing').locator('.chip.pill').click();
   await visibleMenu(page).locator('button', { hasText: 'All games' }).click();
   await page.click('#viewBtn');
@@ -386,7 +410,7 @@ await test('a sport in the bar narrows everything to it, with your teams of that
   await view(s.page, 'Fixtures', '.fixday');
   assert.equal(await pillText(s.page, 'Showing'), 'All Soccer');
   const fx = (await (async () => { await block(s.page, 'Showing').locator('.chip.pill').click(); const r = await visibleMenu(s.page).locator('button').allInnerTexts(); await s.page.keyboard.press('Escape'); return r; })()).map(t => t.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(fx[0], 'All Soccer 14');
+  assert.deepEqual(fx[0], `All Soccer ${16 + over(4) + over(3)}`);
   assert.ok(!fx.some(t => /NFL|Rugby|My teams/.test(t)), 'only soccer\'s leagues: ' + fx);
   await view(s.page, 'Scores', '#sp-scores');
   assert.equal(await s.page.evaluate(() => localStorage.getItem('sports.sport')), '"sport:football"');
