@@ -153,6 +153,9 @@ await test('the monthly report: the reader’s draft, kept at 9 on the 3rd and n
   assert.equal((await go('report', { body: { report: R(5000) }, token: pat })).body.frozen, 0);
   assert.equal((await go('report?ym=2026-12', { token: alex })).status, 404, 'a draft isn’t shown');
   now = Date.parse('2027-01-03T13:30:00Z'); await run(); assert.equal(sent.length, 0, 'not before 9');
+  await putJSON(db, 'prefs:OWNER1', { 'aos.notify.off': { v: '["money"]', at: 1 } }); await putJSON(db, 'prefs:SPOUSE1', { 'aos.notify.off': { v: '["money"]', at: 1 } });
+  now = Date.parse('2027-01-03T14:10:00Z'); await run(); assert.equal(sent.length, 0, 'not to whoever turned Money’s notifications off in aOS');
+  await putJSON(db, 'prefs:OWNER1', { 'aos.notify.off': { v: '[]', at: 2 } }); await db.delete('prefs:SPOUSE1');
   now = Date.parse('2027-01-03T14:17:00Z'); fail = true; assert.match(await run(), /tries again/); fail = false;
   await run(); assert.deepEqual(sent.map(x => x[0]).sort(), ['OWNER1', 'SPOUSE1'], 'whoever sees Money, and nobody else');
   assert.equal(sent[0][1].body, 'Your December report is ready.'); assert.equal(sent[0][1].url, '/money/?report=2026-12'); assert.doesNotMatch(JSON.stringify(sent), /5000|\$/);

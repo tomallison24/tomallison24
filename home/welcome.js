@@ -89,7 +89,7 @@
     { v: '2.4', date: '2026-11-14', title: 'Warm and minimal', look: 'vintage',
       added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Linen, warm and minimal, in aOS and every app', 'Linen is sage by day and mint at night, with thin edges and simple line icons', 'Three looks now: Vintage, Linen and Material'],
-      notes: ['aOS Home: take off the apps you don\'t use. Tap Edit (or hold an app and let go), then the − on its corner; Undo puts it back. Nothing in the app is deleted',
+      notes: ['aOS Home: take off the apps you don\'t use. Hold an app and let go for its card: take it off Home, rest it for 30 days (it comes back by itself), or turn off its notifications. Or tap Edit, then the − on its corner. Undo puts it back, and nothing in the app is deleted',
         'aOS has an App Store again, the bag at the top of Home: every app, what each one does, and Get to put one back on Home where it was. What you take off follows you to your other devices',
         'Thumb arc, the other layout for Home, is gone. A phone that had it opens on Home with Favorites and every app',
         'Weather: each day\'s icon tells the whole story. Today\'s follows the hours still to come, so rain that has passed no longer marks the day, and a day with both has a new sun and rain icon',

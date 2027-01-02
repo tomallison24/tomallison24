@@ -77,6 +77,13 @@ export function message(b) {
   return { title, body, url, tag: b.tag ? String(b.tag).slice(0, 40) : undefined };
 }
 
+// Whether a person turned an app's notifications off in aOS (its card on Home, or its App Store page:
+// aos.notify.off, one of their settings, aOS/prefs-sync.js). An app that notifies on a schedule asks first.
+export async function alertsOff(db, id, app) {
+  const p = ((await getJSON(db, 'prefs:' + id)) || {})['aos.notify.off'];
+  try { const off = JSON.parse(p.v); return Array.isArray(off) && off.includes(app); } catch { return false; }
+}
+
 // Sends to one person's phones. Phones that have let go (404/410) are forgotten.
 // { sent, failed, gone }
 export async function sendTo(db, env, id, msg, { fetchImpl } = {}) {

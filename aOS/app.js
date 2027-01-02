@@ -56,7 +56,10 @@
   const homeBtn = id => offHome(id) ? `<button type="button" class="get" data-hb="${id}" data-add="${id}" aria-label="Get ${esc(D.NAMES[id])}">Get</button>`
     : `<button type="button" class="get open" data-hb="${id}" data-open="${id}" aria-label="Open ${esc(D.NAMES[id])}">Open</button>`;
   const offBtn = id => `<button type="button" class="gone" data-off="${id}"${offHome(id) ? ' hidden' : ''}>Remove from Home</button>`;
+  // off Home for 30 days (its card, aOS/home-tab.js): when it comes back
+  const restText = id => { const d = window.aosHomeTab && aosHomeTab.resting(id); return d ? `Back on Home on ${d}` : ''; };
   addEventListener('aos:apps', () => {
+    document.querySelectorAll('[data-rests]').forEach(p => { p.textContent = restText(p.dataset.rests); });
     document.querySelectorAll('[data-hb]').forEach(b => { const had = b === document.activeElement, id = b.dataset.hb; b.outerHTML = homeBtn(id); if (had) { const n = [...document.querySelectorAll(`[data-hb="${id}"]`)].pop(); if (n) n.focus({ preventScroll: true }); } });
     document.querySelectorAll('.gone[data-off]').forEach(b => { b.hidden = offHome(b.dataset.off); });
   });
@@ -222,7 +225,8 @@
   function appPage(id) {
     const r = live.find(x => { const e = D.entry((x.apps || {})[id]); return e.highlights.length + e.notes.length; });
     const e = r ? D.entry(r.apps[id]) : null;
-    const el = page(`<div class="apphead"><img src="${icon(id)}" alt=""><div><h1>${esc(D.NAMES[id])}</h1><p>${esc(T(id).tag)}</p><span class="gets">${homeBtn(id)}${offBtn(id)}</span></div></div>
+    const el = page(`<div class="apphead"><img src="${icon(id)}" alt=""><div><h1>${esc(D.NAMES[id])}</h1><p>${esc(T(id).tag)}</p><span class="gets">${homeBtn(id)}${offBtn(id)}</span><p class="rests" data-rests="${id}">${restText(id)}</p></div></div>
+      ${window.aosHomeTab ? aosHomeTab.alertRow(id) : ''}
       <div class="strip">
         <div><b class="ink">${mk(v)}</b><small>Latest</small></div>
         <div>${line((T(id).cards[0] || {}).i)}<i>${esc(CAT[id])}</i></div>
