@@ -51,18 +51,29 @@
   // iOS never tells a page it was removed, so the app's page asks "Removed it?": that
   // shows Get at once, until the app is next opened from the Home Screen.
   let INST = new Set();
-  const getBtn = id => `<a class="get${INST.has(id) ? ' done' : ''}" data-get="${id}" href="${appUrl(id)}" target="_blank" rel="noopener">${INST.has(id) ? 'Installed' : 'Get'}</a>`;
+  // Get puts an app on aOS Home; one that's there says Open (aOS/home-tab.js does both, and Remove). Kept in aos.home.off.
+  const offHome = id => { try { return JSON.parse(localStorage.getItem('aos.home.off') || '[]').includes(id); } catch { return false; } };
+  const homeBtn = id => offHome(id) ? `<button type="button" class="get" data-hb="${id}" data-add="${id}" aria-label="Get ${esc(D.NAMES[id])}">Get</button>`
+    : `<button type="button" class="get open" data-hb="${id}" data-open="${id}" aria-label="Open ${esc(D.NAMES[id])}">Open</button>`;
+  const offBtn = id => `<button type="button" class="gone" data-off="${id}"${offHome(id) ? ' hidden' : ''}>Remove from Home</button>`;
+  addEventListener('aos:apps', () => {
+    document.querySelectorAll('[data-hb]').forEach(b => { const had = b === document.activeElement, id = b.dataset.hb; b.outerHTML = homeBtn(id); if (had) { const n = [...document.querySelectorAll(`[data-hb="${id}"]`)].pop(); if (n) n.focus({ preventScroll: true }); } });
+    document.querySelectorAll('.gone[data-off]').forEach(b => { b.hidden = offHome(b.dataset.off); });
+  });
+  // An icon of its own on the phone's Home Screen, beside aOS's (the old way in; still there, on an app's page)
+  const ownText = id => INST.has(id) ? 'Its own icon is on your phone' : 'Add its own icon to your phone';
+  const getBtn = id => `<a class="own${INST.has(id) ? ' done' : ''}" data-get="${id}" href="${appUrl(id)}" target="_blank" rel="noopener">${ownText(id)}</a>`;
   const paintGets = () => {
-    document.querySelectorAll('[data-get]').forEach(b => { const on = INST.has(b.dataset.get); b.classList.toggle('done', on); b.textContent = on ? 'Installed' : 'Get'; });
+    document.querySelectorAll('[data-get]').forEach(b => { const on = INST.has(b.dataset.get); b.classList.toggle('done', on); b.textContent = ownText(b.dataset.get); });
     document.querySelectorAll('[data-gone]').forEach(b => { b.hidden = !INST.has(b.dataset.gone); });
   };
   let repaintLists = () => {};
-  const goneBtn = id => `<button type="button" class="gone" data-gone="${id}"${INST.has(id) ? '' : ' hidden'}>Removed it from your Home Screen?</button>`;
+  const goneBtn = id => `<button type="button" class="gone" data-gone="${id}"${INST.has(id) ? '' : ' hidden'}>Removed that icon from your phone?</button>`;
   async function markGone(b) {
     const id = b.dataset.gone; b.disabled = true;
     try { await ACC.call('installed', { app: id, removed: true }); } catch (e) { b.disabled = false; b.textContent = 'Couldn’t reach aOS. Try again?'; return; }
     INST.delete(id); paintGets(); b.disabled = false;
-    b.insertAdjacentHTML('afterend', '<p class="gone-note">Shows Get now.</p>');
+    b.insertAdjacentHTML('afterend', '<p class="gone-note">Noted. You can add it again any time.</p>');
   }
   const learnInstalled = st => { const a = (st && st.user && st.user.apps) || {}; INST = new Set(Object.keys(a).filter(k => Date.now() - a[k] < 90 * 864e5)); paintGets(); repaintLists(); };
   // an app the newest (non-silent) release changed says so under its name
@@ -161,27 +172,27 @@
   $('stories').innerHTML = STORIES.map((s, i) => s.ipsy
     ? `<div class="story ipsy ${s.cls} ${SHAPE[i]}" role="button" tabindex="0" data-story="${i}" style="--c:129,147,188"><div class="art">${ipsyStage('ipsy-stage', IPSY_SAYS[0][1])}</div>
        <div class="txt"><span class="chip">${esc(s.k)}</span><h2>${esc(s.h)}</h2></div>
-       <div class="foot"><img src="${icon(s.id)}" alt=""><span><b>Ipsy is in ${IPSY_APPS.length} apps</b><i>On aOS Home, and in each app</i></span>${getBtn(s.id)}</div></div>`
+       <div class="foot"><img src="${icon(s.id)}" alt=""><span><b>Ipsy is in ${IPSY_APPS.length} apps</b><i>On aOS Home, and in each app</i></span>${homeBtn(s.id)}</div></div>`
     : s.plain
     ? `<div class="story plain ${s.cls} ${SHAPE[i]}" role="button" tabindex="0" data-story="${i}"><div class="art"></div><div class="txt"><span class="chip">${esc(s.k)}</span><h2 id="power">${s.h}</h2></div><div class="mk ink" id="mark">${mk(v)}</div></div>`
     : `<div class="story ${s.cls} ${SHAPE[i]}" role="button" tabindex="0" data-story="${i}" style="--c:${HUE[s.id]}"><div class="art">${line(s.art)}<img src="${icon(s.id)}" alt=""></div>
        <div class="txt"><span class="chip">${esc(s.k)}</span><h2>${esc(s.h)}</h2></div>
-       <div class="foot"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${getBtn(s.id)}</div></div>`).join('');
+       <div class="foot"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${homeBtn(s.id)}</div></div>`).join('');
 
   wakeIpsy($('stories'));
 
   // ---- Apps, and Search ----
-  const rows = ids => ids.map(id => `<div class="row" role="button" tabindex="0" data-app="${id}" style="--c:${HUE[id]}"><img src="${icon(id)}" alt=""><span class="t"><span><b>${esc(D.NAMES[id])}</b><i>${sub(id)}</i></span>${getBtn(id)}</span></div>`).join('');
-  // two collections: the core apps, then the Allison family's own
-  const find = () => { const q = $('q').value.trim().toLowerCase(); const hit = id => !q || [D.NAMES[id], T(id).tag, CAT[id], group(id), ...T(id).cards.map(c => c.t + ' ' + c.d)].join(' ').toLowerCase().includes(q); const ids = [...D.CORE, ...D.FAMILY].filter(hit); $('found').innerHTML = ids.length ? rows(ids) : '<p class="muted">No apps match.</p>'; };
-  const paintList = () => { $('list').innerHTML = `<div class="sec"><h2>Core apps</h2></div>${rows(D.CORE)}<div class="sec"><h2>Allison family apps</h2></div>${rows(D.FAMILY)}`; find(); };
+  const rows = ids => ids.map(id => `<div class="row" role="button" tabindex="0" data-app="${id}" style="--c:${HUE[id]}"><img src="${icon(id)}" alt=""><span class="t"><span><b>${esc(D.NAMES[id])}</b><i>${sub(id)}</i></span>${homeBtn(id)}</span></div>`).join('');
+  // the apps that are off Home, when there are some, then two collections: the core apps, and the Allison family's own
+  const find = () => { const q = $('q').value.trim().toLowerCase(); const hit = id => !q || [D.NAMES[id], T(id).tag, CAT[id], group(id), ...T(id).cards.map(c => c.t + ' ' + c.d)].join(' ').toLowerCase().includes(q); const ids = [...D.CORE, ...D.FAMILY].filter(hit); $('found').innerHTML = !q ? '' : ids.length ? rows(ids) : '<p class="muted">No apps match.</p>'; $('found').hidden = !q; $('list').hidden = !!q; };
+  const paintList = () => { const gone = [...D.CORE, ...D.FAMILY].filter(offHome), there = id => !gone.includes(id); const sec = (t, ids) => ids.length ? `<div class="sec"><h2>${t}</h2></div>${rows(ids)}` : ''; $('list').innerHTML = sec('Not on your Home', gone) + sec('Core apps', D.CORE.filter(there)) + sec('Allison family apps', D.FAMILY.filter(there)); find(); };
   repaintLists = paintList; paintList();
   $('q').oninput = find;
 
   // ---- tabs ----
   const tabs = document.querySelectorAll('[data-tab]');
   // the tabs in the order the dock shows them (aOS 2's Home takes the Apps tab's place: aOS/home-tab.js)
-  const show = t => { const names = [...document.querySelectorAll('[data-tab]')].map(b => b.dataset.tab); for (const s of ['today', 'apps', 'search', 'home']) if ($(s)) $(s).hidden = s !== t; document.querySelector('.tabs').style.setProperty('--i', names.indexOf(t)); tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t))); $('scroller').scrollTop = 0; if (t === 'search') setTimeout(() => $('q').focus(), 50); };
+  const show = t => { const names = [...document.querySelectorAll('[data-tab]')].map(b => b.dataset.tab); if (t === 'apps') { $('q').value = ''; paintList(); } for (const s of ['today', 'apps', 'home']) if ($(s)) $(s).hidden = s !== t; document.querySelector('.tabs').style.setProperty('--i', names.indexOf(t)); tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t))); $('scroller').scrollTop = 0; };
   tabs.forEach(b => b.onclick = () => show(b.dataset.tab));
   window.aosTabs = { show };
   window.aosAccount = { open: at => acctPage(at), setup: at => setupPage(at || 0) };   // Ipsy's open_setting: 'helper', 'appearance', 'notifications', 'plan', 'updates', 'lost', 'move', 'owner'
@@ -207,10 +218,11 @@
     el.addEventListener('touchend', () => { if (x0 == null) return; el.style.transition = ''; el.style.transform = ''; if (dx > 90) done(); x0 = null; });
   }
 
+  window.aosAppPage = id => appPage(id);   // the Ipsy bar on Home, for an app that's off it
   function appPage(id) {
     const r = live.find(x => { const e = D.entry((x.apps || {})[id]); return e.highlights.length + e.notes.length; });
     const e = r ? D.entry(r.apps[id]) : null;
-    const el = page(`<div class="apphead"><img src="${icon(id)}" alt=""><div><h1>${esc(D.NAMES[id])}</h1><p>${esc(T(id).tag)}</p><span class="gets">${window.aosHomeTab ? `<button type="button" class="get open" data-open="${id}">Open</button>` : ''}${getBtn(id)}${goneBtn(id)}</span></div></div>
+    const el = page(`<div class="apphead"><img src="${icon(id)}" alt=""><div><h1>${esc(D.NAMES[id])}</h1><p>${esc(T(id).tag)}</p><span class="gets">${homeBtn(id)}${offBtn(id)}</span></div></div>
       <div class="strip">
         <div><b class="ink">${mk(v)}</b><small>Latest</small></div>
         <div>${line((T(id).cards[0] || {}).i)}<i>${esc(CAT[id])}</i></div>
@@ -223,6 +235,8 @@
       <div class="shots">${T(id).cards.map(c => `<div class="shot">${line(c.i)}<b>${esc(c.t)}</b><p>${esc(c.d)}</p></div>`).join('')}</div>
       <div class="sec"><h2>What it needs</h2></div>
       ${(NEEDS[id] || []).map(([k, t]) => `<div class="need"><span>${esc(t)}</span><em class="${k}">${k === 'ok' ? 'Ready' : 'Once'}</em></div>`).join('')}
+      <div class="sec"><h2>On your phone</h2></div>
+      <div class="ownbox"><p class="muted">It opens in aOS. It can also have an icon of its own on your phone's Home Screen.</p>${getBtn(id)}${goneBtn(id)}</div>
       <div class="sec"><h2>About</h2></div>
       <div class="desc">${T(id).cards.map(c => `<p><b>${esc(c.t)}.</b> <span class="muted">${esc(c.d)}</span></p>`).join('')}</div>
       <div class="sec"><h2>Information</h2></div>
@@ -237,13 +251,13 @@
       const el = page(`<div class="hero ipsy ${s.cls}"><div class="art">${ipsyStage('ipsy-hero', IPSY_SAYS[0][1])}</div>
         <div class="txt"><span class="chip">${esc(s.k)}</span><h2>${esc(s.h)}</h2></div></div>
         <div class="body">${s.body()}</div>
-        <div class="approw"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${getBtn(s.id)}</div>`, { up: true, c: '129,147,188' });
+        <div class="approw"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${homeBtn(s.id)}</div>`, { up: true, c: '129,147,188' });
       return wakeIpsy(el);
     }
     page(`<div class="hero ${s.cls}" style="${s.plain ? 'color:var(--text)' : ''}"><div class="art" style="${s.plain ? 'background:var(--card)' : ''}">${s.plain ? `<div class="mk ink" style="position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 90px);text-align:center;font-size:96px;font-weight:800;letter-spacing:-3px">${mk(v)}</div>` : `<img src="${icon(s.id)}" alt="">`}</div>
       <div class="txt"><span class="chip">${esc(s.k)}</span><h2>${s.plain ? s.h : esc(s.h)}</h2></div></div>
       <div class="body">${s.body()}</div>
-      ${s.id ? `<div class="approw"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${getBtn(s.id)}</div>` : ''}`, { up: true, c: s.id ? HUE[s.id] : '' });
+      ${s.id ? `<div class="approw"><img src="${icon(s.id)}" alt=""><span><b>${esc(D.NAMES[s.id])}</b><i>${esc(T(s.id).tag)}</i></span>${homeBtn(s.id)}</div>` : ''}`, { up: true, c: s.id ? HUE[s.id] : '' });
   }
   // ---- your account (the avatar): family accounts with passkeys (Face ID) ----
   // The owner sets up once with the owner code; everyone else joins with an
@@ -321,9 +335,6 @@
   const unfold = (b, on) => { if (!b) return; on = on == null ? b.getAttribute('aria-expanded') !== 'true' : on; b.setAttribute('aria-expanded', String(on)); const x = $(b.getAttribute('aria-controls')); if (x) x.hidden = !on; };
   const THEME_NAME = t => (W.theme.list.find(([v]) => v === t) || [, 'Automatic'])[1];
   // Vintage's intro as aOS opens, Sunrise (vintage-intro.js): with its sound, silent, or off
-  // Home's layout (aOS/home-tab.js): Classic, or Thumb arc for the right hand or the left
-  const HOME_LAYOUTS = [['classic', 'Classic'], ['arc', 'Thumb arc'], ['arc-left', 'Left-handed arc']];
-  const homeLayout = () => (window.aosHomeTab && aosHomeTab.layout ? aosHomeTab.layout() : 'classic');
   const INTRO_MODES = [['sound', 'Sound'], ['silent', 'Silent'], ['off', 'Off']];
   const introMode = k => { try { const m = localStorage.getItem(k); return m === 'silent' || m === 'off' ? m : 'sound'; } catch { return 'sound'; } };
   const vintageIntro = () => introMode('aos.vintage.intro');
@@ -337,7 +348,7 @@
   const claudeRows = () => { const C = AllisonOS.claude, S = AllisonOS.settings; return C ? S.section('Claude on this phone', C.apps.map(([id]) => S.claude(id)),
     { hint: claudeLine() + '. Turned off, nothing in that app goes to Claude from this phone. Each phone has its own.', hintId: 'claudeSub' }) : ''; };
   const helperDresses = () => { const I = AllisonOS.ipsy; return I && I.dressing ? I.dressing() : true; };
-  // Appearance, in the shared Settings rows (../home/settings.js): the Look list, Light or dark and Home layout, then the
+  // Appearance, in the shared Settings rows (../home/settings.js): the Look list and Light or dark, then the
   // Vintage's intro (its section shows only in Vintage: index.html)
   const INTRO_KEY = { vintageIntroPick: 'aos.vintage.intro' };
   function appearance() {
@@ -349,7 +360,6 @@
     return `<div class="dlist" id="looks" role="listbox" aria-label="Look">${lookOpts()}</div>`
       + S.section('', [
         S.choice({ id: 'theme', title: 'Light or dark', options: W.theme.list, value: W.theme.read() }),
-        S.choice({ id: 'homeLayout', title: 'Home layout', sub: 'Thumb arc puts Home, Mail, Weather, Calendar and your four favorites where your thumb rests, and every app on one screen.', options: HOME_LAYOUTS, value: homeLayout() }),
       ])
       + intro('vintageIntroSec', 'vintageIntroPick', 'Sunrise', vintageIntro(), 'viplay');
   }
@@ -377,10 +387,9 @@
     }).catch(() => {});
     el.addEventListener('click', ev => {
       const f = ev.target.closest('[data-fold]'); if (f) unfold(f);
-      // a choice (S.choice): Light or dark, Home layout, a look's intro
+      // a choice (S.choice): Light or dark, a look's intro
       const seg = ev.target.closest('#fLook .st-seg'), v = seg && S.pick(ev);
       if (v != null && seg.id === 'theme') { W.theme.set(v); $('lookSub').textContent = looksLine(); }
-      if (v != null && seg.id === 'homeLayout' && window.aosHomeTab) aosHomeTab.layout(v);
       if (v != null && INTRO_KEY[seg.id]) { try { localStorage.setItem(INTRO_KEY[seg.id], v); } catch {} }
       if (ev.target.closest('#fHelper [data-claude]')) setTimeout(() => { $('claudeSub').textContent = claudeLine() + '. Turned off, nothing in that app goes to Claude from this phone. Each phone has its own.'; });   // turned by settings.js
       const hwx = ev.target.closest('#helperWx'); if (hwx && AllisonOS.ipsy && AllisonOS.ipsy.dress) AllisonOS.ipsy.dress(S.flip(hwx));
@@ -879,8 +888,9 @@
 
   // ---- taps ----
   document.addEventListener('click', ev => {
-    if (ev.target.closest('[data-get]')) { watch(); return; }   // Get: the link opens the app's own address, which shows how to add it
-    const a = ev.target.closest('[data-app]'); if (a) return appPage(a.dataset.app);
+    if (ev.target.closest('[data-get]')) { watch(); return; }   // its own icon: the link opens the app's own address, which shows how to add it
+    const a = ev.target.closest('[data-app], [data-open], [data-add], [data-off]');   // the nearest: Get, Open and Remove are home-tab.js's
+    if (a) return a.dataset.app ? appPage(a.dataset.app) : undefined;
     const s = ev.target.closest('[data-story]'); if (s) return storyPage(+s.dataset.story);
     if (ev.target.closest('[data-signin-card]')) return acctPage();
     if (ev.target.closest('[data-plan-card]')) return acctPage('plan');

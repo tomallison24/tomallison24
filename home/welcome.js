@@ -89,7 +89,10 @@
     { v: '2.4', date: '2026-11-14', title: 'Warm and minimal', look: 'vintage',
       added: ['junction', 'sports'],
       highlights: ['New look: Material, Google\'s Material 3 Expressive as in Google Home, in aOS and every app', 'New look: Linen, warm and minimal, in aOS and every app', 'Linen is sage by day and mint at night, with thin edges and simple line icons', 'Three looks now: Vintage, Linen and Material'],
-      notes: ['Weather: each day\'s icon tells the whole story. Today\'s follows the hours still to come, so rain that has passed no longer marks the day, and a day with both has a new sun and rain icon',
+      notes: ['aOS Home: take off the apps you don\'t use. Tap Edit (or hold an app and let go), then the − on its corner; Undo puts it back. Nothing in the app is deleted',
+        'aOS has an App Store again, the bag at the top of Home: every app, what each one does, and Get to put one back on Home where it was. What you take off follows you to your other devices',
+        'Thumb arc, the other layout for Home, is gone. A phone that had it opens on Home with Favorites and every app',
+        'Weather: each day\'s icon tells the whole story. Today\'s follows the hours still to come, so rain that has passed no longer marks the day, and a day with both has a new sun and rain icon',
         'Mail: unsubscribe without opening the email. Swipe a mailing list\'s email right in the list and tap Unsubscribe; if they keep writing, the same swipe offers Block',
         'Linen\'s app icons: the drawing in each is nearly twice as big, about the size of the picture in an iPhone app\'s icon, by day and at night',
         'Linen, in aOS and every app: warm off-white by day and warm near-black at night, white rounded cards with a thin edge, simple line icons, and titles in Newsreader. One colour marks what matters, sage by day and mint at night. Account > Appearance > Look',
@@ -107,7 +110,7 @@
         'Money: charges with no known card. Tap "isn\'t counted" on Credit cards and put each one on the right card, so it counts in the card totals and cash back',
         'Travel: choose which trip a booking belongs to, in the booking\'s Trip row, so trips that overlap stay apart',
         'Travel: the Next card for a flight shows when it takes off and lands, in each airport\'s time, with any new time from the airline',
-        'aOS Home: the calendar card is gone. Calendar is an app like any other, which you can pin to Favorites (in Thumb arc its icon still shows the time of what\'s next)',
+        'aOS Home: the calendar card is gone. Calendar is an app like any other, which you can pin to Favorites',
         'Mail: each tag has an Archive after 30 days switch on the Tags page. It takes that tag\'s older mail out of the inbox, keeping it in the tag and in search (flagged mail stays)',
         'Money: a five-figure month shows short inside This month\'s ring ($12.5k), and the words in a ring always fit it',
         'Money\'s On pace makes sense: each bill that repeats (the mortgage, childcare, subscriptions) counts for each time it\'s due this month and a one-off over $500 once; only everyday spending is stretched to the end of the month',
@@ -1781,7 +1784,7 @@ html[data-theme="dark"] .aos-sd { --s-bg: #000; --s-group: #1C1C1E; --s-text: #f
     { x: 'theme', noart: true, t: 'Light or dark', d: 'Follow your iPhone, or keep aOS always light or always dark. Each app asks too, the first time it opens.' },
     { i: 'lock', t: 'Yours alone', d: 'What you set up stays on this phone.' },
     ...(!ios && !standalone() ? [{ x: 'install', noart: true, t: 'Add aOS to this device', name: 'aOS', icon: icon('aos') }] : []),   // iPhone: Safari showed how already
-    { i: 'grid', t: 'Choose your apps', d: 'Every AllisonOS app is here. Tap one: it opens in Safari, ready to add to your Home Screen, and shows you around once it is there.' },
+    { i: 'grid', t: 'Choose your apps', d: 'Every AllisonOS app starts on Home. Tap Edit to take off the ones you don\'t use; the App Store, at the top, has them whenever you want one back.' },
   ];
 
   // ---- line drawings, 64 x 64 ----

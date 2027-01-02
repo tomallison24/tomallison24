@@ -7,16 +7,15 @@
 //     ask Ipsy, across the apps that have it (below, "Ipsy in aOS"). Today by your account.
 //   - Favorites: Weather as a widget (today's weather), with four apps: the ones you pin (Edit, up
 //     to four), then the apps you open most (the last 14 days, kept on this phone: aos.home.used),
-//     then a starting four. (Calendar's card, what's next, is gone from Home in every layout: the
+//     then a starting four. (Calendar's card, what's next, is gone from Home: the
 //     owner asked for it off; Calendar is an app like any other, and can be pinned.)
 //   - Every app, in one card four across: A to Z, or the order you put them in (hold an app a moment, then drag it;
 //     aos.home.order, which follows you between devices; A to Z puts them back). Mail's shows its unread count.
+//   - Apps come and go, as on an iPhone: Edit (or hold an app still and let go) puts a − on each; it takes the app
+//     off Home (the grid, Favorites, its widget, the brief), with Undo, and nothing in it is deleted. The App Store
+//     (beside Today; aOS/app.js) has every app: Get puts one back, where it was. aos.home.off keeps the ones that
+//     are off, so an app that's new to aOS starts on Home; it follows you between devices.
 //   - No dock, and nothing floats over Home; on Today (or Search), Home floats at the bottom.
-//   - Or Thumb arc (Account > Appearance > Home layout, aos.home.layout): Home, Mail, Weather and
-//     Calendar on an inner ring and four favorites on an outer one, in the bottom corner your thumb
-//     rests on (the left one for the left hand), with the weather and every other app above them, so
-//     every app is on the first screen; Calendar's icon on the ring keeps the time of what's next.
-//     Tried first in labs/layouts/.
 // Up to MAX_OPEN apps stay open inside aOS, where you left them; the one used longest ago is put
 // away to open another.
 //
@@ -41,6 +40,7 @@
   // (paintQuick, below); Today moves up by your account, on Home, and the Ipsy bar does Search's job.
   const HOME_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg>';
   const HOME = 'Home';
+  const STORE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1 10a2 2 0 0 1-2 2.2h-11a2 2 0 0 1-2-2.2z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></svg>';
   const appsTab = document.querySelector('[data-tab="apps"]');
   appsTab.dataset.tab = 'home';
   appsTab.innerHTML = HOME_SVG + HOME;
@@ -50,13 +50,13 @@
   bar.classList.add('quickbar'); bar.append(quick);
   const head = $('home').querySelector('.head'), acct = head.querySelector('[data-acct]'), acts = document.createElement('div');
   acts.className = 'hacts';
-  acts.innerHTML = `<button type="button" class="hbtn" data-tab="today" aria-label="Today">${document.querySelector('.tabs [data-tab="today"] svg').outerHTML}</button>`;
+  acts.innerHTML = `<button type="button" class="hbtn" data-tab="apps" aria-label="App Store">${STORE_SVG}</button><button type="button" class="hbtn" data-tab="today" aria-label="Today">${document.querySelector('.tabs [data-tab="today"] svg').outerHTML}</button>`;
   head.append(acts); acts.append(acct);
   let tab = 'home', briefOpen = false;   // briefOpen: the brief on Home (paintBrief, below)
   let hold = null, quiet = 0;   // an app held in Every app, to move it; until when a click is its drop's, not a tap (below)
   const arranging = () => !!(hold && hold.on);
   const showTab = window.aosTabs.show;
-  window.aosTabs.show = t => { if (t !== tab) foldBrief(); showTab(t); tab = t; paintQuick(); if (t === 'home') fitArc(); };
+  window.aosTabs.show = t => { if (t !== tab) { foldBrief(); setEdit(false); } showTab(t); tab = t; paintQuick(); };
   acts.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) window.aosTabs.show(b.dataset.tab); });
   showTab('home');   // (the apps along the bottom are drawn with Home, below)
 
@@ -70,7 +70,13 @@
   const ORDER = 'aos.home.order';
   const readOrder = () => { const o = get(ORDER, []); return Array.isArray(o) ? [...new Set(o.filter(known))] : []; };
   let order = readOrder();
-  const everyOrder = () => [...order, ...az(ALL.filter(id => !order.includes(id)))];
+  const wholeOrder = () => [...order, ...az(ALL.filter(id => !order.includes(id)))];
+  // the apps taken off Home (the App Store has them); every other one is on it
+  const OFF = 'aos.home.off';
+  const readOff = () => { const o = get(OFF, []); return Array.isArray(o) ? [...new Set(o.filter(known))] : []; };
+  let off = readOff();
+  const on = id => known(id) && !off.includes(id);
+  const everyOrder = () => wholeOrder().filter(on);
   const tag = id => (D.TOURS[id] && D.TOURS[id].tag) || '';
   // each app's icon in its own design (design.<app>, ../home/design.js: nothing kept means Vintage),
   // the design it opens in here
@@ -85,13 +91,7 @@
   const MAX_OPEN = 4, MAX_PINS = 4, OPEN = 'aos.home.open', PINS = 'aos.home.picks', USED = 'aos.home.used';
   // Weather is a widget at the top of Favorites, so it's never among its four apps
   const WIDGETS = ['weather'];
-  // Thumb arc: these four on its inner ring, so they're never among the outer ring's four either
-  const RING = ['house', 'mail', 'weather', 'calendar'];
-  const LAYOUT = 'aos.home.layout', LAYOUTS = ['classic', 'arc', 'arc-left'];
-  const readLayout = () => { try { const v = localStorage.getItem(LAYOUT); return LAYOUTS.includes(v) ? v : 'classic'; } catch { return 'classic'; } };
-  let layout = readLayout();
-  const arc = () => layout !== 'classic';
-  const pinnable = id => known(id) && !(arc() ? RING : WIDGETS).includes(id);
+  const pinnable = id => on(id) && !WIDGETS.includes(id);
   const STARTERS = ['meals', 'notes', 'mail', 'travel'];
 
   // ---- how much each app is used: the days it was opened, on this phone ----
@@ -108,8 +108,7 @@
       .filter(x => x[1]).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(x => x[0]);
   }
   // Favorites, mixed: pinned first, then the most used, then the starting four
-  // (pins are kept whichever the layout: each uses the ones it can, so Mail pinned in Classic is back there after Thumb arc)
-  const readPins = () => get(PINS, []).filter(known).slice(0, MAX_PINS + RING.length);
+  const readPins = () => get(PINS, []).filter(id => known(id) && !WIDGETS.includes(id)).slice(0, MAX_PINS);
   let pins = readPins();
   function favorites() {
     const out = pins.filter(pinnable).slice(0, MAX_PINS).map(id => ({ id, why: 'pin' }));
@@ -192,7 +191,8 @@
         if (W.theme) W.theme.set(W.theme.read());
         pins = readPins();
         order = readOrder();
-        setLayout(readLayout(), false);
+        off = readOff(); dispatchEvent(new Event('aos:apps'));
+        setEdit(false);
       } else if (frames[id]) { const f = frames[id].firstChild; if (f.moving) { f.moving = false; point(f, `../${id}/`); } }
     }
     paintHome(true);   // an app's design changes its icon
@@ -252,25 +252,25 @@
       + (has.includes('wind') ? bits('wd', 3, i => `top:${30 + i * 18}%;--d:${-i * 1.1}s`) : '')
       + '</span>';
   }
+  const minus = id => `<button type="button" class="hrm" data-off="${id}" aria-label="Remove ${esc(name(id))} from Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>`;
   function paintHome(now = false) {   // now: a change you just made (a pin, back on Home), drawn at once
     if (!now && (down || Date.now() - upAt < 450)) { clearTimeout(later); later = setTimeout(paintHome, 500); return; }   // a finger on the screen: once it's lifted
     $('hdate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
     paintQuick();
-    const F = window.aosFind || {}, wx = F.weather ? F.weather() : null, next = F.next ? F.next() : null;
+    const F = window.aosFind || {}, wx = F.weather ? F.weather() : null;
     try { due = F.badges ? F.badges() : {}; } catch { due = {}; }
     paintBrief(F.brief ? F.brief() : null);
-    if (arc()) return paintArc(wx, next);
     const tiles = favorites().map(f => `<button type="button" class="fav${f.why === 'pin' ? ' pinned' : ''}" data-open="${f.id}" data-fav="${f.id}" aria-label="${label(f.id)}">${ic(f.id)}<i class="pin" aria-hidden="true">${STAR(f.why === 'pin')}</i><b>${esc(name(f.id))}</b></button>`).join('');
-    setHTML($('favs'), (known('weather') ? `<button type="button" class="wid wx" data-open="weather" data-kind="${wx ? esc(wx.kind || '') : ''}" style="--c:${appHue('weather')}" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}">
+    setHTML($('favs'), (on('weather') ? `<button type="button" class="wid wx" data-open="weather" data-kind="${wx ? esc(wx.kind || '') : ''}" style="--c:${appHue('weather')}" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}">
         ${sky(wx && wx.kind)}<span class="wh"><img src="${icon('weather')}" alt="">${wx && wx.place ? esc(wx.place) : 'Weather'}</span>
         <span class="big">${wx ? esc(wx.temp) : '–'}</span><small>${wx ? esc(wx.text) : 'Open for the forecast'}</small>${wx && wx.hilo ? `<small>${esc(wx.hilo)}</small>` : ''}</button>` : '')
       + tiles);
     if (arranging()) return;   // an app held and moving: drawn again once it's put down
     $('azBtn').hidden = !order.length;
     setHTML($('spaces'), everyOrder().map(id =>
-      `<div class="happ" role="button" tabindex="0" data-open="${id}" data-every="${id}" aria-label="${label(id)}">${ic(id)}${pinnable(id) ? `<button type="button" class="hpin${pins.includes(id) ? ' on' : ''}" data-pin="${id}" aria-label="${pins.includes(id) ? 'Unpin' : 'Pin'} ${esc(name(id))}">${STAR(pins.includes(id))}</button>` : ''}<b>${esc(name(id))}</b></div>`).join(''));
+      `<div class="happ" role="button" tabindex="0" data-open="${id}" data-every="${id}" aria-label="${label(id)}">${ic(id)}${pinnable(id) ? `<button type="button" class="hpin${pins.includes(id) ? ' on' : ''}" data-pin="${id}" aria-label="${pins.includes(id) ? 'Unpin' : 'Pin'} ${esc(name(id))}">${STAR(pins.includes(id))}</button>` : ''}${minus(id)}<b>${esc(name(id))}</b></div>`).join('') || '<p class="hnone">No apps on Home. Get some in the App Store, at the top.</p>');
   }
-  // ---- the brief (aOS/home-find.js brief): worked out on the phone each time Home is drawn, in every layout; a line
+  // ---- the brief (aOS/home-find.js brief): worked out on the phone each time Home is drawn; a line
   // opens its app. It's folded to one row (its apps' icons and how many things); a tap on that row opens or folds it.
   // It's folded again whenever you come back to Home: opening aOS, back from an app or from Today, back on the phone.
   // (The next trip's card under it, from brief().trip, is gone: the owner asked for it off Home.) ----
@@ -283,7 +283,7 @@
   try { localStorage.removeItem('aos.brief.open'); } catch {}   // it used to be kept open
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function paintBrief(b) {
-    const lines = b ? b.lines.filter(l => known(l.app)) : [];
+    const lines = b ? b.lines.filter(l => on(l.app)) : [];
     const hour = new Date().getHours(), part = hour < 12 ? 'This morning' : hour < 17 ? 'This afternoon' : 'This evening';
     const apps = [...new Set(lines.map(l => l.app))].slice(0, 4), many = lines.length === 1 ? '1 thing' : lines.length + ' things';
     setHTML($('hbrief'), (lines.length ? `<div class="wid brief${briefOpen ? ' open' : ''}" style="--c:${appHue('calendar')}">
@@ -295,55 +295,6 @@
     const head = e.target.closest('[data-brief]');
     if (head) { briefOpen = !briefOpen; head.parentNode.classList.toggle('open', briefOpen); head.setAttribute('aria-expanded', briefOpen); } });
 
-  // ---- Thumb arc ----
-  // Drawn at an iPhone's 390 x 844 and scaled to the screen (--arck): the ring's centre in the corner, a
-  // little above the home indicator; the inner ring the fixed four, the outer one the four favorites,
-  // from the bottom up. The rings themselves are behind the apps above them (#harcbg).
-  const SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
-  const ARC = { w: 390, h: 400, cx: 346, cy: 350, inner: 160, outer: 258, r1: 210, r2: 310, at: [5, 29, 53, 77] };
-  function paintArc(wx, next) {
-    const favs = favorites(), rest = everyOrder().filter(id => !RING.includes(id) && !favs.some(f => f.id === id));
-    // the time of what's next, for its badge: 4:30 (not 4:30 PM), Now while it's on, none for tomorrow or all day
-    const soon = w => /^\d/.test(w || '') ? w.replace(/\s?[AP]M$/i, '') : /^Now\b/.test(w || '') ? 'Now' : '';
-    setHTML($('hglance'), known('weather') ? `<button type="button" data-open="weather" aria-label="Weather${wx ? `: ${esc(wx.temp)}, ${esc(wx.text)}` : ''}"><img src="${icon('weather')}" alt=""><span>${wx ? `<b>${esc(wx.temp)}</b> <i>${esc(wx.text)}</i>` : 'Open for the forecast'}</span></button>` : '');
-    setHTML($('hrest'), rest.map(id => `<div class="happ" role="button" tabindex="0" data-open="${id}" aria-label="${label(id)}">${ic(id)}<button type="button" class="hpin${pins.includes(id) ? ' on' : ''}" data-pin="${id}" aria-label="${pins.includes(id) ? 'Unpin' : 'Pin'} ${esc(name(id))}">${STAR(pins.includes(id))}</button><b>${esc(name(id))}</b></div>`).join(''));
-    const flip = x => layout === 'arc-left' ? ARC.w - x : x;
-    const at = (r, i) => { const a = ARC.at[i] * Math.PI / 180; return `left:${Math.round(flip(ARC.cx - r * Math.cos(a)))}px;top:${Math.round(ARC.cy - r * Math.sin(a))}px`; };
-    const ring = (c, r) => `<i class="ring ${c}" style="left:${flip(ARC.cx) - r}px;top:${ARC.cy - r}px;width:${2 * r}px;height:${2 * r}px"></i>`;
-    // what's live on each of the fixed four: the temperature, the time of what's next, Mail's unread count (on its icon)
-    const live = { weather: wx && wx.temp, calendar: next && soon(next.when) };
-    const inner = RING.filter(known).map((id, i) => `<button type="button" class="fav in" data-open="${id}" aria-label="${label(id)}" style="${at(ARC.inner, i)}">${ic(id)}${live[id] ? `<em class="live" aria-hidden="true">${esc(live[id])}</em>` : ''}</button>`).join('');
-    const outer = favs.map((f, i) => `<button type="button" class="fav${f.why === 'pin' ? ' pinned' : ''}" data-open="${f.id}" data-fav="${f.id}" aria-label="${label(f.id)}" style="${at(ARC.outer, i)}">${ic(f.id)}<i class="pin" aria-hidden="true">${STAR(f.why === 'pin')}</i><b>${esc(name(f.id))}</b></button>`).join('');
-    setHTML($('harcbg'), ring('r2', ARC.r2) + ring('r1', ARC.r1));
-    setHTML($('harc'), outer + inner + `<button type="button" class="orb" data-find aria-label="Find an app, or ask Ipsy" style="left:${flip(ARC.cx)}px;top:${ARC.cy}px">${SEARCH}</button>`);
-    fitArc();
-  }
-  // scaled to the room under every other app (a smaller phone, a bigger text size), never bigger than drawn
-  // and never so small its icons are hard to tap; the arc's foot stays put as it scales. Short of room, the weather
-  // above it gives way first: the ring still has the temperature and the time of what's next on its icons.
-  const REACH = ARC.h - (ARC.cy - ARC.outer * Math.sin(ARC.at[3] * Math.PI / 180) - 36);   // how far up it reaches, at full size
-  function fitArc() {
-    const rest = $('hrest'), d = document.documentElement; if (!arc() || !rest.getClientRects().length) return;
-    const room = () => { const top = rest.getBoundingClientRect().bottom + $('scroller').scrollTop + 10, foot = $('harc').getBoundingClientRect().bottom; return Math.min(1, innerWidth / ARC.w, (foot - top) / REACH); };
-    $('hglance').hidden = false;
-    let k = room(); if (k < .8) { $('hglance').hidden = true; k = room(); }
-    d.style.setProperty('--arck', Math.max(.7, k).toFixed(3));
-  }
-  function setLayout(v, keep = true) {
-    layout = LAYOUTS.includes(v) ? v : 'classic';
-    if (keep) try { localStorage.setItem(LAYOUT, layout); } catch {}
-    const d = document.documentElement;
-    if (arc()) d.dataset.home = 'arc'; else delete d.dataset.home;
-    if (layout === 'arc-left') d.dataset.hand = 'left'; else delete d.dataset.hand;
-    if (editing()) { body.classList.remove('editing'); $('favEdit').textContent = $('arcEdit').textContent = 'Edit'; $('favHint').hidden = $('arcHint').hidden = true; }
-    paintHome(true);
-    if (keep) syncPrefs();
-  }
-  addEventListener('aos:look', () => setLayout(layout, false));
-  addEventListener('resize', fitArc); addEventListener('load', fitArc);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitArc);
-  // the orb: the Ipsy bar, from down where your thumb is
-  $('harc').addEventListener('click', e => { if (!e.target.closest('[data-find]')) return; $('scroller').scrollTop = 0; q.focus(); });
   const appHue = id => (window.aosAppHue && aosAppHue(id)) || '129,147,188';
   function togglePin(id) {
     if (pins.includes(id)) pins = pins.filter(x => x !== id);
@@ -351,8 +302,31 @@
     else pins = [...pins, id];
     put(PINS, pins); paintHome(true); syncPrefs();
   }
-  $('favEdit').onclick = () => { const on = body.classList.toggle('editing'); $('favEdit').textContent = $('arcEdit').textContent = on ? 'Done' : 'Edit'; $('favHint').hidden = $('arcHint').hidden = !on; };
-  $('arcEdit').onclick = () => $('favEdit').click();
+  // Edit, and Done: the icons jiggle, each with its star and its − (also: an app held still and let go). A tap on
+  // the page between the apps is Done too, and so is leaving Home.
+  const EDITS = ['favEdit', 'allEdit'];
+  function setEdit(yes) {
+    if (yes === editing()) return;
+    body.classList.toggle('editing', yes);
+    for (const id of EDITS) $(id).textContent = yes ? 'Done' : 'Edit';
+    $('favHint').hidden = !yes;
+  }
+  for (const id of EDITS) $(id).onclick = () => setEdit(!editing());
+  $('home').addEventListener('click', e => { if (editing() && !e.target.closest('button, input, .happ, .fav, .wid')) setEdit(false); });
+  // ---- an app taken off Home, or put back (the App Store's Get) ----
+  function keepOff(list) { off = list; put(OFF, off); dispatchEvent(new Event('aos:apps')); paintHome(true); syncPrefs(); }
+  function addApp(id, say = true) { if (!known(id) || on(id)) return; keepOff(off.filter(x => x !== id)); if (say) toast(`Added ${name(id)} to Home.`); }
+  function removeApp(id) {
+    if (!on(id)) return;
+    keepOff([...off, id]);
+    // open out of sight, it's put away too (one in the middle of an update, once it's done); what it keeps stays on the phone
+    whenFree(id, () => { if (!on(id) && id !== current && !working.has(id)) drop(id); });
+    toast(`Removed ${name(id)}.`, 4000, () => addApp(id, false));
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-add], [data-off]'); if (!b) return;
+    if (b.dataset.add) addApp(b.dataset.add); else removeApp(b.dataset.off);
+  });
   $('home').addEventListener('click', e => {
     const p = e.target.closest('[data-pin]'); if (p) { e.stopPropagation(); return togglePin(p.dataset.pin); }
     if (e.target.closest('[data-app]')) return;   // ⓘ: the app's page (aOS/app.js)
@@ -366,7 +340,7 @@
   const HOLD_MS = 380, SLOP = 9;
   every.addEventListener('pointerdown', e => {
     const el = e.target.closest('.happ');
-    if (!el || e.target.closest('[data-pin]') || e.button > 0 || hold) return;
+    if (!el || e.target.closest('[data-pin], [data-off]') || e.button > 0 || hold) return;
     hold = { el, id: el.dataset.every, pid: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false };
     hold.t = setTimeout(lift, HOLD_MS);
   });
@@ -423,9 +397,9 @@
   // once it's lifted, the finger moves the app, not the page (iOS asks the touch itself)
   addEventListener('touchmove', e => { if (arranging()) e.preventDefault(); }, { passive: false });
   every.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); });
-  addEventListener('pointerup', e => { if (hold && e.pointerId === hold.pid) letGo(true); });
+  addEventListener('pointerup', e => { if (hold && e.pointerId === hold.pid) letGo(true, true); });
   addEventListener('pointercancel', e => { if (hold && e.pointerId === hold.pid) letGo(true); });
-  function letGo(keep) {
+  function letGo(keep, lifted = false) {
     const h = hold; hold = null; clearTimeout(h.t);
     if (!h.on) return;
     quiet = Date.now() + 500;   // the click that follows a hold isn't a tap
@@ -433,8 +407,11 @@
     el.classList.remove('lift'); el.classList.add('settle'); el.style.transform = '';
     every.classList.remove('arranging');
     setTimeout(() => { for (const it of every.children) { it.classList.remove('settle'); it.style.transform = ''; } }, 300);
+    if (lifted && h.at === h.from && Math.hypot(h.x - h.x0, h.y - h.y0) <= SLOP) setEdit(true);   // held still: Edit
     if (keep && h.at !== h.from) {
-      const now = [...every.children].map(it => it.dataset.every);
+      // the apps off Home keep their places among the others
+      const seen = [...every.children].map(it => it.dataset.every); let k = 0;
+      const now = wholeOrder().map(id => on(id) ? seen[k++] : id);
       order = az(ALL).join() === now.join() ? [] : now;   // back as A to Z: nothing to keep
       put(ORDER, order); syncPrefs();
       every._html = null;
@@ -498,11 +475,11 @@
   addEventListener('touchend', endPull); addEventListener('touchcancel', endPull);
 
   // the icons that aren't buttons themselves (their pin is): Return or Space opens the app
-  $('home').addEventListener('keydown', e => { const o = e.target.closest('.happ'); if (o && e.target === o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(o.dataset.open); } });
+  $('home').addEventListener('keydown', e => { const o = e.target.closest('.happ'); if (o && e.target === o && !editing() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(o.dataset.open); } });
   // anywhere in aOS (Home, an app's page): data-open opens that app inside aOS
   document.addEventListener('click', e => {
-    const o = e.target.closest('[data-open]');
-    if (!o || e.target.closest('[data-pin], [data-app]') || (editing() && o.closest('#favs, #harc'))) return;
+    const o = e.target.closest('[data-open], [data-pin], [data-app], [data-add], [data-off]');   // the nearest: Open in a row of the App Store, whose row is the app's page
+    if (!o || !o.dataset.open || (editing() && o.closest('#favs, .happ'))) return;
     e.preventDefault();
     if (o.closest('#hfound')) { const at = o.dataset.at; clearFind(); show(o.dataset.open, at); } else show(o.dataset.open);
   });
@@ -630,6 +607,7 @@
     if (id && !frames[id]) load(id, at);
     else { if (id && id !== prev) recheck(id); if (id && at) point(frames[id].firstChild, `../${id}/` + at); }
     current = id;
+    if (current) setEdit(false);
     if (current) foldBrief();   // folded for when you come back
     if (current) { used = used.filter(x => x !== current); used.push(current); if (current !== prev) noteUse(current); }
     clearTimeout(hideT);
@@ -835,9 +813,11 @@
     t = t.trim().toLowerCase(); if (!t) return [];
     const rank = id => { const n = name(id).toLowerCase();
       return n.startsWith(t) ? 0 : n.split(/\s+/).some(w => w.startsWith(t)) ? 1 : n.includes(t) ? 2 : words(id).split(/[^a-z0-9]+/).some(w => w.startsWith(t)) ? 3 : 9; };
-    return ALL.map(id => [id, rank(id)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || ALL.indexOf(a[0]) - ALL.indexOf(b[0])).map(x => x[0]);
+    return ALL.map(id => [id, rank(id)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || on(b[0]) - on(a[0]) || ALL.indexOf(a[0]) - ALL.indexOf(b[0])).map(x => x[0]);
   }
   const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  // an app that's off Home is found too, and opens its page in the App Store
+  const goes = id => on(id) ? `data-open="${id}" aria-label="${label(id)}"` : `data-app="${id}" aria-label="${esc(name(id))}, in the App Store"`;
   let found = [];
   function paintFind() {
     const t = q.value.trim();
@@ -848,8 +828,8 @@
     let inside = [];
     try { inside = t.length >= 2 && window.aosFind && aosFind.search ? aosFind.search(t, { known }).slice(0, 8) : []; } catch {}
     const [top, ...rest] = found;
-    $('hfound').innerHTML = (top ? `<h3>Top hit</h3><div class="htop" role="button" tabindex="0" data-open="${top}" aria-label="Open ${label(top)}">${ic(top)}<span><b>${esc(name(top))}</b><i>${esc(tag(top))}</i></span><span class="hgo" aria-hidden="true">Open</span><button type="button" class="hinfo" data-app="${top}" aria-label="About ${esc(name(top))}">i</button></div>` : '')
-      + (rest.length ? `<h3>Apps</h3><div class="hgroup">${rest.map(id => `<div class="hrow" role="button" tabindex="0" data-open="${id}" aria-label="${label(id)}"><img src="${icon(id)}" alt=""><span><b>${esc(name(id))}</b><i>${esc(tag(id))}</i></span><button type="button" class="hinfo" data-app="${id}" aria-label="About ${esc(name(id))}">i</button></div>`).join('')}</div>` : '')
+    $('hfound').innerHTML = (top ? `<h3>Top hit</h3><div class="htop" role="button" tabindex="0" ${goes(top)}>${ic(top)}<span><b>${esc(name(top))}</b><i>${esc(tag(top))}</i></span><span class="hgo" aria-hidden="true">${on(top) ? 'Open' : 'View'}</span><button type="button" class="hinfo" data-app="${top}" aria-label="About ${esc(name(top))}">i</button></div>` : '')
+      + (rest.length ? `<h3>Apps</h3><div class="hgroup">${rest.map(id => `<div class="hrow" role="button" tabindex="0" ${goes(id)}><img src="${icon(id)}" alt=""><span><b>${esc(name(id))}</b><i>${on(id) ? '' : 'In the App Store · '}${esc(tag(id))}</i></span><button type="button" class="hinfo" data-app="${id}" aria-label="About ${esc(name(id))}">i</button></div>`).join('')}</div>` : '')
       + (inside.length ? `<h3>In your apps</h3><div class="hgroup">${inside.map(r => `<div class="hrow hit" role="button" tabindex="0" data-open="${r.app}"${r.at ? ` data-at="${esc(r.at)}"` : ''}><img src="${icon(r.app)}" alt=""><span><b translate="no">${esc(r.title)}</b><i>${esc([name(r.app), r.sub].filter(Boolean).join(' · '))}</i></span></div>`).join('')}</div>` : '')
       + (!top && !inside.length ? `<p class="hnone">Nothing on this phone matches “${esc(t)}”.</p>` : '')
       + (ipsy ? `<button type="button" class="hask" id="hask"><span>Ask Ipsy: “${esc(t)}”</span>${ARROW}</button>` : '');
@@ -858,15 +838,18 @@
   q.addEventListener('input', paintFind);
   q.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); clearFind(); }
-    else if (e.key === 'Enter') { e.preventDefault(); const t = q.value.trim(); if (!t) return; if (found[0]) { const id = found[0]; clearFind(); show(id); } else if (ipsy) askIpsy(t); }
+    else if (e.key === 'Enter') { e.preventDefault(); const t = q.value.trim(); if (!t) return; if (found[0]) { const id = found[0]; clearFind(); if (on(id)) show(id); else window.aosAppPage(id); } else if (ipsy) askIpsy(t); }
   });
   $('hqx').addEventListener('click', () => { q.value = ''; paintFind(); q.focus(); });
   $('hfound').addEventListener('click', e => { if (e.target.closest('#hask')) askIpsy(q.value.trim()); });
-  $('hfound').addEventListener('keydown', e => { const o = e.target.closest('[data-open]'); if (o && e.target === o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); o.click(); } });
+  $('hfound').addEventListener('keydown', e => { const o = e.target.closest('[data-open], [data-app]'); if (o && e.target === o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); o.click(); } });
   function askIpsy(t) { if (!ipsy || !t) return; clearFind(); ipsy.prompt(t); }
 
   let toastT = null;
-  function toast(t, ms = 1800) { const el = $('htoast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
+  // undo: what its Undo button does, if it has one
+  function toast(t, ms = 1800, undo = null) { const el = $('htoast'); el.textContent = t;
+    if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = () => { el.classList.remove('on'); undo(); }; el.append(b); }
+    el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
 
   // ---- Ipsy in aOS: one helper across the apps that have Ipsy (functions/aOS/api/ipsy.js) ----
   // Claude names a tool with its app in front ("travel__search_gmail"). aOS opens that app out of
@@ -942,9 +925,10 @@
     let n = 0; const tap = () => { try { const w = frames[id].firstChild.contentWindow, d = w.document, b = d.querySelector(sel); if (b && w.AllisonOS && d.readyState !== 'loading') return b.click(); } catch {} if (n++ < 120) setTimeout(tap, 250); };   // up to 30 seconds for the app to start
     setTimeout(tap, 300);
   };
-  window.aosHomeTab = { glitches: () => get('aos.glitch', []), layout: v => v === undefined ? layout : setLayout(v), everyLook, around, openSettings, show, open: () => open.slice(), favorites, findApps, insets, carried: () => { for (const k in asked) delete asked[k]; } };   // for the tests (aOS/scripts/home-test.mjs)
+  window.aosHomeTab = { glitches: () => get('aos.glitch', []), everyLook, on, add: addApp, remove: removeApp, around, openSettings, show, open: () => open.slice(), favorites, findApps, insets, carried: () => { for (const k in asked) delete asked[k]; } };   // for the tests (aOS/scripts/home-test.mjs)
 
-  setLayout(layout, false); readUnread(); freshen(); syncPrefs();
+  try { localStorage.removeItem('aos.home.layout'); } catch {}   // Thumb arc, a second layout for Home, is retired: a phone that had it has Home as everyone's
+  paintHome(true); readUnread(); freshen(); syncPrefs();
   const start = (/[#&]app=([a-z]+)/.exec(location.hash) || [])[1];
   if (known(start)) {
     // opened straight into an app (back from Google, or a link): Home goes in under it first
